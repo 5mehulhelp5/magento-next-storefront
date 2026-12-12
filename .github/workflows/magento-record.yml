@@ -16,17 +16,16 @@
 # only COMPOSER_AUTH's read-only keys (its own cli/setup needs them), STACK_SNAPSHOT_KEY and the
 # public key; the signing key is in "magento-batch" and the push token in "recordings-push", which
 # this job never enters. The stack action runs first, so the snapshot's key is used before any of
-# the branch's code. The job saves no cache and restores none but the signed
-# snapshot, and anything its code writes into main's cache is refused (the snapshot, for want of the
-# batch check's signature) or never restored where secrets are (neither this job nor the batch check
-# restores the pnpm store; ci.yml's jobs do, #457). The job `push` runs none of the branch's code: a
-# fresh checkout of the commit recorded, the recordings' diff applied (only files under
-# storefront/tests/fixtures/origin/, plain files), git's hooks off, and RECORDINGS_PUSH_TOKEN in
-# that job and its environment alone. A token of the owner's, because a push made with
-# GITHUB_TOKEN starts no workflow, so the pull request's CI would not run on the recordings. It
-# cannot loop: this workflow has no push or pull_request trigger. Without push, without the token,
-# or when a spec failed, the recordings are only in the artifact `recordings`, a diff to apply with
-# `git apply --index`.
+# the branch's code. The job saves no cache and restores none but the signed snapshot, and anything
+# its code writes into main's cache is refused (the snapshot, for want of the batch check's
+# signature) or never restored (no workflow restores the pnpm store, D-172). The job `push` runs
+# none of the branch's code: a fresh checkout of the commit recorded, the recordings' diff applied
+# (only files under storefront/tests/fixtures/origin/, plain files), git's hooks off, and
+# RECORDINGS_PUSH_TOKEN in that job and its environment alone. A token of the owner's, because a
+# push made with GITHUB_TOKEN starts no workflow, so the pull request's CI would not run on the
+# recordings. It cannot loop: this workflow has no push or pull_request trigger. Without push,
+# without the token, or when a spec failed, the recordings are only in the artifact `recordings`, a
+# diff to apply with `git apply --index`.
 name: Magento recordings
 
 on:
@@ -151,12 +150,9 @@ jobs:
           snapshot-key: ${{ secrets.STACK_SNAPSHOT_KEY }}
           public-key: ${{ vars.STACK_SNAPSHOT_PUBLIC_KEY }}
 
-      # No pnpm store cache: one saved after a branch's code ran would be main's, and another
-      # recording run's branch could have written the one this job would restore.
+      # The setup restores and saves no pnpm store (D-172).
       - id: setup
         uses: ./.ci/.github/actions/setup-storefront
-        with:
-          cache: none
 
       - name: Browser for the recording run
         working-directory: storefront

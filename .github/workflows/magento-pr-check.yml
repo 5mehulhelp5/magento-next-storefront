@@ -121,11 +121,8 @@ jobs:
         # checks nothing.
         run: echo "/.ci/" >> .git/info/exclude
 
-      # No pnpm store cache, as in the recording run: any job of a run on main can write to main's
-      # cache, and another branch's run could have written the one this job would restore.
+      # The setup restores and saves no pnpm store (D-172).
       - uses: ./.ci/.github/actions/setup-storefront
-        with:
-          cache: none
 
       - name: Plan (check:local --dry-run)
         working-directory: storefront
@@ -186,8 +183,6 @@ jobs:
 
       - id: setup
         uses: ./.ci/.github/actions/setup-storefront
-        with:
-          cache: none
 
       - name: Browser for the local-Magento specs
         working-directory: storefront
