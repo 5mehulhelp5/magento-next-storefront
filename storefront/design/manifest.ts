@@ -1155,6 +1155,61 @@ function accountAddressesBoard(empty: boolean): Partial<Board> {
   ]);
 }
 
+/**
+ * "Account · wishlist" (`Account-wishlist`, `Account-wishlist-empty-mobile`; P5-7, D-165): the kept
+ * products as the listing's cards with their stock and actions, or the empty box. The cards' data is
+ * the board's own (`account-states.ts`).
+ */
+function accountWishlistBoard(empty: boolean): Partial<Board> {
+  return accountBoard(empty ? "wishlist-empty" : "wishlist", "/account/wishlist", empty, [
+    { ...ACCOUNT_PAGE_HEADING, owner: P5_7 },
+    empty
+      ? {
+          name: "empty",
+          board: `${BOARD_CONTENT} > div`,
+          page: `${PAGE_CONTENT} [data-slot="wishlist-empty"]`,
+          owner: P5_7,
+          status: "enforced",
+        }
+      : {
+          name: "list",
+          board: `${BOARD_CONTENT} > div.nl-cards`,
+          page: `${PAGE_CONTENT} [data-slot="wishlist"]`,
+          owner: P5_7,
+          status: "enforced",
+          mask: {
+            board: [".nl-img", "div:nth-child(4) .nl-price"],
+            page: [
+              '[data-slot="product-card-image"]',
+              '[data-slot="wishlist-item"]:nth-child(4) [data-slot="tile-price"]',
+            ],
+            reason:
+              "the image is DS-4's; the reduced card's price: the shop's tiles draw no discount badge (spec 03 section 3.1), the board's '−40 %'",
+          },
+          pairs: [
+            {
+              board: 'button "Choose options"',
+              page: 'link "Choose options"',
+              reason:
+                "it opens the product page to choose the options: a link drawn as the board's button",
+            },
+            {
+              board: 'button "View"',
+              page: 'link "View"',
+              reason: "it opens the sold-out product's page: a link drawn as the board's button",
+            },
+          ],
+          waived: [
+            {
+              element: 'status "−40 %"',
+              reason: "the tiles draw no discount badge: the regular price struck through says it",
+              decision: "spec 03 section 3.1: a tile's price is Magento's final and regular price",
+            },
+          ],
+        },
+  ]);
+}
+
 /** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
 const ACCOUNT_PROFILE_BOARD = accountBoard(
   "profile",
@@ -2012,16 +2067,24 @@ const PRODUCT_SIZES: Region = {
 
 /**
  * The buy box: the stock badge, then the quantity stepper (P5-1), Add to cart and the wishlist
- * button (P5-7) in one row, and the delivery note (P3-9's block) inside it. The row's widths wait
- * for the wishlist button (P5-7); the stepper is enforced on its own (`PRODUCT_STEPPER`).
+ * button (P5-7) in one row, and the delivery note (P3-9's block) inside it. The stepper is also
+ * enforced on its own (`PRODUCT_STEPPER`).
  */
 const PRODUCT_BUY_BOX: Region = {
   name: "buy-box",
   board: `${BOARD_BUY} > div:last-child`,
   page: `${PAGE_BUY} [data-slot="buy-box"]`,
   owner: P5_7,
-  status: "expected-fail",
-  issue: 59,
+  status: "enforced",
+};
+
+/** The wishlist button, which the Product boards draw and the product type boards leave out. */
+const NO_WISHLIST_BUTTON: Pick<Region, "omit"> = {
+  omit: {
+    page: ['[data-slot="wishlist-button"]'],
+    reason: "the type boards draw the buy row without the wishlist button the Product boards draw",
+    decision: "P5-7 (D-165): every product page keeps its product with the wishlist button",
+  },
 };
 
 /**
@@ -3236,7 +3299,12 @@ export const BOARDS: Board[] = [
     1300,
     "light",
     true,
-    productType("/alterations-service", false, PRODUCT_BUY_BOX, PRODUCT_STEPPER_MOBILE),
+    productType(
+      "/alterations-service",
+      false,
+      { ...PRODUCT_BUY_BOX, ...NO_WISHLIST_BUTTON },
+      PRODUCT_STEPPER_MOBILE,
+    ),
   ),
   board(
     "ProductType-unavailable-mobile.dc.html",
@@ -3688,6 +3756,7 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
+    accountWishlistBoard(false),
   ),
   board(
     "Account-wishlist-empty-mobile.dc.html",
@@ -3698,6 +3767,7 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
+    accountWishlistBoard(true),
   ),
   board(
     "Account-lookup.dc.html",

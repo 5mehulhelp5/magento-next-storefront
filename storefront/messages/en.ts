@@ -98,6 +98,8 @@ export const en = {
     skuFirst: "An exact SKU is listed first",
   },
   product: {
+    addToWishlist: "Add to wishlist",
+    wishlistUnavailable: "Your wishlist could not be changed just now. Try again.",
     breadcrumb: "Breadcrumb",
     sku: "SKU",
     priceFrom: "From",
@@ -315,6 +317,8 @@ export const en = {
     passwordChanged: "Your password was changed.",
     reorder: "Reorder",
     reorderLabel: "Reorder order {number}",
+    wishlistRemove: "Remove",
+    wishlistRemoveLabel: "Remove {name} from the wishlist",
   },
   accountPages: {
     reorderPartial:
@@ -384,6 +388,10 @@ export const en = {
     addressMissing: "This address is not in your address book.",
     backToAddresses: "Back to your addresses",
     newsletterBody: "Hear about new arrivals and offers by email. You can stop at any time.",
+    wishlistEmptyTitle: "Your wishlist is empty.",
+    wishlistEmptyBody: "Tap the heart on a product to keep it here.",
+    wishlistChooseOptions: "Choose options",
+    wishlistView: "View",
   },
   newsletter: {
     confirmedTitle: "Your subscription is confirmed",

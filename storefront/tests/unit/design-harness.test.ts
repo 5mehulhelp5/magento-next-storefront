@@ -367,6 +367,8 @@ describe("the manifest", () => {
       "Account-orders-empty-mobile.dc.html",
       "Account-orders.dc.html",
       "Account-profile.dc.html",
+      "Account-wishlist-empty-mobile.dc.html",
+      "Account-wishlist.dc.html",
       "Account.dc.html",
       "CartDrawer-empty-mobile.dc.html",
       "CartDrawer-mobile.dc.html",

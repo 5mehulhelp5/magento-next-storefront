@@ -19,6 +19,13 @@ export type AccountRead<T> =
 
 const SIGNED_OUT = { signedOut: true } as const;
 
+/** A read with the session's token, for the account pages of other domains (the wishlist). */
+export async function readAccountSession<T>(
+  read: (token: string) => Promise<T>,
+): Promise<AccountRead<T>> {
+  return withSession(read);
+}
+
 async function withSession<T>(read: (token: string) => Promise<T>): Promise<AccountRead<T>> {
   const session = await readSession();
   if (!session) return SIGNED_OUT;
