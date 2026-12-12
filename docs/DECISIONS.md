@@ -39,6 +39,7 @@ Format: ID · date · status · who.
 | D-116 (rule 4's one GET route) | D-136 |
 | D-137 (the Hero's image box from md; its known limits on `sizes`) | D-155 |
 | D-109 (the release check before each staging release) | D-157 |
+| D-156 (the optional `PROJECT_TOKEN` in `magento-batch`) | D-163 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
