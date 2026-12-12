@@ -427,7 +427,11 @@ export function ghClient({ repository, root, run = spawnSync }) {
   };
 }
 
-/** A client that writes nothing: it records what it would do (`--no-github`, and the tests). */
+/**
+ * A client that writes nothing: it records what it would do (`--no-github`, and the tests).
+ *
+ * @param {{ open?: Map<string, number>, projectScope?: boolean, probe?: () => Promise<boolean> }} [options]
+ */
 export function dryClient({ open = new Map(), projectScope = true, probe } = {}) {
   const calls = [];
   let next = 9000;
