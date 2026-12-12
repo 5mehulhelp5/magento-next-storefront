@@ -16,6 +16,12 @@
 # code, and the token only reads the comparison of two commits and the environment's rules, so the
 # usual danger of this trigger (a fork's code beside a write token) does not arise.
 #
+# GitHub blocks pull_request_target in public repositories unless an Actions policy allows the
+# event (since 2026-12-02): without one, a run of this workflow ends in a start-up failure, with no
+# jobs and no check. The owner's policy allows it for this file alone
+# (`tools/enforce-guardrails.sh approve-trigger`; #481, D-162). A workflow of another name would
+# not be covered by it.
+#
 # What it does not stop (D-161, docs/GUARDRAILS.md section 4): the ruleset knows this check by its
 # name and by GitHub Actions as its source, and a workflow that a pull request adds can report a
 # job of the same name. Only a check from an app of the owner's own could not be imitated (#478).
