@@ -50,7 +50,7 @@ Since 2026-12-12 the work runs in claude.ai/code cloud sessions, unattended (D-1
 
   When a spec failed, the run's artifact `recordings` holds them for the session to look at; they are not pushed. Any session whose change adds or changes a Magento request starts it, only for its own pull request (root `CLAUDE.md` rule 10; the run commits to that branch, so the session pulls before its next push; the workflow itself refuses any branch without an open pull request from this repository, and `main` and `staging`). Recordings made on local Magento are never committed.
 - **Only one open pull request changes recordings** at a time; one that merges second records again (the recording run, after merging `main` in).
-- **On the Mac only:** heavy local jobs are at most two at once, and only one on local Magento; the second runs with `--no-wait`. Heavy jobs are builds, browser and design runs, `fixtures:record`, Magento's tests and the design export. Playwright runs with one worker. A timing number counts only from a run with nothing else heavy beside it. A cloud session runs none of them: it has neither Playwright's browsers nor the Docker images, and CI runs them.
+- **On the Mac only:** heavy local jobs are at most two at once, and only one on local Magento; the second runs with `--no-wait`. Heavy jobs are builds, browser and design runs, `fixtures:record`, Magento's tests and the design export. Playwright runs with one worker. A timing number counts only from a run with nothing else heavy beside it. A cloud session runs none of them: it has neither Playwright's browsers nor the Docker images, and CI runs them; the design export runs on GitHub too (`design-export.yml`, section 4).
 
 ## 3. A batch, start to end
 
@@ -134,12 +134,13 @@ A pull request that loosens a check outside the guarded paths (lint's configurat
 - **Flaky tests** accepted when they fail outside a diff and pass when re-run alone: none at present (#355's tests now wait on the page's state, and #439 fixed #402). A test that does gets its own issue and is listed here; each sighting is logged on that issue. #479's two publish-check tests (one failure in CI on 2026-12-12) now wait until Puck has mounted the tree and nothing is pending before they click Publish, so a new failure of them is a bug, not a flake.
 - **A local-Magento row "not this head's Magento code"** (a module copied into the Mac's main checkout to test) is fine when the copied module is byte-identical to the head's.
 
-Four workflows run with secrets, and none is a merge check: they start by dispatch from `main`, and their secrets are in environments that admit `main` alone, so no pull request reaches them (D-156, D-158, D-169; `magento/README.md`, "Magento on GitHub Actions" and "Staging deploys from GitHub").
+Five workflows run with secrets, and none is a merge check: they start by dispatch from `main`, and their secrets are in environments that admit `main` alone, so no pull request reaches them (D-156, D-158, D-169, D-170; `magento/README.md`, "Magento on GitHub Actions" and "Staging deploys from GitHub").
 
 | Workflow | Started by | What it runs |
 |---|---|---|
 | `magento-pr-check.yml` | The Magento-lane session, for its own pull request before the merge (section 2) | `check:local --base origin/main` with the branch's code: the local-Magento specs and Magento's PHPUnit its diff selects, within the budget |
 | `magento-record.yml` | The session that changed a Magento request, for its branch | `fixtures:record` with the branch's code; the changed recordings pushed to the branch when every spec passed |
+| `design-export.yml` | The session whose pull request needs a board's references (a pending board made active, a region or crop changed, a pulled canvas), for its branch, all the pages it needs in one run | `design:export` and `design:export --check` for the pages named (or some boards of one page), with the branch's code, on the ARM runner in the pinned image; the changed files under `storefront/design/reference/` pushed to the branch when the check passed. Its export job holds no secret; the push reuses the recording run's `recordings-push`. The run commits to the branch, so the session pushes nothing while it runs and pulls before its next push |
 | `magento-batch.yml` | The coordinator, once a batch has merged | `check:local --batch --since <sha>` on `main` |
 | `staging-deploy.yml` | The coordinator, after a passing batch check that changed `magento/` | `cli/staging/deploy <sha>` on the staging server |
 
@@ -148,7 +149,7 @@ Four workflows run with secrets, and none is a merge check: they start by dispat
 | Level | Command | Where and when |
 |---|---|---|
 | Per commit | `corepack pnpm check:local --commit` (about 1 min) | Every session, cloud or Mac, during development and every review round. A cloud session runs `tools/cloud-setup.sh` once first (#471) |
-| The pull request | CI (section 4) and the recording run | GitHub, on every push |
+| The pull request | CI (section 4), the recording run and the design export | GitHub, on every push; the two runs by dispatch, for a branch (section 4) |
 | What CI can't, for a diff | `magento-pr-check.yml` on GitHub (`check:local` for the branch); `corepack pnpm check:local` with local Magento on the Mac | A Magento-lane session, for its own pull request, before the merge (section 2; D-169). The Mac's run stays for trying things out and for when GitHub cannot run |
 | Batch | `magento-batch.yml` on GitHub | The coordinator, on `main`, once a batch has merged. `pnpm check:local --batch --since <sha>` on the Mac only when GitHub cannot run it |
 | Release | `corepack pnpm check:local --release` | The Mac, on the owner's go-ahead and before production, with the machine to itself (not before each staging release, D-157): its lab timing budgets need a machine with nothing else running, which a shared runner is not |
