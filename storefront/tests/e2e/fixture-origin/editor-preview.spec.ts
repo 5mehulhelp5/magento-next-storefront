@@ -6,6 +6,7 @@ import { en } from "@/messages/en";
 import {
   editorControls,
   editorEntryCode,
+  expectEditorIdle,
   fixtureBlock,
   heroTree,
   saveFixtureDraft,
@@ -110,6 +111,7 @@ test("a published page with no draft is previewed as published", async ({ page }
   const title = `Live ${testInfo.repeatEachIndex}.${testInfo.retry}`;
   await saveFixtureDraft(9304, heroTree(title));
   await openEditor(page, 9304);
+  await expectEditorIdle(page, title);
   const editor = editorControls(page);
   await editor.publish.click();
   const publishedAs = en.editor.publishedAs.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
