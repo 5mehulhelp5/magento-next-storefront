@@ -3324,8 +3324,8 @@ export const BOARDS: Board[] = [
       {
         ...PRODUCT_BUY_BOX,
         ...NO_WISHLIST_BUTTON,
-        // The type board's stock line sits 2 px higher and it draws the virtual product's
-        // "No delivery" line below the row (P6-6).
+        // The type board's stock line sits 2 px higher, which still fails within the buy box's
+        // 93 px crop (#497's design run); its "No delivery" line below the row (P6-6) is cut off.
         owner: P6_6,
         status: "expected-fail",
         issue: 68,
