@@ -1,6 +1,7 @@
-import { CircleCheckIcon, CircleXIcon, HeartIcon, TriangleAlertIcon } from "lucide-react";
+import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react";
 
 import { ProductCard } from "@/components/listing/product-card";
+import { HeartIcon } from "@/components/wishlist/heart-icon";
 import { PRODUCT_CARDS } from "@/components/listing/product-card-placeholder";
 import { badgeVariants } from "@/components/ui/badge-variants";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -160,7 +161,7 @@ export function WishlistView({
         className="flex flex-col items-start gap-3 border bg-card px-6 py-8"
       >
         <MergeGuestWishlist />
-        <HeartIcon aria-hidden="true" className="size-6" />
+        <HeartIcon className="size-6" />
         <h2 className="heading m-0 text-[20px] leading-7 wrap-label">
           {t("accountPages.wishlistEmptyTitle")}
         </h2>
