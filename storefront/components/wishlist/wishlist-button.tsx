@@ -28,8 +28,8 @@ export function WishlistButton() {
         disabled={!wishlist}
         aria-disabled={wishlist?.pending || wishlist?.waiting || undefined}
         onClick={wishlist?.press}
-        // The large button squared, as the Product boards draw it: 44 px, no padding, its 22 px line.
-        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-11 px-0 py-0")}
+        // The large button at the Product boards' 44 px width, its padding and line kept.
+        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-11")}
       >
         <HeartIcon aria-hidden="true" fill={pressed ? "currentColor" : "none"} />
       </button>

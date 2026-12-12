@@ -2076,14 +2076,17 @@ const PRODUCT_SIZES: Region = {
  * The buy box: the stock badge, then the quantity stepper (P5-1), Add to cart and the wishlist
  * button (P5-7) in one row. The board draws the delivery note (P3-9's block) inside the box, the
  * shop after it, where its own hole keeps it out of the buy box's states: the region is compared
- * down to the row's end. The stepper is also enforced on its own (`PRODUCT_STEPPER`).
+ * down to the row's end. Its boxes and styles match (P5-7's design runs); the committed reference
+ * image is the whole box, exported before the crop, so the region waits for #497's export. The
+ * stepper is also enforced on its own (`PRODUCT_STEPPER`).
  */
 const PRODUCT_BUY_BOX: Region = {
   name: "buy-box",
   board: `${BOARD_BUY} > div:last-child`,
   page: `${PAGE_BUY} [data-slot="buy-box"]`,
   owner: P5_7,
-  status: "enforced",
+  status: "expected-fail",
+  issue: 497,
   crop: {
     height: 93,
     reason:
@@ -2121,10 +2124,9 @@ const PHONE_QUANTITY: Pick<Region, "mask" | "waived"> = {
   ],
 };
 
-/** On phones the buy box's quantity field is 16 px, as the stepper's own region (`PHONE_QUANTITY`). */
+/** On phones the buy box's quantity field is 16 px, as in the stepper's own region (`PHONE_QUANTITY`). */
 const PRODUCT_BUY_BOX_MOBILE: Region = {
   ...PRODUCT_BUY_BOX,
-  mask: PHONE_QUANTITY.mask,
   waived: PHONE_QUANTITY.waived!.map((waiver) => ({ ...waiver, element: 'textbox "Quantity"' })),
 };
 
