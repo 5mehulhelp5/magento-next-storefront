@@ -1160,6 +1160,13 @@ function accountAddressesBoard(empty: boolean): Partial<Board> {
  * products as the listing's cards with their stock and actions, or the empty box. The cards' data is
  * the board's own (`account-states.ts`).
  */
+/**
+ * Built by P5-7 (#59); the boards wait for their region references (`design:export` in the pinned
+ * Docker browser on ARM), then are enforced by #497.
+ */
+const WISHLIST_PENDING =
+  "Built by P5-7 (#59); its region references are not exported yet: #497 exports them and makes the board active";
+
 function accountWishlistBoard(empty: boolean): Partial<Board> {
   return accountBoard(empty ? "wishlist-empty" : "wishlist", "/account/wishlist", empty, [
     { ...ACCOUNT_PAGE_HEADING, owner: P5_7 },
@@ -3756,7 +3763,11 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
-    accountWishlistBoard(false),
+    {
+      ...accountWishlistBoard(false),
+      status: "pending",
+      reason: WISHLIST_PENDING,
+    },
   ),
   board(
     "Account-wishlist-empty-mobile.dc.html",
@@ -3767,7 +3778,11 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
-    accountWishlistBoard(true),
+    {
+      ...accountWishlistBoard(true),
+      status: "pending",
+      reason: WISHLIST_PENDING,
+    },
   ),
   board(
     "Account-lookup.dc.html",
