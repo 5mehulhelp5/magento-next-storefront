@@ -3,8 +3,8 @@
 # The code-review plugin is not used: its agent steps were skipped on every run (#94).
 #
 # One review per pull request (D-127): at high effort when it is opened, reopened, or marked ready
-# for review after being a draft. For another review, re-run this run's failed job, or run
-# /code-review in a session. A draft is not reviewed.
+# for review after being a draft. For another review, run /code-review high --comment <PR> in a
+# session. A draft is not reviewed.
 #
 # The job `review` is a gate (D-160, #431): it is green only when a review took place.
 # - It fails when the run made no model call. A run can end "success" in two seconds having
@@ -62,8 +62,9 @@ jobs:
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"
 
-          if gh api "$api/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' |
-            grep -qxF '.github/workflows/claude-code-review.yml'; then
+          # Read the whole list first: a failing call stops the step, never reads as "not changed".
+          files=$(gh api "$api/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
+          if grep -qxF '.github/workflows/claude-code-review.yml' <<< "$files"; then
             echo "review=false" >> "$GITHUB_OUTPUT"
             echo "Not reviewed: this pull request changes the review workflow, which the action does not run from a pull request. The coordinator's fresh /code-review high --comment is its review (docs/WORKFLOW.md, section 3)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -78,12 +79,15 @@ jobs:
             # lookup considers is printed with why it was or was not taken. A lookup that fails
             # finds nothing, so the push is reviewed: it never passes on a guess.
             # A pull_request run runs the pull request's own version of this file, so an earlier
-            # run counts only when this file at its head is the base's: otherwise a push that
-            # fakes the step "A review took place" and a later push that reverts it would pass.
+            # run counts only when it ran a version from the base: this file at its head is the
+            # base's, or the pull request had not changed it there (it equals the file at that
+            # head's merge base with the base, so the run used the base's copy of its day).
+            # Otherwise a push that fakes the step "A review took place" and a later push that
+            # reverts it would pass (#503).
             title="Review of #$PR"
             self=.github/workflows/claude-code-review.yml
             if ! base_blob=$(gh api "$api/contents/$self?ref=$BASE_SHA" --jq .sha) || [ -z "$base_blob" ]; then
-              echo "::warning::This file could not be read at the base ($BASE_SHA), so no earlier run counts."
+              echo "::warning::This file could not be read at the base ($BASE_SHA); only the merge-base comparison is used."
               base_blob=""
             fi
             listed=$(mktemp)
@@ -109,6 +113,29 @@ jobs:
               fi
             done
 
+            # Whether an earlier run at head $1 ran a version of this file from the base; sets
+            # $why when it did not, or when that cannot be told.
+            ran_base_version() {
+              local run_blob mb mb_blob
+              if ! run_blob=$(gh api "$api/contents/$self?ref=$1" --jq .sha) || [ -z "$run_blob" ]; then
+                why="not taken: this file could not be read at its head"
+                return 1
+              fi
+              if [ -n "$base_blob" ] && [ "$run_blob" = "$base_blob" ]; then
+                return 0
+              fi
+              if ! mb=$(gh api "$api/compare/$BASE_SHA...$1?per_page=1" --jq .merge_base_commit.sha) ||
+                [ -z "$mb" ] || ! mb_blob=$(gh api "$api/contents/$self?ref=$mb" --jq .sha); then
+                why="not taken: this file differs from the base's, and its merge base could not be read"
+                return 1
+              fi
+              if [ "$run_blob" = "$mb_blob" ]; then
+                return 0
+              fi
+              why="not taken: the pull request had changed this file at its head"
+              return 1
+            }
+
             echo "Earlier runs of this workflow on $HEAD_REF (newest first):"
             echo "run head status conclusion: verdict"
             taken=""
@@ -120,12 +147,8 @@ jobs:
                 why="not taken: another title ($name)"
               elif [ -n "$taken" ]; then
                 why="not read: a newer run was taken"
-              elif [ -z "$base_blob" ]; then
-                why="not taken: the base's version of this file is unknown"
-              elif ! run_blob=$(gh api "$api/contents/$self?ref=$head" --jq .sha); then
-                why="not taken: this file could not be read at its head"
-              elif [ "$run_blob" != "$base_blob" ]; then
-                why="not taken: this file at its head differs from the base's"
+              elif ! ran_base_version "$head"; then
+                : # $why is set
               elif ! jobs=$(gh api "$api/actions/runs/$run/jobs"); then
                 why="not taken: its jobs could not be read"
               else
@@ -149,7 +172,7 @@ jobs:
             if [ -n "$taken" ]; then
               echo "Took run $taken."
               echo "review=false" >> "$GITHUB_OUTPUT"
-              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, re-run this run's failed job, or run /code-review in a session. The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
+              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, run /code-review high --comment $PR in a session. The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "Took none: this push is reviewed."
