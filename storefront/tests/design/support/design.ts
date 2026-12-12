@@ -223,11 +223,6 @@ export async function settle(page: Page) {
     const decoded = Promise.all(pending.map((image) => image.decode().catch(() => null)));
     await Promise.race([decoded, new Promise((resolve) => setTimeout(resolve, 10_000))]);
   });
-  // The product page's wishlist button waits at half opacity (`aria-disabled`) until its state is
-  // read, after the page's load: a read still on its way can outlast the network's idle time (#497).
-  await page.locator('[data-slot="wishlist-button"][aria-disabled]').first().waitFor({
-    state: "detached",
-  });
   await page.waitForFunction(() =>
     document
       .getAnimations()
