@@ -39,6 +39,7 @@ Format: ID · date · status · who.
 | D-116 (rule 4's one GET route) | D-136 |
 | D-137 (the Hero's image box from md; its known limits on `sizes`) | D-155 |
 | D-109 (the release check before each staging release) | D-157 |
+| D-156 (the optional `PROJECT_TOKEN` in `magento-batch`) | D-163 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2207,3 +2208,17 @@ Known limits: none of this has run on GitHub, and it cannot before it is on `mai
 - **The policy names the file's path,** so a renamed workflow file needs the policy changed first.
 
 Known limits: the same-name check of #478 is as open as before. What ran on GitHub is in the session log (2026-12-12, #472 and #481).
+
+## D-163 · 2026-12-12 · Accepted · Owner (no project token, and the keys' exposure accepted as written down, 2026-12-12), Claude (#476)
+
+**The batch check's job holds no token of the owner's. Its three keys stay in reach of `main`'s unguarded code, and that is accepted because of what they are worth.** Found by the review of #474 (#476): with unattended merges, "`main`'s code" is whatever a session merged, and the batch check runs `magento/cli/setup`, `storefront/scripts/check-local.mjs`, the tests and the storefront's packages, none of them a guarded path, in the job that holds `COMPOSER_AUTH`, the snapshot's two keys and, until now, an optional `PROJECT_TOKEN`. Supersedes D-156's optional `PROJECT_TOKEN`.
+
+- **The token goes,** because it was the one secret there worth much: a classic token with the `public_repo` and `project` scopes, which writes as the owner to every public repository of his. `magento-batch.yml` gives `check:local --batch` the job's own token alone (it reads the repository and writes issues). The filed issues' project fields go back to the coordinator (`tools/project_item.py`), as they were without the token.
+- **Passing a secret to one step does not fence it.** The workflow already hands each key only to the step that uses it. Code that runs anywhere in the job can still read every secret the workflow names from the runner's memory: the runner's user has `sudo`, and the tests need Docker, which is root as well. Secrets have been taken from GitHub Actions this way (the compromised `tj-actions/changed-files` of March 2025 dumped the runner's memory into the log). So narrowing by step was rejected as a fix that only looks like one.
+- **A real fence is a second job that holds no secret,** and such a job cannot run the checks: they need the Magento stack on their own runner, and the stack comes from `cli/setup` with the Composer keys, or from the snapshot with its key. Not built.
+- **Guarding the scripts was rejected** (D-159): `check-local.mjs`, `scripts/local-checks/`, `magento/cli/` and the lockfile change in many pull requests, and a guard that fires often is approved without reading.
+- **What the remaining keys are worth.** `COMPOSER_AUTH` holds read-only keys: the `repo.magento.com` pair and a read-only token on the catalogue's repository. The snapshot's keys protect one cache entry; with a leaked signing key, a job on `main` could plant a snapshot that later runs install, which reaches the same keys again. All three can be replaced (`magento/README.md`, "The owner's set-up", steps 2 and 3).
+- **GitHub passes a job the secrets its workflow names,** and all of them only when the workflow asks for the whole set (`toJSON(secrets)`, or a name computed at run time; GitHub's CodeQL help, "Excessive secrets exposure"). So a `PROJECT_TOKEN` left in the environment reaches no runner once the workflow stops naming it, and naming a secret is a change under `.github/`, which waits for the owner's Approve. The owner deletes a saved one all the same.
+- **The working rule that is left** (`docs/GUARDRAILS.md`, section 4): a secret worth more than these does not go into a job that runs unguarded code, and a pull request that names another secret in a workflow says what code runs in that job.
+
+Known limits: `magento-batch.yml` runs from `main` only, so this change runs for the first time after its merge (session log, 2026-12-12, #476). The recording run's job is as D-156 left it.
