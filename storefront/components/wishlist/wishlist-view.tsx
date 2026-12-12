@@ -79,7 +79,7 @@ function Item({
       />
       <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
         {item.action === "add" ? (
-          <WishlistAddToCart product={item.product} />
+          <WishlistAddToCart product={item.product} customOptions={item.customOptions} />
         ) : (
           <Link
             href={href}

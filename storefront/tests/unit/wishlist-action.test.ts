@@ -80,6 +80,7 @@ beforeEach(() => {
   vi.stubEnv("REDIS_URL", "redis://127.0.0.1:6380");
   answers = {
     CustomerWishlist: () => ({ data: { customer: { wishlists: [wishlist("A")] } } }),
+    CustomerWishlistEntries: () => ({ data: { customer: { wishlists: [wishlist("A")] } } }),
     AddProductsToWishlist: (variables) => ({
       data: {
         addProductsToWishlist: {
@@ -155,7 +156,7 @@ describe("a customer", () => {
   it("reads the wishlist's SKUs with the session's token", async () => {
     await signedIn();
     expect(await loadWishlistState()).toEqual({ signedIn: true, items: [{ id: "7", sku: "A" }] });
-    expect(calls[0]?.operation).toBe("CustomerWishlist");
+    expect(calls[0]?.operation).toBe("CustomerWishlistEntries");
     expect(calls[0]?.headers.get("authorization")).toBe("Bearer customer-token");
   });
 
@@ -216,7 +217,7 @@ describe("a customer", () => {
       ],
     });
     expect(calls.map((call) => call.operation)).toEqual([
-      "CustomerWishlist",
+      "CustomerWishlistEntries",
       "AddProductsToWishlist",
     ]);
     expect(calls[1]?.variables.items).toEqual([
@@ -231,7 +232,7 @@ describe("a customer", () => {
       ok: true,
       items: [{ id: "7", sku: "A" }],
     });
-    expect(calls.map((call) => call.operation)).toEqual(["CustomerWishlist"]);
+    expect(calls.map((call) => call.operation)).toEqual(["CustomerWishlistEntries"]);
   });
 
   it("ends the session and its cart when Magento refuses the token", async () => {
@@ -245,7 +246,7 @@ describe("a customer", () => {
 
   it("answers unavailable when Magento cannot answer, and the heart's state says not known", async () => {
     await signedIn();
-    answers.CustomerWishlist = () => new Response("down", { status: 503 });
+    answers.CustomerWishlistEntries = () => new Response("down", { status: 503 });
     answers.AddProductsToWishlist = () => new Response("down", { status: 503 });
     expect(await addToWishlist({ sku: "A" })).toEqual({ ok: false, reason: "unavailable" });
     expect(await loadWishlistState()).toEqual({ signedIn: true, items: null });
@@ -285,13 +286,18 @@ describe("the wishlist page's read", () => {
     expect(read.signedOut).toBe(false);
     if (read.signedOut) return;
     expect(
-      read.value.items.map((item) => [item.product.sku, item.action, item.stock.onlyLeft]),
+      read.value.items.map((item) => [
+        item.product.sku,
+        item.action,
+        item.stock.onlyLeft,
+        item.customOptions,
+      ]),
     ).toEqual([
-      ["SIMPLE", "add", 3],
-      ["VIRTUAL", "add", null],
-      ["CONFIG", "options", null],
-      ["ENGRAVED", "options", null],
-      ["GONE", "view", null],
+      ["SIMPLE", "add", 3, false],
+      ["VIRTUAL", "add", null, false],
+      ["CONFIG", "options", null, false],
+      ["ENGRAVED", "options", null, true],
+      ["GONE", "view", null, false],
     ]);
   });
 

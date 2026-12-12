@@ -2709,6 +2709,113 @@ export type WishlistItemsFieldsFragment = { items_v2: { items: Array<
          | null }
      | null> } | null };
 
+export type WishlistEntriesFieldsFragment = { items_v2: { items: Array<
+      | { id: string, product:
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+         | null }
+      | { id: string, product:
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+         | null }
+      | { id: string, product:
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+         | null }
+      | { id: string, product:
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+         | null }
+      | { id: string, product:
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+         | null }
+      | { id: string, product:
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+          | { sku: string | null }
+         | null }
+     | null> } | null };
+
+export type CustomerWishlistEntriesQueryVariables = Exact<{
+  pageSize: number;
+}>;
+
+
+export type CustomerWishlistEntriesQuery = { customer: { wishlists: Array<{ items_v2: { items: Array<
+          | { id: string, product:
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+             | null }
+          | { id: string, product:
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+             | null }
+          | { id: string, product:
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+             | null }
+          | { id: string, product:
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+             | null }
+          | { id: string, product:
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+             | null }
+          | { id: string, product:
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+             | null }
+         | null> } | null } | null> } | null };
+
 export type CustomerWishlistQueryVariables = Exact<{
   pageSize: number;
 }>;
@@ -3068,346 +3175,52 @@ export type AddProductsToWishlistMutationVariables = Exact<{
 
 export type AddProductsToWishlistMutation = { addProductsToWishlist: { wishlist: { items_v2: { items: Array<
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
          | null> } | null }, user_errors: Array<{ code: WishListUserInputErrorType, message: string } | null> } | null };
 
@@ -3420,346 +3233,52 @@ export type RemoveProductsFromWishlistMutationVariables = Exact<{
 
 export type RemoveProductsFromWishlistMutation = { removeProductsFromWishlist: { wishlist: { items_v2: { items: Array<
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
           | { id: string, product:
-              | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'ConfigurableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, configurable_options: Array<{ attribute_code: string | null, label: string | null, position: number | null, values: Array<{ uid: string | null, label: string | null, swatch_data:
-                      | { __typename: 'ColorSwatchData', value: string | null }
-                      | { __typename: 'ImageSwatchData', thumbnail: string | null, value: string | null }
-                      | { __typename: 'TextSwatchData', value: string | null }
-                     | null } | null> | null } | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'DownloadableProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'GroupedProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'SimpleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
-              | { __typename: 'VirtualProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                  | { required: boolean | null }
-                 | null> | null, listing_attributes: Array<{ code: string, label: string, value: string } | null>, small_image: { url: string | null, label: string | null } | null, price_range: { minimum_price: { regular_price: { value: number | null }, final_price: { value: number | null } }, maximum_price: { final_price: { value: number | null } } | null } }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
+              | { sku: string | null }
              | null }
          | null> } | null }, user_errors: Array<{ code: WishListUserInputErrorType, message: string } | null> } | null };
 
@@ -4158,6 +3677,18 @@ export const WishlistItemsFieldsFragmentDoc = new TypedDocumentString(`
     }
   }
 }`, {"fragmentName":"WishlistItemsFields"}) as unknown as TypedDocumentString<WishlistItemsFieldsFragment, unknown>;
+export const WishlistEntriesFieldsFragmentDoc = new TypedDocumentString(`
+    fragment WishlistEntriesFields on Wishlist {
+  items_v2(currentPage: 1, pageSize: $pageSize) {
+    items {
+      id
+      product {
+        sku
+      }
+    }
+  }
+}
+    `, {"fragmentName":"WishlistEntriesFields"}) as unknown as TypedDocumentString<WishlistEntriesFieldsFragment, unknown>;
 export const CartDocument = new TypedDocumentString(`
     query Cart($cartId: String!) {
   cart(cart_id: $cartId) {
@@ -6506,6 +6037,24 @@ export const AddressFormDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AddressFormQuery, AddressFormQueryVariables>;
+export const CustomerWishlistEntriesDocument = new TypedDocumentString(`
+    query CustomerWishlistEntries($pageSize: Int!) {
+  customer {
+    wishlists(currentPage: 1, pageSize: 1) {
+      ...WishlistEntriesFields
+    }
+  }
+}
+    fragment WishlistEntriesFields on Wishlist {
+  items_v2(currentPage: 1, pageSize: $pageSize) {
+    items {
+      id
+      product {
+        sku
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<CustomerWishlistEntriesQuery, CustomerWishlistEntriesQueryVariables>;
 export const CustomerWishlistDocument = new TypedDocumentString(`
     query CustomerWishlist($pageSize: Int!) {
   customer {
@@ -6584,7 +6133,7 @@ export const AddProductsToWishlistDocument = new TypedDocumentString(`
     mutation AddProductsToWishlist($wishlistId: ID!, $items: [WishlistItemInput!]!, $pageSize: Int!) {
   addProductsToWishlist(wishlistId: $wishlistId, wishlistItems: $items) {
     wishlist {
-      ...WishlistItemsFields
+      ...WishlistEntriesFields
     }
     user_errors {
       code
@@ -6592,68 +6141,12 @@ export const AddProductsToWishlistDocument = new TypedDocumentString(`
     }
   }
 }
-    fragment ProductTile on ProductInterface {
-  uid
-  sku
-  name
-  url_key
-  listing_attributes {
-    code
-    label
-    value
-  }
-  small_image {
-    url
-    label
-  }
-  price_range {
-    minimum_price {
-      regular_price {
-        value
-      }
-      final_price {
-        value
-      }
-    }
-    maximum_price {
-      final_price {
-        value
-      }
-    }
-  }
-  ... on ConfigurableProduct {
-    configurable_options {
-      attribute_code
-      label
-      position
-      values {
-        uid
-        label
-        swatch_data {
-          __typename
-          value
-          ... on ImageSwatchData {
-            thumbnail
-          }
-        }
-      }
-    }
-  }
-}
-fragment WishlistItemsFields on Wishlist {
+    fragment WishlistEntriesFields on Wishlist {
   items_v2(currentPage: 1, pageSize: $pageSize) {
     items {
       id
       product {
-        ...ProductTile
-        __typename
-        stock_status
-        only_x_left_in_stock
-        ... on CustomizableProductInterface {
-          options {
-            required
-          }
-        }
+        sku
       }
     }
   }
@@ -6662,7 +6155,7 @@ export const RemoveProductsFromWishlistDocument = new TypedDocumentString(`
     mutation RemoveProductsFromWishlist($wishlistId: ID!, $ids: [ID!]!, $pageSize: Int!) {
   removeProductsFromWishlist(wishlistId: $wishlistId, wishlistItemsIds: $ids) {
     wishlist {
-      ...WishlistItemsFields
+      ...WishlistEntriesFields
     }
     user_errors {
       code
@@ -6670,68 +6163,12 @@ export const RemoveProductsFromWishlistDocument = new TypedDocumentString(`
     }
   }
 }
-    fragment ProductTile on ProductInterface {
-  uid
-  sku
-  name
-  url_key
-  listing_attributes {
-    code
-    label
-    value
-  }
-  small_image {
-    url
-    label
-  }
-  price_range {
-    minimum_price {
-      regular_price {
-        value
-      }
-      final_price {
-        value
-      }
-    }
-    maximum_price {
-      final_price {
-        value
-      }
-    }
-  }
-  ... on ConfigurableProduct {
-    configurable_options {
-      attribute_code
-      label
-      position
-      values {
-        uid
-        label
-        swatch_data {
-          __typename
-          value
-          ... on ImageSwatchData {
-            thumbnail
-          }
-        }
-      }
-    }
-  }
-}
-fragment WishlistItemsFields on Wishlist {
+    fragment WishlistEntriesFields on Wishlist {
   items_v2(currentPage: 1, pageSize: $pageSize) {
     items {
       id
       product {
-        ...ProductTile
-        __typename
-        stock_status
-        only_x_left_in_stock
-        ... on CustomizableProductInterface {
-          options {
-            required
-          }
-        }
+        sku
       }
     }
   }

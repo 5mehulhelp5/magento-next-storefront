@@ -53,15 +53,17 @@ export function removeGuestSku(sku: string): void {
 
 /**
  * Sends the guest's wishlist into the signed-in customer's, and empties it once Magento has taken
- * it. Nothing is sent when it is empty. Waits at most `MERGE_WAIT_MS`; a failure keeps the list
+ * it (or refused it as a whole, which a retry would not change). Nothing is sent when it is empty. Waits at most `MERGE_WAIT_MS`; a failure keeps the list
  * for the next try (the wishlist page and the product page's heart try again). True when the list
  * is empty afterwards.
  */
 export async function mergeGuestWishlistNow(): Promise<boolean> {
   const skus = readGuestWishlist();
   if (skus.length === 0) return true;
+  // A merge Magento refused as a whole (a wishlist switched off) or the schema refused can never
+  // succeed: the list goes as if taken, or every page would send it again.
   const merged = mergeGuestWishlist({ skus }).then(
-    (result) => result.ok,
+    (result) => result.ok || result.reason === "refused" || result.reason === "invalid",
     () => false,
   );
   const waited = new Promise<false>((resolve) =>

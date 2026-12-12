@@ -16,7 +16,14 @@ import { mergeGuestWishlistNow, readGuestWishlist } from "@/lib/wishlist/browser
 // guest's wishlist kept in this browser that sign-in could not send.
 
 /** One of a simple or virtual product into the cart; the cart drawer opens with it (D-087). */
-export function WishlistAddToCart({ product }: { product: ProductTile }) {
+export function WishlistAddToCart({
+  product,
+  customOptions,
+}: {
+  product: ProductTile;
+  /** The product has optional custom options: its lines are not told apart by SKU alone. */
+  customOptions: boolean;
+}) {
   const t = useTranslator();
   const cart = useOptionalCart();
   const adding = useOptionalCartSnapshot().adding !== null;
@@ -36,6 +43,7 @@ export function WishlistAddToCart({ product }: { product: ProductTile }) {
             urlKey: product.urlKey,
             image: product.image,
             options: [],
+            ...(customOptions && { customOptions: true as const }),
           },
         );
       }}
@@ -58,7 +66,8 @@ export function WishlistRemove({ id, name }: { id: string; name: string }) {
       try {
         const result = await removeFromWishlist({ id });
         if (result.ok) return router.refresh();
-        if (result.reason === "expired") return signInAgain();
+        // The session ended, here or in another tab: only signing in again helps.
+        if (result.reason === "expired" || result.reason === "signed-out") return signInAgain();
         const text =
           result.reason === "refused" && result.message
             ? result.message

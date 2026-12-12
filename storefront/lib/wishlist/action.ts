@@ -7,9 +7,9 @@ import { browserContext, requestStore } from "@/lib/session/context";
 import { clearCartCookie, clearSession, readSession } from "@/lib/session/cookies";
 
 import { guestWishlistSchema, wishlistItemSchema, wishlistProductSchema } from "./input";
-import { fetchAddToWishlist, fetchRemoveFromWishlist, fetchWishlist } from "./operations";
+import { fetchAddToWishlist, fetchRemoveFromWishlist, fetchWishlistEntries } from "./operations";
 import type { WishlistAccess, WishlistAnswer } from "./operations";
-import type { Wishlist, WishlistChange, WishlistFailure, WishlistState } from "./types";
+import type { WishlistChange, WishlistFailure, WishlistState } from "./types";
 
 // The wishlist's Server Actions (spec 05 section 5, D-165). Each parses its input with a strict
 // schema and reads the session itself; none takes a wishlist or customer ID, so each changes only
@@ -19,10 +19,6 @@ import type { Wishlist, WishlistChange, WishlistFailure, WishlistState } from ".
 async function access(): Promise<WishlistAccess> {
   const [store, browser] = await Promise.all([requestStore(), browserContext()]);
   return { store, browser };
-}
-
-function itemsOf(wishlist: Wishlist) {
-  return wishlist.items.map((item) => ({ id: item.id, sku: item.product.sku }));
 }
 
 /** Magento's refusal of the input, as `graphql-input` (a disabled wishlist, an unknown product). */
@@ -50,12 +46,12 @@ async function withToken(
   const session = await readSession();
   if (!session) return SIGNED_OUT;
   try {
-    const { wishlist, refused } = await change(await access(), session.token);
+    const { entries, refused } = await change(await access(), session.token);
     if (refusalCounts && refused.length > 0) {
       return { ok: false, reason: "refused", message: refused.join(" ") };
     }
     if (refused.length > 0) console.warn(`wishlist: ${label}: Magento refused some`, { refused });
-    return { ok: true, items: itemsOf(wishlist) };
+    return { ok: true, items: entries };
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof MagentoUnauthenticated) {
@@ -80,8 +76,7 @@ export async function loadWishlistState(): Promise<WishlistState> {
   const session = await readSession();
   if (!session) return { signedIn: false };
   try {
-    const wishlist = await fetchWishlist(await access(), session.token);
-    return { signedIn: true, items: itemsOf(wishlist) };
+    return { signedIn: true, items: await fetchWishlistEntries(await access(), session.token) };
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof MagentoUnauthenticated) {
@@ -119,10 +114,10 @@ export async function mergeGuestWishlist(input: unknown): Promise<WishlistChange
   const { skus } = parsed.data;
   return withToken(
     async (magento, token) => {
-      const current = await fetchWishlist(magento, token);
-      const kept = new Set(current.items.map((item) => item.product.sku));
+      const current = await fetchWishlistEntries(magento, token);
+      const kept = new Set(current.map((entry) => entry.sku));
       const missing = [...new Set(skus)].filter((sku) => !kept.has(sku));
-      if (missing.length === 0) return { wishlist: current, refused: [] };
+      if (missing.length === 0) return { entries: current, refused: [] };
       return fetchAddToWishlist(magento, token, missing);
     },
     "merge",

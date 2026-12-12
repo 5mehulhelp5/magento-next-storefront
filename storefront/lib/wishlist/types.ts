@@ -20,6 +20,8 @@ export type WishlistItem = {
   readonly product: ProductTile;
   readonly stock: StockState;
   readonly action: WishlistItemAction;
+  /** The product has custom options of its own (all optional where the action is `add`). */
+  readonly customOptions: boolean;
 };
 
 export type Wishlist = {

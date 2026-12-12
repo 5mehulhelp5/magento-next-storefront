@@ -364,6 +364,7 @@ const WISHLIST: Wishlist = {
     },
     stock: IN_STOCK,
     action: "add" as const,
+    customOptions: false,
   })),
 };
 

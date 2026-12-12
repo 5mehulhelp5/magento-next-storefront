@@ -85,6 +85,16 @@ describe("the merge at sign-in", () => {
   });
 
   it.each([
+    ["refused as a whole", { ok: false, reason: "refused", message: "off" }],
+    ["refused by the schema", { ok: false, reason: "invalid" }],
+  ])("drops a list that can never be merged (%s)", async (_name, answer) => {
+    addGuestSku("A");
+    mergeGuestWishlist.mockResolvedValue(answer);
+    expect(await mergeGuestWishlistNow()).toBe(true);
+    expect(readGuestWishlist()).toEqual([]);
+  });
+
+  it.each([
     ["signed out", () => Promise.resolve({ ok: false, reason: "signed-out" })],
     ["unavailable", () => Promise.resolve({ ok: false, reason: "unavailable" })],
     ["no answer", () => Promise.reject(new Error("network"))],

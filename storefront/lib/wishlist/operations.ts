@@ -2,13 +2,16 @@ import "server-only";
 
 import { toProductTile } from "@/lib/catalog/listing";
 import { graphql } from "@/lib/graphql/gql";
-import type { WishlistItemsFieldsFragment } from "@/lib/graphql/graphql";
+import type {
+  WishlistEntriesFieldsFragment,
+  WishlistItemsFieldsFragment,
+} from "@/lib/graphql/graphql";
 import { magento } from "@/lib/magento/magento";
 import type { BrowserContext } from "@/lib/magento/magento";
 import type { StoreContext } from "@/lib/store/request";
 
 import { WISHLIST_PAGE_SIZE } from "./types";
-import type { Wishlist, WishlistItem, WishlistItemAction } from "./types";
+import type { Wishlist, WishlistEntry, WishlistItem, WishlistItemAction } from "./types";
 
 // The customer's wishlist in Magento (spec 05 section 5, D-165): every call a POST with the
 // customer's token, outside any cache (spec 00 rule 1). Magento Open Source keeps one wishlist per
@@ -45,6 +48,30 @@ graphql(`
   }
 `);
 
+// What the heart, the merge and the mutations' answers need: each item's ID and product SKU.
+graphql(`
+  fragment WishlistEntriesFields on Wishlist {
+    items_v2(currentPage: 1, pageSize: $pageSize) {
+      items {
+        id
+        product {
+          sku
+        }
+      }
+    }
+  }
+`);
+
+const WISHLIST_ENTRIES_DOCUMENT = graphql(`
+  query CustomerWishlistEntries($pageSize: Int!) {
+    customer {
+      wishlists(currentPage: 1, pageSize: 1) {
+        ...WishlistEntriesFields
+      }
+    }
+  }
+`);
+
 const WISHLIST_DOCUMENT = graphql(`
   query CustomerWishlist($pageSize: Int!) {
     customer {
@@ -59,7 +86,7 @@ const ADD_DOCUMENT = graphql(`
   mutation AddProductsToWishlist($wishlistId: ID!, $items: [WishlistItemInput!]!, $pageSize: Int!) {
     addProductsToWishlist(wishlistId: $wishlistId, wishlistItems: $items) {
       wishlist {
-        ...WishlistItemsFields
+        ...WishlistEntriesFields
       }
       user_errors {
         code
@@ -73,7 +100,7 @@ const REMOVE_DOCUMENT = graphql(`
   mutation RemoveProductsFromWishlist($wishlistId: ID!, $ids: [ID!]!, $pageSize: Int!) {
     removeProductsFromWishlist(wishlistId: $wishlistId, wishlistItemsIds: $ids) {
       wishlist {
-        ...WishlistItemsFields
+        ...WishlistEntriesFields
       }
       user_errors {
         code
@@ -95,7 +122,8 @@ function toWishlist(fragment: ItemsFragment | null | undefined): Wishlist {
     const tile = toProductTile(product);
     if (!tile) return [];
     const inStock = product.stock_status === "IN_STOCK";
-    const required = "options" in product && (product.options ?? []).some((o) => o?.required);
+    const options = "options" in product ? (product.options ?? []) : [];
+    const required = options.some((option) => option?.required);
     const action: WishlistItemAction = !inStock
       ? "view"
       : ONE_PRESS_TYPES.has(product.__typename) && !required
@@ -110,32 +138,52 @@ function toWishlist(fragment: ItemsFragment | null | undefined): Wishlist {
           onlyLeft: inStock ? (product.only_x_left_in_stock ?? null) : null,
         },
         action,
+        customOptions: options.length > 0,
       },
     ];
   });
   return { items };
 }
 
-/** A mutation's answer: the wishlist afterwards, and Magento's messages for what it refused. */
+function toEntries(fragment: WishlistEntriesFieldsFragment | null | undefined): WishlistEntry[] {
+  return (fragment?.items_v2?.items ?? []).flatMap((item) =>
+    item?.id && item.product?.sku ? [{ id: item.id, sku: item.product.sku }] : [],
+  );
+}
+
+/** A mutation's answer: the wishlist's entries afterwards, and Magento's messages for what it refused. */
 export type WishlistAnswer = {
-  readonly wishlist: Wishlist;
+  readonly entries: readonly WishlistEntry[];
   readonly refused: readonly string[];
 };
 
 function answered(
   answer: {
-    readonly wishlist: ItemsFragment;
+    readonly wishlist: WishlistEntriesFieldsFragment;
     readonly user_errors: readonly ({ readonly message: string } | null)[];
   } | null,
 ): WishlistAnswer {
   if (!answer) throw new Error("the wishlist mutation answered nothing");
   return {
-    wishlist: toWishlist(answer.wishlist),
+    entries: toEntries(answer.wishlist),
     refused: answer.user_errors.flatMap((error) => (error?.message ? [error.message] : [])),
   };
 }
 
-/** The customer's wishlist; empty when Magento has none for them yet. */
+/** The items' IDs and SKUs alone, for the product page's heart and the merge. */
+export async function fetchWishlistEntries(
+  access: WishlistAccess,
+  token: string,
+): Promise<WishlistEntry[]> {
+  const { data } = await magento(
+    WISHLIST_ENTRIES_DOCUMENT,
+    { pageSize: WISHLIST_PAGE_SIZE },
+    { store: access.store, method: "POST", token, browser: access.browser },
+  );
+  return toEntries(data.customer?.wishlists[0]);
+}
+
+/** The customer's wishlist for its page; empty when Magento has none for them yet. */
 export async function fetchWishlist(access: WishlistAccess, token: string): Promise<Wishlist> {
   const { data } = await magento(
     WISHLIST_DOCUMENT,

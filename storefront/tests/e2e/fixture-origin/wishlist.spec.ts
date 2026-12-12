@@ -78,9 +78,11 @@ test("a customer's heart shows what is kept and adds with the session's token", 
   baseURL,
 }) => {
   await setSessionCookie(page.context(), baseURL);
-  await injectData("CustomerWishlist", WISHLIST_PAGE, customerWishlist([]), 5);
+  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([]), 5);
   await page.goto("/e2e-simple");
-  await expect.poll(() => requestCount("CustomerWishlist", WISHLIST_PAGE)).toBeGreaterThan(0);
+  await expect
+    .poll(() => requestCount("CustomerWishlistEntries", WISHLIST_PAGE))
+    .toBeGreaterThan(0);
   await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
 
   const add = { wishlistId: "0", items: [{ sku: "E2E-SIMPLE", quantity: 1 }], ...WISHLIST_PAGE };
@@ -157,8 +159,8 @@ test("a guest's list is merged once the visitor is signed in, adding only what i
   );
   await setSessionCookie(page.context(), baseURL);
   // The heart's first read, the merge's read, then the read after the merge.
-  await injectData("CustomerWishlist", WISHLIST_PAGE, customerWishlist([SIMPLE]), 2);
-  await injectData("CustomerWishlist", WISHLIST_PAGE, customerWishlist([SIMPLE, CONFIG]), 3);
+  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([SIMPLE]), 2);
+  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([SIMPLE, CONFIG]), 3);
   const add = { wishlistId: "0", items: [{ sku: "E2E-CONFIG", quantity: 1 }], ...WISHLIST_PAGE };
   await injectData("AddProductsToWishlist", add, {
     addProductsToWishlist: { wishlist: wishlistData([SIMPLE, CONFIG]), user_errors: [] },
