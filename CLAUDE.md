@@ -12,7 +12,7 @@ The work spans many sessions, possibly on different models. **The documents in `
 
 ## End of every session
 
-1. Each task goes through a pull request from its own branch, with `Closes #<number>` and how it was verified in the description (spec 00, section 6; D-031). Bind the pull request in the desktop app and turn Auto-fix on; the Claude review workflow comments on it, and the session fixes what it finds. The coordinator merges, one at a time (`docs/WORKFLOW.md`, D-140). Open a new issue for any bug or gap found that is not fixed in this session, and add it to the project ("Issues and the project" below).
+1. Each task goes through a pull request from its own branch, with `Closes #<number>` and how it was verified in the description (spec 00, section 6; D-031). Watch the pull request: in the desktop app, bind it and turn Auto-fix on; in a cloud session, subscribe to its activity (`docs/WORKFLOW.md`, section 3). The Claude review workflow comments on it, and the session fixes what it finds. The coordinator merges, one at a time (`docs/WORKFLOW.md`, D-140). Open a new issue for any bug or gap found that is not fixed in this session, and add it to the project ("Issues and the project" below).
 2. Add the session log entry as a new file, `docs/log/YYYY-MM-DD-<slug>.md` (format in `docs/log/README.md`), saying what was done and **how it was verified** (unit test, browser test against local Magento, deployed preview, or not verified). Never edit another entry's file, and never add entries to `docs/STATUS-LOG.md` (D-124). Update `docs/STATUS.md` only when the plan changes: what is next, the order, or what waits on the owner. A task's own progress lives in its issue, its pull request and its log file, so two pull requests don't both edit `STATUS.md`. After merging `main` into a branch that added its entry to `STATUS-LOG.md`, move that entry into its own file in `docs/log/`.
 3. If the design changed, update the spec in the same change, and add an entry to `docs/DECISIONS.md` for anything architectural. A decision is changed by a new entry that supersedes the old one.
 
@@ -36,7 +36,7 @@ Every issue is in the user-owned GitHub Project **M2 Storefront**, <https://gith
 7. `placeOrder` is never retried automatically and never sent while an earlier attempt's outcome is unknown.
 8. No `loading.tsx`. No importing `next/link` outside the Link wrapper. No `process.env` outside `lib/config/env.ts` and tool config files.
 9. **A local reference store, if `CLAUDE.local.md` names one, is read-only.** Reading its source, docs and `README.md` is allowed. Never modify it, never run its containers or any command inside it, never read its `.env`, `auth.json` or `app/etc/env.php`.
-10. Never commit secrets. Commit only when the owner asks, or on a pull request whose Auto-fix is on. Never commit directly to `main`.
+10. Never commit secrets. Commit only when the owner asks, or on a pull request the session watches (Auto-fix on, or a cloud session subscribed to it). Never commit directly to `main`.
 
 The full rule list, with what enforces each rule, is in `docs/specs/00-conventions.md`, section 4. `storefront/CLAUDE.md` repeats it with the same numbers for sessions and reviews working in `storefront/`; change both together.
 
