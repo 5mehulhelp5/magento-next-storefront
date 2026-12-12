@@ -34,6 +34,7 @@ import { PurchaseOptionsForm } from "@/components/product/purchase-options-form"
 import { ProductDetails, ProductDetailsView } from "@/components/product/spec-table";
 import { VariantBuyBox } from "@/components/product/variant-buy-box";
 import { BrowseCategories } from "@/components/search/search-results";
+import { WishlistView } from "@/components/wishlist/wishlist-view";
 import { TOP_CATEGORY_PLACEHOLDERS, TopCategoryLinks } from "@/components/shell/not-found-view";
 import { LoadingRegion } from "@/components/ui/loading-region";
 import { Placeholder } from "@/components/ui/placeholder";
@@ -41,6 +42,7 @@ import type { ViewLine } from "@/lib/cart/browser";
 import type { AccountAddress, OrderDetail, OrderSummary } from "@/lib/customer/types";
 import { getNavigation, getProduct } from "@/lib/catalog/server";
 import type { ProductTile } from "@/lib/catalog/types";
+import type { Wishlist } from "@/lib/wishlist/types";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
 import type { StoreContext } from "@/lib/store/request";
@@ -88,7 +90,13 @@ const IN_STOCK = { inStock: true, onlyLeft: null };
 const LOW_STOCK = { inStock: true, onlyLeft: 3 };
 const SOLD_OUT = { inStock: false, onlyLeft: null };
 const STOCK_LOOSE = ["stock-status"];
-const SOLD_OUT_LOOSE = ["stock-status", "add-to-cart", "quantity-stepper", "quantity-value"];
+const SOLD_OUT_LOOSE = [
+  "stock-status",
+  "add-to-cart",
+  "quantity-stepper",
+  "quantity-value",
+  "wishlist-button",
+];
 
 const ACCOUNT_ADDRESSES: readonly AccountAddress[] = [
   {
@@ -293,7 +301,8 @@ export default async function PlaceholdersFixture() {
           name={String(name)}
           fallbacks={["BuyBoxView"]}
           // The stock badge's place is the row's (`min-h-5`). A sold-out product's one full-width
-          // button takes the stepper's and Add to cart's place in the same row (the sold-out board).
+          // button takes the place of the stepper, Add to cart and the wishlist button in the same row
+          // (the sold-out board).
           loose={name === "buy-box-sold-out" ? SOLD_OUT_LOOSE : STOCK_LOOSE}
           content={
             <div className="max-w-[440px]">
@@ -337,6 +346,27 @@ const TILES: readonly ProductTile[] = [
   attributes: [{ code: "material", label: "Material", value: "Linen" }],
   swatches: null,
 }));
+
+// Four kept products whose names, attributes, prices and stock each take one line, as the
+// placeholder's cards draw them (a page of more is the cards' own count, D-123).
+const WISHLIST: Wishlist = {
+  items: ["Linen dress", "Cotton tee", "Wool scarf", "Belt"].map((name, index) => ({
+    id: String(index + 1),
+    product: {
+      uid: `wish-${index}`,
+      sku: `WISH-${index}`,
+      name,
+      urlKey: TILE_URL_KEYS[index]!,
+      image: null,
+      price: { minimum: 29, maximum: 29, regular: 29 },
+      attributes: [{ code: "material", label: "Material", value: "Linen" }],
+      swatches: null,
+    },
+    stock: IN_STOCK,
+    action: "add" as const,
+    customOptions: false,
+  })),
+};
 
 const LINES: readonly ViewLine[] = ["Linen wrap dress", "Washed linen shirt"].map(
   (name, index) => ({
@@ -617,6 +647,22 @@ async function RecordedPairs({
         loose={["delete-address"]}
         content={<AddressesView addresses={ACCOUNT_ADDRESSES} t={t} locale={locale} />}
         placeholder={<AddressesView addresses={null} t={t} locale={locale} />}
+      />
+      <Pair
+        name="account-wishlist"
+        fallbacks={["WishlistView"]}
+        // The card's own slots, its price's figures and its buttons' labels are leaves of the
+        // item, its card's image box and foot, which are checked.
+        loose={[
+          "product-card",
+          "product-card-details",
+          "tile-price",
+          "stock-status",
+          "wishlist-add-to-cart",
+          "wishlist-remove",
+        ]}
+        content={<WishlistView wishlist={WISHLIST} money={money} t={t} locale={locale} />}
+        placeholder={<WishlistView wishlist={null} money={null} t={t} locale={locale} />}
       />
       <Pair
         name="account-address-form"
