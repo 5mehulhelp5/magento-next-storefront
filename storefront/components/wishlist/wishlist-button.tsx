@@ -1,6 +1,7 @@
 "use client";
 
 import { HeartIcon } from "lucide-react";
+import { cn } from "cn";
 
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -27,7 +28,8 @@ export function WishlistButton() {
         disabled={!wishlist}
         aria-disabled={wishlist?.pending || wishlist?.waiting || undefined}
         onClick={wishlist?.press}
-        className={buttonVariants({ variant: "outline", size: "icon-lg" })}
+        // The large button squared, as the Product boards draw it: 44 px, no padding, its 22 px line.
+        className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-11 px-0 py-0")}
       >
         <HeartIcon aria-hidden="true" fill={pressed ? "currentColor" : "none"} />
       </button>

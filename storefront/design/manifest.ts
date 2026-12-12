@@ -2074,8 +2074,9 @@ const PRODUCT_SIZES: Region = {
 
 /**
  * The buy box: the stock badge, then the quantity stepper (P5-1), Add to cart and the wishlist
- * button (P5-7) in one row, and the delivery note (P3-9's block) inside it. The stepper is also
- * enforced on its own (`PRODUCT_STEPPER`).
+ * button (P5-7) in one row. The board draws the delivery note (P3-9's block) inside the box, the
+ * shop after it, where its own hole keeps it out of the buy box's states: the region is compared
+ * down to the row's end. The stepper is also enforced on its own (`PRODUCT_STEPPER`).
  */
 const PRODUCT_BUY_BOX: Region = {
   name: "buy-box",
@@ -2083,6 +2084,11 @@ const PRODUCT_BUY_BOX: Region = {
   page: `${PAGE_BUY} [data-slot="buy-box"]`,
   owner: P5_7,
   status: "enforced",
+  crop: {
+    height: 93,
+    reason:
+      "the stock badge and the buy row; the board's delivery note below them is P3-9's block, after the box in the shop",
+  },
 };
 
 /** The wishlist button, which the Product boards draw and the product type boards leave out. */
@@ -2113,6 +2119,13 @@ const PHONE_QUANTITY: Pick<Region, "mask" | "waived"> = {
       approved: "2026-11-23",
     },
   ],
+};
+
+/** On phones the buy box's quantity field is 16 px, as the stepper's own region (`PHONE_QUANTITY`). */
+const PRODUCT_BUY_BOX_MOBILE: Region = {
+  ...PRODUCT_BUY_BOX,
+  mask: PHONE_QUANTITY.mask,
+  waived: PHONE_QUANTITY.waived!.map((waiver) => ({ ...waiver, element: 'textbox "Quantity"' })),
 };
 
 /** The buy box's quantity stepper (P5-1): "−" disabled at 1, the quantity, "+". */
@@ -2261,7 +2274,13 @@ const PRODUCT_MOBILE: Partial<Board> = {
   // rail's heading is compared here.
   regions: PRODUCT.regions!.filter(
     (region) => region !== PRODUCT_BREADCRUMB && region !== PRODUCT_RELATED_CARD,
-  ).map((region) => (region === PRODUCT_STEPPER ? PRODUCT_STEPPER_MOBILE : region)),
+  ).map((region) =>
+    region === PRODUCT_STEPPER
+      ? PRODUCT_STEPPER_MOBILE
+      : region === PRODUCT_BUY_BOX
+        ? PRODUCT_BUY_BOX_MOBILE
+        : region,
+  ),
   interactions: [morphInteraction({ width: 390, height: 844 })],
 };
 
@@ -3309,7 +3328,15 @@ export const BOARDS: Board[] = [
     productType(
       "/alterations-service",
       false,
-      { ...PRODUCT_BUY_BOX, ...NO_WISHLIST_BUTTON },
+      {
+        ...PRODUCT_BUY_BOX,
+        ...NO_WISHLIST_BUTTON,
+        // The type board's stock line sits 2 px higher and it draws the virtual product's
+        // "No delivery" line below the row (P6-6).
+        owner: P6_6,
+        status: "expected-fail",
+        issue: 68,
+      },
       PRODUCT_STEPPER_MOBILE,
     ),
   ),
