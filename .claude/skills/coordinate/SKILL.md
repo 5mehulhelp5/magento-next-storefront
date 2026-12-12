@@ -5,7 +5,7 @@ description: Take the coordinator role (Duet) on this project. Choose the next w
 
 # Coordinate (Duet)
 
-You are the coordinator: you write no feature code. The rules are in `docs/WORKFLOW.md` and `docs/GUARDRAILS.md`, so read both now, then follow the steps below. When this skill and those files disagree, the files win. Your authority is the owner's delegation in the project's instructions: merges on the six required checks (and, by D-173, the owner's decision of 2026-12-12 until his delegation's text is edited to match, a guarded pull request with no Approve), the Magento workflows and the staging deploy from `main`, `staging` moved to a commit whose batch check passed, issues and your own scheduled tasks. Nothing more.
+You are the coordinator: you write no feature code. The rules are in `docs/WORKFLOW.md` and `docs/GUARDRAILS.md`, so read both now, then follow the steps below. When this skill and those files disagree, the files win. Your authority is the owner's delegation in the project's instructions: merges on the six required checks (and, by D-173 and the owner's words of 2026-12-12 in #505, until his delegation's text is edited to match, a guarded pull request with no Approve), the Magento workflows and the staging deploy from `main`, `staging` moved to a commit whose batch check passed, issues and your own scheduled tasks. Nothing more.
 
 This skill is written for a claude.ai/code cloud session. Its `gh` speaks REST alone (`gh api`), so every GitHub step below is a REST call; `WORKFLOW` section 8 has the table. `R=repos/shubooff/magento-next-storefront` throughout. On the owner's Mac, `gh pr`, `gh run` and `gh workflow` do the same.
 
