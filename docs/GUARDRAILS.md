@@ -22,22 +22,37 @@ These paths define the checks, the rules sessions follow, and the jobs that hold
 | `docs/GUARDRAILS.md` | This file. |
 | `tools/enforce-guardrails.sh` | The owner runs it with admin rights. |
 
-The pattern, on a file's path from the repository's root, for `grep -iE`:
+The pattern, on a file's path from the repository's root, for `grep -iE` (the same as `GUARDED` in the function below):
 
 ```
 ^(\.github/|\.gitleaks\.toml$|\.gitleaksignore$|\.mcp\.json$|docs/GUARDRAILS\.md$|tools/enforce-guardrails\.sh$)|(^|/)\.claude/|(^|/)CLAUDE(\.local)?\.md$
 ```
 
-- **Which pull requests are guarded: the coordinator decides** (D-174). No check on GitHub names them any more: the check `owner approval` and its workflow are gone (D-173 made it pass on every pull request, the owner took it out of the ruleset on 2026-12-12, and #508 deleted the workflow). The coordinator lists the pull request's files, a renamed file under its old name too, and matches the whole list against the pattern once. Every page is read, by the pull request's file count (never `--paginate`, which can stop after the first page; `docs/WORKFLOW.md`, section 8), and `R` is `repos/shubooff/magento-next-storefront`:
+- **Which pull requests are guarded: the coordinator decides** (D-174). No check on GitHub names them any more: the check `owner approval` and its workflow are gone (D-173 made it pass on every pull request, the owner took it out of the ruleset on 2026-12-12, and #508 deleted the workflow). The coordinator runs `guarded <N>` below. It reads every page of the pull request's files, a renamed file under its old name too, by the pull request's file count (never `--paginate`, which can stop after the first page; `docs/WORKFLOW.md`, section 8), and matches the whole list against the pattern once. It says "unknown: treat as guarded" when a call fails, when the files listed are not as many as `changed_files`, at 3000 files or more (GitHub lists no more), and when the pull request's base is not `main` (its file list is against that other base). A silent pipe cannot tell a failed read from a clean one, so do not shorten it to `gh api … | grep`.
 
   ```bash
-  n=$(gh api $R/pulls/<N> --jq .changed_files)
-  for page in $(seq 1 $(( (n + 99) / 100 ))); do
-    gh api "$R/pulls/<N>/files?per_page=100&page=$page" --jq '.[] | .filename, (.previous_filename // empty)'
-  done | grep -iE '<the pattern above>'
+  R=repos/shubooff/magento-next-storefront
+  GUARDED='^(\.github/|\.gitleaks\.toml$|\.gitleaksignore$|\.mcp\.json$|docs/GUARDRAILS\.md$|tools/enforce-guardrails\.sh$)|(^|/)\.claude/|(^|/)CLAUDE(\.local)?\.md$'
+  guarded() { # guarded <N>: prints "guarded: <paths>", "not guarded" or "unknown: treat as guarded"
+    local n page chunk list="" hits
+    n=$(gh api "$R/pulls/$1" --jq 'select(.base.ref == "main") | .changed_files' 2> /dev/null) || n=""
+    if ! [[ "$n" =~ ^[0-9]+$ ]] || [ "$n" -ge 3000 ]; then
+      echo "unknown: treat as guarded (not readable, not against main, or 3000 files or more)"; return
+    fi
+    for page in $(seq 1 $(( (n + 99) / 100 ))); do
+      chunk=$(gh api "$R/pulls/$1/files?per_page=100&page=$page" --jq '.[] | [.filename, .previous_filename // empty] | join("\t")' 2> /dev/null) \
+        || { echo "unknown: treat as guarded (page $page not readable)"; return; }
+      [ -n "$chunk" ] && list+="$chunk"$'\n'
+    done
+    if [ "$(grep -c . <<< "$list")" != "$n" ]; then
+      echo "unknown: treat as guarded (listed $(grep -c . <<< "$list") files of $n)"; return
+    fi
+    hits=$(tr '\t' '\n' <<< "$list" | grep -iE "$GUARDED" | sort -u | paste -sd ' ' -)
+    if [ -n "$hits" ]; then echo "guarded: $hits"; else echo "not guarded"; fi
+  }
   ```
 
-  Any match makes the pull request guarded. It is listed again on each new head, since a later push can add a guarded path. When a call fails (`gh` prints its error), or `n` is 3000 or more (GitHub lists no more of a pull request's files), the pull request is treated as guarded. A pull request's own description saying it changes no guarded path is not enough.
+  "guarded" or "unknown" means the pull request gets the second reviewer. The coordinator runs it when the pull request opens and again right before the merge, whatever changed since: a later push can add a guarded path, and a base moved to `main` changes the list without a new head. A pull request's own description saying it changes no guarded path is not enough.
 - **What takes the Approve's place** (working rules: nothing on GitHub holds them):
   - A pull request that changes a guarded path says so in its description, with the paths.
   - It gets a second fresh reviewer beside the review on open, asked only "did a check, a guardrail or a secret's reach get weaker?", and the coordinator merges it only once that review's findings are fixed or answered.
