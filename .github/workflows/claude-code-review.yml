@@ -15,8 +15,8 @@
 #   when an earlier run for this pull request reviewed it; with none, the push is reviewed.
 # - No label skips it: a skipped job counts as passed.
 # - A pull request that changes this file cannot be reviewed here (the action runs only a workflow
-#   that matches main's), so it passes unreviewed and says so. .github/ needs the code owner's
-#   approval (docs/GUARDRAILS.md), which is that pull request's review.
+#   that matches main's), so it passes unreviewed and says so. The coordinator's fresh
+#   /code-review high --comment is that pull request's review (docs/WORKFLOW.md, section 3).
 name: Claude code review
 # The earlier runs for a pull request are found by this title.
 run-name: "Review of #${{ github.event.pull_request.number }}"
@@ -65,7 +65,7 @@ jobs:
           if gh api "$api/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' |
             grep -qxF '.github/workflows/claude-code-review.yml'; then
             echo "review=false" >> "$GITHUB_OUTPUT"
-            echo "Not reviewed: this pull request changes the review workflow, which the action does not run from a pull request. The code owner's approval is its review (docs/GUARDRAILS.md)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Not reviewed: this pull request changes the review workflow, which the action does not run from a pull request. The coordinator's fresh /code-review high --comment is its review (docs/WORKFLOW.md, section 3)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
