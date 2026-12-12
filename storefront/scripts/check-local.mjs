@@ -1141,7 +1141,13 @@ async function finishRelease({
   const client = options.github
     ? ghClient({ repository: originRepository(), root: REPOSITORY })
     : dryClient();
-  let published = { issues: new Map(), tracking: null, commentUrl: null, errors: [] };
+  let published = {
+    issues: new Map(),
+    tracking: null,
+    commentUrl: null,
+    errors: [],
+    fieldsLeft: [],
+  };
   try {
     published = await publishRelease(client, {
       head,
@@ -1158,6 +1164,10 @@ async function finishRelease({
   if (!options.github)
     writeFileSync(path.join(OUT, "github-dry-run.md"), describeCalls(client.calls));
   for (const error of published.errors) notes.push(`GitHub: ${error}.`);
+  if (published.fieldsLeft.length)
+    notes.push(
+      `Project fields left for the coordinator (\`tools/project_item.py\`): ${published.fieldsLeft.map((n) => `#${n}`).join(", ")}.`,
+    );
   return {
     persistent,
     table,

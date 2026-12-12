@@ -281,6 +281,85 @@ describe("release check: GitHub", () => {
     expect(none.errors.length).toBeGreaterThan(0);
   });
 
+  it("skips the project fields a token without the project scope cannot set, and lists them once (#485)", async () => {
+    const client = dryClient({ projectScope: false });
+    client.setProjectFields = async () => {
+      throw new Error("must not be called");
+    };
+    const result = await publishRelease(client, {
+      head: "h",
+      since: "r".repeat(40),
+      table: "",
+      flaky: [],
+      failures: [footer, php],
+      causes: new Map(),
+      kind: KINDS.batch,
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.fieldsLeft).toEqual([
+      result.issues.get(failureId(footer)),
+      result.issues.get(failureId(php)),
+      result.tracking,
+    ]);
+    expect(result.commentUrl).toBeTruthy();
+  });
+
+  it("sets the fields as before with the project scope, and a failure stays an error (#485)", async () => {
+    const set = dryClient({ projectScope: true });
+    const ok = await publishRelease(set, {
+      head: "h",
+      since: "r".repeat(40),
+      table: "",
+      flaky: [],
+      failures: [footer],
+      causes: new Map(),
+    });
+    expect(ok.fieldsLeft).toEqual([]);
+    expect(set.calls.filter((c: { call: string }) => c.call === "setProjectFields")).toHaveLength(
+      2,
+    );
+    const failing = dryClient({ open: new Map([[TRACKING_TITLE, 5]]) });
+    failing.canSetProjectFields = async () => {
+      throw new Error("gh: offline");
+    };
+    failing.setProjectFields = async () => {
+      throw new Error("project not found");
+    };
+    const result = await publishRelease(failing, {
+      head: "h",
+      since: "r".repeat(40),
+      table: "",
+      flaky: [],
+      failures: [footer],
+      causes: new Map(),
+    });
+    expect(result.fieldsLeft).toEqual([]);
+    expect(result.errors).toEqual([
+      expect.stringMatching(/^the project fields of #\d+: project not found$/),
+    ]);
+  });
+
+  it("reads the project scope from the token's X-OAuth-Scopes header", async () => {
+    const probe = (headers: string) =>
+      ghClient({
+        repository: "o/r",
+        root: "/repo",
+        run: () => ({ status: 0, stdout: `HTTP/2.0 200 OK\r\n${headers}\r\n\r\n{}`, stderr: "" }),
+      }).canSetProjectFields();
+    expect(
+      await probe("Content-Type: application/json\r\nX-Oauth-Scopes: gist, project, repo"),
+    ).toBe(true);
+    expect(await probe("X-Oauth-Scopes: repo, read:project")).toBe(false);
+    expect(await probe("Content-Type: application/json")).toBe(false);
+    await expect(
+      ghClient({
+        repository: "o/r",
+        root: "/repo",
+        run: () => ({ status: 1, stdout: "", stderr: "offline" }),
+      }).canSetProjectFields(),
+    ).rejects.toThrow(/offline/);
+  });
+
   it("says no failure means the commit may go to staging, and gives Magento's failures the Magento area", async () => {
     const client = dryClient({ open: new Map([[TRACKING_TITLE, 5]]) });
     await publishRelease(client, {
