@@ -43,6 +43,7 @@ Format: ID · date · status · who.
 | D-159 (a guarded path merges only on the owner's own OK), D-161 (the Approve button) | D-173 |
 | D-160 (a code owner's approval holds a change to the review workflow) | D-161, then D-173 |
 | D-164 (the guarded paths still wait for his Approve; a guarded pull request holds the queue) | D-173 |
+| D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2285,3 +2286,16 @@ Rejected:
 - **Keeping the wait for a few paths** (`.github/` beside the secrets, say): the owner asked for the check to go, and a wait on a third of the pull requests (D-159's count) is the burden he is removing.
 
 Known limits: the workflow runs from `main`, so the new version could not show on its own pull request; its step's script ran in a cloud session's container against real pull requests' heads, and `actionlint` passed (session log, 2026-12-12, #505). `drop-approve-check` ran only with `DRY_RUN=1` from the cloud.
+
+## D-174 · 2026-12-12 · Accepted · Owner (the clean-up of D-173: `drop-approve-check` run, the environment and the Actions policy deleted, and the workflow to go, 2026-12-12, #508), Claude (how)
+
+**The workflow `owner-approval.yml` is deleted, with the script's commands for it (`approve-trigger`, `approve-check`, `drop-approve-check`) and the environment and policy parts of `status`. A pull request merges on five required checks: `static`, `test`, `browser`, `design` and `review`. No check names the guarded paths any more: the coordinator decides which pull requests are guarded, from the pull request's files matched against the pattern in `docs/GUARDRAILS.md`, section 1, now the pattern's one home. It closes D-173's clean-up and supersedes D-161, D-162 and D-173 where they keep the check, its trigger and its notice; the guarded paths, the second reviewer and the digest's line stand.**
+
+- **Why now.** The owner took the check out of the ruleset and deleted the environment and the Actions policy on 2026-12-12. Without the policy GitHub blocks the workflow's trigger in this public repository, so every pull request got a red run that ended in a start-up failure: not required, but noise that misleads.
+- **A pull request is opened ready for review and never moved back to draft.** The draft-and-ready cycle existed for the owner's Approve, and a pull request marked ready again starts another review (`docs/WORKFLOW.md`, sections 3 and 6).
+- **What the coordinator loses:** a notice it could read and a 300-file comparison against `main` made on GitHub's side. The pull request's own file list covers up to 3000 files; a list that cannot be read or reaches that limit means guarded, as "guarded paths unknown" did.
+
+Rejected:
+- **Keeping the workflow as a notice that is not required:** it cannot start without the policy, and putting the policy back would keep a `pull_request_target` workflow for a list the coordinator reads itself in one call.
+
+Known limits: the workflow ran from `main`, so its absence cannot show on #508's own pull request, whose run of it still fails at start-up; the first pull request after the merge is the first with no run. The script's write commands were not run (`bash -n`, shellcheck and `DRY_RUN=1 … status` from a cloud session).
