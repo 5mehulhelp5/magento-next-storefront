@@ -3,8 +3,8 @@
 # The code-review plugin is not used: its agent steps were skipped on every run (#94).
 #
 # One review per pull request (D-127): at high effort when it is opened, reopened, or marked ready
-# for review after being a draft. For another review, mark the pull request as a draft and ready
-# again, or run /code-review in a session. A draft is not reviewed.
+# for review after being a draft. For another review, re-run this run's failed job, or run
+# /code-review in a session. A draft is not reviewed.
 #
 # The job `review` is a gate (D-160, #431): it is green only when a review took place.
 # - It fails when the run made no model call. A run can end "success" in two seconds having
@@ -149,7 +149,7 @@ jobs:
             if [ -n "$taken" ]; then
               echo "Took run $taken."
               echo "review=false" >> "$GITHUB_OUTPUT"
-              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, mark the pull request as a draft and ready again. The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
+              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, re-run this run's failed job, or run /code-review in a session. The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "Took none: this push is reviewed."
