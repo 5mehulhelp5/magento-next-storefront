@@ -192,6 +192,7 @@ This repository started from a fresh history on 2026-12-08. Every issue and pull
 | Review threads, resolved or not | `gh api $R/pulls/<N>/ccr/review_threads` |
 | Resolve a thread (once fixed or answered) | `gh api -X POST $R/pulls/<N>/ccr/comments/<comment id>/resolve` |
 | Mark a draft ready for review | `gh api -X POST $R/pulls/<N>/ccr/ready_for_review` |
+| Move a pull request back to draft | `gh api -X POST $R/pulls/<N>/ccr/convert_to_draft` |
 | `main` an ancestor of the head | `git merge-base --is-ancestor origin/main <sha>` after `git fetch origin main` |
 | Merge | `gh api -X PUT $R/pulls/<N>/merge -f merge_method=merge -f sha=<sha>` |
 | Open issues of a phase | `gh api "$R/milestones?state=open"` for the number, then `gh api "$R/issues?milestone=<number>&state=open&per_page=100"` (pull requests carry a `pull_request` key: skip them) |
@@ -225,7 +226,7 @@ The roadmap is a guide, not a script. Duet chooses the most valuable next work i
 
 **What stops Duet.**
 
-- **The stop label.** Before every merge, every workflow dispatch and every push to `staging`, and at the start of every scheduled run, Duet reads the owner inbox issue. While it carries the label `duet-stop`, Duet merges, dispatches and releases nothing, and says so in the digest. The owner can also pause its scheduled tasks.
+- **The stop label.** Before every merge, every workflow dispatch and every push to `staging`, and at the start of every scheduled run, Duet reads the owner inbox issue. While it, or any other open issue, carries the label `duet-stop`, or the read fails, Duet merges, dispatches and releases nothing, and says so in the digest. The owner can also pause its scheduled tasks.
 - **A revert.** Any revert of a merge pauses merges until the cause is written down on its issue. A second revert within 7 days stops Duet and posts an urgent item.
 - **A failed staging deploy** stops staging releases until the owner has repaired the server (section 3, step 7). Duet goes on with work that does not touch `magento/`.
 - **A failed batch check** stops the staging release of that batch until its failures are fixed or shown to be flaky.
