@@ -34,7 +34,7 @@ Rank by `WORKFLOW` section 9:
 
 1. Read each issue, its roadmap task and its spec's header before you write its brief.
 2. Sort the tasks into lanes (`WORKFLOW` section 2):
-   - the Magento lane holds one session, and while #487 is open its batch is that task plus light-lane work only;
+   - the Magento lane holds one session, which runs the Magento check (`magento-pr-check.yml`, D-169) on its pull request before the merge;
    - light-lane sessions get disjoint file areas;
    - work that changes recordings, `Shubo_E2eFixtures` or `Shubo_Content` goes in the Magento lane, or waits for it.
 3. Fix three things up front: the merge order, each session's D-numbers (the next free ones after the last `## D-` in `docs/DECISIONS.md`), and who edits shared files (you edit `STATUS.md`; a change to the root `CLAUDE.md` waits for the owner's Approve).
@@ -67,7 +67,9 @@ gh api $R/pulls/<N>/ccr/review_threads
 git fetch origin main && git merge-base --is-ancestor origin/main <head>
 ```
 
-Merge only when `static`, `test`, `browser`, `design`, `review` and `owner approval` are all green on that head, no thread is unresolved, `main` is an ancestor, and "Owner inbox" has no `duet-stop`:
+For a Magento-lane pull request, also find its Magento check: the newest run of `magento-pr-check.yml` titled "Magento check of <branch>" (`gh api "$R/actions/workflows/magento-pr-check.yml/runs?event=workflow_dispatch&per_page=20" --jq '.workflow_runs[] | {id, display_title, conclusion}'`), green, with the line `magento-pr-check: <branch> at <sha>` in its job's log naming a head that holds the pull request's own last changes (`WORKFLOW` section 2). Without one, ask the session to start it; it is a working rule, not a required check.
+
+Merge only when `static`, `test`, `browser`, `design`, `review` and `owner approval` are all green on that head, no thread is unresolved, `main` is an ancestor, a Magento-lane pull request has its Magento check, and "Owner inbox" has no `duet-stop`:
 
 ```bash
 gh api -X PUT $R/pulls/<N>/merge -f merge_method=merge -f sha=<head>
