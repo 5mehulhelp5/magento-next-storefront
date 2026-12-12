@@ -3,8 +3,8 @@
 # The code-review plugin is not used: its agent steps were skipped on every run (#94).
 #
 # One review per pull request (D-127): at high effort when it is opened, reopened, or marked ready
-# for review after being a draft. For another review, run /code-review high --comment <PR> in a
-# session. A draft is not reviewed.
+# for review after being a draft. For another review, run /code-review in a session (or the
+# coordinator starts a fresh reviewer). A draft is not reviewed.
 #
 # The job `review` is a gate (D-160, #431): it is green only when a review took place.
 # - It fails when the run made no model call. A run can end "success" in two seconds having
@@ -62,15 +62,24 @@ jobs:
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"
 
-          # Read the whole list first: a failing call stops the step, never reads as "not changed".
-          files=$(gh api "$api/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename')
-          if grep -qxF '.github/workflows/claude-code-review.yml' <<< "$files"; then
+          # Read the whole list first, then search it (a pipe into grep -q under pipefail could
+          # read a match as a failure). GitHub lists at most 3000 files of a pull request: a
+          # list that fails or may be cut off cannot show the pull request leaves this file
+          # alone, so the push is reviewed, with no earlier run looked up.
+          files_known=true
+          if ! files=$(gh api "$api/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename'); then
+            echo "::warning::The pull request's files could not be listed, so this push is reviewed."
+            files_known=false
+          elif [ "$(grep -c . <<< "$files")" -ge 3000 ]; then
+            echo "::warning::GitHub lists at most 3000 files of a pull request, so the list may be cut off; this push is reviewed."
+            files_known=false
+          elif grep -qxF '.github/workflows/claude-code-review.yml' <<< "$files"; then
             echo "review=false" >> "$GITHUB_OUTPUT"
             echo "Not reviewed: this pull request changes the review workflow, which the action does not run from a pull request. The coordinator's fresh /code-review high --comment is its review (docs/WORKFLOW.md, section 3)." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          if [ "$ACTION" = synchronize ]; then
+          if [ "$files_known" = true ] && [ "$ACTION" = synchronize ]; then
             # A run that reviewed has a successful step "A review took place"; a run that passed
             # on an earlier review, or on a change to this file, skipped it.
             # The list is not filtered by status: GitHub's status-filtered list left out runs that
@@ -172,7 +181,7 @@ jobs:
             if [ -n "$taken" ]; then
               echo "Took run $taken."
               echo "review=false" >> "$GITHUB_OUTPUT"
-              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, run /code-review high --comment $PR in a session. The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
+              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, run /code-review in a session (or the coordinator starts a fresh reviewer). The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "Took none: this push is reviewed."
