@@ -23,7 +23,7 @@
 # (no pnpm store, setup-storefront `cache: none`); ci.yml's jobs, which hold no secret, restore the
 # pnpm store, as they already may after a recording run (#457). The image is pulled by its digest.
 # The job `push` runs none of the branch's code: a fresh checkout of the commit exported, the
-# references' diff applied (only plain files under storefront/design/reference/), git's hooks off,
+# references' diff applied (only plain .png and .json files under storefront/design/reference/), git's hooks off,
 # and RECORDINGS_PUSH_TOKEN in that job and its environment "recordings-push" alone: the recording
 # run's environment and token, reused, since the job that holds it is built the same way (D-170).
 # A token of the owner's, because a push made with GITHUB_TOKEN starts no workflow, so the pull
@@ -263,11 +263,13 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git -c core.hooksPath=/dev/null apply --index "$RUNNER_TEMP/references/references.diff"
-          # Only the references, as plain files: anything else in the diff refuses the push.
-          bad="$(git diff --cached --name-only --no-renames | grep -v '^storefront/design/reference/' || true)"
+          # Only the references, as plain files: .png and .json, the only kinds the export writes, under
+          # no segment that starts with a dot (so never a CLAUDE.md or a .claude/ folder, which are
+          # guarded paths). Anything else in the diff refuses the push.
+          bad="$(git diff --cached --name-only --no-renames | grep -vE '^storefront/design/reference/([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.](png|json)$' || true)"
           modes="$(git diff --cached --summary --no-renames | grep -vE '^ (create|delete) mode 100644 storefront/design/reference/' || true)"
           if [ -n "$bad" ] || [ -n "$modes" ]; then
-            echo "::error::The references' diff touches more than plain files under storefront/design/reference/; not pushed."
+            echo "::error::The references' diff touches more than plain .png and .json files under storefront/design/reference/; not pushed."
             printf '%s\n' "$bad" "$modes"
             exit 1
           fi
