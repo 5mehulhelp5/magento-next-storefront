@@ -2207,3 +2207,16 @@ Known limits: none of this has run on GitHub, and it cannot before it is on `mai
 - **The policy names the file's path,** so a renamed workflow file needs the policy changed first.
 
 Known limits: the same-name check of #478 is as open as before. What ran on GitHub is in the session log (2026-12-12, #472 and #481).
+
+## D-164 · 2026-12-12 · Accepted · Owner (Duet chooses its own work with the roadmap as a guide, and everything that needs him goes into one list; the review of the cloud workflow plan, accepted 2026-12-12), Claude (how; #486)
+
+**Work runs in claude.ai/code cloud sessions, unattended, and `docs/WORKFLOW.md` is Duet's manual for it.** D-140's coordinator, lanes, merge conditions and batch stay; what changes is where they run and who starts them. A task session is a cloud session with its own clone, set up by `tools/cloud-setup.sh`, that watches its pull request in place of the desktop app's Auto-fix; every GitHub step goes through `gh api` (REST), because a cloud session's `gh` refuses the rest; and the owner's Mac is the fallback for what the cloud cannot reach (the staging server by SSH, the release check, the owner's settings). A batch needs no go-ahead: the owner's delegation in the project's instructions covers merges on the six required checks, the Magento workflows and the staging release, and the guarded paths still wait for his Approve (D-159, D-161).
+
+- **Duet chooses the work** by `docs/WORKFLOW.md` section 9: levels 1 and 2 (a broken `main` or staging, security) preempt; the roadmap and bugs share the rest with improvement, research and dependency updates, three, one and one in five, so a strict order cannot starve the lower levels. The roadmap stays the only source of product features.
+- **Only the owner's accounts' issues and comments are work** (`shubooff`, `nshubitidze`): the repository is public.
+- **One owner inbox** (an issue, label `needs-owner`) replaces "Waiting on the owner" in `STATUS.md` and the scattered `needs-owner` issues, and **one state issue** holds Duet's queue and pauses between runs, which start without each other's context.
+- **A stop switch and breakers:** the label `duet-stop` on the inbox halts merges, dispatches and releases; a revert pauses merges until its cause is written down, and a second within 7 days stops Duet; a failed staging deploy stops releases, because only the Mac reaches the server.
+- **One daily digest**, also on an empty day, so its absence shows that Duet is down; urgent items go to the project's chat at once.
+- **Not decided here:** a pull-request run of the local-Magento specs and PHPUnit on GitHub (#487). Until it exists, a Magento-lane pull request names what its diff selects, and the batch check is the first to run it.
+
+Alternatives considered: a fixed priority order (the plan's first draft; the review showed it starves levels 5 and 6 behind about 60 open issues); a board-status workflow with a project token (the widest secret the repository would hold, within reach of pull request runs; the Project's own workflows move the cards with none); a staging smoke workflow (it would need the server's hosts in the public repository's secrets and logs).
