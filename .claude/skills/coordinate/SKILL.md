@@ -67,7 +67,7 @@ gh api $R/pulls/<N>/ccr/review_threads
 git fetch origin main && git merge-base --is-ancestor origin/main <head>
 ```
 
-For a Magento-lane pull request, also find its Magento check: the newest run of `magento-pr-check.yml` titled "Magento check of <branch>" (`gh api "$R/actions/workflows/magento-pr-check.yml/runs?event=workflow_dispatch&per_page=20" --jq '.workflow_runs[] | {id, display_title, conclusion}'`), green, with the line `magento-pr-check: <branch> at <sha>` in its job's log naming a head that holds the pull request's own last changes (`WORKFLOW` section 2). Without one, ask the session to start it; it is a working rule, not a required check.
+For a Magento-lane pull request, also find its Magento check: the newest run of `magento-pr-check.yml` titled exactly "Magento check of <branch>", never one ending in "(dry run)" (`gh api "$R/actions/workflows/magento-pr-check.yml/runs?event=workflow_dispatch&per_page=20" --jq '.workflow_runs[] | {id, display_title, conclusion}'`), green, with the line `magento-pr-check: <branch> at <sha>` in its job's log naming a head that holds the pull request's own last changes (`WORKFLOW` section 2). Without one, ask the session to start it; it is a working rule, not a required check.
 
 Merge only when `static`, `test`, `browser`, `design`, `review` and `owner approval` are all green on that head, no thread is unresolved, `main` is an ancestor, a Magento-lane pull request has its Magento check, and "Owner inbox" has no `duet-stop`:
 

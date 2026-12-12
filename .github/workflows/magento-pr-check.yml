@@ -28,7 +28,8 @@
 # no cache and restores none but the signed snapshot (no signing key: it never saves one), its token
 # only reads the repository and its pull requests, and it pushes nothing.
 name: Magento pull request check
-run-name: "Magento check of ${{ inputs.branch }}"
+# A dry run says so in its title: only a real run's title, conclusion and log line count as the check.
+run-name: "Magento check of ${{ inputs.branch }}${{ inputs.dry-run && ' (dry run)' || '' }}"
 
 on:
   workflow_dispatch:
@@ -48,9 +49,10 @@ on:
         type: boolean
         default: false
 
-# A newer dispatch for the same branch replaces the running one: it checks a newer head.
+# A newer real check of the same branch replaces the running one: it checks a newer head. A dry run,
+# or a dispatch from another ref (which only refuses), is in a group of its own and cancels no check.
 concurrency:
-  group: magento-pr-check-${{ inputs.branch }}
+  group: magento-pr-check-${{ github.ref }}-${{ inputs.branch }}-${{ inputs.dry-run && 'plan' || 'check' }}
   cancel-in-progress: true
 
 permissions: {}
@@ -114,17 +116,10 @@ jobs:
           sparse-checkout: .github/actions
           persist-credentials: false
 
-      - &head
-        name: The commit checked
-        id: head
-        env:
-          BRANCH: ${{ inputs.branch }}
-        run: |
-          # Out of check:local's diff, which counts untracked files.
-          echo "/.ci/" >> .git/info/exclude
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          # The line a session or the coordinator reads from the job's log (docs/WORKFLOW.md section 2).
-          echo "magento-pr-check: $BRANCH at $(git rev-parse HEAD)"
+      - name: Out of the diff
+        # check:local's diff counts untracked files. No `magento-pr-check:` line here: a dry run
+        # checks nothing.
+        run: echo "/.ci/" >> .git/info/exclude
 
       # No pnpm store cache, as in the recording run: any job of a run on main can write to main's
       # cache, and another branch's run could have written the one this job would restore.
@@ -168,7 +163,17 @@ jobs:
 
       - *actions
 
-      - *head
+      - name: The commit checked
+        id: head
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          # Out of check:local's diff, which counts untracked files.
+          echo "/.ci/" >> .git/info/exclude
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # The line a session or the coordinator reads from the job's log (docs/WORKFLOW.md section 2).
+          # Only this job prints it, so a dry run's log never has it.
+          echo "magento-pr-check: $BRANCH at $(git rev-parse HEAD)"
 
       # First, before any of the branch's code runs: the snapshot's key is used here alone. Without
       # the signing key it never saves one.
@@ -195,23 +200,31 @@ jobs:
           BUDGET: ${{ inputs.budget }}
         run: node scripts/check-local.mjs --base origin/main --budget "$BUDGET"
 
+      # Also when the Magento install failed (setup then never ran): the summary says so.
       - name: Report
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.head.outcome == 'success' }}
         env:
           BRANCH: ${{ inputs.branch }}
           SHA: ${{ steps.head.outputs.sha }}
           SNAPSHOT: ${{ steps.magento.outputs.snapshot }}
+          MAGENTO: ${{ steps.magento.outcome }}
         run: |
           {
             echo "### Magento check of $BRANCH at ${SHA:0:12}"
             echo
             echo "Against origin/main at $(git rev-parse --short origin/main). Magento: snapshot ${SNAPSHOT:-not reached}. A later push to the branch needs a new run."
             echo
-            if [ -f storefront/.local-checks/summary.md ]; then cat storefront/.local-checks/summary.md; else echo "check:local wrote no summary."; fi
+            if [ "$MAGENTO" != success ]; then
+              echo "**The Magento install did not succeed ($MAGENTO):** nothing was checked. Its step's log in the job \"magento check\" says why."
+            elif [ -f storefront/.local-checks/summary.md ]; then
+              cat storefront/.local-checks/summary.md
+            else
+              echo "check:local wrote no summary."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the step logs
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.head.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: magento-check
