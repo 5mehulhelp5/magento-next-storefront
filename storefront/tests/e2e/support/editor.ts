@@ -250,8 +250,10 @@ function moreCommand(page: Page, name: string) {
 /**
  * Waits until the editor can take a command (#479). The workspace's `data-state="ready"` and the
  * header's buttons are in the server's HTML, so a click before the page hydrates does nothing. The
- * Hero's heading inside Puck's frame is drawn only once Puck has mounted in the browser; then no
- * command may be running (`aria-busy`) and no autosave pending or running (the save state).
+ * Hero's heading inside Puck's frame is drawn only once Puck has mounted in the browser: that is the
+ * wait that proves hydration. The two checks after it hold from the server's HTML on, so they only
+ * catch a command or an autosave still running at that point; a change Puck makes after mounting
+ * may turn the draft unsaved later, which Publish handles by saving first.
  */
 export async function expectEditorIdle(page: Page, heroTitle: string): Promise<void> {
   await expect(
