@@ -1,19 +1,21 @@
 # The design export on GitHub (D-170, #496; spec 11 section 3.2; docs/WORKFLOW.md section 4): on the
 # ARM runner CI's `design` job uses, in the Playwright image pinned in design/manifest.ts,
-# `design:export` for one page's boards (or some of them) with a branch's code, then
+# `design:export` for one or more pages' boards (or some boards of one page) with a branch's code, then
 # `design:export --check` for the same boards, and the changed files under
 # storefront/design/reference/ pushed to the branch, so its pull request's CI runs on them. A cloud
 # session has neither Docker nor ARM, so before this a board's references needed the owner's Mac.
 #
 # Run by the session whose pull request needs references (a pending board made active, a board's
 # region or crop changed, a pulled canvas), or by the coordinator:
-#   gh workflow run design-export.yml --ref main -f branch=<branch> -f page=<id> [-f boards="<file> <file>"]
+#   gh workflow run design-export.yml --ref main -f branch=<branch> -f page="<id> [<id>…]" [-f boards="<file> <file>"]
 # (from a cloud session: gh api -X POST repos/<owner>/<repo>/actions/workflows/design-export.yml/dispatches
-#   -f ref=main -f 'inputs[branch]=<branch>' -f 'inputs[page]=<id>' [-f 'inputs[boards]=<file> <file>']).
+#   -f ref=main -f 'inputs[branch]=<branch>' -f 'inputs[page]=<id> [<id>…]' [-f 'inputs[boards]=<file> <file>']).
 # The workflow itself always comes from main; the branch's own code (the export script, the
 # manifest, the canvas, the fonts) is what runs. The branch must be a branch of this repository (not
 # main or staging, not a commit, a tag or a fork's pull request head) with an open pull request from
-# this repository, as for the recording run (magento-record.yml, D-156).
+# this repository, as for the recording run (magento-record.yml, D-156). Every page a change needs goes
+# in one run: a group holds one running and one pending run, and a later dispatch for the same branch
+# cancels the pending one, so a session waits for a run to end before it dispatches the next.
 #
 # What the branch's code can reach: the job `export` runs it, as a user with sudo, in no
 # environment and with no secret. Its GITHUB_TOKEN reads the repository and pull requests. Like every
@@ -39,11 +41,11 @@ on:
         required: true
         type: string
       page:
-        description: "The manifest's page id of the boards (design/manifest.ts)"
+        description: "The manifest's page ids (design/manifest.ts), separated by spaces or commas: every board of each"
         required: true
         type: string
       boards:
-        description: "Only these board files of that page, separated by spaces or commas (all of the page's boards when empty)"
+        description: "With one page only: just these board files of it, separated by spaces or commas (all of its boards when empty)"
         required: false
         type: string
         default: ""
@@ -93,21 +95,28 @@ jobs:
           prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')"
           [ "${prs:-0}" -ge 1 ] || refuse "$BRANCH has no open pull request from this repository."
 
-      # A page id and board file names, nothing a shell or the script could read as an option.
+      # Page ids and board file names, nothing a shell or the script could read as an option.
       - name: The boards
         id: boards
         env:
-          PAGE: ${{ inputs.page }}
+          PAGES: ${{ inputs.page }}
           BOARDS: ${{ inputs.boards }}
         run: |
           refuse() { echo "::error title=Not a page or board to export::$1"; exit 1; }
-          [[ "$PAGE" =~ ^[a-z0-9][a-z0-9-]*$ ]] || refuse "The page is a manifest page id (lower-case letters, digits, hyphens), not \"$PAGE\"."
-          list=()
           set -f
+          pages=()
+          for page in ${PAGES//,/ }; do
+            [[ "$page" =~ ^[a-z0-9][a-z0-9-]*$ ]] || refuse "A page is a manifest page id (lower-case letters, digits, hyphens), not \"$page\"."
+            pages+=("$page")
+          done
+          [ "${#pages[@]}" -ge 1 ] || refuse "Name at least one page."
+          list=()
           for board in ${BOARDS//,/ }; do
             [[ "$board" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || refuse "A board is a canvas file name such as Product.dc.html, not \"$board\"."
             list+=("$board")
           done
+          [ "${#list[@]}" -eq 0 ] || [ "${#pages[@]}" -eq 1 ] || refuse "Boards are named for one page at a time; leave boards empty to export every board of several pages."
+          echo "pages=${pages[*]}" >> "$GITHUB_OUTPUT"
           echo "list=${list[*]}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,28 +158,28 @@ jobs:
         id: export
         working-directory: storefront
         env:
-          PAGE: ${{ inputs.page }}
+          PAGES: ${{ steps.boards.outputs.pages }}
           BOARDS: ${{ steps.boards.outputs.list }}
         run: |
           set -f
           if [ -z "$BOARDS" ]; then
-            pnpm design:export --page "$PAGE"
+            for page in $PAGES; do pnpm design:export --page "$page"; done
           else
-            for board in $BOARDS; do pnpm design:export --page "$PAGE" --board "$board"; done
+            for board in $BOARDS; do pnpm design:export --page "$PAGES" --board "$board"; done
           fi
 
       - name: Reproduce (design:export --check)
         id: check
         working-directory: storefront
         env:
-          PAGE: ${{ inputs.page }}
+          PAGES: ${{ steps.boards.outputs.pages }}
           BOARDS: ${{ steps.boards.outputs.list }}
         run: |
           set -f
           if [ -z "$BOARDS" ]; then
-            pnpm design:export --page "$PAGE" --check
+            for page in $PAGES; do pnpm design:export --page "$page" --check; done
           else
-            for board in $BOARDS; do pnpm design:export --page "$PAGE" --board "$board" --check; done
+            for board in $BOARDS; do pnpm design:export --page "$PAGES" --board "$board" --check; done
           fi
 
       # Also after a failing check (the export wrote what it rendered): the diff is kept in the
