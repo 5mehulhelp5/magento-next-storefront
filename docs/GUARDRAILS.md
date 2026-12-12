@@ -28,14 +28,16 @@ The pattern, on a file's path from the repository's root, for `grep -iE`:
 ^(\.github/|\.gitleaks\.toml$|\.gitleaksignore$|\.mcp\.json$|docs/GUARDRAILS\.md$|tools/enforce-guardrails\.sh$)|(^|/)\.claude/|(^|/)CLAUDE(\.local)?\.md$
 ```
 
-- **Which pull requests are guarded: the coordinator decides** (D-174). No check on GitHub names them any more: the check `owner approval` and its workflow are gone (D-173 made it pass on every pull request, the owner took it out of the ruleset on 2026-12-12, and #508 deleted the workflow). The coordinator lists the pull request's files, a renamed file under its old name too, and matches them against the pattern, a page at a time until a page has fewer than 100 files (`R` is `repos/shubooff/magento-next-storefront`):
+- **Which pull requests are guarded: the coordinator decides** (D-174). No check on GitHub names them any more: the check `owner approval` and its workflow are gone (D-173 made it pass on every pull request, the owner took it out of the ruleset on 2026-12-12, and #508 deleted the workflow). The coordinator lists the pull request's files, a renamed file under its old name too, and matches the whole list against the pattern once. Every page is read, by the pull request's file count (never `--paginate`, which can stop after the first page; `docs/WORKFLOW.md`, section 8), and `R` is `repos/shubooff/magento-next-storefront`:
 
   ```bash
-  gh api "$R/pulls/<N>/files?per_page=100&page=<n>" --jq '.[] | .filename, (.previous_filename // empty)' \
-    | grep -iE '<the pattern above>'
+  n=$(gh api $R/pulls/<N> --jq .changed_files)
+  for page in $(seq 1 $(( (n + 99) / 100 ))); do
+    gh api "$R/pulls/<N>/files?per_page=100&page=$page" --jq '.[] | .filename, (.previous_filename // empty)'
+  done | grep -iE '<the pattern above>'
   ```
 
-  Any match makes the pull request guarded. It is listed again on each new head, since a later push can add a guarded path. When the list cannot be read, or reaches GitHub's limit of 3000 files, the pull request is treated as guarded. A pull request's own description saying it changes no guarded path is not enough.
+  Any match makes the pull request guarded. It is listed again on each new head, since a later push can add a guarded path. When a call fails (`gh` prints its error), or `n` is 3000 or more (GitHub lists no more of a pull request's files), the pull request is treated as guarded. A pull request's own description saying it changes no guarded path is not enough.
 - **What takes the Approve's place** (working rules: nothing on GitHub holds them):
   - A pull request that changes a guarded path says so in its description, with the paths.
   - It gets a second fresh reviewer beside the review on open, asked only "did a check, a guardrail or a secret's reach get weaker?", and the coordinator merges it only once that review's findings are fixed or answered.
