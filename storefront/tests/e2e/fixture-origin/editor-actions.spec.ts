@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
-import { ACCEPTANCE_TREE } from "@/tests/fixtures/cms/acceptance-tree";
+import { ACCEPTANCE, ACCEPTANCE_TREE } from "@/tests/fixtures/cms/acceptance-tree";
 
 import {
   dragBlock,
   editorControls,
   editorEntryCode,
+  expectEditorIdle,
   heroTree,
   revokeEditorSessions,
   saveFixtureDraft,
@@ -54,7 +55,7 @@ async function open(page: Page, id: number) {
 async function openEditor(page: Page, id: number, title = "Draft") {
   await saveFixtureDraft(id, heroTree(title));
   const editor = await open(page, id);
-  await expect(heroHeading(page)).toHaveText(title);
+  await expectEditorIdle(page, title);
   return editor;
 }
 
@@ -380,6 +381,7 @@ test("a block the code does not know stops the publish", async ({ page }) => {
     }),
   );
   const editor = await open(page, id);
+  await expectEditorIdle(page, "Kept");
   await editor.publish.click();
   const dialog = page.locator('[data-slot="publish-check-dialog"]');
   await expect(dialog).toHaveAttribute("data-kind", "errors");
@@ -394,6 +396,8 @@ test("a missing product warns before the publish and can be published over", asy
   const id = 9114;
   await saveFixtureDraft(id, JSON.stringify(ACCEPTANCE_TREE));
   const editor = await open(page, id);
+  // The large tree: Publish waits until Puck has mounted it and nothing is pending (#479).
+  await expectEditorIdle(page, ACCEPTANCE.heroTitle);
   await editor.publish.click();
   const dialog = page.locator('[data-slot="publish-check-dialog"]');
   await expect(dialog).toHaveAttribute("data-kind", "warnings");
