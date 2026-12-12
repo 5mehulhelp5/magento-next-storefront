@@ -19,9 +19,8 @@
 #
 # What the branch's code can reach: the job `export` runs it, as a user with sudo, in no
 # environment and with no secret. Its GITHUB_TOKEN reads the repository and pull requests. Like every
-# job of a run on main, it can write to main's Actions cache: it saves none itself and restores none
-# (no pnpm store, setup-storefront `cache: none`); ci.yml's jobs, which hold no secret, restore the
-# pnpm store, as they already may after a recording run (#457). The image is pulled by its digest.
+# job of a run on main, it can write to main's Actions cache: it saves none itself and restores
+# none, and no workflow restores the pnpm store (D-172). The image is pulled by its digest.
 # The job `push` runs none of the branch's code: a fresh checkout of the commit exported, the
 # references' diff applied (only plain .png and .json files under storefront/design/reference/), git's hooks off,
 # and RECORDINGS_PUSH_TOKEN in that job and its environment "recordings-push" alone: the recording
@@ -138,11 +137,9 @@ jobs:
           echo "/.ci/" >> .git/info/exclude
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # No pnpm store cache: one saved after a branch's code ran would be main's.
+      # The setup restores and saves no pnpm store (D-172).
       - id: setup
         uses: ./.ci/.github/actions/setup-storefront
-        with:
-          cache: none
 
       - name: Pull the design browser image
         working-directory: storefront

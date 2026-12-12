@@ -1,18 +1,15 @@
 # Shared setup for the storefront jobs of ci.yml (P1-11, D-050): Node from `engines.node` in
-# storefront/package.json, pnpm through Corepack at the `packageManager` version, the pnpm store
-# cached by lockfile, and a frozen install. Third-party actions are pinned to a full commit SHA.
+# storefront/package.json, pnpm through Corepack at the `packageManager` version, and a frozen
+# install. Third-party actions are pinned to a full commit SHA.
 #
-# The cache input (D-156): ci.yml keeps the default. Any job of a run on main can write to main's
-# cache, so the recording run, which runs a branch's code, only restores it, and the batch check, which
-# holds secrets, never restores it.
+# No pnpm store cache (D-172, #457): any job of a run on main can write any entry into main's
+# Actions cache, a recording run's or a Magento check's job that runs a branch's code included, and
+# pnpm installs a file from a restored store without checking it against the lockfile: it compares
+# a file with the store's own index, which the same writer can change, and only when the file's
+# modification time differs from the one the index recorded. A restored store was also slower than
+# the registry (7.4 s against 4.0 s per job, D-172).
 name: Set up the storefront
 description: Node, pnpm through Corepack, and the storefront's dependencies.
-
-inputs:
-  cache:
-    description: "The pnpm store's cache: read-write (restore, and save on a miss), read (restore only), or none."
-    required: false
-    default: read-write
 
 runs:
   using: composite
@@ -20,7 +17,7 @@ runs:
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: storefront/package.json
-        # setup-node caches only npm by itself; the pnpm store is cached below.
+        # No package manager cache, by setup-node or by this action (D-172).
         package-manager-cache: false
 
     - name: Enable Corepack
@@ -29,30 +26,6 @@ runs:
         corepack enable
         cd storefront
         echo "pnpm $(pnpm --version) on Node $(node --version)"
-        echo "PNPM_STORE=$(pnpm store path --silent)" >> "$GITHUB_ENV"
-
-    - name: The cache mode
-      shell: bash
-      env:
-        MODE: ${{ inputs.cache }}
-      run: |
-        case "$MODE" in
-          read-write | read | none) ;;
-          *) echo "::error::setup-storefront: cache must be read-write, read or none, not \"$MODE\""; exit 1 ;;
-        esac
-
-    - if: ${{ inputs.cache == 'read-write' }}
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ env.PNPM_STORE }}
-        # No restore-keys: a changed lockfile starts a fresh store instead of growing the old one.
-        key: pnpm-store-${{ runner.os }}-${{ hashFiles('storefront/pnpm-lock.yaml') }}
-
-    - if: ${{ inputs.cache == 'read' }}
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ env.PNPM_STORE }}
-        key: pnpm-store-${{ runner.os }}-${{ hashFiles('storefront/pnpm-lock.yaml') }}
 
     - name: Install dependencies
       shell: bash
