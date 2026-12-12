@@ -100,8 +100,6 @@ jobs:
 
       - id: setup
         uses: ./.github/actions/setup-storefront
-        with:
-          cache: none
 
       - name: Browser for the local-Magento specs
         working-directory: storefront
