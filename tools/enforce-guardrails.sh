@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guardrails for unattended merges: the GitHub settings that only the owner can change
-# (docs/GUARDRAILS.md, D-159, D-161; the steps and their order are issue #472).
+# (docs/GUARDRAILS.md, D-159, D-161, D-173; the steps and their order are issue #472).
 #
 # Run on the Mac, in iTerm, with gh signed in as shubooff (the repository's admin).
 # Cloud sessions cannot run the write steps: their GitHub access refuses ruleset, environment and
@@ -19,8 +19,8 @@ set -euo pipefail
 
 R=shubooff/magento-next-storefront
 RULESET=29038844        # the ruleset "main": Settings, Rules, Rulesets
-ENVIRONMENT=owner-approval   # its required reviewer's Approve is the owner's OK (owner-approval.yml)
-CHECK="owner approval"       # that workflow's last job, the check the ruleset requires
+ENVIRONMENT=owner-approval   # its reviewer's Approve was the owner's OK until D-173; unused since
+CHECK="owner approval"       # owner-approval.yml's check; since D-173 it passes on every pull request
 WORKFLOW=.github/workflows/owner-approval.yml
 ACTIONS_APP=15368            # GitHub Actions, the app whose checks the ruleset accepts
 BACKUPS="$HOME/.m2-guardrails"
@@ -39,13 +39,17 @@ Guardrails for unattended merges: the GitHub settings that only the owner can ch
   $SELF bypass           nobody merges past the required checks
   $SELF review-check     the Claude review becomes a required check
   $SELF approve-trigger  the Approve check's workflow may start (an Actions policy)
-  $SELF approve-check    guarded paths wait for the owner's Approve on GitHub
+  $SELF approve-check    the check "owner approval" becomes required (done 2026-12-12)
+  $SELF drop-approve-check  the check "owner approval" is no longer required (D-173, optional)
 
   $SELF restore-bypass   emergency: admins may merge past the rules again
   $SELF restore <file>   put back a saved copy of the ruleset
 
 Every write to the ruleset first saves it to $BACKUPS/.
 DRY_RUN=1 $SELF <command> prints what the command would send, and changes and saves nothing.
+Since D-173 the check "owner approval" passes on every pull request and waits for nobody, so
+drop-approve-check is a clean-up, not a change of rule. After it, the environment $ENVIRONMENT and
+the Actions policy can be deleted (it prints how), and then $WORKFLOW.
 status and approve-trigger recognise an Actions policy that names the workflow's exact path or
 ~ALL, not one that covers it by a pattern.
 USAGE
@@ -117,8 +121,9 @@ status() {
   get '"  may merge past the rules: " + (if (.bypass_actors | length) == 0 then "nobody" else (.bypass_actors | map(.actor_type + " " + (.actor_id | tostring) + " (" + .bypass_mode + ")") | join(", ")) end)'
   get '.rules[] | select(.type == "pull_request").parameters | "  approvals every pull request needs: \(.required_approving_review_count)\n  review threads must be resolved: \(.required_review_thread_resolution)"'
   get '.rules[] | select(.type == "required_status_checks").parameters | "  required checks: " + (.required_status_checks | map(.context) | join(", ")) + "\n  branch must be up to date: \(.strict_required_status_checks_policy)"'
+  get '[.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[] | select(.context == "'"$CHECK"'")] | if length > 0 then "  \"'"$CHECK"'\" is required: it passes on every pull request since D-173; '"$SELF"' drop-approve-check takes it out" else "  \"'"$CHECK"'\" is not required: the clean-up of D-173 is done (the environment and the policy below can go)" end'
   echo
-  echo "Environment $ENVIRONMENT (the Approve button for guarded paths):"
+  echo "Environment $ENVIRONMENT (the Approve button for guarded paths until D-173; unused since):"
   # gh prints a refusal's body where the answer would be, so the answer is kept until gh has succeeded.
   local environment
   if environment=$(gh api "repos/$R/environments/$ENVIRONMENT" --jq '.protection_rules | map(select(.type == "required_reviewers")) | if length == 0 then "  no required reviewer: it holds nothing" else .[0] | "  required reviewers: " + (.reviewers | map(.reviewer.login) | join(", ")) + "\n  the one who started a run may approve it: \(.prevent_self_review | not)" end' 2> /dev/null); then
@@ -252,12 +257,45 @@ approve_check() {
   get "$BODY | .rules |= map(if .type == \"required_status_checks\" then .parameters.required_status_checks |= (map(select(.context != \"$CHECK\")) + [{context: \"$CHECK\", integration_id: $ACTIONS_APP}]) else . end)" | put
   if [ "${DRY_RUN:-}" != 1 ]; then
     echo "Done. Required checks: $(get '.rules[] | select(.type == "required_status_checks").parameters.required_status_checks | map(.context) | join(", ")')"
-    echo "A pull request that changes a guarded path now waits for your Approve: its page shows"
-    echo "\"Review deployments\", and GitHub's phone app has the same button."
+    echo "With owner-approval.yml as D-173 left it, the check passes on every pull request and waits"
+    echo "for nobody; before D-173 a pull request that changed a guarded path waited for your Approve."
     echo "A pull request opened before the workflow was on main needs one more push before it can merge."
     echo "The way back, should a guarded pull request be unable to pass: $SELF restore <the file saved above>"
     echo "(piped: git show origin/main:$SELF | bash -s restore <the file saved above>)."
   fi
+}
+
+# D-173 (#505): the check `owner approval` passes on every pull request and waits for nobody, so it
+# need not be required any more. This takes it out of the ruleset's required checks, saving the
+# ruleset first (`restore` puts it back). Only then may the Actions policy go: while the check is
+# required, a workflow that cannot start reports none and nothing merges. So the environment and the
+# policy are not deleted here; it prints the calls, for the owner to run when he likes, and after
+# them the workflow file can be deleted by a pull request.
+drop_approve_check() {
+  need_admin
+  local required policies
+  required=$(get '[.rules[] | select(.type == "required_status_checks").parameters.required_status_checks[] | select(.context == "'"$CHECK"'")] | length')
+  if [ "$required" = 0 ]; then
+    echo "\"$CHECK\" is not a required check of the ruleset main: nothing to do."
+  else
+    save
+    get "$BODY | .rules |= map(if .type == \"required_status_checks\" then .parameters.required_status_checks |= map(select(.context != \"$CHECK\")) else . end)" | put
+    if [ "${DRY_RUN:-}" != 1 ]; then
+      echo "Done. Required checks: $(get '.rules[] | select(.type == "required_status_checks").parameters.required_status_checks | map(.context) | join(", ")')"
+      echo "The way back: $SELF restore <the file saved above>"
+    fi
+  fi
+  echo
+  echo "Optional, once the check is not required (nothing reads them since D-173):"
+  echo "  the environment:  gh api -X DELETE repos/$R/environments/$ENVIRONMENT"
+  if policies=$(trigger_policies 2> /dev/null) && [ -n "$policies" ]; then
+    echo "  the Actions policy that lets $WORKFLOW start, if no other workflow needs it:"
+    echo "$policies"
+    echo "    gh api -X DELETE repos/$R/actions/policies/<its id>"
+  else
+    echo "  the Actions policy for $WORKFLOW: none found here (or not readable)"
+  fi
+  echo "  then $WORKFLOW itself, by a pull request: without the policy its runs end in a start-up failure."
 }
 
 restore() {
@@ -278,6 +316,7 @@ case "${1:-}" in
   review-check) review_check ;;
   approve-trigger) approve_trigger ;;
   approve-check) approve_check ;;
+  drop-approve-check) drop_approve_check ;;
   restore-bypass) restore_bypass ;;
   restore) restore "${2:-}" ;;
   *)
