@@ -2115,9 +2115,13 @@ const PHONE_QUANTITY: Pick<Region, "mask" | "waived"> = {
   ],
 };
 
-/** On phones the buy box's quantity field is 16 px, as in the stepper's own region (`PHONE_QUANTITY`). */
+/**
+ * On phones the buy box's quantity field is 16 px, as in the stepper's own region
+ * (`PHONE_QUANTITY`): its glyphs masked and its size waived.
+ */
 const PRODUCT_BUY_BOX_MOBILE: Region = {
   ...PRODUCT_BUY_BOX,
+  mask: PHONE_QUANTITY.mask,
   waived: PHONE_QUANTITY.waived!.map((waiver) => ({ ...waiver, element: 'textbox "Quantity"' })),
 };
 
