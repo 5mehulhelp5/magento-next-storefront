@@ -119,15 +119,24 @@ The batch check and the recording runs install this same stack on a GitHub-hoste
 
 **Trust.** The workflows have no trigger but `workflow_dispatch`, which only the repository's collaborators can use. Each job enters its own environment, each admitting `main` alone, so a job that runs a branch's code holds no secret it does not need, even if that code reads the runner's memory as root (the runner's user has `sudo`):
 
-- `magento-batch`: the batch check, which runs `main`'s code alone, with `COMPOSER_AUTH`, `STACK_SNAPSHOT_KEY`, `STACK_SNAPSHOT_SIGNING_KEY`, the variable `STACK_SNAPSHOT_PUBLIC_KEY` and, optionally, `PROJECT_TOKEN`. It restores no cache but the signed snapshot, and installs the storefront's packages without the pnpm store's cache: any job of a run on `main` can write to `main`'s cache.
+- `magento-batch`: the batch check, which runs `main`'s code alone, with `COMPOSER_AUTH`, `STACK_SNAPSHOT_KEY`, `STACK_SNAPSHOT_SIGNING_KEY`, the variable `STACK_SNAPSHOT_PUBLIC_KEY`, and no token of the owner's (D-163). It restores no cache but the signed snapshot, and installs the storefront's packages without the pnpm store's cache: any job of a run on `main` can write to `main`'s cache.
 - `magento-record`: a recording run's job `record`, which runs the named branch's code. It holds `COMPOSER_AUTH`, `STACK_SNAPSHOT_KEY` and the public key. `COMPOSER_AUTH`'s keys are read-only (the `repo.magento.com` keys and the catalogue's read-only token); the check of the stack action's first step and `cli/setup` see it, and in a recording run that is the branch's own `cli/setup`, so the branch's code could read them, and `STACK_SNAPSHOT_KEY` too, though the stack action uses it in a step that runs none of the branch's code (the branch's `compose.yaml` runs only after, without it). The job saves no snapshot, and neither saves nor restores the pnpm store. A recording run is only for a branch of this repository (not `main` or `staging`, not a commit, a tag or a fork's head) with an open pull request from this repository.
 - `recordings-push`: its job `push`, which runs none of the branch's code: a fresh checkout of the commit recorded, the recordings' diff applied (refused unless it holds only plain files under `storefront/tests/fixtures/origin/`), git's hooks off, and `RECORDINGS_PUSH_TOKEN`. It pushes only onto the commit recorded (`--force-with-lease`).
 
 Each key inside `COMPOSER_AUTH` is masked in the logs. The runner's own secrets (`.env`, made by `cli/setup`) guard a Magento that listens only on that runner's `127.0.0.1`.
 
+**What `main`'s code can reach there (#476, D-163).** Since sessions merge unattended, "`main`'s code" is whatever a session merged, and most of what the batch check runs is no guarded path: `magento/cli/setup`, `storefront/scripts/check-local.mjs`, the tests and the storefront's packages. GitHub passes a job the secrets its workflow names, and code in the job can read them from the runner's memory as root, whichever step they were given to. So the batch check's three secrets are in reach of that code, and the job is given nothing worth more than they are:
+
+- `COMPOSER_AUTH` holds read-only keys.
+- The snapshot's two keys protect one cache entry: what it holds (the private catalogue package and a runner's generated secrets), and that later runs trust it. With a leaked signing key, a job on `main` could plant a snapshot that later runs install, which reaches those same keys and the recordings a run makes, and nothing else.
+- The job's own token reads the repository and writes issues, and ends with the job.
+- No token of the owner's. Until 2026-12-12 the batch check read an optional `PROJECT_TOKEN`, a classic token that could write as the owner to every public repository of his.
+
+If a merged change is ever found to have read the keys, replace them: steps 2 and 3 below again, with new `repo.magento.com` keys from the Adobe account and a new catalogue token.
+
 ### The owner's set-up (once)
 
-Not done yet: the workflows fail at their first step, naming the missing secret, until these exist. Run from the Mac, in iTerm (the desktop app's `!` prompt masks pasted values); nothing is printed.
+Done since 2026-12-11 (a recording run passed that day, the batch check on 2026-12-12). Without these the workflows fail at their first step, naming the missing secret. Run from the Mac, in iTerm (the desktop app's `!` prompt masks pasted values); nothing is printed.
 
 1. **The three environments**, each admitting `main` only (no reviewers, so the batch check runs unattended): `magento-batch`, `magento-record` and `recordings-push`. Before any run: a run creates a missing environment itself, without this rule.
 
@@ -157,7 +166,7 @@ Not done yet: the workflows fail at their first step, naming the missing secret,
    pbpaste | gh secret set RECORDINGS_PUSH_TOKEN --env recordings-push --repo shubooff/magento-next-storefront
    ```
 
-5. **Optional: the project fields of filed issues.** The batch check files its issues with `GITHUB_TOKEN`, which cannot reach the user-owned project, so their Status, Kind and Area are left for the coordinator (`tools/project_item.py`). A classic token with the `public_repo` and `project` scopes, saved as `PROJECT_TOKEN` in `magento-batch` the same way, sets them in the run (it then files the issues too, so it needs both scopes).
+5. **No token of yours for the project fields.** The batch check files its issues with `GITHUB_TOKEN`, which cannot reach the user-owned project, so their Status, Kind and Area are left for the coordinator (`tools/project_item.py`). Until 2026-12-12 an optional `PROJECT_TOKEN` in `magento-batch` set them in the run. The workflow no longer reads it (D-163, #476), and GitHub passes a job only the secrets its workflow names, so one left there reaches no runner. If you ever saved one, delete it all the same, `gh secret delete PROJECT_TOKEN --env magento-batch --repo shubooff/magento-next-storefront` (an HTTP 404 means there was none), and revoke the token itself in GitHub's settings (Developer settings > Personal access tokens > Tokens (classic)).
 
 Then, to check it: `gh workflow run magento-batch.yml --ref main -f since=<a recent commit on main> -f file=false`. The first run installs cold and saves the snapshot; the second starts from it. When a token expires, make a new one and run its step again.
 
