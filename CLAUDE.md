@@ -18,7 +18,7 @@ The work spans many sessions, possibly on different models. **The documents in `
 
 ## Issues and the project
 
-Every issue is in the user-owned GitHub Project **M2 Storefront**, <https://github.com/users/shubooff/projects/3> (D-046). Its fields: **Status** (Backlog, Todo, In progress, In review, Done), **Kind** (Task, Proof, Bug, Owner, Chore), **Area** (Storefront, Magento, Design, Docs, CI, Hosting; several allowed). The phase is the milestone. The only labels in use are `needs-owner` and `bug`. `python3 tools/project_item.py <issue> --status … [--kind …] [--area a,b]` adds an issue to the project and sets its fields (`gh` needs the `project` scope).
+Every issue is in the user-owned GitHub Project **M2 Storefront**, <https://github.com/users/shubooff/projects/3> (D-046). Its fields: **Status** (Backlog, Todo, In progress, In review, Done), **Kind** (Task, Proof, Bug, Owner, Chore), **Area** (Storefront, Magento, Design, Docs, CI, Hosting; several allowed). The phase is the milestone. The only labels in use are `needs-owner` and `bug`, and Duet's `blocked`, `duet-stop` and `research` (`docs/WORKFLOW.md`, sections 9 and 10). `python3 tools/project_item.py <issue> --status … [--kind …] [--area a,b]` adds an issue to the project and sets its fields (`gh` needs the `project` scope).
 
 - Starting a task: set its issue to **In progress**.
 - Opening its pull request: set it to **In review**. **Done** is set by the project's workflows when the issue closes or the pull request merges; never set Done by hand, because the project's auto-close workflow then closes the issue.
