@@ -1156,13 +1156,6 @@ function accountAddressesBoard(empty: boolean): Partial<Board> {
 }
 
 /**
- * Built by P5-7 (#59); the boards wait for their region references (`design:export` in the pinned
- * Docker browser on ARM), then are enforced by #497.
- */
-const WISHLIST_PENDING =
-  "Built by P5-7 (#59); its region references are not exported yet: #497 exports them and makes the board active";
-
-/**
  * "Account · wishlist" (`Account-wishlist`, `Account-wishlist-empty-mobile`; P5-7, D-165): the kept
  * products as the listing's cards with their stock and actions, or the empty box. The cards' data is
  * the board's own (`account-states.ts`).
@@ -2076,17 +2069,15 @@ const PRODUCT_SIZES: Region = {
  * The buy box: the stock badge, then the quantity stepper (P5-1), Add to cart and the wishlist
  * button (P5-7) in one row. The board draws the delivery note (P3-9's block) inside the box, the
  * shop after it, where its own hole keeps it out of the buy box's states: the region is compared
- * down to the row's end. Its boxes and styles match (P5-7's design runs); the committed reference
- * image is the whole box, exported before the crop, so the region waits for #497's export. The
- * stepper is also enforced on its own (`PRODUCT_STEPPER`).
+ * down to the row's end, on references exported with that crop (#497). The stepper is also
+ * enforced on its own (`PRODUCT_STEPPER`).
  */
 const PRODUCT_BUY_BOX: Region = {
   name: "buy-box",
   board: `${BOARD_BUY} > div:last-child`,
   page: `${PAGE_BUY} [data-slot="buy-box"]`,
   owner: P5_7,
-  status: "expected-fail",
-  issue: 497,
+  status: "enforced",
   crop: {
     height: 93,
     reason:
@@ -3792,11 +3783,7 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
-    {
-      ...accountWishlistBoard(false),
-      status: "pending",
-      reason: WISHLIST_PENDING,
-    },
+    accountWishlistBoard(false),
   ),
   board(
     "Account-wishlist-empty-mobile.dc.html",
@@ -3807,11 +3794,7 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
-    {
-      ...accountWishlistBoard(true),
-      status: "pending",
-      reason: WISHLIST_PENDING,
-    },
+    accountWishlistBoard(true),
   ),
   board(
     "Account-lookup.dc.html",
