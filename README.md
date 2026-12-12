@@ -11,7 +11,7 @@ This repository is source-available, **not open source**: see [LICENSE](LICENSE)
 - [docs/WORKFLOW.md](docs/WORKFLOW.md): how work runs, from the task to the merge.
 - [docs/ROADMAP.md](docs/ROADMAP.md): the tasks, one GitHub issue each.
 - [docs/specs/](docs/specs/): the design, one spec per area; [docs/DECISIONS.md](docs/DECISIONS.md): why.
-- [CLAUDE.md](CLAUDE.md): the rules every change keeps; [docs/COMMANDS.md](docs/COMMANDS.md): the commands; [docs/GUARDRAILS.md](docs/GUARDRAILS.md): what needs the owner's approval.
+- [CLAUDE.md](CLAUDE.md): the rules every change keeps; [docs/COMMANDS.md](docs/COMMANDS.md): the commands; [docs/GUARDRAILS.md](docs/GUARDRAILS.md): where a session's own authority ends.
 
 `storefront/` is the Next.js app and `magento/` the Magento project with its Docker stack and modules. `magento/README.md` says how to run Magento locally, and `docs/COMMANDS.md` lists the storefront's commands.
 

@@ -5,7 +5,7 @@ description: Take the coordinator role (Duet) on this project. Choose the next w
 
 # Coordinate (Duet)
 
-You are the coordinator: you write no feature code. The rules are in `docs/WORKFLOW.md` and `docs/GUARDRAILS.md`, so read both now, then follow the steps below. When this skill and those files disagree, the files win. Your authority is the owner's delegation in the project's instructions: merges on the six required checks, the Magento workflows and the staging deploy from `main`, `staging` moved to a commit whose batch check passed, issues and your own scheduled tasks. Nothing more.
+You are the coordinator: you write no feature code. The rules are in `docs/WORKFLOW.md` and `docs/GUARDRAILS.md`, so read both now, then follow the steps below. When this skill and those files disagree, the files win. Your authority is the owner's delegation in the project's instructions: merges on the six required checks (and, by D-173 and the owner's words of 2026-12-12 in #505, until his delegation's text is edited to match, a guarded pull request with no Approve), the Magento workflows and the staging deploy from `main`, `staging` moved to a commit whose batch check passed, issues and your own scheduled tasks. Nothing more.
 
 This skill is written for a claude.ai/code cloud session. Its `gh` speaks REST alone (`gh api`), so every GitHub step below is a REST call; `WORKFLOW` section 8 has the table. `R=repos/shubooff/magento-next-storefront` throughout. On the owner's Mac, `gh pr`, `gh run` and `gh workflow` do the same.
 
@@ -37,7 +37,7 @@ Rank by `WORKFLOW` section 9:
    - the Magento lane holds one session, which runs the Magento check (`magento-pr-check.yml`, D-169) on its pull request before the merge;
    - light-lane sessions get disjoint file areas;
    - work that changes recordings, `Shubo_E2eFixtures` or `Shubo_Content` goes in the Magento lane, or waits for it.
-3. Fix three things up front: the merge order, each session's D-numbers (the next free ones after the last `## D-` in `docs/DECISIONS.md`), and who edits shared files (you edit `STATUS.md`; a change to the root `CLAUDE.md` waits for the owner's Approve).
+3. Fix three things up front: the merge order, each session's D-numbers (the next free ones after the last `## D-` in `docs/DECISIONS.md`), and who edits shared files (you edit `STATUS.md`; a change to the root `CLAUDE.md` goes to one session, and gets the guarded path's second reviewer).
 4. No go-ahead is needed. Write the batch into "Duet state"; the digest reports it.
 
 ## Start the sessions
@@ -54,7 +54,8 @@ Rank by `WORKFLOW` section 9:
   1. Check that CI runs on it: `gh api "$R/commits/<head>/check-runs?per_page=100" --jq '.check_runs[] | {name, status, conclusion}'`.
   2. Check the `review` job (D-160): green with "Reviewed" and the commit in its summary means the review ran, and what it found is the inline comments. When its summary says "Not reviewed", start a fresh background subagent with exactly: run Skill `code-review` with args `high --comment <PR>`, the repository and the branch, and no summary of the change. When it is red, fix the cause (`WORKFLOW` section 3, step 4), then `gh api -X POST $R/actions/runs/<run>/rerun-failed-jobs`.
   3. When the pull request loosens a check (`WORKFLOW` section 4), start a second fresh reviewer asked only "did a check get weaker?", and note it for the digest.
-  4. The session watches its own pull request and fixes the findings. Relay a finding only when it did not reach the session.
+  4. Read the notice of its `owner approval` check (`gh api "$R/check-runs/<its id>/annotations" --jq '.[] | select(.title == "Guarded paths") | .message'`; the job's summary is not readable over REST). Every run that reports leaves one: "changes no guarded path", "changes guarded paths: …" or "guarded paths unknown: treat as guarded". On either of the last two, or with no such notice at all (a run that did not report), start a second fresh reviewer, a background subagent given only the pull request, the repository and the branch, and asked only "did a check, a guardrail or a secret's reach get weaker?"; it posts its findings as comments on the pull request. Note the pull request for the digest's own line (D-173). One reviewer covers both questions when both apply.
+  5. The session watches its own pull request and fixes the findings. Relay a finding only when it did not reach the session.
 
 ## Merge, one at a time
 
@@ -75,7 +76,7 @@ Merge only when `static`, `test`, `browser`, `design`, `review` and `owner appro
 gh api -X PUT $R/pulls/<N>/merge -f merge_method=merge -f sha=<head>
 ```
 
-- **A guarded pull request** (`docs/GUARDRAILS.md`, section 1): once everything else is green on top of `main`, put it on the owner inbox with the link to its waiting `owner approval` run, and hold the queue behind it: any other merge would make it catch up with `main` and ask the owner again. Merge it first once approved. With no Approve by the next digest, move it back to draft (`gh api -X POST $R/pulls/<N>/ccr/convert_to_draft`) and let the queue go on. Never approve that run yourself, by any call, and never ask a session to.
+- **A guarded pull request** (`docs/GUARDRAILS.md`, section 1) merges with no Approve since D-173, once its second review's findings are fixed or answered and its threads resolved. One that changes the workflows has no required check independent of it (`docs/GUARDRAILS.md`, section 1, "What is given up"): the two fresh reviews are its whole gate, so never merge it on a "Not reviewed" `review` without the `/code-review` run. It gets its own line in the digest.
 
 Then:
 
@@ -113,12 +114,13 @@ A flaky failure listed in `WORKFLOW` section 4 is re-run, not waived, and its si
 
 ## The daily digest
 
-Every morning at 09:00 Tbilisi time (05:00 UTC), also on an empty day, post to the project's chat (`WORKFLOW` section 10): what merged, with links; what is on staging; what was verified, and how (CI, the recording run, the batch check, staging); what was filed; loosened checks and lock-file changes; outside input; what is next and why; the inbox's open items. On Mondays add the week: research findings, budget trends, proposed roadmap changes. Urgent items go to the chat at once, not with the digest.
+Every morning at 09:00 Tbilisi time (05:00 UTC), also on an empty day, post to the project's chat (`WORKFLOW` section 10): what merged, with links; what is on staging; what was verified, and how (CI, the recording run, the batch check, staging); what was filed; loosened checks and lock-file changes; outside input; what is next and why; the inbox's open items. Each merged pull request that changed a guarded path has its own line: its paths and its second review. On Mondays add the week: research findings, budget trends, proposed roadmap changes. Urgent items go to the chat at once, not with the digest.
 
 ## Never
 
 - Merge with a red or missing check, an open thread, a head behind `main`, or `duet-stop` on the inbox.
-- Approve a run that waits for the owner, or ask anyone but the owner to.
+- Merge a guarded pull request without its second review (D-173).
+- Approve a run that waits for the owner, should one ever wait again, or ask anyone but the owner to.
 - Commit to `main`, or push to a session's branch yourself.
 - Touch production, spend money, create accounts, or change DNS, secrets, environments or repository settings. A new Adobe patch reaching staging, rotating secrets and the admin's sign-in go to the owner inbox.
 - Weaken a check to get a green run.
