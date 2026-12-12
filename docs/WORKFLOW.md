@@ -21,11 +21,18 @@ Since 2026-12-12 the work runs in claude.ai/code cloud sessions, unattended (D-1
 ## 2. Lanes and file areas
 
 - **The Magento lane** holds one session at a time. That session alone may change `magento/`, `Shubo_E2eFixtures`, `Shubo_Content` and the fixture recordings (`storefront/tests/fixtures/origin/`). A cloud session has no local Magento, so it checks a Magento change with:
+  - the Magento check (below), which runs `check:local` for the branch on a runner's Magento: the local-Magento specs and Magento's PHPUnit its diff selects, as `pnpm check:local` did on the Mac;
   - the recording run (below), which runs the branch's code on a runner's Magento;
   - staging Magento's GraphQL (`$MAGENTO_STAGING_API/graphql`, which the environment's proxy signs), to see real data's shape; staging runs `main`'s code, never the branch's;
   - the batch check after the merge (section 3, step 6), the backstop.
-  
-  The local-Magento specs and Magento's PHPUnit that `pnpm check:local` ran for a diff on the Mac have no pull-request run on GitHub yet (#487). Until there is one, a Magento-lane pull request says in its description which of them its diff selects (`pnpm check:local --dry-run`) and that they run first in the batch check, and the batch that holds it is small: that pull request and light-lane work only.
+- **The Magento check** (`magento-pr-check.yml`, D-169) runs before a Magento-lane pull request merges: a working rule, not a required check (a ruleset cannot require a check for some paths only). The session starts it for its own pull request once its own changes are pushed and the recordings are in, from a cloud session or the Mac:
+
+  ```bash
+  gh api -X POST repos/shubooff/magento-next-storefront/actions/workflows/magento-pr-check.yml/dispatches \
+    -f ref=main -f 'inputs[branch]=<branch>'
+  ```
+
+  It installs Magento from the snapshot and runs `check:local --base origin/main` on the branch's head, within its budget (`-f 'inputs[budget]=<minutes>'`, default 10, as `check:local`'s; what does not fit is named as deferred to the batch check). It refuses what the recording run refuses (a branch without an open pull request from this repository, `main`, `staging`), pushes nothing and files nothing. The run is titled "Magento check of <branch>" (a dry run adds "(dry run)" and is never the check); it is found as in section 8 ("The run a dispatch started", with this file, but its `head_sha` is `main`'s, not the branch's), and its job's log has a line `magento-pr-check: <branch> at <sha>` naming the head it checked. The pull request's description links the run and says what it ran and what it deferred (the summary's table), and the session fixes a failure as it fixes CI's. A later push that changes `magento/`, the specs or what talks to Magento needs a new run; merging `main` in when the coordinator says it is the session's turn does not, unless that merge changed the same files. Light-lane pull requests do not run it: CI and the recording run cover them, and the batch check covers the rest. `-f 'inputs[dry-run]=true'` prints the plan with no Magento and no secrets; its title ends in "(dry run)" and its log has no `magento-pr-check:` line.
 - **On the Mac,** the Magento-lane session also holds the local Magento stack. The stack bind-mounts the main checkout, so the session copies modules into the main checkout only to test, and after every run puts the stack back on `main`'s code: caches cleaned and DI recompiled, nothing of its own in `generated/`, the main checkout clean. A stack left configured once broke another pull request's specs.
 - **The light lane** runs several sessions at once, each with a **disjoint file area** named in its brief beside the other sessions' areas. Work that changes `Shubo_E2eFixtures` or `Shubo_Content` waits for a Magento-lane gap, or folds into a Magento-lane task that touches the same files. Work that only adds or changes a Magento request stays in the light lane and gets its recordings from the recording run (D-156).
 - **Shared files have one editor per batch.**
@@ -69,7 +76,7 @@ Since 2026-12-12 the work runs in claude.ai/code cloud sessions, unattended (D-1
 
    It installs Magento on a runner (from the encrypted snapshot) and runs `check:local --batch`, which covers what CI cannot: the local-Magento specs and Magento's PHPUnit that the batch's changes select. A dispatch answers with no run id, and the run appears a moment later, so the coordinator notes the time and `main`'s head before dispatching and takes only a run made by that dispatch: `event` `workflow_dispatch`, `created_at` after that time, and `head_sha` equal to that head (section 8, "The run a dispatch started"). An older run is never read as this batch's. It then reads the run's jobs and their logs. When GitHub cannot run it, the batch check waits, and the owner inbox gets an urgent item; on the Mac, `pnpm check:local --batch --since <sha>` on `main` still works (D-141). It ends in one of three ways:
    - a failure that passes when run again is listed as flaky;
-   - a real failure is traced to the merge that caused it and filed as an issue "Batch check: …" (label `bug`, Kind Bug). The run holds no token that reaches the project (D-163), so its summary carries one note "GitHub: the project fields of #N: …" for each issue it filed, which is expected, while any other "GitHub:" note is a write that failed. A coordinator on the Mac sets those fields with `tools/project_item.py`; from a cloud session they stay unset (step 3);
+   - a real failure is traced to the merge that caused it and filed as an issue "Batch check: …" (label `bug`, Kind Bug). The run holds no token that reaches the project (D-163): the script sees that its token lacks the `project` scope, does not try the fields, and its summary lists the issues once, as "Project fields left for the coordinator (`tools/project_item.py`): #N, …" (#485). Every "GitHub:" note is then a write that failed. A coordinator on the Mac sets those fields with `tools/project_item.py`; from a cloud session they stay unset (step 3). On the Mac, whose `gh` has the scope, the run sets them itself, and a failure there is a "GitHub:" note;
    - a pass is noted in the STATUS pull request.
 7. **Staging release** (D-157), once the batch check passes, with no separate go-ahead:
    - the checked commit is the one the batch check ran on: the run's `head_sha`. That one SHA is used below, even if `main` has moved since;
@@ -110,6 +117,8 @@ A pull request never runs every board (D-142): a shared foundation (tokens, `com
 4. The pull request was reviewed: its `review` job is green (D-160), and the ruleset requires that job (#472). A red `review` holds the merge until a run reviews (section 3, step 4 has the ways, in the order to try them). A fork's pull request gets no secrets, so its `review` stays red, and it merges only from a branch of this repository. Where the job is green without a review (a pull request that changes the review's workflow file says "Not reviewed" in its summary), a fresh reviewer's `/code-review high --comment <PR>` is the review (section 3).
 5. A pull request that changes a guarded path has the owner's OK (`docs/GUARDRAILS.md`, section 1): its `owner approval` check is green (D-161), and the ruleset requires that check (#472). The approval is for one head, so it is asked for last, and a draft asks nobody: a guarded pull request that still needs pushes is a draft until it is ready for the owner.
 
+A Magento-lane pull request also has a passing Magento check (section 2; D-169) on its own changes, linked from its description. That is a working rule, which the coordinator checks before the merge: the ruleset does not require it, and a run's check sits on `main`'s commit, not on the pull request's head.
+
 Those are the six required checks (`static`, `test`, `browser`, `design`, `review`, `owner approval`). Since 2026-12-12 the ruleset holds everyone to them, the sessions' own account included (#472). The merge call keeps a push that lands during the merge out of it by naming the head:
 
 ```bash
@@ -120,13 +129,14 @@ On the Mac the same is `gh pr merge <N> --merge --match-head-commit <SHA>`.
 
 A pull request that loosens a check outside the guarded paths (lint's configuration, a `check-*` script, the rule fixtures, the design manifest's waivers and expected failures, a test, the bundle budgets) names it in its description under "Loosened checks" (`docs/GUARDRAILS.md`, section 4), gets a fresh reviewer asked "did a check get weaker?" beside the review on open, and has its own line in the digest. A change to `pnpm-lock.yaml` is listed in the digest too: `main`'s dependencies run in the batch check's job, beside its keys.
 
-- **Flaky tests** accepted when they fail outside a diff and pass when re-run alone: none at present (#355's tests now wait on the page's state, and #439 fixed #402). A test that does gets its own issue and is listed here; each sighting is logged on that issue. Not on the list: #479, an editor test that failed once in CI on 2026-12-12 and passed in the next push's run; it has not been re-run alone, so a new failure of it is looked at, not waved through.
+- **Flaky tests** accepted when they fail outside a diff and pass when re-run alone: none at present (#355's tests now wait on the page's state, and #439 fixed #402). A test that does gets its own issue and is listed here; each sighting is logged on that issue. #479's two publish-check tests (one failure in CI on 2026-12-12) now wait until Puck has mounted the tree and nothing is pending before they click Publish, so a new failure of them is a bug, not a flake.
 - **A local-Magento row "not this head's Magento code"** (a module copied into the Mac's main checkout to test) is fine when the copied module is byte-identical to the head's.
 
-Three workflows run on `main`'s code with secrets, and none is a merge check: they start by dispatch from `main`, and their secrets are in environments that admit `main` alone, so no pull request reaches them (D-156, D-158; `magento/README.md`, "Magento on GitHub Actions" and "Staging deploys from GitHub").
+Four workflows run with secrets, and none is a merge check: they start by dispatch from `main`, and their secrets are in environments that admit `main` alone, so no pull request reaches them (D-156, D-158, D-169; `magento/README.md`, "Magento on GitHub Actions" and "Staging deploys from GitHub").
 
 | Workflow | Started by | What it runs |
 |---|---|---|
+| `magento-pr-check.yml` | The Magento-lane session, for its own pull request before the merge (section 2) | `check:local --base origin/main` with the branch's code: the local-Magento specs and Magento's PHPUnit its diff selects, within the budget |
 | `magento-record.yml` | The session that changed a Magento request, for its branch | `fixtures:record` with the branch's code; the changed recordings pushed to the branch when every spec passed |
 | `magento-batch.yml` | The coordinator, once a batch has merged | `check:local --batch --since <sha>` on `main` |
 | `staging-deploy.yml` | The coordinator, after a passing batch check that changed `magento/` | `cli/staging/deploy <sha>` on the staging server |
@@ -137,7 +147,7 @@ Three workflows run on `main`'s code with secrets, and none is a merge check: th
 |---|---|---|
 | Per commit | `corepack pnpm check:local --commit` (about 1 min) | Every session, cloud or Mac, during development and every review round. A cloud session runs `tools/cloud-setup.sh` once first (#471) |
 | The pull request | CI (section 4) and the recording run | GitHub, on every push |
-| What CI can't, for a diff | `corepack pnpm check:local` | The Mac only, with local Magento: a Magento-lane session there, for its own change. Cloud sessions have no pull-request run of it yet (#487; section 2) |
+| What CI can't, for a diff | `magento-pr-check.yml` on GitHub (`check:local` for the branch); `corepack pnpm check:local` with local Magento on the Mac | A Magento-lane session, for its own pull request, before the merge (section 2; D-169). The Mac's run stays for trying things out and for when GitHub cannot run |
 | Batch | `magento-batch.yml` on GitHub | The coordinator, on `main`, once a batch has merged. `pnpm check:local --batch --since <sha>` on the Mac only when GitHub cannot run it |
 | Release | `corepack pnpm check:local --release` | The Mac, on the owner's go-ahead and before production, with the machine to itself (not before each staging release, D-157): its lab timing budgets need a machine with nothing else running, which a shared runner is not |
 
@@ -159,7 +169,7 @@ Every task session starts from a brief, which the coordinator writes into the se
    - Every GitHub step goes through `gh api` (REST): a cloud session's `gh` refuses `gh pr`, `gh issue`, `gh run`, `gh workflow` and GraphQL (section 8).
    - No Claude attribution: no `Co-Authored-By` trailer in commits, and no "Generated with Claude Code" or "Requested by" line in pull requests (the owner's instructions; `.claude/settings.json` turns the first two off for Claude Code).
    - A change to a guarded path asks for the owner's Approve last, with everything else green on top of `main`; never approve a waiting run yourself.
-   - Magento lane only: you alone change `magento/`, `Shubo_E2eFixtures`, `Shubo_Content` and the recordings. Start the recording run when a Magento request changed, and say in the pull request which local-Magento specs and PHPUnit your diff selects (section 2). On the Mac you also hold local Magento: after every run, put the stack back on `main`'s code (section 2).
+   - Magento lane only: you alone change `magento/`, `Shubo_E2eFixtures`, `Shubo_Content` and the recordings. Start the recording run when a Magento request changed, then the Magento check once your changes are pushed, and link its run in the pull request with what it ran and what it deferred (section 2). On the Mac you also hold local Magento: after every run, put the stack back on `main`'s code (section 2).
 
 ## 7. The batch workflow
 
