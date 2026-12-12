@@ -9,7 +9,9 @@
 //   (or the released commit, when it already failed there).
 // - GitHub: the table goes on the tracking issue "Release checks" as a comment; each failure gets
 //   an issue "Release check: …" with the `bug` label, Kind Bug, its Area and Status Todo (an open
-//   issue with the same title gets a comment instead of a second issue).
+//   issue with the same title gets a comment instead of a second issue). A token without the
+//   `project` scope (the batch check's job token on GitHub, D-163) cannot set the fields: they are
+//   skipped and the issues listed as left for the coordinator (#485).
 
 import { spawnSync } from "node:child_process";
 
@@ -268,7 +270,8 @@ function failureTitle(failure) {
 /**
  * Writes the release check's results through `client`: the failure issues first (so the comment
  * links them), then the comment on the tracking issue. A call that throws is listed in `errors` and
- * the rest still run. Returns { tracking, issues: Map id → number, commentUrl, body, errors }.
+ * the rest still run. Returns { tracking, issues: Map id → number, commentUrl, body, errors,
+ * fieldsLeft: the issues whose project fields the token could not set }.
  */
 export async function publishRelease(
   client,
@@ -284,6 +287,26 @@ export async function publishRelease(
       errors.push(`${what}: ${error.message}`);
       return null;
     }
+  };
+  // A token that cannot set the project fields (no `project` scope: the job's own token on GitHub,
+  // D-163) does not try: the issues are listed for the coordinator, not reported as errors (#485).
+  // The token is probed once, on the first field to set; a probe that cannot tell tries, so a
+  // failure there stays an error.
+  let canSetFields;
+  const fieldsLeft = [];
+  const setFields = async (number, fields) => {
+    if (canSetFields === undefined) {
+      try {
+        canSetFields = (await client.canSetProjectFields()) !== false;
+      } catch {
+        canSetFields = true;
+      }
+    }
+    if (!canSetFields) fieldsLeft.push(number);
+    else
+      await attempt(`the project fields of #${number}`, () =>
+        client.setProjectFields(number, fields),
+      );
   };
   for (const failure of failures) {
     const id = failureId(failure);
@@ -302,9 +325,7 @@ export async function publishRelease(
     const number = await attempt(`filing "${issue.title}"`, () => client.createIssue(issue));
     if (!number) continue;
     issues.set(id, number);
-    await attempt(`the project fields of #${number}`, () =>
-      client.setProjectFields(number, { status: "Todo", kind: "Bug", area: issue.area }),
-    );
+    await setFields(number, { status: "Todo", kind: "Bug", area: issue.area });
   }
   let tracking = await attempt("finding the tracking issue", () =>
     client.findOpenIssue(kind.tracking),
@@ -318,16 +339,13 @@ export async function publishRelease(
         area: "CI",
       }),
     );
-    if (tracking)
-      await attempt(`the project fields of #${tracking}`, () =>
-        client.setProjectFields(tracking, { status: "Backlog", kind: "Chore", area: "CI" }),
-      );
+    if (tracking) await setFields(tracking, { status: "Backlog", kind: "Chore", area: "CI" });
   }
   const body = releaseComment({ head, since, table, flaky, failures, issues, causes, kind });
   const commentUrl = tracking
     ? await attempt(`commenting on #${tracking}`, () => client.comment(tracking, body))
     : null;
-  return { tracking, issues, commentUrl, body, errors };
+  return { tracking, issues, commentUrl, body, errors, fieldsLeft };
 }
 
 /**
@@ -344,6 +362,18 @@ export function ghClient({ repository, root, run = spawnSync }) {
   };
   const repo = ["--repo", repository];
   return {
+    /**
+     * Whether the token can set the project fields: a classic or OAuth token lists its scopes in
+     * `X-OAuth-Scopes`, and a user-owned project needs `project`. A job's own token (and a
+     * fine-grained one) sends no such header and cannot reach a user's project. Throws when the
+     * probe fails, and the caller then tries.
+     */
+    async canSetProjectFields() {
+      const scopes = call("gh", ["api", "--include", "rate_limit"]).match(
+        /^x-oauth-scopes:[ \t]*(.*)$/im,
+      );
+      return Boolean(scopes?.[1].split(",").some((scope) => scope.trim() === "project"));
+    },
     async findOpenIssue(title) {
       const found = JSON.parse(
         call("gh", [
@@ -397,12 +427,19 @@ export function ghClient({ repository, root, run = spawnSync }) {
   };
 }
 
-/** A client that writes nothing: it records what it would do (`--no-github`, and the tests). */
-export function dryClient({ open = new Map() } = {}) {
+/**
+ * A client that writes nothing: it records what it would do (`--no-github`, and the tests).
+ *
+ * @param {{ open?: Map<string, number>, projectScope?: boolean, probe?: () => Promise<boolean> }} [options]
+ */
+export function dryClient({ open = new Map(), projectScope = true, probe } = {}) {
   const calls = [];
   let next = 9000;
   return {
     calls,
+    async canSetProjectFields() {
+      return probe ? probe() : projectScope;
+    },
     async findOpenIssue(title) {
       calls.push({ call: "findOpenIssue", title });
       return open.get(title) ?? null;
@@ -422,8 +459,11 @@ export function dryClient({ open = new Map() } = {}) {
   };
 }
 
-/** What a dry client recorded, as Markdown for .local-checks/github-dry-run.md. */
-export function describeCalls(calls) {
+/**
+ * What a dry client recorded, as Markdown for .local-checks/github-dry-run.md, with the issues
+ * whose project fields the token could not set (#485).
+ */
+export function describeCalls(calls, fieldsLeft = []) {
   const lines = ["# What the release check would write to GitHub (--no-github)", ""];
   for (const call of calls) {
     if (call.call === "createIssue")
@@ -443,5 +483,10 @@ export function describeCalls(calls) {
         "",
       );
   }
+  if (fieldsLeft.length)
+    lines.push(
+      `- Project fields left for the coordinator (\`tools/project_item.py\`): ${fieldsLeft.map((n) => `#${n}`).join(", ")}`,
+      "",
+    );
   return `${lines.join("\n")}\n`;
 }
