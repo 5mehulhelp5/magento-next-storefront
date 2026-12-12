@@ -302,6 +302,20 @@ describe("release check: GitHub", () => {
       result.tracking,
     ]);
     expect(result.commentUrl).toBeTruthy();
+    expect(describeCalls(client.calls, result.fieldsLeft)).toContain(
+      `Project fields left for the coordinator (\`tools/project_item.py\`): #${result.fieldsLeft[0]}`,
+    );
+    const probed = dryClient({ probe: async () => false });
+    const dry = await publishRelease(probed, {
+      head: "h",
+      since: "r".repeat(40),
+      table: "",
+      flaky: [],
+      failures: [footer],
+      causes: new Map(),
+    });
+    expect(dry.fieldsLeft).toHaveLength(2);
+    expect(probed.calls.some((c: { call: string }) => c.call === "setProjectFields")).toBe(false);
   });
 
   it("sets the fields as before with the project scope, and a failure stays an error (#485)", async () => {

@@ -428,13 +428,13 @@ export function ghClient({ repository, root, run = spawnSync }) {
 }
 
 /** A client that writes nothing: it records what it would do (`--no-github`, and the tests). */
-export function dryClient({ open = new Map(), projectScope = true } = {}) {
+export function dryClient({ open = new Map(), projectScope = true, probe } = {}) {
   const calls = [];
   let next = 9000;
   return {
     calls,
     async canSetProjectFields() {
-      return projectScope;
+      return probe ? probe() : projectScope;
     },
     async findOpenIssue(title) {
       calls.push({ call: "findOpenIssue", title });
@@ -455,8 +455,11 @@ export function dryClient({ open = new Map(), projectScope = true } = {}) {
   };
 }
 
-/** What a dry client recorded, as Markdown for .local-checks/github-dry-run.md. */
-export function describeCalls(calls) {
+/**
+ * What a dry client recorded, as Markdown for .local-checks/github-dry-run.md, with the issues
+ * whose project fields the token could not set (#485).
+ */
+export function describeCalls(calls, fieldsLeft = []) {
   const lines = ["# What the release check would write to GitHub (--no-github)", ""];
   for (const call of calls) {
     if (call.call === "createIssue")
@@ -476,5 +479,10 @@ export function describeCalls(calls) {
         "",
       );
   }
+  if (fieldsLeft.length)
+    lines.push(
+      `- Project fields left for the coordinator (\`tools/project_item.py\`): ${fieldsLeft.map((n) => `#${n}`).join(", ")}`,
+      "",
+    );
   return `${lines.join("\n")}\n`;
 }
