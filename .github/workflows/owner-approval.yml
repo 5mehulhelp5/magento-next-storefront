@@ -5,7 +5,8 @@
 # section 1) merges without his Approve. The ruleset on main still requires this check, and only the
 # owner can change the ruleset, so the check stays and passes on every pull request, drafts
 # included, with no environment and no wait. What it still does: it names the guarded paths a pull
-# request changes, in its summary and as a notice ("changes guarded paths: …"), so the coordinator
+# request changes, in its summary and as a notice ("changes guarded paths: …", or "changes no guarded
+# path"; the notice is what a cloud session reads, over REST), so the coordinator
 # knows which pull requests get the second reviewer (docs/GUARDRAILS.md section 1). That note never
 # fails the check, and it fails safe: when it cannot tell (the comparison could not be read, or
 # GitHub's 300-file limit hides some paths), the notice says "guarded paths unknown: treat as
@@ -89,6 +90,9 @@ jobs:
             exit 0
           fi
           if [ -z "$hits" ]; then
+            # A notice too, not only the summary: over REST a run's annotations can be read and its
+            # summary cannot, so every run that reports leaves one of the three notices.
+            echo "::notice title=Guarded paths::#$PR changes no guarded path ($listed files read at $HEAD_SHA)$on."
             note "#$PR changes no guarded path ($listed files read at $HEAD_SHA)$on. No approval is needed (D-173)."
             exit 0
           fi
