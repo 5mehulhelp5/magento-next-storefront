@@ -120,9 +120,11 @@ jobs:
         env:
           SINCE: ${{ inputs.since }}
           FILE: ${{ inputs.file }}
-          # Issues and comments; PROJECT_TOKEN (optional, a classic token with the public_repo and project
-          # scopes: it files the issues too) also sets the filed issues' fields in the user-owned project, which GITHUB_TOKEN cannot reach.
-          GH_TOKEN: ${{ secrets.PROJECT_TOKEN || github.token }}
+          # Issues and comments, with the job's own token and no token of the owner's (D-163, #476).
+          # This step runs repository code that no guarded path covers, and a job's code can reach
+          # every secret its workflow names. The filed issues' project fields, which this token
+          # cannot reach, are the coordinator's (tools/project_item.py).
+          GH_TOKEN: ${{ github.token }}
         run: |
           args=(--batch --since "$SINCE")
           [ "$FILE" = true ] || args+=(--no-github)
