@@ -1,7 +1,7 @@
 "use client";
 
 import { HeartIcon } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -22,7 +22,7 @@ import type { WishlistChange, WishlistEntry } from "@/lib/wishlist/types";
  * `loadWishlistState` whether the visitor is signed in and the product kept, merging a guest's
  * wishlist first when they have signed in since. A guest's product is kept in the browser
  * (`lib/wishlist/browser.ts`); a customer's in Magento. Pressed, the heart is filled. Outside a
- * product page (a placeholder) it is disabled. A refusal is announced, and the board has no place
+ * product page (a placeholder) it is disabled, and until its state is known it waits (`aria-disabled`). A refusal is announced, and the board has no place
  * to show it.
  */
 export function WishlistButton() {
@@ -35,23 +35,29 @@ export function WishlistButton() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [guestKept, setGuestKept] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The state's first read has answered (or failed: the button then works and the action decides). */
+  const [read, setRead] = useState(false);
+  /** Presses so far: a state read that a press overtook is older than the press's answer. */
+  const presses = useRef(0);
 
   useEffect(() => {
     if (!loaded || !sku) return;
     let current = true;
+    const pressesAtStart = presses.current;
     void (async () => {
       try {
         let state = await loadWishlistState();
         if (state.signedIn && readGuestWishlist().length > 0 && (await mergeGuestWishlistNow())) {
           state = await loadWishlistState();
         }
-        if (!current) return;
+        if (!current || presses.current !== pressesAtStart) return;
         setGuestKept(readGuestWishlist().includes(sku));
         setSignedIn(state.signedIn);
         setEntries(state.signedIn ? state.items : null);
       } catch {
-        // Not known: the button still works, and the action decides.
+        // Not known: the button works, and the action decides.
       }
+      if (current) setRead(true);
     })();
     return () => {
       current = false;
@@ -60,6 +66,9 @@ export function WishlistButton() {
 
   const entry = sku && entries ? (entries.find((kept) => kept.sku === sku) ?? null) : null;
   const pressed = signedIn ? entry !== null : guestKept;
+  // Until the state is known, a press could add a product already kept (Magento would raise its
+  // quantity) instead of removing it: the button waits, as it does when Magento could not be read.
+  const waiting = !read || (signedIn === true && entries === null);
 
   const settle = (result: WishlistChange, guest: () => void) => {
     if (result.ok) {
@@ -85,7 +94,8 @@ export function WishlistButton() {
   };
 
   const press = () => {
-    if (!sku) return;
+    if (!sku || waiting) return;
+    presses.current += 1;
     setProblem(null);
     startTransition(async () => {
       try {
@@ -117,7 +127,7 @@ export function WishlistButton() {
         aria-label={t("product.addToWishlist")}
         aria-pressed={pressed}
         disabled={!sku}
-        aria-disabled={pending || undefined}
+        aria-disabled={pending || waiting || undefined}
         onClick={pending ? undefined : press}
         className={buttonVariants({ variant: "outline", size: "icon-lg" })}
       >
