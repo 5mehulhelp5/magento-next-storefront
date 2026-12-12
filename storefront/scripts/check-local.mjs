@@ -1140,8 +1140,17 @@ async function finishRelease({
   const table = tableFor(state);
   const client = options.github
     ? ghClient({ repository: originRepository(), root: REPOSITORY })
-    : dryClient();
-  let published = { issues: new Map(), tracking: null, commentUrl: null, errors: [] };
+    : // The dry run asks the real token whether it could set the project fields (#485).
+      dryClient({
+        probe: () => ghClient({ repository: "", root: REPOSITORY }).canSetProjectFields(),
+      });
+  let published = {
+    issues: new Map(),
+    tracking: null,
+    commentUrl: null,
+    errors: [],
+    fieldsLeft: [],
+  };
   try {
     published = await publishRelease(client, {
       head,
@@ -1156,8 +1165,15 @@ async function finishRelease({
     notes.push(`Writing to GitHub stopped: ${error.message}.`);
   }
   if (!options.github)
-    writeFileSync(path.join(OUT, "github-dry-run.md"), describeCalls(client.calls));
+    writeFileSync(
+      path.join(OUT, "github-dry-run.md"),
+      describeCalls(client.calls, published.fieldsLeft),
+    );
   for (const error of published.errors) notes.push(`GitHub: ${error}.`);
+  if (published.fieldsLeft.length)
+    notes.push(
+      `Project fields left for the coordinator (\`tools/project_item.py\`): ${published.fieldsLeft.map((n) => `#${n}`).join(", ")}.`,
+    );
   return {
     persistent,
     table,
