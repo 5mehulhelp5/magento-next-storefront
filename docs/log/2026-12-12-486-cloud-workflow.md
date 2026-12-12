@@ -7,6 +7,7 @@ Part of #486 (the `/coordinate` skill and the root `CLAUDE.md`'s two desktop-app
 - **Section 9, new:** how Duet chooses work (levels 1 and 2 preempt; the rest shared three, one and one in five), outside input (only `shubooff`'s and `nshubitidze`'s issues and comments are work), limits (four open pull requests, one in the Magento lane, eight a day), and what stops it (the label `duet-stop`, reverts, a failed deploy, a failed batch check).
 - **Section 10, new:** the owner inbox (one issue, `needs-owner`), which replaces "Waiting on the owner" in `STATUS.md` from the next STATUS pull request on; the state issue "Duet state"; the daily digest at 09:00 Tbilisi time; the Mac's part.
 - **Section 7:** `batch.js` is a desktop-app workflow, not run by cloud sessions.
+- **Spec 00, section 6:** a pull request is watched by Auto-fix in the desktop app or by a cloud session subscribed to it.
 - **D-164** records it. **#487** is filed for the Magento check of a pull request's branch on GitHub.
 
 **How it was verified**
