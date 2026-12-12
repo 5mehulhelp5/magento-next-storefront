@@ -55,6 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ACTION: ${{ github.event.action }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"
@@ -74,7 +75,15 @@ jobs:
             # D-171). The job's own conclusion is read from the run's jobs instead. Every run the
             # lookup considers is printed with why it was or was not taken. A lookup that fails
             # finds nothing, so the push is reviewed: it never passes on a guess.
+            # A pull_request run runs the pull request's own version of this file, so an earlier
+            # run counts only when this file at its head is the base's: otherwise a push that
+            # fakes the step "A review took place" and a later push that reverts it would pass.
             title="Review of #$PR"
+            self=.github/workflows/claude-code-review.yml
+            if ! base_blob=$(gh api "$api/contents/$self?ref=$BASE_SHA" --jq .sha) || [ -z "$base_blob" ]; then
+              echo "::warning::This file could not be read at the base ($BASE_SHA), so no earlier run counts."
+              base_blob=""
+            fi
             listed=$(mktemp)
             page=1
             while :; do
@@ -104,6 +113,12 @@ jobs:
                 why="not taken: another title ($name)"
               elif [ -n "$taken" ]; then
                 why="not read: a newer run was taken"
+              elif [ -z "$base_blob" ]; then
+                why="not taken: the base's version of this file is unknown"
+              elif ! run_blob=$(gh api "$api/contents/$self?ref=$head" --jq .sha); then
+                why="not taken: this file could not be read at its head"
+              elif [ "$run_blob" != "$base_blob" ]; then
+                why="not taken: this file at its head differs from the base's"
               elif ! jobs=$(gh api "$api/actions/runs/$run/jobs"); then
                 why="not taken: its jobs could not be read"
               else
