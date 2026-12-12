@@ -2254,3 +2254,15 @@ Rejected:
 - **Running it in `magento-batch`:** that environment holds the signing key, which a branch's code must never reach (D-156).
 
 Known limits: it runs from `main` only, so it is first run after this decision's merge, on the next Magento-lane pull request; checked before that with `actionlint` 1.7.12 and shellcheck, by a comparison with `magento-record.yml`, and with `check:local --base origin/main --dry-run` here (session log, 2026-12-12, #487). Code in the job can read the read-only keys, as in the recording run (D-156, D-163).
+
+## D-171 · 2026-12-12 · Accepted · Claude (#483), Owner (by the Approve of its guarded pull request)
+
+**The review gate's later-push lookup lists the earlier runs without GitHub's `status` filter and reads each candidate's own job: a run counts as a review only when its one job `review` concluded `success` with a successful step "A review took place". The step prints every run it considered, with its head, status, conclusion and why it was or was not taken.** It changes how D-160 finds an earlier review, not what the gate means: green only when a review took place for this pull request, a push with no earlier review is reviewed, no model call is red, a draft is not reviewed.
+
+- **Why:** on #480 the second and third pushes were reviewed again although the first run had reviewed and ended 5½ and 8 minutes before them (#483). The step printed nothing, so the logs cannot show what the list returned. What was shown in this session: the run list of a workflow filtered by `status=success` (and by `status=completed`) left out a run that had already ended `completed`/`success` (CI run 49012341311 on `main`, polled every 15 seconds), while the same list without `status` included it; the filtered list caught up within about 20 seconds. That a lag of the filtered list also lasted the minutes #480 needs is a guess, not shown. The unfiltered list and the jobs API need neither.
+- **A lookup that fails ends in a review,** never in a pass: a list call that fails, a run whose jobs cannot be read, a run with no job or more than one job named `review`, a job still running, all count as no review. The list is read page by page, at most ten pages of 100.
+- **The newest reviewing run is taken;** older runs are printed as "not read".
+
+Rejected: looking the review up by the check runs named `review` on the pull request's earlier heads. A check run named `review` can come from any workflow a pull request adds (#478), and the run's own job is what D-160 already trusts.
+
+Known limits: the step runs from `main`'s workflow, so a pull request that changes it is not reviewed by it, and the new lookup first runs on the first pull request after the merge that gets a second push. Before that it was run by hand from a cloud session against the real runs of #480 and #473 (each takes the earlier reviewing run) and with failing `gh` calls (each ends in a review), and checked with `actionlint` 1.7.12 (session log, 2026-12-12, #483).

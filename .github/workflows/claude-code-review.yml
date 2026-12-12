@@ -1,4 +1,4 @@
-# Automatic Claude review of a pull request (D-031, D-034, D-127, D-160). Runs Claude Code's bundled
+# Automatic Claude review of a pull request (D-031, D-034, D-127, D-160, D-171). Runs Claude Code's bundled
 # /code-review skill through claude-code-action. Comments only: it never pushes.
 # The code-review plugin is not used: its agent steps were skipped on every run (#94).
 #
@@ -69,19 +69,67 @@ jobs:
           if [ "$ACTION" = synchronize ]; then
             # A run that reviewed has a successful step "A review took place"; a run that passed
             # on an earlier review, or on a change to this file, skipped it.
-            runs=$(gh api -X GET "$api/actions/workflows/claude-code-review.yml/runs" \
-              -f event=pull_request -f status=success -f branch="$HEAD_REF" -F per_page=100 |
-              jq -r --arg title "Review of #$PR" --argjson me "$GITHUB_RUN_ID" \
-                '.workflow_runs[] | select(.display_title == $title and .id != $me) | .id')
-            for run in $runs; do
-              reviewed=$(gh api "$api/actions/runs/$run/jobs" |
-                jq -r '[.jobs[].steps[]? | select(.name == "A review took place" and .conclusion == "success")] | length')
-              if [ "$reviewed" -gt 0 ]; then
-                echo "review=false" >> "$GITHUB_OUTPUT"
-                echo "No new review: run $run reviewed this pull request, and a later push gets none (D-127). For another one, mark the pull request as a draft and ready again." >> "$GITHUB_STEP_SUMMARY"
-                exit 0
+            # The list is not filtered by status: GitHub's status-filtered list left out runs that
+            # had ended several minutes before, so #480's later pushes found no review (#483,
+            # D-171). The job's own conclusion is read from the run's jobs instead. Every run the
+            # lookup considers is printed with why it was or was not taken. A lookup that fails
+            # finds nothing, so the push is reviewed: it never passes on a guess.
+            title="Review of #$PR"
+            listed=$(mktemp)
+            page=1
+            while :; do
+              if ! gh api -X GET "$api/actions/workflows/claude-code-review.yml/runs" \
+                -f event=pull_request -f branch="$HEAD_REF" -F per_page=100 -F page="$page" \
+                > "$listed.page"; then
+                echo "::warning::The earlier runs could not be listed (page $page), so this push is reviewed."
+                break
+              fi
+              jq -c '.workflow_runs[]' "$listed.page" >> "$listed"
+              [ "$(jq '.workflow_runs | length' "$listed.page")" -lt 100 ] && break
+              page=$((page + 1))
+              if [ "$page" -gt 10 ]; then
+                echo "::warning::More than 1000 earlier runs on this branch; only the newest 1000 were read."
+                break
               fi
             done
+
+            echo "Earlier runs of this workflow on $HEAD_REF (newest first):"
+            echo "run head status conclusion: verdict"
+            taken=""
+            while IFS=$'\t' read -r run head status conclusion name; do
+              why=""
+              if [ "$run" = "$GITHUB_RUN_ID" ]; then
+                why="this run"
+              elif [ "$name" != "$title" ]; then
+                why="not taken: another title ($name)"
+              elif [ -n "$taken" ]; then
+                why="not read: a newer run was taken"
+              elif ! jobs=$(gh api "$api/actions/runs/$run/jobs"); then
+                why="not taken: its jobs could not be read"
+              else
+                verdict=$(jq -r '
+                  [.jobs[] | select(.name == "review")] as $review
+                  | if ($review | length) != 1 then "not taken: \($review | length) jobs named review"
+                    elif $review[0].conclusion != "success" then "not taken: job review \($review[0].status), \($review[0].conclusion // "no conclusion")"
+                    elif ([$review[0].steps[]? | select(.name == "A review took place" and .conclusion == "success")] | length) == 0
+                      then "not taken: no successful step \"A review took place\""
+                    else "taken: it reviewed" end' <<< "$jobs")
+                why=$verdict
+              fi
+              echo "$run ${head:0:7} $status $conclusion: $why"
+              if [ -z "$taken" ] && [ "$why" = "taken: it reviewed" ]; then
+                taken=$run
+              fi
+            done < <(jq -r '[.id, .head_sha, .status, (.conclusion // "none"), .display_title] | @tsv' "$listed")
+            rm -f "$listed" "$listed.page"
+
+            if [ -n "$taken" ]; then
+              echo "Took run $taken."
+              echo "review=false" >> "$GITHUB_OUTPUT"
+              echo "No new review: run $taken reviewed this pull request, and a later push gets none (D-127). For another one, mark the pull request as a draft and ready again. The step's log lists the earlier runs it considered." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Took none: this push is reviewed."
           fi
 
           echo "review=true" >> "$GITHUB_OUTPUT"
