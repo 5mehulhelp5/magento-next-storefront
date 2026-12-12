@@ -290,18 +290,24 @@ export async function publishRelease(
   };
   // A token that cannot set the project fields (no `project` scope: the job's own token on GitHub,
   // D-163) does not try: the issues are listed for the coordinator, not reported as errors (#485).
-  // A probe that cannot tell tries, so a failure there stays an error.
-  let canSetFields = true;
-  try {
-    canSetFields = (await client.canSetProjectFields()) !== false;
-  } catch {
-    canSetFields = true;
-  }
+  // The token is probed once, on the first field to set; a probe that cannot tell tries, so a
+  // failure there stays an error.
+  let canSetFields;
   const fieldsLeft = [];
-  const setFields = (number, fields) =>
-    canSetFields
-      ? attempt(`the project fields of #${number}`, () => client.setProjectFields(number, fields))
-      : void fieldsLeft.push(number);
+  const setFields = async (number, fields) => {
+    if (canSetFields === undefined) {
+      try {
+        canSetFields = (await client.canSetProjectFields()) !== false;
+      } catch {
+        canSetFields = true;
+      }
+    }
+    if (!canSetFields) fieldsLeft.push(number);
+    else
+      await attempt(`the project fields of #${number}`, () =>
+        client.setProjectFields(number, fields),
+      );
+  };
   for (const failure of failures) {
     const id = failureId(failure);
     const issue = failureIssue(failure, { head, since, cause: causes.get(id), kind });
