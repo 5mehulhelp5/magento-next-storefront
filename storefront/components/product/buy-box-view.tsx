@@ -1,6 +1,7 @@
 import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react";
 
 import { AddToCart } from "@/components/cart/add-to-cart";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { badgeVariants } from "@/components/ui/badge-variants";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { BuyItem } from "@/lib/cart/types";
@@ -16,8 +17,8 @@ import type { ClientTranslate } from "@/lib/i18n/translate";
  * stock to show (an option still to choose). With stock, a product Magento reports sold out shows
  * a disabled "Sold out" button instead (#243) and `note` under it; `reserveNote` keeps that line
  * in every state of a box that may get one (a product the catalogue last saw sold out), so it does
- * not move. In stock, the row is the quantity stepper and Add to cart (P5-1; the wishlist button
- * joins with P5-7), which adds `item`; without `item` (an option still to choose) the button is
+ * not move. In stock, the row is the quantity stepper, Add to cart (P5-1), which adds `item`, and
+ * the wishlist button (P5-7), which keeps the page's product; without `item` (an option still to choose) the button is
  * disabled. `stepper` false leaves the stepper out (a grouped or downloadable product, P5-8) and
  * `label` names the button otherwise ("Add set to cart" for a bundle).
  */
@@ -51,13 +52,16 @@ export function BuyBoxView({
           ? "low"
           : "in-stock";
   const addToCart = (
-    <AddToCart
-      item={item}
-      disabled={stock === null || item === null}
-      max={stock?.onlyLeft ?? null}
-      stepper={stepper}
-      label={label}
-    />
+    <>
+      <AddToCart
+        item={item}
+        disabled={stock === null || item === null}
+        max={stock?.onlyLeft ?? null}
+        stepper={stepper}
+        label={label}
+      />
+      <WishlistButton />
+    </>
   );
   return (
     <div data-slot="buy-box" data-stock={state} className="flex flex-col gap-3 border-t pt-4">

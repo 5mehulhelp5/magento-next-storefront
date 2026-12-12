@@ -2,6 +2,8 @@ import type { BrowserContext } from "@playwright/test";
 
 import { injectData, removeInjection } from "../../e2e/support/fixture-origin";
 import { setSessionCookie } from "../../e2e/support/session";
+import { customerWishlist, WISHLIST_PAGE } from "../../e2e/support/wishlist";
+import type { WishlistProduct } from "../../e2e/support/wishlist";
 
 // The signed-in states of the Account boards (P5-4): a sealed session cookie, and the customer's
 // reads answered by the fixture origin with the boards' own data (Anna Berg's orders and addresses),
@@ -232,6 +234,48 @@ async function signedIn(context: BrowserContext) {
   );
 }
 
+/** The Account-wishlist board's four products, in its order (P5-7). */
+const WISHLIST: WishlistProduct[] = [
+  {
+    id: "11",
+    sku: "W-DRS-01",
+    name: "Linen Wrap Dress",
+    urlKey: "linen-wrap-dress",
+    type: "ConfigurableProduct",
+    price: 129,
+    maximum: 149,
+    attributes: [
+      ["material", "Material", "Linen"],
+      ["fit", "Fit", "Relaxed fit"],
+    ],
+  },
+  {
+    id: "12",
+    sku: "ACC-BAG-01",
+    name: "Leather Tote",
+    urlKey: "leather-tote",
+    price: 189,
+    attributes: [["material", "Material", "Leather"]],
+  },
+  {
+    id: "13",
+    sku: "ACC-EAR-01",
+    name: "Arc Earrings",
+    urlKey: "arc-earrings",
+    price: 59,
+    soldOut: true,
+  },
+  {
+    id: "14",
+    sku: "ACC-BAG-02",
+    name: "Mini Crossbody Bag",
+    urlKey: "mini-crossbody-bag",
+    price: 59.4,
+    regular: 99,
+    onlyLeft: 3,
+  },
+];
+
 export const ACCOUNT_STATES: Record<string, (context: BrowserContext) => Promise<void>> = {
   /** "Account · overview": two recent orders, the two default addresses, subscribed. */
   overview: async (context) => {
@@ -292,6 +336,16 @@ export const ACCOUNT_STATES: Record<string, (context: BrowserContext) => Promise
   "addresses-empty": async (context) => {
     await signedIn(context);
     await inject("AccountCustomer", {}, customer([]));
+  },
+  /** "Account · wishlist": four products, one to choose options for, one sold out. */
+  wishlist: async (context) => {
+    await signedIn(context);
+    await inject("CustomerWishlist", WISHLIST_PAGE, customerWishlist(WISHLIST));
+  },
+  /** "Account · wishlist, empty": the customer has no wishlist yet. */
+  "wishlist-empty": async (context) => {
+    await signedIn(context);
+    await inject("CustomerWishlist", WISHLIST_PAGE, customerWishlist(null));
   },
   /** "Account · profile and password": the profile read. */
   profile: signedIn,

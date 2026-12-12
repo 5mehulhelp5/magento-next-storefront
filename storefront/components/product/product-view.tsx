@@ -10,6 +10,7 @@ import { ProductSelectionProvider } from "@/components/product/product-selection
 import { ProductRails, ProductRailsPlaceholder } from "@/components/product/product-rails";
 import { BuyBoxView } from "@/components/product/buy-box-view";
 import { ProductDetails, ProductDetailsView } from "@/components/product/spec-table";
+import { WishlistProduct } from "@/components/wishlist/wishlist-product";
 import { Hole } from "@/components/shell/hole";
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb";
 import { Placeholder } from "@/components/ui/placeholder";
@@ -29,7 +30,7 @@ import type { StoreContext } from "@/lib/store/request";
  * and the rails. All of it is in the static shell; the price, the spec table and the rails are
  * holes because each is its own Magento call, and the buy box's state is the stock hole, read at
  * request time. The selection provider spans the gallery and the buy column, which show a
- * configurable product's chosen variant.
+ * configurable product's chosen variant; the wishlist's, the product its button keeps.
  */
 export function ProductView({
   store,
@@ -51,52 +52,54 @@ export function ProductView({
         data-type={product.type}
         className="flex flex-col gap-12"
       >
-        <ProductSelectionProvider options={product.options}>
-          <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2">
-            <ProductGallery
-              images={product.gallery}
-              label={t("product.images")}
-              name={product.name}
-              morph={imageMorphName(product.urlKey)}
-            />
-            <section
-              aria-label={t("product.buy")}
-              data-slot="product-summary"
-              className="flex min-w-0 flex-col gap-5"
-            >
-              <ProductBreadcrumb product={product} t={t} />
-              <header className="flex flex-col gap-1.5">
-                {brand && (
-                  <p
-                    data-slot="product-brand"
-                    className="text-[13px] leading-[18px] text-muted-foreground"
-                  >
-                    {brand}
-                  </p>
-                )}
-                <h1 className="heading text-[32px] leading-[38px] wrap-anywhere md:text-[44px] md:leading-[48px]">
-                  {product.name}
-                </h1>
-                <p className="text-xs text-muted-foreground">
-                  {t("product.sku")} <span className="figure break-all">{product.sku}</span>
-                </p>
-              </header>
-              <Hole
-                fallback={
-                  <ProductPriceView prices={null} t={t} display={priceDisplay(product.type)} />
-                }
+        <WishlistProduct sku={product.sku}>
+          <ProductSelectionProvider options={product.options}>
+            <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2">
+              <ProductGallery
+                images={product.gallery}
+                label={t("product.images")}
+                name={product.name}
+                morph={imageMorphName(product.urlKey)}
+              />
+              <section
+                aria-label={t("product.buy")}
+                data-slot="product-summary"
+                className="flex min-w-0 flex-col gap-5"
               >
-                <ProductPrice store={store} sku={product.sku} type={product.type} />
-              </Hole>
-              <SanitizedHtml html={product.shortDescription} paragraph className="max-w-[60ch]" />
-              <ProductPurchase store={store} product={product} locale={locale} t={t} />
-              {/* An optional slot: a failed read shows nothing (spec 04, section 4.6). */}
-              <Hole fallback={null} errorClassName="hidden">
-                <DeliveryNote store={store} />
-              </Hole>
-            </section>
-          </div>
-        </ProductSelectionProvider>
+                <ProductBreadcrumb product={product} t={t} />
+                <header className="flex flex-col gap-1.5">
+                  {brand && (
+                    <p
+                      data-slot="product-brand"
+                      className="text-[13px] leading-[18px] text-muted-foreground"
+                    >
+                      {brand}
+                    </p>
+                  )}
+                  <h1 className="heading text-[32px] leading-[38px] wrap-anywhere md:text-[44px] md:leading-[48px]">
+                    {product.name}
+                  </h1>
+                  <p className="text-xs text-muted-foreground">
+                    {t("product.sku")} <span className="figure break-all">{product.sku}</span>
+                  </p>
+                </header>
+                <Hole
+                  fallback={
+                    <ProductPriceView prices={null} t={t} display={priceDisplay(product.type)} />
+                  }
+                >
+                  <ProductPrice store={store} sku={product.sku} type={product.type} />
+                </Hole>
+                <SanitizedHtml html={product.shortDescription} paragraph className="max-w-[60ch]" />
+                <ProductPurchase store={store} product={product} locale={locale} t={t} />
+                {/* An optional slot: a failed read shows nothing (spec 04, section 4.6). */}
+                <Hole fallback={null} errorClassName="hidden">
+                  <DeliveryNote store={store} />
+                </Hole>
+              </section>
+            </div>
+          </ProductSelectionProvider>
+        </WishlistProduct>
         <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2">
           {product.description.length > 0 && (
             <section data-slot="product-description" className="flex min-w-0 flex-col gap-3">

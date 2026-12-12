@@ -53,7 +53,7 @@ Before using `ensureStatic`, `'use cache: remote'`, `cacheLife`, `cacheTag`, `re
 ## Layout
 
 ```
-docs/          PLAN, ROADMAP, STATUS, WORKFLOW (how sessions work together), GUARDRAILS (what needs the owner's approval), COMMANDS, log/ (the session log, one file per entry), STATUS-LOG (the log up to 2026-11-27), DECISIONS, specs/, research/
+docs/          PLAN, ROADMAP, STATUS, WORKFLOW (how sessions work together), GUARDRAILS (where a session's own authority ends), COMMANDS, log/ (the session log, one file per entry), STATUS-LOG (the log up to 2026-11-27), DECISIONS, specs/, research/
 tools/         sync_roadmap_issues.py (roadmap → GitHub issues), enforce-guardrails.sh (the owner's GitHub settings), cloud-setup.sh (a cloud session's set-up)
 storefront/    the Next.js app (its own CLAUDE.md: the full rule list)
 package.json   names only the pnpm version, for Vercel's Corepack (spec 09, section 6)
@@ -75,4 +75,4 @@ Machine-specific notes (the owner's paths, tools and accounts) are in `CLAUDE.lo
 
 The commands, with their options, are in [`docs/COMMANDS.md`](docs/COMMANDS.md), imported here so that every session has them: @docs/COMMANDS.md
 
-They are in their own file so that a new command needs no owner's approval: this file is a guarded path (`docs/GUARDRAILS.md`, D-159). Add the real commands there as they come into existence, and keep that file current. It holds commands only: a rule or a permission goes in this file, and one written there binds no session.
+They are in their own file so that a new command needs no guarded path's second review: this file is a guarded path (`docs/GUARDRAILS.md`, D-159, D-173). Add the real commands there as they come into existence, and keep that file current. It holds commands only: a rule or a permission goes in this file, and one written there binds no session.

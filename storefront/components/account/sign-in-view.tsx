@@ -12,7 +12,7 @@ import {
 import { CheckboxField, TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { TEXT_LINK } from "@/components/account/styles";
 import { CheckEmailView } from "@/components/account/check-email-view";
-import { leave } from "@/components/forms/server-form";
+import { signedIn } from "@/components/wishlist/signed-in";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Link } from "@/components/ui/link";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -80,7 +80,8 @@ function SignInCard() {
         next: nextFrom(query),
       }),
     );
-    if (result.ok) return leave(result.next);
+    // A guest's wishlist in this browser joins the account's before the page goes (spec 05 §5).
+    if (result.ok) return signedIn(result.next);
     if (result.reason === "invalid") refuseFields(result.fields);
     refuse(
       result.reason === "credentials" ? t("account.credentials") : failureMessage(result.reason),
@@ -167,7 +168,8 @@ function RegisterCard({ onCheckEmail }: { onCheckEmail: (email: string) => void 
       }),
     );
     if (result.ok && result.checkEmail) return onCheckEmail(values.email.trim());
-    if (result.ok) return leave(result.next);
+    // A guest's wishlist in this browser joins the account's before the page goes (spec 05 §5).
+    if (result.ok) return signedIn(result.next);
     if (result.reason === "invalid") refuseFields(result.fields);
     refuse(result.reason === "refused" ? result.message : failureMessage(result.reason));
   });
