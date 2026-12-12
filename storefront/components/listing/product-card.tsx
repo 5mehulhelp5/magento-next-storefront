@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Image } from "@/components/ui/image";
 
 import { imageMorphName } from "@/components/listing/image-morph";
@@ -23,7 +25,8 @@ export type ProductCardImage = "preload" | "eager" | "lazy" | "none";
  * A listing tile (spec 07, ProductCard; the design system's `nl-card`): the 4:5 image, then a
  * configurable product's colour swatches as 12 px dots, the name, the attributes the store lists for
  * cards ("Linen · Relaxed") and the guest price under a hairline. No stock badge: tiles are cached
- * and public, stock is read at request time (spec 03, section 3.1). The whole card follows the
+ * and public, stock is read at request time (spec 03, section 3.1); the wishlist, read at request
+ * time, passes its own (`stock`). The whole card follows the
  * name's link. Its hairlines are on its right and bottom edges; the grid around it draws the top
  * and left ones (`PRODUCT_CARDS`), so neighbouring cards share one. Grids, rails, search results
  * and the CMS product blocks all use it.
@@ -35,6 +38,7 @@ export function ProductCard({
   image = "lazy",
   prefetch = "intent",
   sizes = IMAGE_SIZES.tile,
+  stock,
 }: {
   product: ProductTile;
   /** Null while the store config is read: the price's figures are placeholders (D-113). */
@@ -49,6 +53,8 @@ export function ProductCard({
   prefetch?: LinkPrefetch;
   /** The image's `sizes`, for a layout other than the listing grid's (a product rail). */
   sizes?: string;
+  /** A stock badge beside the price, where stock was read at request time (the wishlist). */
+  stock?: ReactNode;
 }) {
   // The image the product page's gallery morphs from (spec 07 section 8); a placeholder card has none.
   const morph =
@@ -93,6 +99,7 @@ export function ProductCard({
             className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-t pt-1.5"
           >
             <TilePrice price={product.price} money={money} t={t} />
+            {stock}
           </div>
         )}
       </div>

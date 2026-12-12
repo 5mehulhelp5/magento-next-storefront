@@ -1,0 +1,306 @@
+# The design export on GitHub (D-170, #496; spec 11 section 3.2; docs/WORKFLOW.md section 4): on the
+# ARM runner CI's `design` job uses, in the Playwright image pinned in design/manifest.ts,
+# `design:export` for one or more pages' boards (or some boards of one page) with a branch's code, then
+# `design:export --check` for the same boards, and the changed files under
+# storefront/design/reference/ pushed to the branch, so its pull request's CI runs on them. A cloud
+# session has neither Docker nor ARM, so before this a board's references needed the owner's Mac.
+#
+# Run by the session whose pull request needs references (a pending board made active, a board's
+# region or crop changed, a pulled canvas), or by the coordinator:
+#   gh workflow run design-export.yml --ref main -f branch=<branch> -f page="<id> [<id>…]" [-f boards="<file> <file>"]
+# (from a cloud session: gh api -X POST repos/<owner>/<repo>/actions/workflows/design-export.yml/dispatches
+#   -f ref=main -f 'inputs[branch]=<branch>' -f 'inputs[page]=<id> [<id>…]' [-f 'inputs[boards]=<file> <file>']).
+# The workflow itself always comes from main; the branch's own code (the export script, the
+# manifest, the canvas, the fonts) is what runs. The branch must be a branch of this repository (not
+# main or staging, not a commit, a tag or a fork's pull request head) with an open pull request from
+# this repository, as for the recording run (magento-record.yml, D-156). Every page a change needs goes
+# in one run: a group holds one running and one pending run, and a later dispatch for the same branch
+# cancels the pending one, so a session waits for a run to end before it dispatches the next.
+#
+# What the branch's code can reach: the job `export` runs it, as a user with sudo, in no
+# environment and with no secret. Its GITHUB_TOKEN reads the repository and pull requests. Like every
+# job of a run on main, it can write to main's Actions cache: it saves none itself and restores
+# none, and no workflow restores the pnpm store (D-172). The image is pulled by its digest.
+# The job `push` runs none of the branch's code: a fresh checkout of the commit exported, the
+# references' diff applied (only plain .png and .json files under storefront/design/reference/), git's hooks off,
+# and RECORDINGS_PUSH_TOKEN in that job and its environment "recordings-push" alone: the recording
+# run's environment and token, reused, since the job that holds it is built the same way (D-170).
+# A token of the owner's, because a push made with GITHUB_TOKEN starts no workflow, so the pull
+# request's CI would not run on the references. It cannot loop: this workflow has no push or
+# pull_request trigger. When the export or its check fails, or anything outside the references
+# changed, nothing is pushed; the diff is in the artifact `references` when the export ran, to apply
+# with `git apply --index`.
+name: Design export
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "The branch to export for (not main)"
+        required: true
+        type: string
+      page:
+        description: "The manifest's page ids (design/manifest.ts), separated by spaces or commas: every board of each"
+        required: true
+        type: string
+      boards:
+        description: "With one page only: just these board files of it, separated by spaces or commas (all of its boards when empty)"
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  group: design-export-${{ inputs.branch }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+jobs:
+  # Runs the branch's code, with no secret. Nothing it writes leaves the job but the artifact, which
+  # the job `push` checks.
+  export:
+    name: export
+    if: ${{ github.ref == 'refs/heads/main' }}
+    # The references were rendered on ARM (Linux arm64 in Docker on the owner's Mac), and CI's
+    # `design` job compares on this runner; an x64 Chromium could differ by pixels (spec 11).
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head: ${{ steps.head.outputs.sha }}
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - &branch
+        name: The branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          refuse() { echo "::error title=Not a branch to export for::$1"; exit 1; }
+          case "$BRANCH" in
+            main | staging | refs/* | -* | *..* | *" "* | "") refuse "Export for a branch of this repository other than main and staging, not \"$BRANCH\"." ;;
+          esac
+          # A branch, by its exact name: a commit, a tag or a fork's pull request head is refused.
+          [ "$(git ls-remote --heads "$SERVER/$REPOSITORY.git" "refs/heads/$BRANCH" | cut -f2)" = "refs/heads/$BRANCH" ] ||
+            refuse "$BRANCH is not a branch of $REPOSITORY."
+          # With an open pull request from this repository (root CLAUDE.md rule 10).
+          prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')"
+          [ "${prs:-0}" -ge 1 ] || refuse "$BRANCH has no open pull request from this repository."
+
+      # Page ids and board file names, nothing a shell or the script could read as an option.
+      - name: The boards
+        id: boards
+        env:
+          PAGES: ${{ inputs.page }}
+          BOARDS: ${{ inputs.boards }}
+        run: |
+          refuse() { echo "::error title=Not a page or board to export::$1"; exit 1; }
+          set -f
+          pages=()
+          for page in ${PAGES//,/ }; do
+            [[ "$page" =~ ^[a-z0-9][a-z0-9-]*$ ]] || refuse "A page is a manifest page id (lower-case letters, digits, hyphens), not \"$page\"."
+            pages+=("$page")
+          done
+          [ "${#pages[@]}" -ge 1 ] || refuse "Name at least one page."
+          list=()
+          for board in ${BOARDS//,/ }; do
+            [[ "$board" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || refuse "A board is a canvas file name such as Product.dc.html, not \"$board\"."
+            list+=("$board")
+          done
+          [ "${#list[@]}" -eq 0 ] || [ "${#pages[@]}" -eq 1 ] || refuse "Boards are named for one page at a time; leave boards empty to export every board of several pages."
+          echo "pages=${pages[*]}" >> "$GITHUB_OUTPUT"
+          echo "list=${list[*]}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/${{ inputs.branch }}
+          persist-credentials: false
+
+      # The actions from main, whatever the branch has.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .ci
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: The commit exported
+        id: head
+        run: |
+          echo "/.ci/" >> .git/info/exclude
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # The setup restores and saves no pnpm store (D-172).
+      - id: setup
+        uses: ./.ci/.github/actions/setup-storefront
+
+      - name: Pull the design browser image
+        working-directory: storefront
+        run: |
+          image=$(node --input-type=module -e 'const m = await import("./design/manifest.ts"); console.log(m.DESIGN_IMAGE)')
+          case "$image" in
+            *@sha256:*) ;;
+            *) echo "::error::design/manifest.ts names the image without a digest: $image"; exit 1 ;;
+          esac
+          docker pull --quiet "$image"
+
+      - name: Export (design:export)
+        id: export
+        working-directory: storefront
+        env:
+          PAGES: ${{ steps.boards.outputs.pages }}
+          BOARDS: ${{ steps.boards.outputs.list }}
+        run: |
+          set -f
+          if [ -z "$BOARDS" ]; then
+            for page in $PAGES; do pnpm design:export --page "$page"; done
+          else
+            for board in $BOARDS; do pnpm design:export --page "$PAGES" --board "$board"; done
+          fi
+
+      - name: Reproduce (design:export --check)
+        id: check
+        working-directory: storefront
+        env:
+          PAGES: ${{ steps.boards.outputs.pages }}
+          BOARDS: ${{ steps.boards.outputs.list }}
+        run: |
+          set -f
+          if [ -z "$BOARDS" ]; then
+            for page in $PAGES; do pnpm design:export --page "$page" --check; done
+          else
+            for board in $BOARDS; do pnpm design:export --page "$PAGES" --board "$board" --check; done
+          fi
+
+      # Also after a failing check (the export wrote what it rendered): the diff is kept in the
+      # artifact for the session to look at, and never pushed.
+      - name: The references' diff
+        id: diff
+        if: ${{ !cancelled() && steps.export.outcome == 'success' }}
+        env:
+          CHECKED: ${{ steps.check.outcome }}
+        run: |
+          # Only the references may change: anything else, untracked files included, refuses the push.
+          other="$(git status --porcelain=v1 --untracked-files=all --no-renames | cut -c4- | grep -v '^storefront/design/reference/' || true)"
+          if [ -n "$other" ]; then
+            echo "::error::The export changed files outside storefront/design/reference/; nothing is pushed."
+            printf '%s\n' "$other"
+            echo "other=true" >> "$GITHUB_OUTPUT"
+          fi
+          git add -A -- storefront/design/reference
+          if git diff --cached --quiet -- storefront/design/reference; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The references are unchanged." | tee -a "$GITHUB_STEP_SUMMARY"
+            [ -z "$other" ]
+            exit
+          fi
+          git diff --cached --binary --no-renames -- storefront/design/reference > "$RUNNER_TEMP/references.diff"
+          echo "written=true" >> "$GITHUB_OUTPUT"
+          if [ "$CHECKED" = success ] && [ -z "$other" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "### Design references"
+            echo
+            if [ "$CHECKED" = success ] && [ -z "$other" ]; then
+              echo "\`design:export --check\` reproduced them byte for byte."
+            else
+              echo "**Not pushed** (the check failed, or files outside the references changed). \`gh run download $GITHUB_RUN_ID -n references\`, then \`git apply --index references.diff\` to look at them."
+            fi
+            echo
+            echo '```'
+            git diff --cached --stat -- storefront/design/reference
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$other" ]
+
+      - name: Upload the references
+        if: ${{ !cancelled() && steps.diff.outputs.written == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: references
+          path: ${{ runner.temp }}/references.diff
+          retention-days: 14
+
+  # Runs none of the branch's code, and is the only job with RECORDINGS_PUSH_TOKEN.
+  push:
+    name: push the references
+    needs: export
+    if: ${{ github.ref == 'refs/heads/main' && needs.export.outputs.changed == 'true' }}
+    environment: recordings-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - *branch
+
+      # The commit the references were exported on; when the branch has moved since (forward, or
+      # reset), the push below is refused and the run is repeated.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.export.outputs.head }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: references
+          path: ${{ runner.temp }}/references
+
+      - name: Apply the references
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git -c core.hooksPath=/dev/null apply --index "$RUNNER_TEMP/references/references.diff"
+          # Only the references, as plain files: .png and .json, the only kinds the export writes, under
+          # no segment that starts with a dot (so never a CLAUDE.md or a .claude/ folder, which are
+          # guarded paths). Anything else in the diff refuses the push.
+          bad="$(git diff --cached --name-only --no-renames | grep -vE '^storefront/design/reference/([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*[.](png|json)$' || true)"
+          modes="$(git diff --cached --summary --no-renames | grep -vE '^ (create|delete) mode 100644 storefront/design/reference/' || true)"
+          if [ -n "$bad" ] || [ -n "$modes" ]; then
+            echo "::error::The references' diff touches more than plain .png and .json files under storefront/design/reference/; not pushed."
+            printf '%s\n' "$bad" "$modes"
+            exit 1
+          fi
+          git -c core.hooksPath=/dev/null -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Design references from the runner's export" -m "Run: $RUN_URL"
+
+      - name: Push to the branch
+        env:
+          TOKEN: ${{ secrets.RECORDINGS_PUSH_TOKEN }}
+          BRANCH: ${{ inputs.branch }}
+          EXPORTED: ${{ needs.export.outputs.head }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::RECORDINGS_PUSH_TOKEN is not set in the environment \"recordings-push\" (magento/README.md, \"Magento on GitHub Actions\"). The references are in the artifact \"references\": gh run download $GITHUB_RUN_ID -n references, then git apply --index references.diff and commit."
+            exit 1
+          fi
+          # The header through git's environment, never on a command line or in .git/config.
+          export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="http.$SERVER/.extraheader" GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_0
+          # Only onto the commit exported: when the branch moved during the run, forward or back, the
+          # push fails and the run is repeated.
+          git push --force-with-lease="refs/heads/$BRANCH:$EXPORTED" "$SERVER/$REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          echo "Pushed $(git rev-parse --short HEAD) to $BRANCH; its pull request's CI runs on it." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  refused:
+    name: export
+    if: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::Dispatch from main: gh workflow run design-export.yml --ref main -f branch=<branch> -f page=<id>."
+          exit 1

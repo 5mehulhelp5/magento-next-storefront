@@ -215,7 +215,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # Runs none of the branch's code, and is the only job with RECORDINGS_PUSH_TOKEN.
+  # Runs none of the branch's code, and is this workflow's only job with RECORDINGS_PUSH_TOKEN
+  # (design-export.yml's job `push` is its other user, D-170).
   push:
     name: push the recordings
     needs: record
