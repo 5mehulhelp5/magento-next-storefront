@@ -11,7 +11,7 @@ import {
 import { TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { FIELD_ERRORS } from "@/components/account/rules";
 import { TEXT_LINK } from "@/components/account/styles";
-import { leave } from "@/components/forms/server-form";
+import { signedIn } from "@/components/wishlist/signed-in";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
@@ -47,7 +47,8 @@ export function NewPasswordView() {
     const result = await protectedAction.send(() =>
       setNewPassword({ email: values.email.trim(), password: values.password, token }),
     );
-    if (result.ok) return leave(result.next);
+    // A guest's wishlist in this browser joins the account's before the page goes (spec 05 §5).
+    if (result.ok) return signedIn(result.next);
     if (result.reason === "expired") return refuse(t("account.linkExpired"), "expired");
     // A token the action refuses is a link that cannot work: as expired, with the way to a new one.
     if (result.reason === "invalid" && refuseFields(result.fields).includes("token")) {

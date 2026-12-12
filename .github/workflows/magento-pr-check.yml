@@ -1,0 +1,245 @@
+# The Magento check of a pull request branch on GitHub (D-169, #487; docs/WORKFLOW.md sections 2
+# and 5): local Magento on the runner (.github/actions/magento-stack), then `check:local` for the
+# branch against origin/main, the level a Magento-lane session ran on the owner's Mac before its pull
+# request merged: the static checks, the unit tests, and the local-Magento specs and Magento's
+# PHPUnit the branch's diff selects, within the time budget. CI never calls Magento, and a cloud
+# session has no local Magento, so this is the run of those specs before the merge; the batch check
+# (magento-batch.yml) stays the backstop after it.
+#
+# Run by the session whose pull request it is (or by the coordinator), after the branch's last push:
+#   gh workflow run magento-pr-check.yml --ref main -f branch=<branch> [-f budget=<minutes>]
+# The workflow itself always comes from main; the branch's own code (the storefront, the tests,
+# magento/) is what runs. The branch must be a branch of this repository (not main or staging, not a
+# commit, a tag or a fork's pull request head) with an open pull request from this repository, the
+# same refusals as the recording run's (magento-record.yml), so only collaborators' code ever runs
+# here, and only for a pull request.
+#
+# Not a merge check. It reports no check of a name the ruleset requires (its jobs are "magento
+# check"), a dispatch's checks sit on main's commit and not on the pull request's head, and a
+# ruleset cannot require a check for some paths only. docs/WORKFLOW.md makes it a working rule for
+# Magento-lane pull requests; its result is the run's summary, which the pull request links.
+#
+# What the branch's code can reach: as in the recording run's job `record` (D-156; docs/GUARDRAILS.md
+# section 4), the job runs it as a user with sudo, so it can read anything the job's runner holds. It
+# enters the environment "magento-record", which holds only COMPOSER_AUTH's read-only keys (its own
+# cli/setup needs them), STACK_SNAPSHOT_KEY and the public key; the signing key is in
+# "magento-batch" and the push token in "recordings-push", which no job here enters. The stack
+# action runs first, so the snapshot's key is used before any of the branch's code. The job saves
+# no cache and restores none but the signed snapshot (no signing key: it never saves one), its token
+# only reads the repository and its pull requests, and it pushes nothing.
+name: Magento pull request check
+# A dry run says so in its title: only a real run's title, conclusion and log line count as the check.
+run-name: "Magento check of ${{ inputs.branch }}${{ inputs.dry-run && ' (dry run)' || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "The pull request's branch to check (not main)"
+        required: true
+        type: string
+      budget:
+        description: "check:local --budget, in minutes, for the local-Magento specs (default 10)"
+        required: false
+        type: string
+        default: "10"
+      dry-run:
+        description: "Print the plan only (check:local --dry-run): no Magento, no secrets"
+        required: false
+        type: boolean
+        default: false
+
+# A newer real check of the same branch replaces the running one: it checks a newer head. A dry run,
+# or a dispatch from another ref (which only refuses), is in a group of its own and cancels no check.
+concurrency:
+  group: magento-pr-check-${{ github.ref }}-${{ inputs.branch }}-${{ inputs.dry-run && 'plan' || 'check' }}
+  cancel-in-progress: true
+
+permissions: {}
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+
+jobs:
+  # What a run would check, without Magento or the environment's secrets.
+  plan:
+    name: magento check (dry run)
+    if: ${{ github.ref == 'refs/heads/main' && inputs.dry-run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - &branch
+        name: The branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+          BUDGET: ${{ inputs.budget }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          refuse() { echo "::error title=Not a branch to check::$1"; exit 1; }
+          case "$BRANCH" in
+            main | staging | refs/* | -* | *..* | *" "* | "") refuse "Check a branch of this repository other than main and staging, not \"$BRANCH\"." ;;
+          esac
+          [[ "$BUDGET" =~ ^[1-9][0-9]{0,2}$ ]] || refuse "budget is minutes, a whole number from 1 to 999, not \"$BUDGET\"."
+          # A branch, by its exact name: a commit, a tag or a fork's pull request head is refused.
+          [ "$(git ls-remote --heads "$SERVER/$REPOSITORY.git" "refs/heads/$BRANCH" | cut -f2)" = "refs/heads/$BRANCH" ] ||
+            refuse "$BRANCH is not a branch of $REPOSITORY."
+          # With an open pull request from this repository (root CLAUDE.md rule 10).
+          prs="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" --state open --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')"
+          [ "${prs:-0}" -ge 1 ] || refuse "$BRANCH has no open pull request from this repository."
+
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/${{ inputs.branch }}
+          persist-credentials: false
+          # The whole history: check:local diffs the branch from its merge base with origin/main.
+          fetch-depth: 0
+
+      - &main
+        name: origin/main
+        run: |
+          # check:local's --base; fetched by its exact name (the repository is public: no credentials).
+          git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          echo "main $(git rev-parse --short origin/main), branch $(git rev-parse --short HEAD), merge base $(git merge-base origin/main HEAD | cut -c1-8)"
+
+      # The actions from main, whatever the branch has.
+      - &actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .ci
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Out of the diff
+        # check:local's diff counts untracked files. No `magento-pr-check:` line here: a dry run
+        # checks nothing.
+        run: echo "/.ci/" >> .git/info/exclude
+
+      # No pnpm store cache, as in the recording run: any job of a run on main can write to main's
+      # cache, and another branch's run could have written the one this job would restore.
+      - uses: ./.ci/.github/actions/setup-storefront
+        with:
+          cache: none
+
+      - name: Plan (check:local --dry-run)
+        working-directory: storefront
+        env:
+          BUDGET: ${{ inputs.budget }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          {
+            echo "### Magento check (dry run) for $BRANCH at $(git rev-parse --short HEAD)"
+            echo
+            echo '```'
+            node scripts/check-local.mjs --base origin/main --budget "$BUDGET" --dry-run
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Runs the branch's code. No secret but COMPOSER_AUTH and the snapshot's key, and nothing it writes
+  # leaves the job except the run's summary and its artifact.
+  check:
+    name: magento check
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.dry-run }}
+    environment: magento-record
+    # ARM, like the owner's Mac, staging and the batch check (D-156).
+    runs-on: ubuntu-24.04-arm
+    # cli/setup takes minutes from the snapshot and most of an hour cold (D-156); then the budget.
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - *branch
+
+      - *checkout
+
+      - *main
+
+      - *actions
+
+      - name: The commit checked
+        id: head
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          # Out of check:local's diff, which counts untracked files.
+          echo "/.ci/" >> .git/info/exclude
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # The line a session or the coordinator reads from the job's log (docs/WORKFLOW.md section 2).
+          # Only this job prints it, so a dry run's log never has it.
+          echo "magento-pr-check: $BRANCH at $(git rev-parse HEAD)"
+
+      # First, before any of the branch's code runs: the snapshot's key is used here alone. Without
+      # the signing key it never saves one.
+      - id: magento
+        uses: ./.ci/.github/actions/magento-stack
+        with:
+          composer-auth: ${{ secrets.COMPOSER_AUTH }}
+          snapshot-key: ${{ secrets.STACK_SNAPSHOT_KEY }}
+          public-key: ${{ vars.STACK_SNAPSHOT_PUBLIC_KEY }}
+
+      - id: setup
+        uses: ./.ci/.github/actions/setup-storefront
+        with:
+          cache: none
+
+      - name: Browser for the local-Magento specs
+        working-directory: storefront
+        run: pnpm exec playwright install --with-deps chromium
+
+      # No token: the local level files nothing on GitHub.
+      - name: Magento check (check:local)
+        working-directory: storefront
+        env:
+          BUDGET: ${{ inputs.budget }}
+        run: node scripts/check-local.mjs --base origin/main --budget "$BUDGET"
+
+      # Also when the Magento install failed (setup then never ran): the summary says so.
+      - name: Report
+        if: ${{ !cancelled() && steps.head.outcome == 'success' }}
+        env:
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ steps.head.outputs.sha }}
+          SNAPSHOT: ${{ steps.magento.outputs.snapshot }}
+          MAGENTO: ${{ steps.magento.outcome }}
+        run: |
+          {
+            echo "### Magento check of $BRANCH at ${SHA:0:12}"
+            echo
+            echo "Against origin/main at $(git rev-parse --short origin/main). Magento: snapshot ${SNAPSHOT:-not reached}. A later push to the branch needs a new run."
+            echo
+            if [ "$MAGENTO" != success ]; then
+              echo "**The Magento install did not succeed ($MAGENTO):** nothing was checked. Its step's log in the job \"magento check\" says why."
+            elif [ -f storefront/.local-checks/summary.md ]; then
+              cat storefront/.local-checks/summary.md
+            else
+              echo "check:local wrote no summary."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the step logs
+        if: ${{ !cancelled() && steps.head.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: magento-check
+          path: |
+            storefront/.local-checks/
+            storefront/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  refused:
+    name: magento check
+    if: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo "::error::Dispatch from main: gh workflow run magento-pr-check.yml --ref main -f branch=<branch>."
+          exit 1

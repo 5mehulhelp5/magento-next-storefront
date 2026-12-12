@@ -1,10 +1,10 @@
 # 05 — Session, cart and customer account
 
-Decisions: D-007, D-048, D-087, D-111, D-116, D-128, D-132, D-135, D-136, D-138, D-139, D-144, D-146, D-150, D-151. Research: `research/06-cart-checkout-auth.md` (operations, known Magento bugs, the edge-case checklist in its section 9), `research/10-integration-gaps.md` (G2, G5), `research/11-vercel-shop.md` (section 9), `research/14-magento-headless-modules.md` (sections 3.2, 3.3).
+Decisions: D-007, D-048, D-087, D-111, D-116, D-128, D-132, D-135, D-136, D-138, D-139, D-144, D-146, D-150, D-151, D-165. Research: `research/06-cart-checkout-auth.md` (operations, known Magento bugs, the edge-case checklist in its section 9), `research/10-integration-gaps.md` (G2, G5), `research/11-vercel-shop.md` (section 9), `research/14-magento-headless-modules.md` (sections 3.2, 3.3).
 
 ## 1. Principles
 
-1. The browser never calls Magento. Mutations from the browser are Server Actions, or one of the route handlers the specs name (`/editor/enter`, `/editor/api/upload`, `/api/revalidate`; D-054, D-085, D-089, D-097), and the e-mail links that act on a GET (section 3, E-mail links; D-116, D-136); reads are Server Components in Suspense holes, or the Server Actions `loadCartSummary` and `loadAccountSummary` for the header (D-112). Cart, customer and checkout mutations are Server Actions only, except those e-mail links.
+1. The browser never calls Magento. Mutations from the browser are Server Actions, or one of the route handlers the specs name (`/editor/enter`, `/editor/api/upload`, `/api/revalidate`; D-054, D-085, D-089, D-097), and the e-mail links that act on a GET (section 3, E-mail links; D-116, D-136); reads are Server Components in Suspense holes, or the Server Actions `loadCartSummary` and `loadAccountSummary` for the header (D-112) and `loadWishlistState` for the product page's wishlist button (D-165). Cart, customer and checkout mutations are Server Actions only, except those e-mail links.
 2. The customer token and the cart ID never reach JavaScript. They live in sealed httpOnly cookies.
 3. Cart and customer data are never cached and never tagged.
 4. Server Components read the session; they never change it. Cookies are written only in Server Actions and route handlers (except `sf_cart_lines`, which the browser writes, section 2).
@@ -97,7 +97,7 @@ Magento's quote-cleanup cron removes abandoned guest carts; the storefront never
 
 ### 4.4 Product input
 
-`addToCart` takes one strict input per product type (`addToCartSchema` in `lib/cart/input.ts`, D-144), and one function, `toCartItems`, turns it into Magento's `CartItemInput`s, with a test per type. P5-7's wishlist reuses both.
+`addToCart` takes one strict input per product type (`addToCartSchema` in `lib/cart/input.ts`, D-144), and one function, `toCartItems`, turns it into Magento's `CartItemInput`s, with a test per type. The wishlist's Add to cart sends the `simple` kind; the wishlist keeps products, not choices, so it does not use `toCartItems` (D-165).
 
 | Kind | Input | `CartItemInput`s |
 |---|---|---|
@@ -123,7 +123,7 @@ Magento groups the values by option and checks them: a required option missing o
 
 Routes under `/account`, all request-time. The proxy redirects to `/sign-in?next=…` when no `sf_session` cookie is present (spec 02, section 5). When the cookie exists but Magento rejects the token, the page's hole renders a sign-in prompt and triggers `repairSession`.
 
-Built by P5-4 (D-132): `/account` (the overview: the newest three orders, the default addresses, the profile and the newsletter switch), `/account/orders` (ten a page, `?page=`), `/account/orders/<number>`, `/account/addresses` with `/account/addresses/new` and `/account/addresses/<id>`, `/account/profile` (the details and the password) and `/account/newsletter`. Each page's static shell is its frame (the trail, the account menu, the heading); what the customer sees is one hole that reads Magento with the session's token (`lib/customer/read.ts`), its placeholder the view's own layout (D-123). The menu is a list from `md` and, on phones, one row that expands (a `<details>`), collapsed by default (D-087). Saved cards (`/account/cards`, P6-8) and the wishlist (`/account/wishlist`, P5-7) are in the menu and built by their tasks.
+Built by P5-4 (D-132): `/account` (the overview: the newest three orders, the default addresses, the profile and the newsletter switch), `/account/orders` (ten a page, `?page=`), `/account/orders/<number>`, `/account/addresses` with `/account/addresses/new` and `/account/addresses/<id>`, `/account/profile` (the details and the password) and `/account/newsletter`. Each page's static shell is its frame (the trail, the account menu, the heading); what the customer sees is one hole that reads Magento with the session's token (`lib/customer/read.ts`), its placeholder the view's own layout (D-123). The menu is a list from `md` and, on phones, one row that expands (a `<details>`), collapsed by default (D-087). Saved cards (`/account/cards`, P6-8) are in the menu and built by their task; the wishlist (`/account/wishlist`) is built by P5-7 (below).
 
 - **The order's number and the address's ID are the URL's**, never trusted: an order is read with the customer's token (`customer { orders(filter: { number }) }`), so another customer's number finds nothing, and an address is looked up in the customer's own book.
 - **Amounts are Magento's** (rule 17): each line's `prices.row_total` and unit `prices.price`, the order's subtotal, shipping, tax, discounts and grand total. An order's status is Magento's label; its badge is drawn from facts Magento gives (every item canceled: canceled; a credit memo: refunded; a shipment: shipped; else open), since GraphQL has no order state.
@@ -141,7 +141,14 @@ Built by P5-4 (D-132): `/account` (the overview: the newest three orders, the de
 | Profile, password | `updateCustomerV2`, `updateCustomerEmail`, `changeCustomerPassword` |
 | Saved cards | `customerPaymentTokens`, `deletePaymentToken` (through the payment provider, spec 06) |
 | Newsletter | `updateCustomerV2 { is_subscribed }` for a signed-in customer (the code-based confirm and unsubscribe mutations are only for links in e-mails) |
-| Wishlist | `addProductsToWishlist`, `removeProductsFromWishlist`. Guests keep a wishlist in local storage that is merged on login. In the first version (owner, 2026-11-22; task P5-7). |
+| Wishlist | `customer { wishlists }`, `addProductsToWishlist`, `removeProductsFromWishlist` (the wishlist named `"0"`, the token's own). Guests keep a wishlist in local storage that is merged on sign-in. In the first version (owner, 2026-11-22; built by P5-7, D-165). |
+
+**The wishlist** (P5-7, D-165; the AccountPages boards and the Product boards' heart). Magento Open Source keeps one wishlist per customer, and it holds products, not choices.
+
+- **The heart** (`components/wishlist/wishlist-button.tsx`) sits in the buy box's row after Add to cart, an outline 44 px toggle (`aria-pressed`, "Add to wishlist"; filled when kept). It keeps the page's product as it is: its SKU alone, whatever the buy box has chosen. Once the page has loaded it calls `loadWishlistState`, which answers signed out from the session cookie alone (no Magento call), or the customer's wishlist's SKUs and item IDs (`CustomerWishlistEntries`, those fields alone); the product page reads nothing of the visitor (D-112). The state lives once per page in `WishlistProduct`, which wraps every buy box (a hole's fallback and its content each draw the button), so a page sends one read; until it has answered, or while a customer's wishlist could not be read, the button waits (`aria-disabled`), so a press cannot add a product already kept. Pressed, it calls `addToWishlist({ sku })`, or `removeFromWishlist({ id })` for a kept product; an action answering `signed-out` makes the browser keep or let go of the product instead. A session Magento refuses ends as a cart action's does (`expired`: both cookies go, then sign-in). A refusal is announced (`role="alert"`, visually hidden: the board has no place for it).
+- **A guest's wishlist** is up to 50 SKUs in local storage under `sf_wishlist` (`lib/wishlist/browser.ts`), never sent while signed out. Sign-in, registration and the new password's sign-in send it with `mergeGuestWishlist({ skus })` before their hard navigation, waiting at most 3 s; it is emptied once Magento took it (or refused it as a whole, which a retry would not change), and the heart and the wishlist page send what is left. The merge adds only the products not already in the wishlist (Magento would raise the quantity of one added twice) and passes over one Magento no longer sells.
+- **The page** `/account/wishlist`: the account frame and the heading in the shell, the list in a hole read with the token (`lib/wishlist/read.ts`): the listing's cards, four across from `md` and two on phones, each with Magento's price and its stock badge, and under it Add to cart (a simple or virtual product in stock with no required custom option: one, through `addToCart`), Choose options (any other product) or View (sold out), and Remove (`removeFromWishlist`, then the page is read again). With none, the empty box with the heart. At most 100 items (Magento's one page).
+- **Actions** (`lib/wishlist/action.ts`, strict schemas): `loadWishlistState()`, `addToWishlist({ sku })`, `removeFromWishlist({ id })`, `mergeGuestWishlist({ skus })`. None takes a wishlist or customer ID: the mutations name the token's own wishlist (`"0"`), and Magento refuses an item of another's.
 
 Guest order lookup: `guestOrder` with order number, e-mail and billing last name; the confirmation page uses the short-lived `sf_guest_order` cookie instead.
 
@@ -163,6 +170,7 @@ Browser tests against a seeded local Magento:
 10. Every link in the account and newsletter e-mails opens a working storefront page (order and shipment e-mails are checked in Phase 6).
 11. The contact form sends the visitor's message, and Magento's e-mail with it reaches the shop's contact address; the action refuses input its strict schema does not take, with the form's checks bypassed, and a request the bot check refuses (section 7).
 12. A product with a required custom option (`E2E-CUSTOM`) is added with its options, which the cart line shows; with the browser's checks bypassed, the action sent without the required option adds nothing (section 4.4).
+13. A customer keeps a product with the product page's heart, finds it on the wishlist page and removes it; a guest's heart keeps the product in the browser, and signing in merges it into the account's wishlist (section 5, the wishlist; `tests/e2e/magento/wishlist.spec.ts`, and `fixture-origin/wishlist.spec.ts` with Magento's answers injected).
 
 ## 7. Contact form
 

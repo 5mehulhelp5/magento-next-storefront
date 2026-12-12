@@ -17,8 +17,8 @@ import { MAX_LINE_QUANTITY } from "@/lib/cart/types";
 import type { BuyItem } from "@/lib/cart/types";
 
 /**
- * The buy box's row as the Product boards draw it: the quantity stepper, then Add to cart (the
- * wishlist button joins with P5-7). Pressing it opens the cart drawer at once with the line in it
+ * The buy box's row as the Product boards draw it: the quantity stepper, then Add to cart as wide
+ * as its label (the wishlist button follows it, `BuyBoxView`). Pressing it opens the cart drawer at once with the line in it
  * (D-087) and sends the add; the drawer's code starts loading when the button is pointed at or
  * focused. `disabled` while stock is not read yet or an option is still to choose. `max` is the
  * stock's "only n left", when Magento reports one. `stepper` false leaves the stepper out (a
@@ -81,7 +81,7 @@ export function AddToCart({
           const added = withCustomOptions(input, item.product, options);
           void cart.store.add(added.input, added.product);
         }}
-        className={buttonVariants({ size: "lg", className: "flex-[1_1_220px]" })}
+        className={buttonVariants({ size: "lg" })}
       >
         <ShoppingBagIcon aria-hidden="true" className="size-4" />
         {label ?? t("product.addToCart")}
