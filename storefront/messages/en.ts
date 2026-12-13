@@ -383,7 +383,9 @@ export const en = {
     shipping: "Shipping",
     tax: "Tax",
     total: "Total",
-    orderCanceled: "Your order was canceled. Its status is below.",
+    orderCancelDone: "Your cancellation was accepted. The order's status is below.",
+    orderCancelUnknown:
+      "We could not tell whether your cancellation request arrived. The order's status below is the shop's: if Request cancellation is still offered, you can send it again.",
     orderMissingTitle: "This order is not in your account.",
     orderMissingBody: "Check the number, or find it in your orders.",
     backToOrders: "Back to your orders",

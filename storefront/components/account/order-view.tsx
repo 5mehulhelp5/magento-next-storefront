@@ -8,6 +8,7 @@ import { TEXT_LINK } from "@/components/account/styles";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { cancellationOutcome } from "@/lib/customer/account";
 import type { OrderDetail, OrderLine } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
 
@@ -15,8 +16,9 @@ import type { Translate } from "@/lib/i18n/messages";
 // each shipment with its tracking numbers, the lines, the address, the methods and Magento's totals
 // (spec 00 rule 17). A shipment's progress and a carrier's tracking link are P6-11's and P5-11's.
 // Request cancellation only where Magento offers it (#401). `order` null draws the hole's
-// placeholder: one shipment and two lines, its fixed count (D-123). `canceled` is the page loaded
-// again after Magento canceled the order: it says so above the order's own status.
+// placeholder: one shipment and two lines, its fixed count (D-123). `cancel` is the page loaded
+// again after a cancellation request: `sent` when Magento answered, `unknown` when no answer came.
+// What it says comes from the order Magento now gives (`cancellationOutcome`).
 
 const SMALL = "text-xs leading-4 text-muted-foreground";
 
@@ -105,12 +107,12 @@ export function OrderView({
   order,
   t,
   locale,
-  canceled = false,
+  cancel = null,
 }: {
   order: OrderDetail | null;
   t: Translate;
   locale: string;
-  canceled?: boolean;
+  cancel?: "sent" | "unknown" | null;
 }) {
   const shipments = order ? order.shipments : [null];
   const lines = order ? order.lines : [null, null];
@@ -132,9 +134,11 @@ export function OrderView({
           )}
         </span>
       </header>
-      {canceled && order?.tone === "canceled" && (
-        <p role="status" data-slot="order-canceled" className="m-0 text-sm">
-          {t("accountPages.orderCanceled")}
+      {cancel && order && (cancel === "unknown" || cancellationOutcome(order) === "done") && (
+        <p role="status" data-slot="order-cancel-outcome" className="m-0 text-sm">
+          {cancellationOutcome(order) === "done"
+            ? t("accountPages.orderCancelDone")
+            : t("accountPages.orderCancelUnknown")}
         </p>
       )}
       {/* Most orders can be reordered: the placeholder keeps the button's row. */}

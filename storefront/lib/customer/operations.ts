@@ -650,6 +650,9 @@ export async function fetchOrderCancellation(
     : null;
 }
 
+/** How long `cancelOrder` may take: a refund through the payment provider (above). */
+const CANCEL_ORDER_TIMEOUT_MS = 30_000;
+
 /**
  * Asks Magento to cancel the order (`cancelOrder`): null when it did, else its refusal's message
  * (the order shipped, already canceled, cancellation off in the store). Magento decides.
@@ -663,7 +666,16 @@ export async function fetchCancelOrder(
   const { data } = await magento(
     CANCEL_ORDER_DOCUMENT,
     { input: { order_id: orderId, reason } },
-    { store: access.store, method: "POST", token, browser: access.browser },
+    {
+      store: access.store,
+      method: "POST",
+      token,
+      browser: access.browser,
+      // A paid order is refunded, not just canceled: Magento refunds through the payment provider
+      // and sends its e-mail within this request, which can take longer than a read's 8 s. Never
+      // retried (a POST is sent once); an answer that does not come is an unknown outcome.
+      timeoutMs: CANCEL_ORDER_TIMEOUT_MS,
+    },
   );
   const output = data.cancelOrder;
   if (!output) throw new Error("cancelOrder answered nothing");

@@ -25,9 +25,10 @@ import { CANCELLATION_REASON_LENGTH } from "@/lib/customer/limits";
 
 /**
  * The cancellation's dialog: the store's reasons as radios (one field, so `useFieldForm`, D-121),
- * then `cancelOrder`. Magento decides: once it canceled the order the browser loads the order's page
- * again, which shows Magento's status and says so; its refusal (the order shipped meanwhile, or is
- * no longer open) is shown in the dialog with Magento's own text. A session that ended goes to
+ * then `cancelOrder`. Magento decides: once it answered, the browser loads the order's page again,
+ * which shows Magento's status and says so; its refusal (the order shipped meanwhile, or is no longer
+ * open) is shown in the dialog with Magento's own text; with no answer the page is read again
+ * (`?cancel=unknown`) and the same request is never offered a second time. A session that ended goes to
  * sign-in. Loaded on the first press of "Request cancellation", never with the page.
  */
 export default function CancelOrderDialog({
@@ -59,16 +60,18 @@ export default function CancelOrderDialog({
       result = { ok: false, reason: "unavailable" };
     }
     if (result.ok) return leave(result.next);
+    // No answer (the request or Magento's timed out, or failed): it may have landed, so it is never
+    // offered again here. The order's page is read again from Magento, which says whether it did;
+    // while Magento still offers the cancellation, the button opens a new dialog.
+    if (result.reason === "unavailable") {
+      return leave(`/account/orders/${encodeURIComponent(number)}?cancel=unknown`);
+    }
     if (result.reason === "expired") return signInAgain();
     // A reason was chosen, so the store's reasons changed since the page was read.
     if (result.reason === "invalid" && result.fields.includes("reason")) {
       return form.refuseForm(t("account.cancelOrderReasonsChanged"));
     }
-    form.refuseForm(
-      result.reason === "refused"
-        ? result.message
-        : failure(result.reason === "invalid" ? "invalid" : result.reason),
-    );
+    form.refuseForm(result.reason === "refused" ? result.message : failure(result.reason));
   };
   const errorId = `${id}-error`;
   return (

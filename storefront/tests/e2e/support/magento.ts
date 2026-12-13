@@ -99,10 +99,11 @@ export const fixtures = {
   /**
    * P5-4: places, invoices and ships an order with a tracking number for a test customer
    * (`e2e-…@example.com`); answers its number. `shipped` false (#401) places it only: pending, not
-   * invoiced, not shipped, an order Magento can still cancel.
+   * invoiced, not shipped, an order Magento can still cancel; with `paid` too, invoiced and not
+   * shipped, which Magento cancels by a refund.
    */
-  placeOrder: (email: string, shipped = true) =>
-    control<string>("POST", "orders/place", { email, shipped }),
+  placeOrder: (email: string, shipped = true, paid = false) =>
+    control<string>("POST", "orders/place", { email, shipped, paid }),
   /**
    * #441: places an order of E2E-DOWNLOAD for a test customer; `invoiced` makes its link available,
    * else it stays pending; `downloads` above 0 limits it to that many. Answers its number.

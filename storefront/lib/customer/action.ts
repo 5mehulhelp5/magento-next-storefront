@@ -599,6 +599,6 @@ export async function cancelOrder(input: unknown): Promise<CancelOrderResult> {
     }
     const { refused } = await fetchCancelOrder(magento, session.token, order.id, reason);
     if (refused) return { ok: false, reason: "refused", message: refused } as const;
-    return { ok: true, next: `/account/orders/${number}?canceled=1` } as const;
+    return { ok: true, next: `/account/orders/${number}?cancel=sent` } as const;
   });
 }

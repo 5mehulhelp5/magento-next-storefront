@@ -92,10 +92,10 @@ class Control implements ControlInterface
         return true;
     }
 
-    public function placeOrder(string $email, bool $shipped = true): string
+    public function placeOrder(string $email, bool $shipped = true, bool $paid = false): string
     {
         $this->guard->check();
-        return $this->orders->place($email, $shipped);
+        return $this->orders->place($email, $shipped, $paid);
     }
 
     public function placeDownloadOrder(string $email, bool $invoiced = true, int $downloads = 0): string

@@ -740,7 +740,7 @@ describe("the account pages' actions", () => {
       await signedIn();
       await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual({
         ok: true,
-        next: "/account/orders/000000031?canceled=1",
+        next: "/account/orders/000000031?cancel=sent",
       });
       expect(calls.map((entry) => entry.operation)).toEqual([
         "AccountOrderCancellation",

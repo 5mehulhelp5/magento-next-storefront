@@ -44,8 +44,8 @@ test("a customer cancels an unshipped order with one of the store's reasons", as
     await expect(reasons.first()).toBeChecked();
     await dialog.getByRole("button", { name: account.cancelOrderSend }).click();
 
-    await expect(page).toHaveURL(new RegExp(`/account/orders/${number}\\?canceled=1$`));
-    await expect(view(page).getByRole("status")).toHaveText(pages.orderCanceled);
+    await expect(page).toHaveURL(new RegExp(`/account/orders/${number}\\?cancel=sent$`));
+    await expect(view(page).getByRole("status")).toHaveText(pages.orderCancelDone);
     await expect(view(page).locator('[data-slot="order-status"]')).toHaveText("Canceled");
     await expect(cancelButton(page, number)).toHaveCount(0);
   });
@@ -56,6 +56,29 @@ test("a customer cancels an unshipped order with one of the store's reasons", as
     .locator('main[data-template="account"]:visible [data-slot="order-row"]')
     .filter({ hasText: number });
   await expect(row.locator('[data-slot="order-status"]')).toHaveText("Canceled");
+});
+
+test("a paid, unshipped order is canceled by Magento's refund, and the page says so", async ({
+  page,
+}) => {
+  const email = uniqueEmail("refund");
+  await register(page, email);
+  const number = await fixtures.placeOrder(email, false, true);
+  await withOrderCancellation(async () => {
+    await page.goto(`/account/orders/${number}`);
+    await cancelButton(page, number).click();
+    const dialog = page.getByRole("dialog", {
+      name: account.cancelOrderTitle.replace("{number}", number),
+    });
+    await dialog.locator('[data-slot="cancel-reason"]').first().click();
+    await dialog.getByRole("button", { name: account.cancelOrderSend }).click();
+
+    // Magento refunds a paid order (offline for Check / Money order) rather than cancelling its
+    // items: whichever it did, the page confirms from the order Magento now gives.
+    await expect(page).toHaveURL(new RegExp(`/account/orders/${number}\\?cancel=sent$`));
+    await expect(view(page).getByRole("status")).toHaveText(pages.orderCancelDone);
+    await expect(cancelButton(page, number)).toHaveCount(0);
+  });
 });
 
 test("a shipped order offers no cancellation, even with cancellation on", async ({ page }) => {

@@ -174,13 +174,15 @@ interface ControlInterface
     /**
      * Places, invoices and ships an order with a tracking number for a test customer (an address `e2e-…@example.com`),
      * as the install does for the first fixture customer (P5-4); with `shipped` false, places it only: not invoiced,
-     * not shipped, so Magento can still cancel it (#401). Answers the order's number.
+     * not shipped, so Magento can still cancel it (#401); with `shipped` false and `paid` true, invoices it without
+     * shipping it, which Magento cancels by a refund. Answers the order's number.
      *
      * @param string $email
      * @param bool $shipped
+     * @param bool $paid
      * @return string
      */
-    public function placeOrder(string $email, bool $shipped = true): string;
+    public function placeOrder(string $email, bool $shipped = true, bool $paid = false): string;
 
     /**
      * Places an order of `E2E-DOWNLOAD` for a test customer (an address `e2e-…@example.com`): invoiced, which makes

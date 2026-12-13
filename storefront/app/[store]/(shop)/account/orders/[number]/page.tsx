@@ -16,8 +16,8 @@ import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 
 // One of the customer's orders (spec 05 section 5; the AccountPages boards). The number is the
 // URL's; the order is read at request time with the customer's token, so another customer's number
-// finds nothing. The static shell is prerendered for the placeholder alone. `?canceled=1` is the page
-// loaded again after a cancellation (#401), read in the hole only.
+// finds nothing. The static shell is prerendered for the placeholder alone. `?cancel=` is the page
+// loaded again after a cancellation request (#401), read in the hole only.
 
 type OrderPageProps = PageProps<"/[store]/account/orders/[number]">;
 
@@ -56,10 +56,11 @@ async function Order({
   if (!number) return <OrderMissing t={t} />;
   const read = await readOrder(store, number);
   if (read.signedOut) return <SignedOut t={t} next={`/account/orders/${number}`} />;
-  // `?canceled=1`: the page loaded again after Magento canceled the order (`cancelOrder`).
-  const canceled = (await searchParams).canceled === "1";
+  // `?cancel=sent|unknown`: the page loaded again after a cancellation request (`cancelOrder`).
+  const { cancel: param } = await searchParams;
+  const cancel = param === "sent" || param === "unknown" ? param : null;
   return read.value ? (
-    <OrderView order={read.value} t={t} locale={locale} canceled={canceled} />
+    <OrderView order={read.value} t={t} locale={locale} cancel={cancel} />
   ) : (
     <OrderMissing t={t} />
   );
