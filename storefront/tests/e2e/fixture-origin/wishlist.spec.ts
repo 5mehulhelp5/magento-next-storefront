@@ -153,6 +153,9 @@ test("a guest's list is merged once the visitor is signed in, adding only what i
   baseURL,
 }) => {
   await page.goto("/e2e-simple");
+  // The guest's first read runs once the page has loaded, which can be after `goto` returns: let
+  // it end before signing in, or it spends the answers injected below for the reload's reads.
+  await expect(heart(page)).not.toHaveAttribute("aria-disabled");
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key!, value!),
     [STORAGE_KEY, JSON.stringify(["E2E-SIMPLE", "E2E-CONFIG"])],
