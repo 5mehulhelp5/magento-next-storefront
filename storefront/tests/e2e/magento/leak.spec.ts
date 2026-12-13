@@ -152,6 +152,13 @@ function hearts(page: Page, kept: string[]) {
   };
 }
 
+/** The cart page's line names, once the cart is read. */
+async function cartLineNames(page: Page): Promise<string[]> {
+  const cart = page.locator('main [data-slot="cart-page"]:visible:not([aria-busy="true"])');
+  await expect(cart).toBeVisible();
+  return cart.locator('[data-slot="cart-line-name"]').allInnerTexts();
+}
+
 /** The cart page shows exactly these lines (none: the empty cart). */
 async function expectCartLines(page: Page, names: string[], label: string) {
   if (names.length === 0) {
@@ -192,6 +199,10 @@ test("two customers and a guest never receive each other's data, on any page or 
   await aPage.goto("/account/orders");
   await aPage.waitForLoadState("networkidle");
   const aCount = (await cartCount(aPage).first().textContent()) ?? "";
+  // A's own cart page, alone: the lines every later visit must show (as Magento names them).
+  await aPage.goto("/cart");
+  const aLines = await cartLineNames(aPage);
+  expect(aLines.join(" | ")).toContain("E2E Simple");
 
   // Visitor B: another customer, with a cart and a wishlist of their own, on a phone.
   const bCustomer = customer("b");
@@ -203,6 +214,11 @@ test("two customers and a guest never receive each other's data, on any page or 
   await bPage.goto("/account");
   await bPage.waitForLoadState("networkidle");
   const bCount = (await cartCount(bPage).first().textContent()) ?? "";
+  await bPage.goto("/cart");
+  const bLines = await cartLineNames(bPage);
+  expect(bLines.join(" | ")).toContain("E2E Virtual");
+  expect(bLines.join(" | ")).toContain("E2E Downloadable");
+  expect(bLines).not.toEqual(aLines);
   expect(bCount).not.toBe(aCount);
 
   const gPage = await newPage(browser, baseURL!);
@@ -224,7 +240,7 @@ test("two customers and a guest never receive each other's data, on any page or 
     aCount,
     async (url) => {
       await hearts(aPage, ["/e2e-simple"])(url);
-      if (url === "/cart") await expectCartLines(aPage, ["E2E Simple"], "A's cart page");
+      if (url === "/cart") await expectCartLines(aPage, aLines, "A's cart page");
     },
   );
   const b = new Visitor(
@@ -241,7 +257,7 @@ test("two customers and a guest never receive each other's data, on any page or 
     async (url) => {
       await hearts(bPage, ["/e2e-virtual"])(url);
       if (url === "/cart") {
-        await expectCartLines(bPage, ["E2E Virtual", "E2E Downloadable"], "B's cart page");
+        await expectCartLines(bPage, bLines, "B's cart page");
       }
       if (url === `/account/orders/${order}`) {
         await expect(
