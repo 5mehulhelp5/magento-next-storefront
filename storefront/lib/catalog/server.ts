@@ -7,6 +7,7 @@ import {
   fetchCategoriesByUid,
   fetchCategoryBlockProducts,
   fetchCategoryListing,
+  fetchCategoryProducts,
   fetchNavigation,
   fetchProduct,
   fetchBrands,
@@ -22,6 +23,8 @@ import type {
   Brand,
   CategoryListing,
   CategoryTile,
+  Facet,
+  ListingParams,
   NavCategory,
   Product,
   ProductPrices,
@@ -52,6 +55,35 @@ async function cachedNavigation(store: StoreContext): Promise<Settled<NavCategor
   cacheLife("cms");
   tagNav(store);
   return settle(fetchNavigation(store));
+}
+
+/**
+ * The facets of a category's listing for these filters, which the caller has parsed (spec 03,
+ * section 3.2, D-183): what the filter panel lists for a facet with an active filter, read with
+ * every other filter (`facetCountParams`: page 1, no sort, so one entry serves every sort and page).
+ * Tagged as the default listing is.
+ */
+export async function getCategoryFacets(
+  store: StoreContext,
+  uid: string,
+  params: ListingParams,
+): Promise<readonly Facet[]> {
+  return orThrow(await cachedCategoryFacets(store, uid, params));
+}
+
+async function cachedCategoryFacets(
+  store: StoreContext,
+  uid: string,
+  params: ListingParams,
+): Promise<Settled<readonly Facet[]>> {
+  "use cache: remote";
+  cacheLife("catalog");
+  tagCategory({ uid });
+  tagCategoryListing({ uid });
+  const listing = await settle(fetchCategoryProducts(store, uid, params));
+  if (!listing.ok) return listing;
+  tagProducts(listing.value.products);
+  return { ok: true, value: listing.value.facets };
 }
 
 /**

@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { CATEGORY_DEFAULT_SORT } from "@/lib/catalog/listing";
+import { CATEGORY_DEFAULT_SORT, panelFacets, readFacetCounts } from "@/lib/catalog/listing";
 import {
   buildListingUrl,
   hasActiveListingParams,
@@ -10,8 +10,8 @@ import {
 } from "@/lib/catalog/listing-url";
 import type { SearchInput } from "@/lib/catalog/listing-url";
 import { fetchCategoryProducts } from "@/lib/catalog/operations";
-import { getCategoryListing } from "@/lib/catalog/server";
-import type { CategoryListing, ListingParams, ProductListing } from "@/lib/catalog/types";
+import { getCategoryFacets, getCategoryListing } from "@/lib/catalog/server";
+import type { CategoryListing, Facet, ListingParams, ProductListing } from "@/lib/catalog/types";
 import { storeFromCode } from "@/lib/store/request";
 import type { StoreContext } from "@/lib/store/request";
 
@@ -42,6 +42,22 @@ export async function categoryRefinement(
   // The parsed state as its canonical query string: equivalent URLs share one Magento call.
   const listing = await refinedListing(store.code, uid, buildListingUrl("", params));
   return { store, category, params, listing: listing ?? category.listing };
+}
+
+/**
+ * What the refine view's filter panel lists (`panelFacets`, D-183): each facet with an active filter
+ * from the cached read without its own filter (none when it is the only one), in parallel.
+ */
+export async function categoryPanelFacets({
+  store,
+  category,
+  params,
+  listing,
+}: CategoryRefinement): Promise<readonly Facet[]> {
+  const counts = await readFacetCounts(params, (others) =>
+    getCategoryFacets(store, category.uid, others),
+  );
+  return panelFacets(category.listing.facets, listing.facets, params, counts, listing.totalCount);
 }
 
 /**

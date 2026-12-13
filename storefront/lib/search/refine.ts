@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { panelFacets } from "@/lib/catalog/listing";
+import { panelFacets, readFacetCounts } from "@/lib/catalog/listing";
 import { hasActiveListingParams, parseListingParams } from "@/lib/catalog/listing-url";
 import type { SearchInput } from "@/lib/catalog/listing-url";
 import type { Facet, ListingParams, ProductListing, SortOption } from "@/lib/catalog/types";
@@ -82,12 +82,21 @@ export async function searchRefinement(
     base.products.length > 0 && hasActiveListingParams(params)
       ? (await fetchSearchResults(store, query, params)).listing
       : base;
+  // Each facet with an active filter beside another, read without its own (D-183). Not cached,
+  // as no search read is (D-018).
+  const counts =
+    listing === base
+      ? {}
+      : await readFacetCounts(
+          params,
+          async (others) => (await fetchSearchResults(store, query, others)).listing.facets,
+        );
   return {
     query,
     params,
     listing,
     unrefined: base,
-    facets: panelFacets(base.facets, listing === base ? [] : listing.facets, params),
+    facets: panelFacets(base.facets, listing.facets, params, counts, listing.totalCount),
     sorts,
   };
 }

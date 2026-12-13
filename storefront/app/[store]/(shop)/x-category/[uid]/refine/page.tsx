@@ -8,7 +8,7 @@ import { Hole } from "@/components/shell/hole";
 import { orNotFound } from "@/components/shell/static-params";
 import { categoryUid } from "@/lib/catalog/request";
 import { buildListingUrl, isRefined } from "@/lib/catalog/listing-url";
-import { categoryRefinement } from "@/lib/catalog/refine";
+import { categoryPanelFacets, categoryRefinement } from "@/lib/catalog/refine";
 import { env } from "@/lib/config/env";
 import { storeFromRootParams } from "@/lib/store/root";
 
@@ -47,7 +47,9 @@ export async function generateMetadata(props: RefineProps): Promise<Metadata> {
 }
 
 async function RefinedListing(props: Pick<RefineProps, "params" | "searchParams">) {
-  const { store, category, params, listing } = await refinement(props);
+  const refined = await refinement(props);
+  const { store, category, params, listing } = refined;
+  const facets = await categoryPanelFacets(refined);
   return (
     <CategoryProducts
       store={store}
@@ -55,6 +57,7 @@ async function RefinedListing(props: Pick<RefineProps, "params" | "searchParams"
       view="refine"
       listing={listing}
       params={params}
+      facets={facets}
     />
   );
 }
