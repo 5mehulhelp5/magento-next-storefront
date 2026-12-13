@@ -4,7 +4,8 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 import config from "@/next.config";
 
-import { fixtures } from "../support/magento";
+import { requiredTestEnv } from "../support/env";
+import { fixtures, graphqlPost } from "../support/magento";
 
 // #550 (D-183): the product page's stock badge and the cart line agree, against local Magento.
 // - A product on backorder (E2E-BACKORDER: quantity 0, backorders allowed) is "In stock" on its page,
@@ -104,5 +105,126 @@ test("a product sold out after it was added: the cart says so at once, its page 
     await expect(buyBox(page).locator('[data-slot="stock-status"]')).toHaveText(en.product.soldOut);
   } finally {
     await fixtures.setStock(SOLD_LATER.sku, 100);
+  }
+});
+
+// The coordinator's check on #550: every line that truly cannot be bought still reaches the shopper
+// through `errors`, the only field the cart reads now. Straight against Magento's GraphQL, a guest
+// cart of the test's own: each case is put into the cart while it can be bought, then made
+// unbuyable through the control routes, and the cart is read as the storefront reads it. Each
+// line's `errors`, `is_available` and `not_available_message` go into the test's annotations.
+
+const LINE_FIELDS = `uid quantity is_available not_available_message errors { code message }
+  product { sku } ... on ConfigurableCartItem { configured_variant { sku } }`;
+
+type Line = {
+  quantity: number;
+  is_available: boolean;
+  not_available_message: string | null;
+  errors: { code: string; message: string }[] | null;
+  product: { sku: string } | null;
+  configured_variant?: { sku: string } | null;
+};
+
+/** The cart as Magento answers it, partial data and errors included (a disabled product's line). */
+async function readCart(cartId: string) {
+  const response = await fetch(requiredTestEnv("MAGENTO_GRAPHQL_URL"), {
+    method: "POST",
+    headers: {
+      Store: "default",
+      "Content-Type": "application/json",
+      "X-Origin-Secret": requiredTestEnv("ORIGIN_SECRET"),
+    },
+    body: JSON.stringify({
+      query: `query($id: String!) { cart(cart_id: $id) { itemsV2 { items { ${LINE_FIELDS} } } } }`,
+      variables: { id: cartId },
+    }),
+  });
+  const body = (await response.json()) as {
+    data?: { cart: { itemsV2: { items: (Line | null)[] } } | null };
+    errors?: { message: string }[];
+  };
+  return { lines: body.data?.cart?.itemsV2.items ?? [], errors: body.errors ?? [] };
+}
+
+async function addLines(cartId: string, items: Record<string, unknown>[]) {
+  const data = await graphqlPost<{
+    addProductsToCart: { user_errors: { message: string }[] };
+  }>(
+    `mutation($id: String!, $items: [CartItemInput!]!) {
+      addProductsToCart(cartId: $id, cartItems: $items) { user_errors { message } }
+    }`,
+    { id: cartId, items },
+  );
+  expect(data.addProductsToCart.user_errors).toEqual([]);
+}
+
+test("every line that cannot be bought carries Magento's errors; a backorder line carries none", async () => {
+  const testInfo = test.info();
+  const { createGuestCart } = await graphqlPost<{ createGuestCart: { cart: { id: string } } }>(
+    "mutation { createGuestCart { cart { id } } }",
+  );
+  const cartId = createGuestCart.cart.id;
+  const bundle = await graphqlPost<{
+    products: { items: { items: { options: { uid: string; product: { sku: string } }[] }[] }[] };
+  }>(
+    `{ products(filter: { sku: { eq: "E2E-BUNDLE" } }) { items { ... on BundleProduct {
+      items { options { uid product { sku } } } } } } }`,
+  );
+  const partA = bundle.products.items[0]?.items[0]?.options.find(
+    (o) => o.product.sku === "E2E-PART-A",
+  );
+  if (!partA) throw new Error("E2E-BUNDLE has no E2E-PART-A selection");
+
+  await addLines(cartId, [
+    { sku: "E2E-PAGE-48", quantity: 1 }, // sold out after it was added
+    { sku: "E2E-PAGE-49", quantity: 3 }, // more than will be left
+    { sku: "E2E-PAGE-44", quantity: 1 }, // disabled after it was added
+    { sku: "E2E-CONFIG-BLACK-M", parent_sku: "E2E-CONFIG", quantity: 1 }, // a variant sold out
+    { sku: "E2E-BUNDLE", quantity: 1, selected_options: [partA.uid] }, // a selection sold out
+    { sku: "E2E-BACKORDER", quantity: 3 }, // Magento sells it: no error
+  ]);
+  try {
+    await fixtures.setStock("E2E-PAGE-48", 0);
+    await fixtures.setStock("E2E-PAGE-49", 1);
+    await fixtures.setStatus("E2E-PAGE-44", false);
+    await fixtures.setStock("E2E-CONFIG-BLACK-M", 0);
+    await fixtures.setStock("E2E-PART-A", 0);
+
+    const { lines, errors } = await readCart(cartId);
+    const bySku = new Map(
+      lines.flatMap((line) =>
+        line?.product ? [[line.configured_variant?.sku ?? line.product.sku, line] as const] : [],
+      ),
+    );
+    for (const [sku, line] of bySku) {
+      testInfo.annotations.push({
+        type: "cart line",
+        description: `${sku}: errors ${JSON.stringify(line.errors)}, is_available ${line.is_available}, not_available_message ${JSON.stringify(line.not_available_message)}`,
+      });
+    }
+    testInfo.annotations.push({
+      type: "cart errors",
+      description: `${lines.filter((line) => line === null).length} null lines; ${JSON.stringify(errors.map((e) => e.message))}`,
+    });
+
+    for (const sku of ["E2E-PAGE-48", "E2E-PAGE-49", "E2E-CONFIG-BLACK-M", "E2E-BUNDLE"]) {
+      expect(
+        bySku.get(sku)?.errors?.length ?? 0,
+        `${sku} carries Magento's errors`,
+      ).toBeGreaterThan(0);
+    }
+    // A disabled product is no line Magento can show: it answers the cart with an error and a null
+    // line, or without the line. Either way the storefront shows no line that looks buyable.
+    expect(bySku.has("E2E-PAGE-44") && (bySku.get("E2E-PAGE-44")?.errors?.length ?? 0) === 0).toBe(
+      false,
+    );
+    expect(bySku.get("E2E-BACKORDER")?.errors ?? []).toEqual([]);
+  } finally {
+    await fixtures.setStock("E2E-PAGE-48", 100);
+    await fixtures.setStock("E2E-PAGE-49", 100);
+    await fixtures.setStatus("E2E-PAGE-44", true);
+    await fixtures.setStock("E2E-CONFIG-BLACK-M", 100);
+    await fixtures.setStock("E2E-PART-A", 100);
   }
 });
