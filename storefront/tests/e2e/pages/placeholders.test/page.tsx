@@ -669,7 +669,7 @@ async function RecordedPairs({
       <Pair
         name="account-downloads"
         fallbacks={["DownloadsView"]}
-        loose={["download-status", "download-link"]}
+        loose={["download-status", "download-form", "download-link"]}
         content={<DownloadsView downloads={ACCOUNT_DOWNLOADS} t={t} locale={locale} />}
         placeholder={<DownloadsView downloads={null} t={t} locale={locale} />}
       />
