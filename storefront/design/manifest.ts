@@ -1182,7 +1182,7 @@ function accountWishlistBoard(empty: boolean): Partial<Board> {
  * each card's buttons follow its own content. The fourth card is the reduced price, whose board
  * draws a discount badge the shop's tiles never draw (spec 03 section 3.1): the badge widens the
  * price and wraps the stock badge onto a second row, 26 px the shop's card cannot match, so that
- * card is expected-fail on #517. Each card masks its image (DS-4's).
+ * card is expected-fail on #285. Each card masks its image (DS-4's), as every card region does.
  */
 function wishlistCards(): Region[] {
   const card = (index: number, extra: Partial<Region> = {}): Region => ({
@@ -1221,7 +1221,7 @@ function wishlistCards(): Region[] {
     }),
     card(4, {
       status: "expected-fail",
-      issue: 517,
+      issue: 285,
       mask: {
         board: [".nl-img", ".nl-price"],
         page: ['[data-slot="product-card-image"]', '[data-slot="tile-price"]'],
