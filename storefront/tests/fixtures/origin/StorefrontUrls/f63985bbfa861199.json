@@ -11,217 +11,217 @@
   "response": {
     "data": {
       "storefrontUrls": {
-        "last_id": 145,
+        "last_id": 146,
         "has_more": false,
         "items": [
           {
             "id": 10,
             "relative_url": "women",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 11,
             "relative_url": "women/clothing",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 12,
             "relative_url": "women/clothing/dresses",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 13,
             "relative_url": "women/clothing/tops",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 14,
             "relative_url": "women/clothing/knitwear",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 15,
             "relative_url": "women/clothing/outerwear",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 16,
             "relative_url": "women/clothing/trousers-jeans",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 17,
             "relative_url": "women/clothing/skirts",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:55Z",
             "is_home": false
           },
           {
             "id": 18,
             "relative_url": "women/shoes",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 19,
             "relative_url": "men",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 20,
             "relative_url": "men/clothing",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 21,
             "relative_url": "men/clothing/t-shirts-polos",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 22,
             "relative_url": "men/clothing/shirts",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 23,
             "relative_url": "men/clothing/knitwear",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 24,
             "relative_url": "men/clothing/outerwear",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 25,
             "relative_url": "men/clothing/trousers-jeans",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 26,
             "relative_url": "men/shoes",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 27,
             "relative_url": "accessories",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 28,
             "relative_url": "accessories/bags",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 29,
             "relative_url": "accessories/belts",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 30,
             "relative_url": "accessories/scarves-hats",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 31,
             "relative_url": "accessories/socks",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 32,
             "relative_url": "accessories/jewellery",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 33,
             "relative_url": "accessories/sunglasses",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 34,
             "relative_url": "studio",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 35,
             "relative_url": "studio/sewing-patterns",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 36,
             "relative_url": "studio/services",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 37,
             "relative_url": "new-in",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 38,
             "relative_url": "sale",
-            "updated_at": "2026-11-24T18:42:06Z",
+            "updated_at": "2026-12-11T13:41:56Z",
             "is_home": false
           },
           {
             "id": 39,
             "relative_url": "collections",
-            "updated_at": "2026-11-21T06:42:46Z",
+            "updated_at": "2026-12-11T13:41:57Z",
             "is_home": false
           },
           {
             "id": 40,
             "relative_url": "collections/the-linen-edit",
-            "updated_at": "2026-11-21T06:42:46Z",
+            "updated_at": "2026-12-11T13:41:57Z",
             "is_home": false
           },
           {
             "id": 41,
             "relative_url": "collections/essentials",
-            "updated_at": "2026-11-21T06:42:46Z",
-            "is_home": false
-          },
-          {
-            "id": 143,
-            "relative_url": "e2e",
-            "updated_at": "2026-11-22T19:54:49Z",
+            "updated_at": "2026-12-11T13:41:57Z",
             "is_home": false
           },
           {
             "id": 144,
-            "relative_url": "e2e/types",
-            "updated_at": "2026-11-21T08:41:32Z",
+            "relative_url": "e2e",
+            "updated_at": "2026-12-11T14:18:19Z",
             "is_home": false
           },
           {
             "id": 145,
+            "relative_url": "e2e/types",
+            "updated_at": "2026-12-11T14:18:13Z",
+            "is_home": false
+          },
+          {
+            "id": 146,
             "relative_url": "e2e/paging",
-            "updated_at": "2026-11-22T22:40:36Z",
+            "updated_at": "2026-12-11T14:18:19Z",
             "is_home": false
           }
         ]

@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTc5",
+            "uid": "OTgy",
             "sku": "E2E-PAGE-42",
             "name": "E2E Paging 42",
             "url_key": "e2e-page-42",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Paging 42"
             },
             "media_gallery": [],

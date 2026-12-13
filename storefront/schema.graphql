@@ -4067,6 +4067,12 @@ type CustomerDownloadableProduct {
   date: String
   """The fully qualified URL to the download file."""
   download_url: String
+  """
+  The purchased link's key, the one in `download_url`, which Shubo_Downloads' download endpoint takes with the customer's token.
+  """
+  link_hash: String
+  """The purchased link's title as it was ordered (Shubo_Downloads)."""
+  link_title: String
   """The unique ID assigned to the item."""
   order_increment_id: String
   """The remaining number of times the customer can download the product."""
@@ -4075,6 +4081,8 @@ type CustomerDownloadableProduct {
   Indicates when the product becomes available for download. Options are `Pending` and `Invoiced`.
   """
   status: String
+  """The product's name as it was ordered (Shubo_Downloads)."""
+  title: String
 }
 
 """Contains a list of downloadable products."""

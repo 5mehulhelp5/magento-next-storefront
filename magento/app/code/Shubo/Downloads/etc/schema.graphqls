@@ -1,0 +1,7 @@
+# Shubo_Downloads: what the storefront's list of purchased downloads needs that core's answer lacks.
+
+type CustomerDownloadableProduct {
+    title: String @doc(description: "The product's name as it was ordered (Shubo_Downloads).")
+    link_title: String @doc(description: "The purchased link's title as it was ordered (Shubo_Downloads).")
+    link_hash: String @doc(description: "The purchased link's key, the one in `download_url`, which Shubo_Downloads' download endpoint takes with the customer's token.")
+}

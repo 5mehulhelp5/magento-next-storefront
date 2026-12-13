@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "VirtualProduct",
-            "uid": "OTI3",
+            "uid": "OTI4",
             "sku": "E2E-VIRTUAL",
             "name": "E2E Virtual",
             "url_key": "e2e-virtual",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Virtual"
             },
             "media_gallery": [],
@@ -31,7 +31,7 @@
             "meta_description": null,
             "stock_status": "IN_STOCK",
             "content_block": {
-              "block_id": 6,
+              "block_id": 12,
               "identifier": "e2e-product-block",
               "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"MediaText\",\"props\":{\"id\":\"e2e-product-content\",\"image\":null,\"imagePosition\":\"start\",\"heading\":\"E2E product content block\",\"text\":\"Written in the editor for E2E Virtual.\",\"action\":{\"label\":\"\",\"link\":null}}}]}",
               "blocks_version": 1

@@ -740,6 +740,14 @@ const SIGN_OUT_PAIR: Pair = {
   reason: "signing out is an action (P5-2): a button drawn as the board's link",
 };
 
+/** The menu's Downloads entry (#441), which no board draws. */
+const NO_DOWNLOADS_ENTRY: NonNullable<Region["omit"]> = {
+  page: ['li[data-account-entry="downloads"]'],
+  reason: "the boards' account menu has no Downloads entry; the shop lists purchased files there",
+  decision:
+    "D-178 (#441): the purchased downloads have their own account page, in the menu after Orders",
+};
+
 /**
  * The account menu: the list from `md`, the row that expands on phones (D-087). The AccountPages
  * boards (`withList` false) draw the closed row without its list; the Account board draws both.
@@ -752,15 +760,15 @@ function accountMenuRegion(phone: boolean, withList = true): Region {
         page: `${PAGE_ACCOUNT} [data-slot="account-menu-narrow"]`,
         owner: P5_4,
         status: "enforced",
-        ...(!withList && {
-          omit: {
-            page: ["details > ul"],
-            reason:
-              "the AccountPages boards draw the closed row alone; the Account board draws its list",
-            decision:
-              "D-087: on phones the account menu is one row that expands, collapsed by default",
-          },
-        }),
+        omit: withList
+          ? NO_DOWNLOADS_ENTRY
+          : {
+              page: ["details > ul"],
+              reason:
+                "the AccountPages boards draw the closed row alone; the Account board draws its list",
+              decision:
+                "D-087: on phones the account menu is one row that expands, collapsed by default",
+            },
       }
     : {
         name: "menu",
@@ -769,6 +777,7 @@ function accountMenuRegion(phone: boolean, withList = true): Region {
         owner: P5_4,
         status: "enforced",
         pairs: [SIGN_OUT_PAIR],
+        omit: NO_DOWNLOADS_ENTRY,
       };
 }
 

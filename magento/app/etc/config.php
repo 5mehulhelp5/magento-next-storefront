@@ -370,6 +370,7 @@ return [
         'Shubo_Content' => 1,
         'Shubo_ContentGraphQl' => 1,
         'Shubo_DemoContent' => 1,
+        'Shubo_Downloads' => 1,
         'Shubo_NextCache' => 1,
         'Shubo_HeadlessGraphQl' => 1,
         'Shubo_SampleCatalog' => 1,

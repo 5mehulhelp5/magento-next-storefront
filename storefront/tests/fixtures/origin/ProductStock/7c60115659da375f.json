@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTUx",
+            "uid": "OTU0",
             "sku": "E2E-PAGE-14",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": null

@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "GroupedProduct",
-            "uid": "OTM2",
+            "uid": "OTM3",
             "sku": "E2E-GROUPED",
             "name": "E2E Grouped",
             "url_key": "e2e-grouped",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Grouped"
             },
             "media_gallery": [],
@@ -61,11 +61,11 @@
                 "position": 1,
                 "qty": 1,
                 "product": {
-                  "uid": "OTI5",
+                  "uid": "OTMw",
                   "sku": "E2E-PART-A",
                   "name": "E2E Part A",
                   "thumbnail": {
-                    "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/thumbnail.jpg",
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/thumbnail.jpg",
                     "label": "E2E Part A"
                   }
                 }
@@ -74,11 +74,11 @@
                 "position": 2,
                 "qty": 1,
                 "product": {
-                  "uid": "OTMw",
+                  "uid": "OTMx",
                   "sku": "E2E-PART-B",
                   "name": "E2E Part B",
                   "thumbnail": {
-                    "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/thumbnail.jpg",
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/thumbnail.jpg",
                     "label": "E2E Part B"
                   }
                 }

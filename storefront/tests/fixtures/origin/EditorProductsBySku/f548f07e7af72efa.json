@@ -12,7 +12,7 @@
       "products": {
         "items": [
           {
-            "uid": "OTM1",
+            "uid": "OTM2",
             "sku": "E2E-CONFIG",
             "name": "E2E Configurable",
             "url_key": "e2e-config",
@@ -24,7 +24,7 @@
               }
             ],
             "small_image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
               "label": "E2E Configurable"
             },
             "price_range": {
@@ -72,7 +72,7 @@
                 "position": 1,
                 "values": [
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "label": "S",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -80,7 +80,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "label": "M",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -98,7 +98,7 @@
             "url_key": "e2e-simple",
             "listing_attributes": [],
             "small_image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
               "label": "E2E Simple"
             },
             "price_range": {

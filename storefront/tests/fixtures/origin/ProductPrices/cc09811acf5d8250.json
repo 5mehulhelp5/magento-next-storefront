@@ -32,15 +32,15 @@
             "price_tiers": [],
             "downloadable_product_links": [
               {
-                "uid": "ZG93bmxvYWRhYmxlLzc=",
+                "uid": "ZG93bmxvYWRhYmxlLzI=",
                 "price": 12
               },
               {
-                "uid": "ZG93bmxvYWRhYmxlLzg=",
+                "uid": "ZG93bmxvYWRhYmxlLzM=",
                 "price": 12
               },
               {
-                "uid": "ZG93bmxvYWRhYmxlLzk=",
+                "uid": "ZG93bmxvYWRhYmxlLzQ=",
                 "price": 12
               }
             ],

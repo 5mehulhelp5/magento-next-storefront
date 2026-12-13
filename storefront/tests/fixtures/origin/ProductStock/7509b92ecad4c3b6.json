@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTg5",
+            "uid": "OTI3",
             "sku": "E2E-LOWSTOCK",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": 1

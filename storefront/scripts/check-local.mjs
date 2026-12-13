@@ -1195,6 +1195,52 @@ async function finishRelease({
   };
 }
 
+/** At most this many lines of `git status --porcelain` and of the diff are printed. */
+const DIRTY_LINES = 40;
+
+/**
+ * What is uncommitted in the checkout, for a refusal or a warning: `git status --porcelain`'s
+ * lines, then `git diff --stat` and the diff itself, each cut to `DIRTY_LINES` (#524).
+ */
+export function dirtyReport({ status, stat = "", diff = "" }, max = DIRTY_LINES) {
+  const cut = (text) => {
+    const all = text.split("\n").filter((line) => line !== "");
+    return all.length > max ? [...all.slice(0, max), `… ${all.length - max} more lines`] : all;
+  };
+  return [
+    "Uncommitted (git status --porcelain):",
+    ...cut(status).map((line) => `  ${line}`),
+    ...(stat ? ["git diff --stat HEAD:", ...cut(stat).map((line) => `  ${line}`)] : []),
+    ...(diff ? ["git diff HEAD:", ...cut(diff)] : []),
+  ];
+}
+
+/**
+ * A git read for the report alone: never throws, so the report cannot stop `check:local`. Its
+ * buffer is large (a re-recorded fixture set or a regenerated `lib/graphql/` is megabytes), and
+ * an output past it is said instead of read; only the first `DIRTY_LINES` lines are shown anyway.
+ */
+function gitForReport(args) {
+  const result = spawnSync("git", args, {
+    cwd: APP,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (result.error?.code === "ENOBUFS")
+    return `(git ${args.join(" ")}: more than 64 MiB, not shown)`;
+  if (result.status !== 0) return `(git ${args.join(" ")} failed: ${(result.stderr ?? "").trim()})`;
+  return result.stdout.trimEnd();
+}
+
+function dirtyNow() {
+  return {
+    status: gitForReport(["status", "--porcelain"]),
+    // Against HEAD, so a change already staged shows too.
+    stat: gitForReport(["diff", "--stat", "HEAD"]),
+    diff: gitForReport(["diff", "HEAD"]),
+  };
+}
+
 /** The summary's heading and first lines, down to the table. */
 export function summaryHead({ head, dirty, what, planned, wait, level = "pr" }) {
   return [
@@ -1228,9 +1274,34 @@ async function main(argv) {
   const dirty = git(["status", "--porcelain"]) !== "";
   if ((options.level === "release" || options.level === "batch") && dirty && !options.dryRun) {
     console.error(
-      `check:local --${options.level}: commit first; the results are filed against the commit`,
+      [
+        `check:local --${options.level}: commit first; the results are filed against the commit`,
+        ...dirtyReport(dirtyNow()),
+      ].join("\n"),
     );
     return 2;
+  }
+  // On GitHub (the Magento check) the checkout is the branch's commit as it is: anything
+  // uncommitted was written by the set-up before this step (#524), which the batch check would then
+  // refuse after the merge. So it fails this run, naming the paths; on a machine it is the
+  // session's own work in progress, and only said.
+  // Not for `--design-args` (CI's design job): it plans only, and no Magento set-up runs there.
+  const setupDirty =
+    options.level === "local" &&
+    dirty &&
+    !options.dryRun &&
+    !options.designArgs &&
+    process.env.GITHUB_ACTIONS === "true";
+  const dirtyAtStart = setupDirty ? dirtyNow() : null;
+  if (dirty && !options.dryRun && !options.designArgs && options.level === "local") {
+    console.error(
+      [
+        setupDirty
+          ? "check:local: the checkout is not clean before the checks start: the set-up wrote these, and the batch check after the merge would refuse to run (#524). This run fails."
+          : "check:local: running with uncommitted changes:",
+        ...dirtyReport(dirtyAtStart ?? dirtyNow()),
+      ].join("\n"),
+    );
   }
   // The batch check plans for everything the batch merged: main before it to HEAD.
   const batchSince = options.level === "batch" ? git(["rev-parse", options.since]) : null;
@@ -1239,7 +1310,12 @@ async function main(argv) {
     options.changes ??
     (batchSince
       ? git(["diff", "--name-only", batchSince, "HEAD"]).split("\n").filter(Boolean)
-      : changedFiles(mergeBase));
+      : setupDirty
+        ? // What the set-up wrote is not the branch's change: plan from the commit alone.
+          git(["diff", "--name-only", mergeBase, "HEAD"], git(["rev-parse", "--show-toplevel"]))
+            .split("\n")
+            .filter(Boolean)
+        : changedFiles(mergeBase));
   const level = options.level;
   const timings = loadTimings(TIMINGS);
   const graph = importGraph();
@@ -1438,6 +1514,17 @@ async function main(argv) {
   }
   const lines = [
     ...summaryHead({ head, dirty, what, planned, wait: options.wait, level }),
+    ...(setupDirty
+      ? [
+          "**The checkout was not clean before the checks started** (#524): the Magento set-up wrote " +
+            "these, so the batch check would refuse to run after this pull request merges. Commit " +
+            "what the set-up writes, or keep it from being written.",
+          "",
+          // Indented, not fenced: a diff of a Markdown file can hold a fence of its own.
+          ...dirtyReport(dirtyAtStart).map((line) => `    ${line}`),
+          "",
+        ]
+      : []),
     table,
     "",
   ];
@@ -1461,7 +1548,7 @@ async function main(argv) {
   const summary = lines.join("\n");
   writeFileSync(path.join(OUT, "summary.md"), summary);
   console.log(`\n${summary}\ncheck:local: ${path.relative(APP, path.join(OUT, "summary.md"))}`);
-  return failed || incomplete ? 1 : 0;
+  return failed || incomplete || setupDirty ? 1 : 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

@@ -158,7 +158,7 @@
                 "position": 0,
                 "values": [
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zNg==",
                     "label": "36",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -166,7 +166,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zNw==",
                     "label": "37",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -174,7 +174,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zOA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zOA==",
                     "label": "38",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -182,7 +182,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zOQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zOQ==",
                     "label": "39",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -190,7 +190,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC80MA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS80MA==",
                     "label": "40",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -198,7 +198,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC80MQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS80MQ==",
                     "label": "41",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -218,7 +218,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zNg==",
                     "value_index": 36
                   }
                 ],
@@ -240,7 +240,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zNw==",
                     "value_index": 37
                   }
                 ],
@@ -262,7 +262,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zOA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zOA==",
                     "value_index": 38
                   }
                 ],
@@ -284,7 +284,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zOQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zOQ==",
                     "value_index": 39
                   }
                 ],
@@ -306,7 +306,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC80MA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS80MA==",
                     "value_index": 40
                   }
                 ],
@@ -328,7 +328,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC80MQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS80MQ==",
                     "value_index": 41
                   }
                 ],
@@ -350,7 +350,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zNg==",
                     "value_index": 36
                   }
                 ],
@@ -372,7 +372,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zNw==",
                     "value_index": 37
                   }
                 ],
@@ -394,7 +394,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zOA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zOA==",
                     "value_index": 38
                   }
                 ],
@@ -416,7 +416,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zOQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS8zOQ==",
                     "value_index": 39
                   }
                 ],
@@ -438,7 +438,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC80MA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS80MA==",
                     "value_index": 40
                   }
                 ],
@@ -460,7 +460,7 @@
                   },
                   {
                     "code": "shoe_size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzOC80MQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOS80MQ==",
                     "value_index": 41
                   }
                 ],

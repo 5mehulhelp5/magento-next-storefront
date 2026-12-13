@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTcw",
+            "uid": "OTcz",
             "sku": "E2E-PAGE-33",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": null

@@ -1,0 +1,7 @@
+### 2026-12-13 — #524 The batch check names what is uncommitted, and the Magento check fails on a dirty set-up
+
+Since #516 the batch check refused to run on `main` (run 49073526138 on ed79010: "commit first"), without saying what was dirty. The cause, read in this branch's Magento check (run 49075709793): only `magento/app/etc/config.php`. #516 added `Shubo_Downloads` after `Shubo_HeadlessGraphQl` by hand, and `setup:upgrade` writes it right after `Shubo_DemoContent`, where Magento's module sort (alphabetical, then each module moved behind its `<sequence>`) puts it. The file now has that order.
+
+`check:local`'s `--batch` and `--release` refusal prints `git status --porcelain`, `git diff --stat HEAD` and `git diff HEAD`, each cut to 40 lines, read through a helper that never throws (a diff over 64 MiB is named, not shown). On GitHub the no-flag level, the Magento check of a pull request, fails when the checkout is dirty before the checks start: the table still runs, the summary shows the report, and the plan is taken from the branch's commits rather than from what the set-up wrote. On a machine it only warns, and `--design-args` and `--dry-run` say nothing about it.
+
+Verified: `check:local --commit` passes; `tests/unit/check-local.test.ts` covers the report and its cut; a 3 MB change to `schema.graphql` made `--batch --since HEAD` exit 2 with the report cut to 40 lines. On GitHub: the Magento check of 1de9d64 failed only on the new guard and printed the `config.php` diff (every step ok); the Magento check of the final head is in the pull request.

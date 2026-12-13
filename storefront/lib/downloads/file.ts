@@ -51,3 +51,17 @@ export function sampleHeaders(file: {
   }
   return headers;
 }
+
+/**
+ * The response headers of a purchased file (D-177): an attachment as a sample's, but one customer's,
+ * so never kept by a browser's or a shared cache.
+ */
+export function purchasedHeaders(file: {
+  readonly contentType: string;
+  readonly contentLength: string | null;
+  readonly contentDisposition: string | null;
+}): Headers {
+  const headers = sampleHeaders(file);
+  headers.set("Cache-Control", "private, no-store");
+  return headers;
+}

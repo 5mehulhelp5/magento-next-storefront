@@ -15,6 +15,7 @@ import type { Translate } from "@/lib/i18n/messages";
 export type AccountSection =
   | "overview"
   | "orders"
+  | "downloads"
   | "addresses"
   | "profile"
   | "savedCards"
@@ -25,6 +26,8 @@ export type AccountSection =
 const SECTIONS: readonly { readonly id: AccountSection; readonly href: string }[] = [
   { id: "overview", href: "/account" },
   { id: "orders", href: "/account/orders" },
+  // Not on the boards (D-178): the manifest omits it from the menu regions.
+  { id: "downloads", href: "/account/downloads" },
   { id: "addresses", href: "/account/addresses" },
   { id: "profile", href: "/account/profile" },
   { id: "savedCards", href: "/account/cards" },
@@ -49,7 +52,7 @@ function Entries({
   return (
     <>
       {SECTIONS.map((section) => (
-        <li key={section.id}>
+        <li key={section.id} data-account-entry={section.id}>
           <Link
             href={section.href}
             prefetch="hover"

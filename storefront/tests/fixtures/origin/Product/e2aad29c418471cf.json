@@ -18,7 +18,7 @@
             "url_key": "harrington-jacket",
             "image": {
               "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-sand-front-16c94463_4.jpg",
-              "label": "Harrington Jacket, sand, front view"
+              "label": "Harrington Jacket"
             },
             "media_gallery": [
               {
@@ -212,7 +212,7 @@
                 "position": 0,
                 "values": [
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "label": "S",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -220,7 +220,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "label": "M",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -228,7 +228,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
                     "label": "L",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -236,7 +236,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zNA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
                     "label": "XL",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -256,7 +256,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "value_index": 31
                   }
                 ],
@@ -278,7 +278,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "value_index": 32
                   }
                 ],
@@ -287,7 +287,7 @@
                   "sku": "M-OUT-03-SAND-M",
                   "image": {
                     "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-sand-front-16c94463_1.jpg",
-                    "label": "Harrington Jacket, sand, front view"
+                    "label": "Harrington Jacket - Sand / M"
                   }
                 }
               },
@@ -300,7 +300,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
                     "value_index": 33
                   }
                 ],
@@ -309,7 +309,7 @@
                   "sku": "M-OUT-03-SAND-L",
                   "image": {
                     "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-sand-front-16c94463_2.jpg",
-                    "label": "Harrington Jacket, sand, front view"
+                    "label": "Harrington Jacket - Sand / L"
                   }
                 }
               },
@@ -322,7 +322,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zNA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
                     "value_index": 34
                   }
                 ],
@@ -331,7 +331,7 @@
                   "sku": "M-OUT-03-SAND-XL",
                   "image": {
                     "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-sand-front-16c94463_3.jpg",
-                    "label": "Harrington Jacket, sand, front view"
+                    "label": "Harrington Jacket - Sand / XL"
                   }
                 }
               },
@@ -344,7 +344,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "value_index": 31
                   }
                 ],
@@ -366,7 +366,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "value_index": 32
                   }
                 ],
@@ -375,7 +375,7 @@
                   "sku": "M-OUT-03-NAVY-M",
                   "image": {
                     "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-navy-front-26b06266_1.jpg",
-                    "label": "Harrington Jacket, navy, front view"
+                    "label": "Harrington Jacket - Navy / M"
                   }
                 }
               },
@@ -388,7 +388,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
                     "value_index": 33
                   }
                 ],
@@ -397,7 +397,7 @@
                   "sku": "M-OUT-03-NAVY-L",
                   "image": {
                     "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-navy-front-26b06266_2.jpg",
-                    "label": "Harrington Jacket, navy, front view"
+                    "label": "Harrington Jacket - Navy / L"
                   }
                 }
               },
@@ -410,7 +410,7 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zNA==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
                     "value_index": 34
                   }
                 ],
@@ -419,7 +419,7 @@
                   "sku": "M-OUT-03-NAVY-XL",
                   "image": {
                     "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-out-03-navy-front-26b06266_3.jpg",
-                    "label": "Harrington Jacket, navy, front view"
+                    "label": "Harrington Jacket - Navy / XL"
                   }
                 }
               }
