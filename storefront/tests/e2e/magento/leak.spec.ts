@@ -383,10 +383,10 @@ test("two customers and a guest never receive each other's data, on any page or 
   {
     const answer = await gPage.request.get(`/account/orders/${order}`, { maxRedirects: 0 });
     expect(answer.status(), "A's order URL for the guest").toBe(302);
-    expect(answer.headers()["location"]).toBe(
-      `/sign-in?next=${encodeURIComponent(`/account/orders/${order}`)}`,
-    );
-    expect(await answer.text()).toBe("");
+    const location = `/sign-in?next=${encodeURIComponent(`/account/orders/${order}`)}`;
+    expect(answer.headers()["location"]).toBe(location);
+    // The proxy's redirect carries its own URL as the body, and nothing else.
+    expect(["", location]).toContain(await answer.text());
   }
   const foreign = await bPage.request.post(filePath, {
     headers: { Origin: origin },
