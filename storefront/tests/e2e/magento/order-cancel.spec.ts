@@ -39,7 +39,9 @@ test("a customer cancels an unshipped order with one of the store's reasons", as
     const reasons = dialog.getByRole("radio");
     // Magento's default reasons (`sales/cancellation/reasons`), at least one.
     await expect(reasons.first()).toBeVisible();
-    await reasons.first().check();
+    // The radio is visually hidden (the drawn dot is the control): its label chooses it.
+    await dialog.locator('[data-slot="cancel-reason"]').first().click();
+    await expect(reasons.first()).toBeChecked();
     await dialog.getByRole("button", { name: account.cancelOrderSend }).click();
 
     await expect(page).toHaveURL(new RegExp(`/account/orders/${number}\\?canceled=1$`));

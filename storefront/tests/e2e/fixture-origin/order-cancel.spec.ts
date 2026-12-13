@@ -143,7 +143,9 @@ test("Request cancellation asks for one of the store's reasons and shows Magento
   await expect(dialog.getByRole("alert")).toHaveText(account.cancelOrderReasonRequired);
   await expect(dialog.getByRole("radio", { name: REASONS[0] })).toBeFocused();
 
-  await dialog.getByRole("radio", { name: "Other" }).check();
+  // The radio is visually hidden (the drawn dot is the control): its label's text chooses it.
+  await dialog.getByText("Other", { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: "Other" })).toBeChecked();
   await dialog.getByRole("button", { name: account.cancelOrderSend }).click();
   await expect(dialog.locator('[data-slot="cancel-order-error"]')).toHaveText(
     "Order with one or more items shipped cannot be cancelled",
@@ -174,7 +176,8 @@ test("once Magento canceled the order, its page loads again with Magento's statu
     .getByRole("button", { name: account.cancelOrderLabel.replace("{number}", number) })
     .click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: REASONS[1] }).check();
+  await dialog.getByText(REASONS[1], { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: REASONS[1] })).toBeChecked();
   // The page Magento's answer reloads reads the canceled order.
   await removeInjection("AccountOrder", { number });
   await injectData("AccountOrder", { number }, order(number, ["REORDER"], true), 5);
