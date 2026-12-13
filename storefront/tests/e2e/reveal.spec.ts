@@ -415,25 +415,29 @@ for (const cart of ["e2e-board-cart-nocoupon", "e2e-board-cart"]) {
 }
 
 // A full load of the cart (D-123): the browser's last line count (`sf_cart_lines`) makes the
-// placeholder streamed before the cart the cart's own: three lines, or the empty cart for none.
+// placeholder streamed before the cart the cart's own: three lines, or the empty cart for none, and
+// for a visitor with no cookie at all, who never had a cart (D-181).
 for (const [hint, cart] of [
   ["3", "e2e-board-cart-nocoupon"],
   ["0", null],
+  [null, null],
 ] as const) {
-  test(`a full load of the cart draws the hinted placeholder (sf_cart_lines=${hint})`, async ({
+  test(`a full load of the cart draws the hinted placeholder (sf_cart_lines=${hint ?? "none"})`, async ({
     page,
     context,
     baseURL,
   }) => {
     if (cart) await setCartCookie(context, cart);
-    await context.addCookies([{ name: "sf_cart_lines", value: hint, url: baseURL! }]);
+    if (hint !== null) {
+      await context.addCookies([{ name: "sf_cart_lines", value: hint, url: baseURL! }]);
+    }
     const html = await (await page.request.get("/cart")).text();
     const lines = html.match(
       /data-slot="cart-line-name"[^>]*><span aria-hidden="true" data-slot="placeholder"/g,
     );
     // The static shell's own placeholder (one line: it knows nothing) comes first; the hinted one
     // streams right after it, in the same response, before the cart.
-    if (hint === "0") {
+    if (hint !== "3") {
       expect(lines).toHaveLength(1);
       expect(html).toContain('data-slot="product-card-placeholder"');
     } else {

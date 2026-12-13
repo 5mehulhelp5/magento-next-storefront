@@ -41,12 +41,17 @@ export async function sessionCookie(page: Page) {
 export const signInCard = (page: Page) => page.locator('[data-slot="sign-in"]');
 export const registerCard = (page: Page) => page.locator('[data-slot="register"]');
 
-/** Registers Anna Berg with `email` and lands, signed in, on `/account`. */
-export async function register(page: Page, email: string, password = PASSWORD) {
+/** Registers Anna Berg (or `names`) with `email` and lands, signed in, on `/account`. */
+export async function register(
+  page: Page,
+  email: string,
+  password = PASSWORD,
+  names = { first: "Anna", last: "Berg" },
+) {
   await page.goto("/register");
   const card = registerCard(page);
-  await card.getByLabel(en.account.firstName, { exact: true }).fill("Anna");
-  await card.getByLabel(en.account.lastName, { exact: true }).fill("Berg");
+  await card.getByLabel(en.account.firstName, { exact: true }).fill(names.first);
+  await card.getByLabel(en.account.lastName, { exact: true }).fill(names.last);
   await card.getByLabel(en.account.email, { exact: true }).fill(email);
   await card.getByLabel(en.account.password, { exact: true }).fill(password);
   await expectHardNavigation(

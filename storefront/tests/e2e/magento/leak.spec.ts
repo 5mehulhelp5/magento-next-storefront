@@ -1,0 +1,328 @@
+import { randomBytes } from "node:crypto";
+
+import { expect, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+
+import { unseal } from "@/lib/session/seal";
+import { en } from "@/messages/en";
+
+import { register, uniqueEmail } from "../support/account";
+import { cartCount, readCartCookieOf } from "../support/cart";
+import { requiredTestEnv } from "../support/env";
+import { Visitor, expectNoLeak, sweep } from "../support/leak";
+import { fixtures } from "../support/magento";
+
+// The two-visitor test (P5-6, spec 10 section 4 item 1, D-181) against local Magento, with real
+// sessions. Visitor A is a customer with a cart, a wishlist, an address, an order and a purchased
+// download; visitor B another customer with a cart and a wishlist of their own, on a phone (the
+// menu drawer reads the name); the guest has no cookie. In separate browser contexts they load the
+// same URLs one after the other, each URL started by the next visitor in turn (so each reads what
+// another has just warmed), then press Back. Nothing that identifies one of them (names, e-mail,
+// street, order numbers, the download's key, the token, the cart's masked ID, the sealed cookies)
+// is in any response another received: documents, RSC payloads, prefetches and Server Action
+// answers. Every response that holds a visitor's own data is `no-store` and never `public` or
+// `s-maxage`; each badge shows its own count, each cart page its own lines and each heart its own
+// wishlist, on every page; the order, the address and the file of A are refused to B and the guest.
+
+const account = en.account;
+
+const PAGES = [
+  "/",
+  "/e2e-cms",
+  "/e2e-cms-blocks",
+  "/e2e",
+  "/e2e/paging?color=4",
+  "/e2e-simple",
+  "/e2e-config",
+  "/e2e-bundle",
+  "/e2e-grouped",
+  "/e2e-virtual",
+  "/e2e-download",
+  "/e2e-custom",
+  "/search?q=e2e",
+  "/contact",
+  "/cart",
+  "/sign-in",
+  "/register",
+  "/forgot-password",
+  "/signed-out",
+  "/account",
+  "/account/orders",
+  "/account/addresses",
+  "/account/addresses/new",
+  "/account/profile",
+  "/account/newsletter",
+  "/account/wishlist",
+  "/account/downloads",
+];
+
+const heart = (page: Page) =>
+  page
+    .locator('[data-slot="buy-box"]:visible')
+    .getByRole("button", { name: en.product.addToWishlist });
+
+/** Adds the product at `path` from its buy box and waits for the drawer's answer. */
+async function addToCart(page: Page, path: string) {
+  await page.goto(path);
+  const button = page.locator('[data-slot="add-to-cart"]:visible');
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(
+    page.locator('[data-slot="cart-drawer"] [data-slot="cart-announcement"]'),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+}
+
+async function keep(page: Page, path: string) {
+  await page.goto(path);
+  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await heart(page).click();
+  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Adds an address with a street only this visitor has; answers its ID. */
+async function addAddress(page: Page, names: { first: string; last: string }, street: string) {
+  await page.goto("/account/addresses/new");
+  const form = page.locator('form[data-slot="address-form"]:visible:not([inert])');
+  await form.getByLabel(account.country, { exact: true }).selectOption("US");
+  await form.getByLabel(account.firstName, { exact: true }).fill(names.first);
+  await form.getByLabel(account.lastName, { exact: true }).fill(names.last);
+  await form.getByLabel(account.street, { exact: true }).fill(street);
+  await form.getByLabel(account.city, { exact: true }).fill("Portland");
+  await form.getByLabel(account.region, { exact: true }).selectOption({ label: "Oregon" });
+  await form.getByLabel(account.postcode, { exact: true }).fill("97204");
+  await form.getByLabel(account.telephone, { exact: true }).fill("503 555 0100");
+  await form.getByRole("button", { name: account.saveAddress }).click();
+  await expect(page).toHaveURL(/\/account\/addresses$/);
+  const card = page
+    .locator('[data-slot="addresses"]:visible [data-slot="address-card"]')
+    .filter({ hasText: street });
+  const href = await card.getByRole("link", { name: /^Edit / }).getAttribute("href");
+  const id = /\/account\/addresses\/(\d+)$/.exec(href ?? "")?.[1];
+  expect(id, "the address's ID").toBeTruthy();
+  return id!;
+}
+
+/** What identifies a signed-in visitor's session: the token, the cart's ID, the sealed cookies. */
+async function sessionMarkers(page: Page): Promise<string[]> {
+  const cookies = await page.context().cookies();
+  const sealed = cookies.filter((c) => c.name === "sf_session" || c.name === "sf_cart");
+  const session = sealed.find((c) => c.name === "sf_session");
+  expect(session, "the session cookie").toBeTruthy();
+  const data = (await unseal("sf_session", session!.value, {
+    secrets: [requiredTestEnv("SESSION_SEAL_SECRET")],
+  })) as { token: string } | null;
+  expect(data?.token, "the session's token").toBeTruthy();
+  const cart = await readCartCookieOf(page.context());
+  expect(cart?.cartId, "the cart's ID").toBeTruthy();
+  return [data!.token, cart!.cartId, ...sealed.map((c) => c.value)];
+}
+
+type Customer = {
+  readonly names: { first: string; last: string };
+  readonly email: string;
+};
+
+function customer(flow: string): Customer {
+  const tag = randomBytes(4).toString("hex");
+  // Letters only: the names Magento takes; the tag makes them appear nowhere else.
+  const letters = tag.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!);
+  return {
+    names: { first: `Leak${letters}`, last: `Visitor${letters}` },
+    email: uniqueEmail(`leak-${flow}`),
+  };
+}
+
+async function newPage(browser: Browser, baseURL: string, phone = false) {
+  const context = await browser.newContext({
+    baseURL,
+    ...(phone && { viewport: { width: 390, height: 844 } }),
+  });
+  return context.newPage();
+}
+
+/** The heart on a product page shows `kept`'s products as kept, and no other. */
+function hearts(page: Page, kept: string[]) {
+  return async (url: string) => {
+    if (!["/e2e-simple", "/e2e-virtual"].includes(url)) return;
+    await expect(heart(page), `heart on ${url}`).toHaveAttribute(
+      "aria-pressed",
+      String(kept.includes(url)),
+    );
+  };
+}
+
+/** The cart page shows exactly these lines (none: the empty cart). */
+async function expectCartLines(page: Page, names: string[], label: string) {
+  if (names.length === 0) {
+    await expect(page.locator('[data-slot="cart-empty"]:visible'), label).toBeVisible();
+    return;
+  }
+  const cart = page.locator('main [data-slot="cart-page"]:visible:not([aria-busy="true"])');
+  await expect(cart, label).toBeVisible();
+  expect(await cart.locator('[data-slot="cart-line-name"]').allInnerTexts(), label).toEqual(names);
+}
+
+test("two customers and a guest never receive each other's data, on any page or after Back", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(600_000);
+  const origin = new URL(baseURL!).origin;
+  await fixtures.reset();
+
+  // Visitor A: a cart, a wishlist, an address, an order and a purchased download.
+  const aCustomer = customer("a");
+  const aPage = await newPage(browser, baseURL!);
+  await register(aPage, aCustomer.email, undefined, aCustomer.names);
+  const street = `${aCustomer.names.first} Lane 7`;
+  const addressId = await addAddress(aPage, aCustomer.names, street);
+  const order = await fixtures.placeOrder(aCustomer.email);
+  const downloadOrder = await fixtures.placeDownloadOrder(aCustomer.email, true, 0);
+  await addToCart(aPage, "/e2e-simple");
+  await keep(aPage, "/e2e-simple");
+  await aPage.goto("/account/downloads");
+  const fileForm = aPage
+    .locator('[data-slot="downloads"]:not([aria-busy]):visible [data-slot="download-row"]')
+    .filter({ hasText: downloadOrder })
+    .locator('[data-slot="download-form"]');
+  const filePath = (await fileForm.getAttribute("action")) ?? "";
+  expect(filePath).toMatch(/^\/account\/downloads\/file\/[A-Za-z0-9_,-]+$/);
+  const fileKey = filePath.slice(filePath.lastIndexOf("/") + 1);
+  await aPage.goto("/account/orders");
+  await aPage.waitForLoadState("networkidle");
+  const aCount = (await cartCount(aPage).first().textContent()) ?? "";
+
+  // Visitor B: another customer, with a cart and a wishlist of their own, on a phone.
+  const bCustomer = customer("b");
+  const bPage = await newPage(browser, baseURL!, true);
+  await register(bPage, bCustomer.email, undefined, bCustomer.names);
+  await addToCart(bPage, "/e2e-virtual");
+  await addToCart(bPage, "/e2e-download");
+  await keep(bPage, "/e2e-virtual");
+  await bPage.goto("/account");
+  await bPage.waitForLoadState("networkidle");
+  const bCount = (await cartCount(bPage).first().textContent()) ?? "";
+  expect(bCount).not.toBe(aCount);
+
+  const gPage = await newPage(browser, baseURL!);
+
+  const a = new Visitor(
+    "visitor A",
+    aPage,
+    origin,
+    [
+      aCustomer.names.first,
+      aCustomer.names.last,
+      aCustomer.email,
+      street,
+      order,
+      downloadOrder,
+      fileKey,
+      ...(await sessionMarkers(aPage)),
+    ],
+    aCount,
+    async (url) => {
+      await hearts(aPage, ["/e2e-simple"])(url);
+      if (url === "/cart") await expectCartLines(aPage, ["E2E Simple"], "A's cart page");
+    },
+  );
+  const b = new Visitor(
+    "visitor B",
+    bPage,
+    origin,
+    [
+      bCustomer.names.first,
+      bCustomer.names.last,
+      bCustomer.email,
+      ...(await sessionMarkers(bPage)),
+    ],
+    bCount,
+    async (url) => {
+      await hearts(bPage, ["/e2e-virtual"])(url);
+      if (url === "/cart") {
+        await expectCartLines(bPage, ["E2E Virtual", "E2E Downloadable"], "B's cart page");
+      }
+      if (url === "/") {
+        // The menu drawer's foot reads the name (`loadAccountSummary`).
+        await bPage.locator('[data-slot="mobile-nav-trigger"]').click();
+        await expect(
+          bPage
+            .locator('[data-slot="drawer-foot"]')
+            .getByText(`${bCustomer.names.first} ${bCustomer.names.last}`),
+        ).toBeVisible();
+        await b.flush();
+        await bPage.keyboard.press("Escape");
+      }
+    },
+  );
+  const guest = new Visitor("the guest", gPage, origin, [], "0", async (url) => {
+    await hearts(gPage, [])(url);
+    if (url === "/cart") await expectCartLines(gPage, [], "the guest's cart page");
+  });
+
+  const visitors = [a, b, guest];
+  await sweep(visitors, [...PAGES, `/account/orders/${order}`, `/account/addresses/${addressId}`]);
+  expectNoLeak(
+    visitors,
+    new Map([
+      [
+        a,
+        [
+          "/account",
+          "/account/orders",
+          "/account/addresses",
+          "/account/downloads",
+          "/account/profile",
+        ],
+      ],
+      [b, ["/", "/account", "/account/profile"]],
+    ]),
+  );
+
+  // A's order, address and file, asked for by B: not found, and nothing of A's in the answer.
+  for (const path of [`/account/orders/${order}`, `/account/addresses/${addressId}`]) {
+    const answer = await bPage.request.get(path);
+    const text = await answer.text();
+    for (const marker of a.markers) expect(text, `${path} for B`).not.toContain(marker);
+  }
+  const foreign = await bPage.request.post(filePath, {
+    headers: { Origin: origin },
+    maxRedirects: 0,
+  });
+  expect(foreign.status()).toBe(303);
+  expect(foreign.headers()["location"]).toBe("/account/downloads?download=missing");
+  const asGuest = await gPage.request.post(filePath, {
+    headers: { Origin: origin },
+    maxRedirects: 0,
+  });
+  expect(asGuest.status()).toBe(302);
+  expect(asGuest.headers()["location"]).toBe(
+    `/sign-in?next=${encodeURIComponent("/account/downloads")}`,
+  );
+
+  // The guest's browser still holds no cookie (spec 05 check 1, across every page).
+  expect(await gPage.context().cookies()).toEqual([]);
+
+  for (const visitor of visitors) await visitor.page.context().close();
+});
+
+test("a page a shared cache keeps is the same bytes for a customer and for a request with no cookie", async ({
+  browser,
+  baseURL,
+  request,
+}) => {
+  const someone = customer("shared");
+  const page = await newPage(browser, baseURL!);
+  await register(page, someone.email, undefined, someone.names);
+  await addToCart(page, "/e2e-simple");
+  for (const path of ["/", "/e2e-cms", "/contact", "/sign-in", "/register", "/forgot-password"]) {
+    const signedIn = await page.request.get(path);
+    const bare = await request.get(path);
+    expect(signedIn.headers()["cache-control"], path).toMatch(/s-maxage=/);
+    expect(signedIn.headers()["cache-control"], path).toBe(bare.headers()["cache-control"]);
+    expect((await signedIn.body()).equals(await bare.body()), `${path}: bytes`).toBe(true);
+    expect(await signedIn.text(), path).not.toContain(someone.names.first);
+  }
+  await page.context().close();
+});

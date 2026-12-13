@@ -22,10 +22,15 @@ export function readCartLinesInBrowser(): number | null {
   return parseCartLines(entry?.slice(prefix.length));
 }
 
-/** In the browser: writes the count for 30 days; an unchanged value is not written again. */
+/**
+ * In the browser: writes the count for 30 days; an unchanged value is not written again, and an
+ * empty cart with no hint yet writes nothing, so anonymous browsing sets no cookie (spec 05 check 1,
+ * D-181): the server reads no hint and no cart cookie as an empty cart.
+ */
 export function writeCartLinesInBrowser(lines: number): void {
   const value = String(Math.max(0, Math.floor(lines)));
   if (document.cookie.split("; ").includes(`${CART_LINES_COOKIE}=${value}`)) return;
+  if (value === "0" && readCartLinesInBrowser() === null) return;
   const secure = location.protocol === "https:" ? "; secure" : "";
   document.cookie = `${CART_LINES_COOKIE}=${value}; path=/; max-age=${MAX_AGE}; samesite=lax${secure}`;
 }

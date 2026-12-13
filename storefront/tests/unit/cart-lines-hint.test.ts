@@ -23,7 +23,20 @@ describe("readCartLinesHint", () => {
     ["3.5", null],
     ["abc", null],
     ["12345", null],
-  ])("reads %j as %j", async (value, expected) => {
+  ])("reads %j as %j beside a cart cookie", async (value, expected) => {
+    jar.clear();
+    jar.set("sf_cart", "v1.sealed");
+    if (value !== undefined) jar.set("sf_cart_lines", value);
+    await expect(readCartLinesHint()).resolves.toBe(expected);
+  });
+
+  // D-181: the browser writes no hint for an empty cart it never had, so no hint and no cart cookie
+  // is an empty cart, and an unreadable hint without a cart cookie too.
+  it.each([
+    [undefined, 0],
+    ["abc", 0],
+    ["2", 2],
+  ])("reads %j as %j without a cart cookie", async (value, expected) => {
     jar.clear();
     if (value !== undefined) jar.set("sf_cart_lines", value);
     await expect(readCartLinesHint()).resolves.toBe(expected);

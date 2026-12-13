@@ -46,6 +46,7 @@ Format: ID · date · status · who.
 | D-164 (the guarded paths still wait for his Approve; a guarded pull request holds the queue) | D-173 |
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
+| D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2414,3 +2415,20 @@ Rejected:
 - **The dashboard's own setting** in place of `vercel.ts`: it would not be in the repository, and a session could not see or change it.
 
 Known limits: Vercel's documentation does not say which commit's `vercel.ts` decides whether a push deploys; it is taken to be the pushed commit's own, so a branch cut before this change keeps deploying until it has merged `main`. What #521's own pushes showed is in its session log; the coordinator checks the next two pull requests after the merge and a `staging` push.
+
+## D-181 · 2026-12-13 · Accepted · Claude (P5-6, #60)
+
+**The leak test is three browser specs over one route table, and anonymous browsing leaves no cookie: the browser never writes a first `sf_cart_lines=0`, and the server reads no hint and no cart cookie as an empty cart.** Builds spec 10 section 4 item 1 and spec 05 check 1; amends D-123's write rule.
+
+- **The route table** (`storefront/tests/e2e/support/leak.ts`): every `page.tsx` and `route.ts` under `app/` (not the test pages a browser-test build copies in, D-053) has a row with the requests that cover it, the row of the same request (a parallel slot), or the reason it is excluded; `tests/e2e/leak.spec.ts` fails when the table and `app/` differ, so a new route is covered or excluded on purpose. Each request names the status and the kind of `Cache-Control` a request with no cookie gets, as `next start` answers it: `s-maxage` for a fully static page (home, CMS, contact, sign-in and the other forms, the newsletter pages), `private, no-store` for a page with a request-time hole (product, category, search, the cart), `no-store` for the handlers, `public, s-maxage=60` for the suggestions, none for the proxy's redirects and the metadata files.
+- **Three specs:** the two-visitor test with real sessions in the local-Magento project (`magento/leak.spec.ts`: two customers and a guest; what each asserts is in spec 10), its sessionless part on the recordings for every pull request (`fixture-origin/leak.spec.ts`: three carts), and the no-cookie check in both projects (`leak.spec.ts`). A response is searched for another visitor's markers as text (documents, RSC payloads, prefetches and Server Action answers, everything but `/_next/static/`); markers are strings only that visitor's data holds (random letters in the names and the street, the e-mail, the order numbers, the download key, the token, the cart's masked ID, the sealed cookies). Each visitor's own data must show where expected, so the search is never vacuous.
+- **The cached shell:** each URL is started by the next visitor in turn, so every visitor reads pages another has just warmed; and a page a shared cache keeps is checked byte for byte with and without a session and a cart cookie (and with a real customer's in the Magento spec).
+- **`sf_cart_lines` (the finding):** the first run of spec 05 check 1 found `sf_cart_lines=0` in the browser after anonymous browsing: the badge's summary of a visitor with no cart wrote its 0. It is no data leak (a count the visitor's own browser writes), but check 1 and spec 05 section 2 ("no cookie is set until it is needed") said otherwise. Now `writeCartLinesInBrowser` writes a 0 only over a hint already there (a cart that emptied), and `readCartLinesHint` reads no hint and no `sf_cart` as 0, so the cart page's placeholder of a visitor who never had a cart is still the empty cart (`reveal.spec.ts`, `sf_cart_lines=none`). A visitor with a cart cookie and no hint gets the one-line placeholder, as before D-123's hint existed.
+- **Waiting for a page:** a visitor waits for `load` and then for half a second with no request of its own in flight (holes, prefetches, the badge's summary); Playwright's `networkidle` waited its whole timeout after a Back.
+
+Rejected:
+- **A list of URLs written from memory:** a route added later would go unchecked; the table is compared with `app/`.
+- **Keeping `sf_cart_lines=0` and loosening check 1 to `Set-Cookie` only:** the check says "sets no cookie", and the cookie would then ride on every request of every anonymous visitor for 30 days to save a placeholder the server can draw without it.
+- **The account pages in the fixture-origin spec, from injected answers:** an injection is matched by operation and variables, not by token, so a parallel spec's injection (`account-cache.spec.ts`) could answer this one's reads; the account half needs real sessions anyway.
+
+Known limits: under `next start` a page with a request-time hole answers `private, no-store` as a whole document; on Vercel the static shell is served from the CDN and only the holes are per request, which this test cannot see (a deployed preview could). Markers are searched as plain text, so a leak in another encoding (a number formatted differently, an escaped name) would not be found; the names are plain letters for that reason.
