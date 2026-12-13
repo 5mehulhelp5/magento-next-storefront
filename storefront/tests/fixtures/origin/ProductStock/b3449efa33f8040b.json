@@ -12,14 +12,14 @@
         "items": [
           {
             "__typename": "ConfigurableProduct",
-            "uid": "OTM1",
+            "uid": "OTM2",
             "sku": "E2E-CONFIG",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": null,
             "variants": [
               {
                 "product": {
-                  "uid": "OTMx",
+                  "uid": "OTMy",
                   "sku": "E2E-CONFIG-BLACK-S",
                   "stock_status": "IN_STOCK",
                   "only_x_left_in_stock": null
@@ -27,7 +27,7 @@
               },
               {
                 "product": {
-                  "uid": "OTMy",
+                  "uid": "OTMz",
                   "sku": "E2E-CONFIG-BLACK-M",
                   "stock_status": "IN_STOCK",
                   "only_x_left_in_stock": null
@@ -35,7 +35,7 @@
               },
               {
                 "product": {
-                  "uid": "OTMz",
+                  "uid": "OTM0",
                   "sku": "E2E-CONFIG-NAVY-S",
                   "stock_status": "IN_STOCK",
                   "only_x_left_in_stock": null
@@ -43,7 +43,7 @@
               },
               {
                 "product": {
-                  "uid": "OTM0",
+                  "uid": "OTM1",
                   "sku": "E2E-CONFIG-NAVY-M",
                   "stock_status": "OUT_OF_STOCK",
                   "only_x_left_in_stock": null

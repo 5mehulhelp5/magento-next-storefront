@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTkw",
+            "uid": "OTM5",
             "sku": "E2E-CUSTOM",
             "name": "E2E Custom options",
             "url_key": "e2e-custom",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Custom options"
             },
             "media_gallery": [],
@@ -55,40 +55,40 @@
             "options": [
               {
                 "__typename": "CustomizableFieldOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi82",
+                "uid": "Y3VzdG9tLW9wdGlvbi8z",
                 "title": "Monogram",
                 "required": true,
                 "sort_order": 1,
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi82",
+                  "uid": "Y3VzdG9tLW9wdGlvbi8z",
                   "max_characters": 3
                 }
               },
               {
                 "__typename": "CustomizableAreaOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi83",
+                "uid": "Y3VzdG9tLW9wdGlvbi80",
                 "title": "Gift note",
                 "required": false,
                 "sort_order": 2,
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi83",
+                  "uid": "Y3VzdG9tLW9wdGlvbi80",
                   "max_characters": 120
                 }
               },
               {
                 "__typename": "CustomizableDropDownOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi84",
+                "uid": "Y3VzdG9tLW9wdGlvbi81",
                 "title": "Gift wrap",
                 "required": false,
                 "sort_order": 3,
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi84Lzc=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi81LzQ=",
                     "title": "Paper",
                     "sort_order": 1
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi84Lzg=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi81LzU=",
                     "title": "Linen pouch",
                     "sort_order": 2
                   }
@@ -96,18 +96,18 @@
               },
               {
                 "__typename": "CustomizableRadioOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi85",
+                "uid": "Y3VzdG9tLW9wdGlvbi82",
                 "title": "Lining",
                 "required": false,
                 "sort_order": 4,
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi85Lzk=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi82LzY=",
                     "title": "Cotton",
                     "sort_order": 1
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi85LzEw",
+                    "uid": "Y3VzdG9tLW9wdGlvbi82Lzc=",
                     "title": "Silk",
                     "sort_order": 2
                   }
@@ -115,18 +115,18 @@
               },
               {
                 "__typename": "CustomizableCheckboxOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi8xMA==",
+                "uid": "Y3VzdG9tLW9wdGlvbi83",
                 "title": "Extras",
                 "required": false,
                 "sort_order": 5,
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMC8xMQ==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi83Lzg=",
                     "title": "Spare strap",
                     "sort_order": 1
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMC8xMg==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi83Lzk=",
                     "title": "Dust bag",
                     "sort_order": 2
                   }
@@ -134,18 +134,18 @@
               },
               {
                 "__typename": "CustomizableMultipleOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi8xMQ==",
+                "uid": "Y3VzdG9tLW9wdGlvbi84",
                 "title": "Charms",
                 "required": false,
                 "sort_order": 6,
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMS8xMw==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi84LzEw",
                     "title": "Star",
                     "sort_order": 1
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMS8xNA==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi84LzEx",
                     "title": "Moon",
                     "sort_order": 2
                   }
@@ -153,12 +153,12 @@
               },
               {
                 "__typename": "CustomizableDateOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi8xMg==",
+                "uid": "Y3VzdG9tLW9wdGlvbi85",
                 "title": "Delivery date",
                 "required": false,
                 "sort_order": 7,
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi8xMg==",
+                  "uid": "Y3VzdG9tLW9wdGlvbi85",
                   "type": "DATE"
                 }
               }

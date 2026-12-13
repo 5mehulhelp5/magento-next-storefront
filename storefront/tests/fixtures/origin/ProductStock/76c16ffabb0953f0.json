@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTgy",
+            "uid": "OTg1",
             "sku": "E2E-PAGE-45",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": null

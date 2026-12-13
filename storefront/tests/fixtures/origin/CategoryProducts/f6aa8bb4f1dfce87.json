@@ -124,13 +124,13 @@
         ],
         "items": [
           {
-            "uid": "OTg3",
+            "uid": "OTkw",
             "sku": "E2E-PAGE-50",
             "name": "E2E Paging 50",
             "url_key": "e2e-page-50",
             "listing_attributes": [],
             "small_image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
               "label": "E2E Paging 50"
             },
             "price_range": {

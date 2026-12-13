@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTcz",
+            "uid": "OTc2",
             "sku": "E2E-PAGE-36",
             "name": "E2E Paging 36",
             "url_key": "e2e-page-36",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Paging 36"
             },
             "media_gallery": [],

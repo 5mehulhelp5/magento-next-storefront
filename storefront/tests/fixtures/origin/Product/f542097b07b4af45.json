@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "ConfigurableProduct",
-            "uid": "OTM1",
+            "uid": "OTM2",
             "sku": "E2E-CONFIG",
             "name": "E2E Configurable",
             "url_key": "e2e-config",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Configurable"
             },
             "media_gallery": [],
@@ -103,7 +103,7 @@
                 "position": 1,
                 "values": [
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "label": "S",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -111,7 +111,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "label": "M",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -131,15 +131,15 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "value_index": 31
                   }
                 ],
                 "product": {
-                  "uid": "OTMx",
+                  "uid": "OTMy",
                   "sku": "E2E-CONFIG-BLACK-S",
                   "image": {
-                    "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
                     "label": "E2E Configurable - Black / S"
                   }
                 }
@@ -153,15 +153,15 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "value_index": 32
                   }
                 ],
                 "product": {
-                  "uid": "OTMy",
+                  "uid": "OTMz",
                   "sku": "E2E-CONFIG-BLACK-M",
                   "image": {
-                    "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
                     "label": "E2E Configurable - Black / M"
                   }
                 }
@@ -175,15 +175,15 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "value_index": 31
                   }
                 ],
                 "product": {
-                  "uid": "OTMz",
+                  "uid": "OTM0",
                   "sku": "E2E-CONFIG-NAVY-S",
                   "image": {
-                    "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
                     "label": "E2E Configurable - Navy / S"
                   }
                 }
@@ -197,15 +197,15 @@
                   },
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "value_index": 32
                   }
                 ],
                 "product": {
-                  "uid": "OTM0",
+                  "uid": "OTM1",
                   "sku": "E2E-CONFIG-NAVY-M",
                   "image": {
-                    "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
                     "label": "E2E Configurable - Navy / M"
                   }
                 }

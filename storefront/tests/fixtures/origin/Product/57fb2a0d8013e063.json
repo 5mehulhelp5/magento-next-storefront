@@ -86,17 +86,17 @@
             "links_purchased_separately": 1,
             "downloadable_product_links": [
               {
-                "uid": "ZG93bmxvYWRhYmxlLzc=",
+                "uid": "ZG93bmxvYWRhYmxlLzI=",
                 "title": "Size S",
                 "sort_order": 1
               },
               {
-                "uid": "ZG93bmxvYWRhYmxlLzg=",
+                "uid": "ZG93bmxvYWRhYmxlLzM=",
                 "title": "Size M",
                 "sort_order": 2
               },
               {
-                "uid": "ZG93bmxvYWRhYmxlLzk=",
+                "uid": "ZG93bmxvYWRhYmxlLzQ=",
                 "title": "Size L",
                 "sort_order": 3
               }
@@ -105,12 +105,12 @@
               {
                 "title": "Instructions preview",
                 "sort_order": 1,
-                "sample_url": "http://shop.test:3000/downloadable/download/sample/sample_id/3/"
+                "sample_url": "http://shop.test:3000/downloadable/download/sample/sample_id/1/"
               },
               {
                 "title": "Fabric guide",
                 "sort_order": 2,
-                "sample_url": "http://shop.test:3000/downloadable/download/sample/sample_id/4/"
+                "sample_url": "http://shop.test:3000/downloadable/download/sample/sample_id/2/"
               }
             ]
           }

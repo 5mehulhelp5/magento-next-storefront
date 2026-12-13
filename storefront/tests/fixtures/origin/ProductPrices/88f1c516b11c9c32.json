@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "DownloadableProduct",
-            "uid": "OTI4",
+            "uid": "OTI5",
             "sku": "E2E-DOWNLOAD",
             "price_range": {
               "minimum_price": {

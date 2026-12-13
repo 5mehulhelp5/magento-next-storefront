@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "ConfigurableProduct",
-            "uid": "OTM1",
+            "uid": "OTM2",
             "sku": "E2E-CONFIG",
             "price_range": {
               "minimum_price": {

@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTkw",
+            "uid": "OTM5",
             "sku": "E2E-CUSTOM",
             "price_range": {
               "minimum_price": {
@@ -33,14 +33,14 @@
             "options": [
               {
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi82",
+                  "uid": "Y3VzdG9tLW9wdGlvbi8z",
                   "price": 5,
                   "price_type": "FIXED"
                 }
               },
               {
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi83",
+                  "uid": "Y3VzdG9tLW9wdGlvbi80",
                   "price": 0,
                   "price_type": "FIXED"
                 }
@@ -48,12 +48,12 @@
               {
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi84Lzc=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi81LzQ=",
                     "price": 2,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi84Lzg=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi81LzU=",
                     "price": 6,
                     "price_type": "FIXED"
                   }
@@ -62,12 +62,12 @@
               {
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi85Lzk=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi82LzY=",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi85LzEw",
+                    "uid": "Y3VzdG9tLW9wdGlvbi82Lzc=",
                     "price": 10,
                     "price_type": "FIXED"
                   }
@@ -76,12 +76,12 @@
               {
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMC8xMQ==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi83Lzg=",
                     "price": 8,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMC8xMg==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi83Lzk=",
                     "price": 3,
                     "price_type": "FIXED"
                   }
@@ -90,12 +90,12 @@
               {
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMS8xMw==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi84LzEw",
                     "price": 4,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi8xMS8xNA==",
+                    "uid": "Y3VzdG9tLW9wdGlvbi84LzEx",
                     "price": 4,
                     "price_type": "FIXED"
                   }
@@ -103,7 +103,7 @@
               },
               {
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi8xMg==",
+                  "uid": "Y3VzdG9tLW9wdGlvbi85",
                   "price": 0,
                   "price_type": "FIXED"
                 }

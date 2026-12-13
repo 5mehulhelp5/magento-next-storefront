@@ -12,8 +12,8 @@
         "items": [
           {
             "block_id": 5,
-            "identifier": "e2e-category-block",
-            "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"ProductCarousel\",\"props\":{\"id\":\"e2e-category-carousel\",\"heading\":\"E2E category block\",\"products\":[{\"sku\":\"E2E-PAGE-01\",\"id\":938,\"name\":\"E2E Paging 01\"},{\"sku\":\"E2E-PAGE-02\",\"id\":939,\"name\":\"E2E Paging 02\"}],\"viewAll\":{\"label\":\"\",\"link\":null}}}]}",
+            "identifier": "storefront-announcement",
+            "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"Notice\",\"props\":{\"id\":\"announcement\",\"text\":\"Free shipping on orders over $100\",\"action\":{\"label\":\"\",\"link\":null}}}]}",
             "blocks_version": 1
           }
         ]

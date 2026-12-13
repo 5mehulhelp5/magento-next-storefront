@@ -11,7 +11,7 @@
       "cmsBlocks": {
         "items": [
           {
-            "block_id": 16,
+            "block_id": 9,
             "identifier": "storefront-contact",
             "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"RichText\",\"props\":{\"id\":\"contact-details\",\"body\":\"<p><a target=\\\"\\\" rel=\\\"noopener noreferrer nofollow\\\" href=\\\"mailto:hello@example.com\\\">hello@example.com</a><br>+1 555 0100, Mon–Fri 9:00–17:00<br>12 Loom Street, Portland, OR 97201</p>\"}}]}",
             "blocks_version": 1

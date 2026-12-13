@@ -11,7 +11,7 @@
       "cmsBlocks": {
         "items": [
           {
-            "block_id": 13,
+            "block_id": 7,
             "identifier": "storefront-nav-extra",
             "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"LinkList\",\"props\":{\"id\":\"nav-women\",\"heading\":\"\",\"links\":[{\"label\":\"New In\",\"link\":{\"kind\":\"category\",\"uid\":\"MzA=\",\"id\":30,\"name\":\"New In\",\"url_path\":\"new-in\"}},{\"label\":\"Sale\",\"link\":{\"kind\":\"category\",\"uid\":\"MzE=\",\"id\":31,\"name\":\"Sale\",\"url_path\":\"sale\"}}],\"category\":[{\"uid\":\"Mw==\",\"id\":3,\"name\":\"Women\",\"url_path\":\"women\"}]}},{\"type\":\"Promo\",\"props\":{\"id\":\"nav-women-promo\",\"image\":{\"path\":\"wysiwyg/storefront/demo/cms-home-2-88e597e0.jpg\",\"width\":1200,\"height\":1500,\"alt\":\"\"},\"label\":\"The Linen Edit\",\"link\":{\"kind\":\"category\",\"uid\":\"MzM=\",\"id\":33,\"name\":\"The Linen Edit\",\"url_path\":\"collections/the-linen-edit\"},\"category\":[{\"uid\":\"Mw==\",\"id\":3,\"name\":\"Women\",\"url_path\":\"women\"}]}}]}",
             "blocks_version": 1

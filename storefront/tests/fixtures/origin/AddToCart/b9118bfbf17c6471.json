@@ -1,0 +1,157 @@
+{
+  "operationName": "AddToCart",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-drawer",
+    "items": [
+      {
+        "sku": "W-DRS-01",
+        "quantity": 1,
+        "selected_options": ["Y29uZmlndXJhYmxlLzEzOC8zMQ==", "Y29uZmlndXJhYmxlLzkzLzEw"]
+      }
+    ]
+  },
+  "documentHash": "41e879b9c52b80af",
+  "response": {
+    "data": {
+      "addProductsToCart": {
+        "user_errors": [],
+        "cart": {
+          "total_quantity": 4,
+          "applied_coupons": [
+            {
+              "code": "WELCOME10"
+            }
+          ],
+          "itemsV2": {
+            "items": [
+              {
+                "uid": "NDQ=",
+                "quantity": 1,
+                "errors": null,
+                "not_available_message": null,
+                "product": {
+                  "sku": "W-DRS-01",
+                  "name": "Linen Wrap Dress",
+                  "url_key": "linen-wrap-dress",
+                  "small_image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-01-sand-front-0ad3f56f_5.jpg",
+                    "label": "Linen Wrap Dress"
+                  }
+                },
+                "prices": {
+                  "price_including_tax": {
+                    "value": 129
+                  },
+                  "row_total_including_tax": {
+                    "value": 129
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "option_label": "Size",
+                    "value_label": "S"
+                  },
+                  {
+                    "option_label": "Colour",
+                    "value_label": "Olive"
+                  }
+                ],
+                "configured_variant": {
+                  "sku": "W-DRS-01-OLIVE-S",
+                  "small_image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-01-olive-front-7df9cd18_1.jpg",
+                    "label": "Linen Wrap Dress - Olive / S"
+                  }
+                },
+                "customizable_options": []
+              },
+              {
+                "uid": "NDI=",
+                "quantity": 1,
+                "errors": null,
+                "not_available_message": null,
+                "product": {
+                  "sku": "W-SKT-04",
+                  "name": "Wool Mini Skirt",
+                  "url_key": "wool-mini-skirt",
+                  "small_image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-skt-04-houndstooth-front-1273938d_5.jpg",
+                    "label": "Wool Mini Skirt"
+                  }
+                },
+                "prices": {
+                  "price_including_tax": {
+                    "value": 79
+                  },
+                  "row_total_including_tax": {
+                    "value": 79
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "option_label": "Colour",
+                    "value_label": "Charcoal"
+                  },
+                  {
+                    "option_label": "Size",
+                    "value_label": "M"
+                  }
+                ],
+                "configured_variant": {
+                  "sku": "W-SKT-04-CHARCOAL-M",
+                  "small_image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-skt-04-charcoal-front-49a27912_2.jpg",
+                    "label": "Wool Mini Skirt - Charcoal / M"
+                  }
+                },
+                "customizable_options": []
+              },
+              {
+                "uid": "NDE=",
+                "quantity": 2,
+                "errors": null,
+                "not_available_message": null,
+                "product": {
+                  "sku": "ACC-SCK-01",
+                  "name": "Merino Hiking Socks",
+                  "url_key": "merino-hiking-socks",
+                  "small_image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-acc-sck-01-front-5f0594bd.jpg",
+                    "label": "Merino Hiking Socks"
+                  }
+                },
+                "prices": {
+                  "price_including_tax": {
+                    "value": 18
+                  },
+                  "row_total_including_tax": {
+                    "value": 36
+                  }
+                },
+                "customizable_options": []
+              }
+            ]
+          },
+          "prices": {
+            "subtotal_including_tax": {
+              "value": 244
+            },
+            "discounts": [
+              {
+                "label": "WELCOME10",
+                "amount": {
+                  "value": 24.4
+                }
+              }
+            ],
+            "grand_total": {
+              "value": 219.6
+            }
+          }
+        }
+      }
+    }
+  }
+}

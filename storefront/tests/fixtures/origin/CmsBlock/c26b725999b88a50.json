@@ -11,7 +11,7 @@
       "cmsBlocks": {
         "items": [
           {
-            "block_id": 11,
+            "block_id": 5,
             "identifier": "storefront-announcement",
             "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"Notice\",\"props\":{\"id\":\"announcement\",\"text\":\"Free shipping on orders over $100\",\"action\":{\"label\":\"\",\"link\":null}}}]}",
             "blocks_version": 1
