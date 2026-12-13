@@ -2065,6 +2065,12 @@ const PRODUCT_SIZES: Region = {
   ],
 };
 
+/**
+ * The design system's Button renders an empty label beside its icon (only size `icon` leaves it
+ * out), so the boards' heart sits 4 px left of the 44 px button's centre; the shop centres it
+ * (D-175, #512). Masked on the phone boards only, where the offset (53 px) is over the region's
+ * budget; on desktop it stays within it and the heart is compared. Box and styles still compared.
+ */
 const WISHLIST_BUTTON_MASK: NonNullable<Region["mask"]> = {
   board: ['button[aria-label="Add to wishlist"]'],
   page: ['[data-slot="wishlist-button"]'],
@@ -2085,11 +2091,6 @@ const PRODUCT_BUY_BOX: Region = {
   page: `${PAGE_BUY} [data-slot="buy-box"]`,
   owner: P5_7,
   status: "enforced",
-  // The design system's Button renders an empty label beside its icon (only size `icon` leaves it
-  // out), so the board's heart sits 4 px left of the 44 px button's centre; the shop centres it,
-  // as with the search palette's close button. The button is masked: its box, edge, radius and
-  // colours are still compared.
-  mask: WISHLIST_BUTTON_MASK,
   crop: {
     height: 93,
     reason:
@@ -2129,7 +2130,8 @@ const PHONE_QUANTITY: Pick<Region, "mask" | "waived"> = {
 
 /**
  * On phones the buy box's quantity field is 16 px, as in the stepper's own region
- * (`PHONE_QUANTITY`): its glyphs masked and its size waived.
+ * (`PHONE_QUANTITY`): its glyphs masked and its size waived. The wishlist button is masked too
+ * (`WISHLIST_BUTTON_MASK`, D-175).
  */
 const PRODUCT_BUY_BOX_MOBILE: Region = {
   ...PRODUCT_BUY_BOX,
@@ -3344,7 +3346,6 @@ export const BOARDS: Board[] = [
       {
         ...PRODUCT_BUY_BOX,
         ...NO_WISHLIST_BUTTON,
-        mask: undefined,
         // The type board's stock line sits 2 px higher, which still fails within the buy box's
         // 93 px crop (#497's design run); its "No delivery" line below the row (P6-6) is cut off.
         owner: P6_6,
