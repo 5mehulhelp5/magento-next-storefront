@@ -27,13 +27,9 @@ test("a customer cancels an unshipped order with one of the store's reasons", as
   await register(page, email);
   const number = await fixtures.placeOrder(email, false);
 
-  // Off, as Magento ships it: no Request cancellation.
-  await page.goto(`/account/orders/${number}`);
-  await expect(
-    view(page).getByRole("button", { name: account.reorderLabel.replace("{number}", number) }),
-  ).toBeVisible();
-  await expect(cancelButton(page, number)).toHaveCount(0);
-
+  // No check that the button is absent before the switch: another run in a parallel worktree may
+  // hold the switch, or a stopped run left it on until it lapses (the review of #534); an order
+  // Magento does not offer to cancel is the next test's and `fixture-origin/order-cancel.spec.ts`'s.
   await withOrderCancellation(async () => {
     await page.goto(`/account/orders/${number}`);
     await cancelButton(page, number).click();
