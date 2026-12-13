@@ -2348,3 +2348,18 @@ Rejected:
 - **Listing `pulls/<N>/files` in place of the comparison:** it lists against the pull request's current base, so a pull request moved to `main` from another base could merge on an answer about the old base (review of #510).
 
 Known limits: the workflow ran from `main`, so its absence cannot show on #508's own pull request, whose run of it still fails at start-up; the first pull request after the merge is the first with no run. `tools/guarded_paths.sh` was run on real pull requests (session log, 2026-12-12, #508). `tools/enforce-guardrails.sh`'s write commands were not run (`bash -n`, shellcheck and `DRY_RUN=1 … status` from a cloud session).
+
+## D-175 · 2026-12-13 · Accepted · Claude (#497, pull request #511), for the owner's decision in #512
+
+**On the two phone Product boards (`Product-mobile`, `Product-mobile-dark`), the buy box's `buy-box` region masks the wishlist button (`WISHLIST_BUTTON_MASK` in `design/manifest.ts`), as `PALETTE_FIELD` masks the search palette's close button. The boards draw the heart 4 px left of the 44 px button's centre, and the shop centres it on purpose.**
+
+- **What the board does:** the design system's `Button` renders its empty label span (`nl-btn-label`) beside the icon for every size but `icon`, with the button's gap; the Product board draws the wishlist button at `size="lg"`, `width: 44px; padding: 0`, so the icon moves left by half the gap. It is a quirk of the design system's Button, not a drawn choice, so the shop keeps the icon centred, as it does the palette's X (spec 11 section 16, DS-9).
+- **What the mask stops comparing, on those two boards in both schemes:** the button's 44 × 44 px of pixels (the 16 px heart glyph, its edge and background as drawn), and, in the layout check, its role and accessible name (a masked element is keyed `slot`). Still compared there: its box and computed styles (edge width and colour, radius, background, text colour). The role and name are checked by `tests/e2e/fixture-origin/wishlist.spec.ts` (`getByRole("button", { name })`).
+- **Only on phones:** run 49039909480 measured 53 px there, all in the heart, over the phone region's budget (33 px of 33,294). On `Product` and `Product-dark` the same offset stays under the region's budget (61 px of 61,752), so the heart is pixel-compared there, and the buy box's heart stays enforced on two boards.
+- **The heart's shape:** the shop draws the design system's heart (`components/wishlist/heart-icon.tsx`, the older lucide path with the pointed tip); lucide 1.77's `HeartIcon` rounds the tip. Its filled state (kept) is drawn by no board, so no board compares it.
+
+Rejected:
+- **Moving the shop's heart 4 px left to match:** it reproduces a quirk of the design system in the product.
+- **The mask on every Product board:** the desktop boards pass with the heart compared, and masking there would leave no board comparing the buy box's heart.
+
+The owner decides in #512 whether the canvas changes (the design system leaves out the empty label, or the boards draw the button at an icon-only size), after which this mask and the palette's are dropped, or the offset is the design, after which the shop moves its icons.
