@@ -188,6 +188,23 @@ export function proxyClosure(graph) {
 }
 
 /**
+ * Whether `text` names a URL path that `named` (global) matches. A match that continues a module
+ * path or a file's path is no naming (#540): `@/lib/customer/account`, `./customer/account`,
+ * `app/api/revalidate/` and `app/[store]/(shop)/customer/account/` hold the path after a word
+ * character, `.`, `@`, `)` or `]`, in a word that starts with neither `/` nor a scheme. A path
+ * after a quote, a space or `}` names it, and so does one in a URL path (`/default/…`,
+ * `//host/…`, `http://host:port/default/…`).
+ */
+function names(text, named) {
+  for (const match of text.matchAll(named)) {
+    if (!/[\w.@)\]]/.test(text[match.index - 1] ?? "")) return true;
+    const word = /[^\s"'`(),=<>{}]*$/.exec(text.slice(0, match.index))[0];
+    if (word.startsWith("/") || /^[a-z][\w+.-]*:\/\//i.test(word)) return true;
+  }
+  return false;
+}
+
+/**
  * The route handlers (app/**\/route.ts): each one's URL path (`url`, `[param]` segments as
  * written; `pattern`, with `*` for them), its closure, and the files that name its path (`namers`:
  * a fetch from the browser, a rewrite in the proxy).
@@ -202,14 +219,14 @@ export function routeHandlers(graph) {
         .filter((part) => !/^\(.*\)$/.test(part) && part !== "[store]");
       const url = `/${parts.join("/")}`;
       // The whole path: `/customer/account` is not named by `/customer/account/createPassword/`.
-      const named = new RegExp(`${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!/?[\\w[-])`);
+      const named = new RegExp(`${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!/?[\\w[-])`, "g");
       return {
         file,
         url,
         pattern: `/${parts.map((part) => (part.startsWith("[") ? "*" : part)).join("/")}`,
         files: closure(graph, [file]),
         namers: [...graph.text]
-          .filter(([source, text]) => source !== file && named.test(text))
+          .filter(([source, text]) => source !== file && names(text, named))
           .map(([source]) => source),
       };
     });
