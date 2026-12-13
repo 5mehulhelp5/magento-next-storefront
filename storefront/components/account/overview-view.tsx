@@ -150,7 +150,10 @@ export function OverviewView({
           <SignOutButton className={textLinkVariants()} />
         ) : (
           // Not a button while the overview is read: a click on it would be lost when it goes.
-          <span aria-hidden="true" className={textLinkVariants()}>
+          <span
+            aria-hidden="true"
+            className={textLinkVariants({ className: "pointer-events-none" })}
+          >
             {t("account.signOut")}
           </span>
         )}

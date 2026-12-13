@@ -11,8 +11,8 @@ import { TEXT_LINK_SIZES, textLinkVariants } from "@/components/ui/text-link-var
 /** The classes of each size: a change to the module that changes one is seen. */
 const TODAY = {
   default:
-    "cursor-pointer underline underline-offset-3 outline-none hover:decoration-2 focus-visible:focus-ring disabled:opacity-50 aria-disabled:opacity-50",
-  sm: "cursor-pointer underline underline-offset-3 outline-none hover:decoration-2 focus-visible:focus-ring disabled:opacity-50 aria-disabled:opacity-50 text-[13px]",
+    "underline underline-offset-3 outline-none not-disabled:not-aria-disabled:cursor-pointer not-disabled:not-aria-disabled:hover:decoration-2 focus-visible:focus-ring disabled:opacity-50 aria-disabled:opacity-50",
+  sm: "underline underline-offset-3 outline-none not-disabled:not-aria-disabled:cursor-pointer not-disabled:not-aria-disabled:hover:decoration-2 focus-visible:focus-ring disabled:opacity-50 aria-disabled:opacity-50 text-[13px]",
 };
 
 describe("textLinkVariants", () => {

@@ -13,8 +13,9 @@ import { cva } from "class-variance-authority";
 // text's own: the boards draw it in `foreground` on `foreground` text, and the address's Delete
 // (`text-destructive`) and the order number (`figure font-medium`) add theirs through `className`.
 
+/** The pointer and the hover's 2 px line only while it can be pressed; disabled, it only dims. */
 const BASE =
-  "cursor-pointer underline underline-offset-3 outline-none hover:decoration-2 focus-visible:focus-ring disabled:opacity-50 aria-disabled:opacity-50";
+  "underline underline-offset-3 outline-none not-disabled:not-aria-disabled:cursor-pointer not-disabled:not-aria-disabled:hover:decoration-2 focus-visible:focus-ring disabled:opacity-50 aria-disabled:opacity-50";
 
 const SIZES = {
   /** The surrounding text's size and line. */
