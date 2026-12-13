@@ -269,9 +269,11 @@ jobs:
           # committed as a symlink, an executable or a gitlink is refused too (#515).
           # git's output is read first and its failure stops the step; only then is it filtered, so a
           # failing git diff never reads as nothing refused. grep's 1 is "no line refused", 2 an error.
-          names="$(git -c core.quotePath=true diff --cached --name-only --no-renames)" \
+          # --ignore-submodules=none: the checkout's .gitmodules is the branch's, and its "ignore = all" would
+          # hide a gitlink from both lists while git commit still commits it.
+          names="$(git -c core.quotePath=true diff --cached --name-only --no-renames --ignore-submodules=none)" \
             || { echo "::error::git diff --name-only failed; not pushed."; exit 1; }
-          raw="$(git -c core.quotePath=true diff --cached --raw --no-renames --no-abbrev)" \
+          raw="$(git -c core.quotePath=true diff --cached --raw --no-renames --no-abbrev --ignore-submodules=none)" \
             || { echo "::error::git diff --raw failed; not pushed."; exit 1; }
           if [ -z "$names" ] || [ -z "$raw" ]; then
             echo "::error::The references' diff stages nothing; not pushed."
