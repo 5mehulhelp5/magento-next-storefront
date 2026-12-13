@@ -16,7 +16,7 @@ import { fixtures } from "../support/magento";
 const pages = en.accountPages;
 
 const rows = (page: Page) =>
-  page.locator('[data-slot="downloads"]:visible [data-slot="download-row"]');
+  page.locator('[data-slot="downloads"]:not([aria-busy]):visible [data-slot="download-row"]');
 
 /** The order's row, its Download button and the path its form posts to. */
 async function rowOf(page: Page, order: string) {

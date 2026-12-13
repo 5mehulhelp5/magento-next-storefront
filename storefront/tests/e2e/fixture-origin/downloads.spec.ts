@@ -28,7 +28,8 @@ test.afterEach(async () => {
   for (const operation of injected.splice(0)) await removeInjection(operation, {});
 });
 
-const table = (page: Page) => page.locator('[data-slot="downloads"]:visible');
+// The loaded list, never the hole's placeholder (`aria-busy`), whose rows are as many.
+const table = (page: Page) => page.locator('[data-slot="downloads"]:not([aria-busy]):visible');
 
 const item = (order: string, status: string, remaining: string, title: string, linkTitle = "") => ({
   order_increment_id: order,
