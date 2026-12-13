@@ -1,13 +1,16 @@
 import "server-only";
 
 import { graphql } from "@/lib/graphql/gql";
-import { magento } from "@/lib/magento/magento";
+import { unstable_rethrow } from "next/navigation";
+
+import { magento, MagentoUnauthenticated } from "@/lib/magento/magento";
 import type { BrowserContext } from "@/lib/magento/magento";
 import type { StoreContext } from "@/lib/store/request";
 
 import type { CountryCodeEnum } from "@/lib/graphql/graphql";
 
 import { toAccountCustomer, toOrderDetail, toOrderSummary } from "./account";
+import { CANCELLATION_REASON_LENGTH } from "./limits";
 import type { AccountCustomer, CustomerProfile, OrderDetail, OrderPage } from "./types";
 
 // The customer's Magento calls (spec 05, section 3). Every one is a POST outside any cache (spec 00
@@ -370,11 +373,6 @@ const ORDERS_DOCUMENT = graphql(`
 
 const ORDER_DOCUMENT = graphql(`
   query AccountOrder($number: String!) {
-    storeConfig {
-      order_cancellation_reasons {
-        description
-      }
-    }
     customer {
       orders(filter: { number: { eq: $number } }, pageSize: 1) {
         items {
@@ -436,6 +434,16 @@ const ORDER_DOCUMENT = graphql(`
             }
           }
         }
+      }
+    }
+  }
+`);
+
+const CANCELLATION_REASONS_DOCUMENT = graphql(`
+  query OrderCancellationReasons {
+    storeConfig {
+      order_cancellation_reasons {
+        description
       }
     }
   }
@@ -581,18 +589,45 @@ export async function fetchOrder(
     { store: access.store, method: "POST", token },
   );
   const order = data.customer?.orders?.items?.[0];
-  return order && order.number === number
-    ? toOrderDetail(order, cancellationReasons(data.storeConfig))
-    : null;
+  if (!order || order.number !== number) return null;
+  const cancellable = order.available_actions.includes("CANCEL");
+  return toOrderDetail(order, cancellable ? await fetchCancellationReasons(access, token) : []);
 }
 
-/** The store's cancellation reasons, in Magento's order (`sales/cancellation/reasons`). */
+/**
+ * The store's cancellation reasons, read only for an order Magento offers to cancel: its own
+ * request, so a shop without Magento's order cancellation modules (whose schema then lacks the
+ * field) still gets its order pages. A failure hides the button only (spec 00 rule 21).
+ */
+async function fetchCancellationReasons(access: CustomerAccess, token: string): Promise<string[]> {
+  try {
+    const { data } = await magento(
+      CANCELLATION_REASONS_DOCUMENT,
+      {},
+      { store: access.store, method: "POST", token },
+    );
+    return cancellationReasons(data.storeConfig);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    console.error("customer: the cancellation reasons could not be read", { error: String(error) });
+    return [];
+  }
+}
+
+/**
+ * The store's cancellation reasons, in Magento's order (`sales/cancellation/reasons`), each once;
+ * one longer than the action takes is left out.
+ */
 function cancellationReasons(
   config: { order_cancellation_reasons: ({ description: string } | null)[] } | null | undefined,
 ): string[] {
-  return (config?.order_cancellation_reasons ?? []).flatMap((reason) =>
-    reason?.description ? [reason.description] : [],
+  const reasons = (config?.order_cancellation_reasons ?? []).flatMap((reason) =>
+    reason?.description && reason.description.length <= CANCELLATION_REASON_LENGTH.max
+      ? [reason.description]
+      : [],
   );
+  return [...new Set(reasons)];
 }
 
 /**

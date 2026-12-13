@@ -2446,6 +2446,7 @@ Known limits: under `next start` a page with a request-time hole answers `privat
 Rejected:
 - **Turning `sales/cancellation/enabled` on in the test setup:** a configuration write and a cache clean on the shared local Magento, left on if a run stops halfway.
 - **Showing the button from the order's status or shipments:** the storefront would decide what Magento decides (spec 00 rule 17's spirit), and a store with cancellation off would show a button Magento refuses.
-- **The reasons read when the dialog opens:** one more request after the press; the detail's read already goes to Magento and the reasons are a few short strings.
+- **The reasons in the detail's own read (`AccountOrder`), as first written:** one request less, but the field exists only with Magento's order cancellation modules, so a shop that disabled them would lose every order page (the review of #534). The reasons are now their own request, sent only for an order Magento offers to cancel.
+- **The reasons read when the dialog opens:** a wait after the press, and the button could not be hidden for a store with no reasons.
 
 Known limits: the board draws Request cancellation on its shipped order; the design state answers that order with `CANCEL` too, which Magento would not, so the board's check proves the drawing and `magento/order-cancel.spec.ts` proves Magento's rule. An invoiced order Magento cancels is refunded by Magento (offline for Check / Money order); that path is not tested here, as the fixture order cancelled is not invoiced.

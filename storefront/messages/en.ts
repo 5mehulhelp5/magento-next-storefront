@@ -325,6 +325,7 @@ export const en = {
     cancelOrderReasonRequired: "Choose a reason.",
     cancelOrderSend: "Cancel the order",
     cancelOrderKeep: "Keep the order",
+    cancelOrderReasonsChanged: "The shop's reasons have changed. Reload the page and choose again.",
     wishlistRemove: "Remove",
     wishlistRemoveLabel: "Remove {name} from the wishlist",
   },

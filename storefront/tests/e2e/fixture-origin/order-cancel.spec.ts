@@ -35,7 +35,6 @@ const reasons = { order_cancellation_reasons: REASONS.map((description) => ({ de
 
 function order(number: string, actions: string[], canceled = false) {
   return {
-    storeConfig: reasons,
     customer: {
       orders: {
         items: [
@@ -90,6 +89,7 @@ function order(number: string, actions: string[], canceled = false) {
 
 async function cancellable(number: string) {
   await inject("AccountOrder", { number }, order(number, ["REORDER", "CANCEL"]));
+  await inject("OrderCancellationReasons", {}, { storeConfig: reasons });
   await inject(
     "AccountOrderCancellation",
     { number },

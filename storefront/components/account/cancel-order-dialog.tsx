@@ -1,10 +1,11 @@
 import { CircleAlertIcon } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { RefObject } from "react";
 
 import { signInAgain } from "@/components/account/account-actions";
 import { useFailureMessage } from "@/components/account/form-parts";
 import { useFieldForm } from "@/components/forms/field-form";
+import { leave } from "@/components/forms/server-form";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { cancelOrder } from "@/lib/customer/action";
+import { CANCELLATION_REASON_LENGTH } from "@/lib/customer/limits";
 
 /**
  * The cancellation's dialog: the store's reasons as radios (one field, so `useFieldForm`, D-121),
@@ -42,8 +44,12 @@ export default function CancelOrderDialog({
   const t = useTranslator();
   const failure = useFailureMessage();
   const id = useId();
+  // Open from its first render; closing plays Base UI's exit, then unmounts (`onOpenChangeComplete`).
+  const [open, setOpen] = useState(true);
   const form = useFieldForm({
-    validate: (value) => reasons.includes(value) || t("account.cancelOrderReasonRequired"),
+    validate: (value) =>
+      (reasons.includes(value) && value.length <= CANCELLATION_REASON_LENGTH.max) ||
+      t("account.cancelOrderReasonRequired"),
   });
   const send = async (reason: string) => {
     let result: Awaited<ReturnType<typeof cancelOrder>>;
@@ -52,14 +58,11 @@ export default function CancelOrderDialog({
     } catch {
       result = { ok: false, reason: "unavailable" };
     }
-    if (result.ok) {
-      window.location.assign(result.next);
-      await new Promise(() => {});
-      return;
-    }
+    if (result.ok) return leave(result.next);
     if (result.reason === "expired") return signInAgain();
+    // A reason was chosen, so the store's reasons changed since the page was read.
     if (result.reason === "invalid" && result.fields.includes("reason")) {
-      return form.refuse(t("account.cancelOrderReasonRequired"));
+      return form.refuseForm(t("account.cancelOrderReasonsChanged"));
     }
     form.refuseForm(
       result.reason === "refused"
@@ -70,9 +73,12 @@ export default function CancelOrderDialog({
   const errorId = `${id}-error`;
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !form.pending) onClose();
+      open={open}
+      onOpenChange={(next) => {
+        if (!form.pending) setOpen(next);
+      }}
+      onOpenChangeComplete={(next) => {
+        if (!next) onClose();
       }}
     >
       <DialogContent data-slot="cancel-order-dialog" finalFocus={finalFocus}>
