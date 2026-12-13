@@ -2,11 +2,11 @@ import { PlusIcon } from "lucide-react";
 
 import { DeleteAddressButton } from "@/components/account/account-actions";
 import { addressLines, addressName } from "@/components/account/address-text";
-import { TEXT_LINK } from "@/components/account/styles";
 import { badgeVariants } from "@/components/ui/badge-variants";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import type { AccountAddress } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
 
@@ -95,7 +95,7 @@ function Card({
               href={`/account/addresses/${address.id}`}
               prefetch="hover"
               aria-label={t("accountPages.editLabel", { name })}
-              className={`${TEXT_LINK} text-[13px]`}
+              className={textLinkVariants({ size: "sm" })}
             >
               {t("accountPages.edit")}
             </Link>

@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
 import { useFailureMessage } from "@/components/account/form-parts";
-import { TEXT_LINK } from "@/components/account/styles";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { deleteAddress, reorder, saveNewsletter } from "@/lib/customer/action";
 import type { AccountFailure } from "@/lib/customer/types";
 
@@ -65,7 +65,7 @@ function InlineAction({
       aria-label={label}
       aria-disabled={pending || undefined}
       data-slot={slot}
-      className={`${TEXT_LINK} cursor-pointer text-[13px] aria-disabled:opacity-50 ${className ?? ""}`}
+      className={textLinkVariants({ size: "sm", className })}
       onClick={press}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;

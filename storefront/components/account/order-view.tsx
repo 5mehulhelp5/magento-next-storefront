@@ -4,10 +4,10 @@ import { ReorderButton } from "@/components/account/account-actions";
 import { CancelOrderButton } from "@/components/account/cancel-order";
 import { orderAddressLines } from "@/components/account/address-text";
 import { money, OrderStatus, OrderThumb, orderDay } from "@/components/account/order-parts";
-import { TEXT_LINK } from "@/components/account/styles";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { cancellationOutcome } from "@/lib/customer/account";
 import type { OrderDetail, OrderLine } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
@@ -273,7 +273,7 @@ export function OrderMissing({ t }: { t: Translate }) {
         {t("accountPages.orderMissingTitle")}
       </h1>
       <p className="m-0 text-muted-foreground">{t("accountPages.orderMissingBody")}</p>
-      <Link href="/account/orders" prefetch="hover" className={TEXT_LINK}>
+      <Link href="/account/orders" prefetch="hover" className={textLinkVariants()}>
         {t("accountPages.backToOrders")}
       </Link>
     </div>
