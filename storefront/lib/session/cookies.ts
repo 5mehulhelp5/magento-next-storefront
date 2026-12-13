@@ -214,10 +214,16 @@ export function clearCartCookie(): Promise<void> {
 
 /**
  * The cart's line count as the browser last wrote it (`sf_cart_lines`, D-123): only a hint for the
- * cart page's placeholder, never for anything Magento decides. Null when absent or not a count.
+ * cart page's placeholder, never for anything Magento decides. With no usable hint: 0 when there is
+ * no cart cookie either (D-181), otherwise null.
  */
 export async function readCartLinesHint(): Promise<number | null> {
-  return parseCartLines((await cookies()).get(CART_LINES_COOKIE)?.value);
+  const jar = await cookies();
+  const lines = parseCartLines(jar.get(CART_LINES_COOKIE)?.value);
+  // Neither a hint nor a cart cookie: a visitor who never had a cart, whose cart is empty. The
+  // browser writes no hint for that (D-181), so anonymous browsing leaves no cookie.
+  if (lines === null && !jar.get(CART_COOKIE)?.value) return 0;
+  return lines;
 }
 
 export function readGuestOrder(): Promise<GuestOrderCookie | null> {

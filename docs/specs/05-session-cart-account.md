@@ -1,6 +1,6 @@
 # 05 — Session, cart and customer account
 
-Decisions: D-007, D-048, D-087, D-111, D-116, D-128, D-132, D-135, D-136, D-138, D-139, D-144, D-146, D-150, D-151, D-165, D-177, D-178. Research: `research/06-cart-checkout-auth.md` (operations, known Magento bugs, the edge-case checklist in its section 9), `research/10-integration-gaps.md` (G2, G5), `research/11-vercel-shop.md` (section 9), `research/14-magento-headless-modules.md` (sections 3.2, 3.3).
+Decisions: D-007, D-048, D-087, D-111, D-116, D-128, D-132, D-135, D-136, D-138, D-139, D-144, D-146, D-150, D-151, D-165, D-177, D-178, D-181. Research: `research/06-cart-checkout-auth.md` (operations, known Magento bugs, the edge-case checklist in its section 9), `research/10-integration-gaps.md` (G2, G5), `research/11-vercel-shop.md` (section 9), `research/14-magento-headless-modules.md` (sections 3.2, 3.3).
 
 ## 1. Principles
 
@@ -27,7 +27,7 @@ The value is `v1.<base64url IV>.<base64url ciphertext and tag>` (`lib/session/se
 |---|---|---|
 | `sf_session` | Customer token, its expiry, the customer's numeric ID | Equal to Magento's token lifetime |
 | `sf_cart` | Cart ID (masked), owner (`guest` \| `customer`), the store view's code (each store view has its own host, so a cookie never reaches another; a cookie for another store view counts as no cart), when it was written | 30 days from its last write; a cart mutation writes it when the cart is new or another one, and otherwise at most once a day (D-111: every write renders the page again into the action's answer) |
-| `sf_cart_lines` | How many lines the cart had when the browser last knew: a plain number, written by the browser (not sealed, not httpOnly), never trusted for anything Magento decides. The cart page's placeholder draws that many lines, or the empty cart for 0 (D-123); the server reads it on a full load, the browser on a client navigation | 30 days from its last write; the browser writes it when the badge's summary (unless it failed) or a cart action gives a new count, never from a Server Action (D-111) |
+| `sf_cart_lines` | How many lines the cart had when the browser last knew: a plain number, written by the browser (not sealed, not httpOnly), never trusted for anything Magento decides. The cart page's placeholder draws that many lines, or the empty cart for 0 (D-123); the server reads it on a full load, the browser on a client navigation. With neither it nor `sf_cart`, the server reads an empty cart (D-181) | 30 days from its last write; the browser writes it when the badge's summary (unless it failed) or a cart action gives a new count, never from a Server Action (D-111), and a 0 only over a hint already there or when the badge's summary found a cart, so a visitor who never had a cart gets no cookie (D-181) |
 | `sf_guest_order` | Order number and guest order token, for the confirmation page | 30 minutes |
 | `sf_editor` (`Path=/editor`) | CMS editor session (spec 04, section 5): the session token, the store view code and the permission summary | 8 hours |
 
@@ -165,7 +165,7 @@ Not available on Open Source and therefore out of scope: store credit, gift card
 
 Browser tests against a seeded local Magento:
 
-1. Anonymous browsing of home, category and product pages sets no cookie.
+1. Anonymous browsing of home, category and product pages sets no cookie: no `Set-Cookie`, and none written by the browser (`tests/e2e/leak.spec.ts`, D-181).
 2. Add to cart as a guest, reload: the cart persists; the badge shows the count without a layout shift.
 3. Guest cart with two items → sign in to an account that has one item → the cart has three; a second sign-in in another tab does not duplicate lines.
 4. Sign out → press Back: no customer data is visible.

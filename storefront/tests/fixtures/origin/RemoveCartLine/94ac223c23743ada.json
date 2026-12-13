@@ -1,0 +1,32 @@
+{
+  "operationName": "RemoveCartLine",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "dzoDC6FKRM3E3teiU1XihJq5jjA5U2sK",
+    "uid": "NDg="
+  },
+  "documentHash": "b92a628452b9e097",
+  "response": {
+    "data": {
+      "removeItemFromCart": {
+        "cart": {
+          "total_quantity": 0,
+          "applied_coupons": null,
+          "itemsV2": {
+            "items": []
+          },
+          "prices": {
+            "subtotal_including_tax": {
+              "value": 0
+            },
+            "discounts": null,
+            "grand_total": {
+              "value": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
