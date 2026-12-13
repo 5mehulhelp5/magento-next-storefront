@@ -1,6 +1,7 @@
-import { CircleCheckIcon, CircleXIcon, HeartIcon, TriangleAlertIcon } from "lucide-react";
+import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react";
 
 import { ProductCard } from "@/components/listing/product-card";
+import { HeartIcon } from "@/components/wishlist/heart-icon";
 import { PRODUCT_CARDS } from "@/components/listing/product-card-placeholder";
 import { badgeVariants } from "@/components/ui/badge-variants";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -69,14 +70,17 @@ function Item({
       data-sku={item.product.sku}
       className="flex flex-col border-r border-b bg-card"
     >
-      <ProductCard
-        product={item.product}
-        money={money}
-        t={t}
-        prefetch="hover"
-        sizes={IMAGE_SIZES.rail}
-        stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
-      />
+      {/* Not stretched to the row: the buttons follow the card's own content, as on the board. */}
+      <div>
+        <ProductCard
+          product={item.product}
+          money={money}
+          t={t}
+          prefetch="hover"
+          sizes={IMAGE_SIZES.rail}
+          stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
+        />
+      </div>
       <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
         {item.action === "add" ? (
           <WishlistAddToCart product={item.product} customOptions={item.customOptions} />
@@ -84,7 +88,7 @@ function Item({
           <Link
             href={href}
             prefetch="hover"
-            className={buttonVariants({ variant: "secondary", size: "sm", className: "flex-1" })}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {item.action === "view"
               ? t("accountPages.wishlistView")
@@ -128,10 +132,7 @@ function ItemPlaceholder() {
         </div>
       </div>
       <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
-        <span
-          aria-hidden="true"
-          className={buttonVariants({ variant: "secondary", size: "sm", className: "flex-1" })}
-        >
+        <span aria-hidden="true" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Placeholder chars={11} />
         </span>
         <span aria-hidden="true" className={buttonVariants({ variant: "ghost", size: "sm" })}>
@@ -160,7 +161,7 @@ export function WishlistView({
         className="flex flex-col items-start gap-3 border bg-card px-6 py-8"
       >
         <MergeGuestWishlist />
-        <HeartIcon aria-hidden="true" className="size-6" />
+        <HeartIcon className="size-6" />
         <h2 className="heading m-0 text-[20px] leading-7 wrap-label">
           {t("accountPages.wishlistEmptyTitle")}
         </h2>

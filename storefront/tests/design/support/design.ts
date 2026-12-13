@@ -6,7 +6,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 
 import type { Board, Region } from "@/design/manifest";
 import { BOARDS } from "@/design/manifest";
-import { compareImages, compareLayout } from "@/scripts/design/compare.mjs";
+import { compareImages, compareLayout, diffClusters } from "@/scripts/design/compare.mjs";
 import { connectOptions, MASK_COLOUR } from "@/scripts/design/common.mjs";
 import { extractInPage, normaliseLayout, STYLE_PROPERTIES } from "@/scripts/design/extract.mjs";
 
@@ -345,4 +345,4 @@ export function saveImage(name: string, buffer: Buffer): string {
   return path.relative(path.join(APP, "test-results/design"), file);
 }
 
-export { compareImages, compareLayout };
+export { compareImages, compareLayout, diffClusters };
