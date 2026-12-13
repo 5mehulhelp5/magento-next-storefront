@@ -10,6 +10,7 @@ import { ProductSelectionProvider } from "@/components/product/product-selection
 import { ProductRails, ProductRailsPlaceholder } from "@/components/product/product-rails";
 import { BuyBoxView } from "@/components/product/buy-box-view";
 import { ProductDetails, ProductDetailsView } from "@/components/product/spec-table";
+import { WishlistProduct } from "@/components/wishlist/wishlist-product";
 import { Hole } from "@/components/shell/hole";
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb";
 import { Placeholder } from "@/components/ui/placeholder";
@@ -51,7 +52,7 @@ export function ProductView({
         data-type={product.type}
         className="flex flex-col gap-12"
       >
-        <>
+        <WishlistProduct sku={product.sku}>
           <ProductSelectionProvider options={product.options}>
             <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2">
               <ProductGallery
@@ -98,7 +99,7 @@ export function ProductView({
               </section>
             </div>
           </ProductSelectionProvider>
-        </>
+        </WishlistProduct>
         <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2">
           {product.description.length > 0 && (
             <section data-slot="product-description" className="flex min-w-0 flex-col gap-3">

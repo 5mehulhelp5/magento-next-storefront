@@ -2,155 +2,56 @@ import { expect, test } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
-// TEMPORARY DIAGNOSTICS for #504 (removed before the final state): the product page loaded many
-// times, each in a fresh context, with a timeline of the price slot's states, the page's fetches
-// (Server Actions "A", router RSC requests "R") and the load event, relative to navigation start.
-// It always fails, so that check:local prints its summary (the step log's last 30 lines).
-const PROBE_RUNS = 40;
+// TEMPORARY DIAGNOSTICS for #504 (removed before the final state): before and after on the same
+// loads. Each load records how many `[data-slot="product-price"]` elements the old, unscoped
+// locator finds at the moment of the check (above 1, the old assertion fails on strict mode), then
+// runs the new assertions. It always fails, so that check:local prints its summary.
+const PROBE_RUNS = 60;
 
-const probeInit = () => {
-  const log: [string, number][] = [];
-  (window as unknown as { __probe: typeof log }).__probe = log;
-  const rec = (key: string) => log.push([key, Math.round(performance.now())]);
-  let last = "";
-  const check = () => {
-    const prices = document.querySelectorAll('[data-slot="product-price"]');
-    const el = prices[0];
-    const err = document.querySelector("[data-region-error]");
-    const state = !el
-      ? err
-        ? `err:${err.getAttribute("data-region-error")}`
-        : "absent"
-      : el.getAttribute("aria-busy")
-        ? "busy"
-        : (el.textContent ?? "").includes("From")
-          ? "from"
-          : `other:${(el.textContent ?? "").slice(0, 16)}`;
-    const sku = document.querySelector('[data-slot="product"][data-sku="W-DRS-01"]') ? "S" : "-";
-    const where = [...prices]
-      .map((price) => {
-        const hidden = price.closest("[hidden]");
-        return hidden ? `h:${hidden.id || "?"}` : "v";
-      })
-      .join(",");
-    const now = `${state}${prices.length > 1 ? `x${prices.length}[${where}]` : ""}/${sku}`;
-    if (now !== last) {
-      last = now;
-      rec(now);
-    }
-  };
-  new MutationObserver(check).observe(document, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-    attributes: true,
-    attributeFilter: ["aria-busy", "data-region-error", "data-slot"],
-  });
-  addEventListener("load", () => rec("load"));
-  const original = window.fetch;
-  window.fetch = async function (this: Window, input: RequestInfo | URL, init?: RequestInit) {
-    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : {}));
-    const url = input instanceof Request ? input.url : String(input);
-    const tag = headers.has("next-action")
-      ? "A"
-      : headers.has("rsc") || url.includes("_rsc")
-        ? "R"
-        : "F";
-    if (tag !== "A") return original.call(this, input, init);
-    rec(`${tag}>`);
-    try {
-      const response = await original.call(this, input, init);
-      rec(`${tag}<${response.status}`);
-      return response;
-    } catch (error) {
-      rec(`${tag}!`);
-      throw error;
-    }
-  } as typeof fetch;
-};
-
-test("PROBE #504: the product page's price over many loads", async ({ browser }) => {
+test("PROBE #504: old and new price assertions on the same loads", async ({ browser }) => {
   test.setTimeout(PROBE_RUNS * 15_000 + 60_000);
-  const rows: { ok: boolean; line: string; changedAfterLoad: boolean; loadMs: number }[] = [];
+  let oldFails = 0;
+  let newFails = 0;
+  let thrown = 0;
+  const notes: string[] = [];
+  let segment = "";
   for (let run = 0; run < PROBE_RUNS; run += 1) {
     const context = await browser.newContext();
     try {
       const page = await context.newPage();
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(`pe:${error.message.slice(0, 60)}`));
-      page.on("console", (message) => {
-        if (message.type() === "error") errors.push(`ce:${message.text().slice(0, 60)}`);
-      });
-      await page.addInitScript(probeInit);
       const response = await page.goto("/linen-wrap-dress");
-      const html = (await response?.text().catch(() => "")) ?? "";
-      let failed = "";
+      if (!segment) {
+        const html = (await response?.text().catch(() => "")) ?? "";
+        // The smallest out-of-place segment that holds a price.
+        const found = [...html.matchAll(/<div hidden id="(S:[^"]+)">/g)]
+          .map((match) => {
+            const from = (match.index ?? 0) + match[0].length;
+            const to = html.indexOf("</div><script>$RC", from);
+            return { id: match[1], body: html.slice(from, to < 0 ? undefined : to) };
+          })
+          .filter((entry) => entry.body.includes('data-slot="product-price"'))
+          .sort((a, b) => a.body.length - b.body.length)[0];
+        segment = found ? `${found.id} ${found.body.length}B: ${found.body.slice(0, 330)}` : "none";
+      }
+      await expect(page.getByText("W-DRS-01")).toBeVisible();
+      const atCheck = await page.locator('[data-slot="product-price"]').count();
+      if (atCheck > 1) oldFails += 1;
       try {
-        await expect(page.getByText("W-DRS-01")).toBeVisible();
+        const price = page.locator('[data-slot="product-price"]:visible');
+        await expect(price).toHaveCount(1);
+        await expect(price).toContainText(en.product.priceFrom);
+        await expect(price).toContainText(/\$[\d,]+\.\d{2}/);
       } catch (error) {
-        failed = `sku:${String(error).split("\n")[0]?.slice(0, 60)}`;
+        newFails += 1;
+        notes.push(`#${run} new: ${String(error).split("\n")[0]?.slice(0, 120)}`);
       }
-      if (!failed) {
-        try {
-          await expect(page.locator('[data-slot="product-price"]')).toContainText(
-            en.product.priceFrom,
-            { timeout: 5000 },
-          );
-        } catch {
-          failed = "price";
-        }
-      }
-      await page.waitForTimeout(3000);
-      const log = await page.evaluate(
-        () => (window as unknown as { __probe: [string, number][] }).__probe,
-      );
-      const load = log.find(([key]) => key === "load")?.[1] ?? -1;
-      const states = log.filter(([key]) => /^(from|busy|absent|err|other)/.test(key));
-      const changedAfterLoad = load >= 0 && states.some(([, at]) => at > load);
-      // The out-of-place segments that hold a price: their id, size and where they start.
-      const segments = [...html.matchAll(/<div hidden id="(S:[^"]+)">/g)]
-        .map((match) => {
-          const start = match.index ?? 0;
-          const end = html.indexOf("<script>$RC", start);
-          const body = html.slice(start, end < 0 ? undefined : end);
-          return body.includes('data-slot="product-price"')
-            ? `${match[1]}:${body.length}B@${start}`
-            : null;
-        })
-        .filter(Boolean);
-      const server = `${html.includes("$RX") ? " html:$RX" : ""} html=${html.length}B seg[${segments.join(" ")}]`;
-      rows.push({
-        ok: !failed,
-        changedAfterLoad,
-        loadMs: load,
-        line: `#${run}${failed ? ` FAIL(${failed})` : ""}${server} ${log.map(([k, at]) => `${k}@${at}`).join(" ")}${errors.length ? ` ${errors.slice(0, 2).join(" | ")}` : ""}`,
-      });
     } catch (error) {
-      rows.push({
-        ok: false,
-        changedAfterLoad: false,
-        loadMs: -1,
-        line: `#${run} THROW ${String(error).slice(0, 120)}`,
-      });
+      thrown += 1;
+      notes.push(`#${run} THROW ${String(error).split("\n")[0]?.slice(0, 120)}`);
     } finally {
       await context.close();
     }
   }
-  const fails = rows.filter((row) => !row.ok);
-  const changed = rows.filter((row) => row.changedAfterLoad);
-  const loads = rows
-    .map((row) => row.loadMs)
-    .filter((ms) => ms >= 0)
-    .sort((a, b) => a - b);
-  const counts = `runs=${rows.length} fail=${fails.length} stateChangedAfterLoad=${changed.length} load median=${loads[loads.length >> 1]} max=${loads.at(-1)} noLoad=${rows.length - loads.length}`;
-  const lines = [
-    counts,
-    ...fails.slice(0, 4).map((row) => row.line.slice(0, 500)),
-    ...changed
-      .filter((row) => row.ok)
-      .slice(0, 2)
-      .map((row) => row.line.slice(0, 500)),
-    counts,
-  ];
-  expect(lines.join("\n")).toBe("PROBE");
+  const counts = `runs=${PROBE_RUNS} old(unscoped, >1 at check)=${oldFails} new(:visible, count 1, text)=${newFails} thrown=${thrown}`;
+  expect([counts, ...notes.slice(0, 6), segment, counts].join("\n")).toBe("PROBE");
 });

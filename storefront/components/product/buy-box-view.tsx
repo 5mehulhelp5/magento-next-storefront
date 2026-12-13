@@ -1,6 +1,7 @@
 import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react";
 
 import { AddToCart } from "@/components/cart/add-to-cart";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
 import { badgeVariants } from "@/components/ui/badge-variants";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { BuyItem } from "@/lib/cart/types";
@@ -59,6 +60,7 @@ export function BuyBoxView({
         stepper={stepper}
         label={label}
       />
+      <WishlistButton />
     </>
   );
   return (
