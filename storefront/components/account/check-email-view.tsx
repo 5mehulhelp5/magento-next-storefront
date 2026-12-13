@@ -4,8 +4,8 @@ import { InfoIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Notice, useFailureMessage, useProtectedAction } from "@/components/account/form-parts";
-import { TEXT_LINK } from "@/components/account/styles";
 import { useTranslator } from "@/components/shell/locale-provider";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { resendConfirmation } from "@/lib/customer/action";
 
 /**
@@ -52,7 +52,7 @@ export function CheckEmailView({ email }: { email: string }) {
           tabIndex={0}
           aria-disabled={pending || undefined}
           data-slot="resend-confirmation"
-          className={`${TEXT_LINK} cursor-pointer`}
+          className={textLinkVariants()}
           onClick={() => resend()}
           onKeyDown={(event) => {
             if (event.key !== "Enter" && event.key !== " ") return;
