@@ -1210,8 +1210,8 @@ export function dirtyReport({ status, stat = "", diff = "" }, max = DIRTY_LINES)
   return [
     "Uncommitted (git status --porcelain):",
     ...cut(status).map((line) => `  ${line}`),
-    ...(stat ? ["git diff --stat:", ...cut(stat).map((line) => `  ${line}`)] : []),
-    ...(diff ? ["git diff:", ...cut(diff)] : []),
+    ...(stat ? ["git diff --stat HEAD:", ...cut(stat).map((line) => `  ${line}`)] : []),
+    ...(diff ? ["git diff HEAD:", ...cut(diff)] : []),
   ];
 }
 
@@ -1235,8 +1235,9 @@ function gitForReport(args) {
 function dirtyNow() {
   return {
     status: gitForReport(["status", "--porcelain"]),
-    stat: gitForReport(["diff", "--stat"]),
-    diff: gitForReport(["diff"]),
+    // Against HEAD, so a change already staged shows too.
+    stat: gitForReport(["diff", "--stat", "HEAD"]),
+    diff: gitForReport(["diff", "HEAD"]),
   };
 }
 
@@ -1284,10 +1285,15 @@ async function main(argv) {
   // uncommitted was written by the set-up before this step (#524), which the batch check would then
   // refuse after the merge. So it fails this run, naming the paths; on a machine it is the
   // session's own work in progress, and only said.
+  // Not for `--design-args` (CI's design job): it plans only, and no Magento set-up runs there.
   const setupDirty =
-    options.level === "local" && dirty && !options.dryRun && process.env.GITHUB_ACTIONS === "true";
+    options.level === "local" &&
+    dirty &&
+    !options.dryRun &&
+    !options.designArgs &&
+    process.env.GITHUB_ACTIONS === "true";
   const dirtyAtStart = setupDirty ? dirtyNow() : null;
-  if (dirty && !options.dryRun && options.level === "local") {
+  if (dirty && !options.dryRun && !options.designArgs && options.level === "local") {
     console.error(
       [
         setupDirty
@@ -1304,7 +1310,12 @@ async function main(argv) {
     options.changes ??
     (batchSince
       ? git(["diff", "--name-only", batchSince, "HEAD"]).split("\n").filter(Boolean)
-      : changedFiles(mergeBase));
+      : setupDirty
+        ? // What the set-up wrote is not the branch's change: plan from the commit alone.
+          git(["diff", "--name-only", mergeBase, "HEAD"], git(["rev-parse", "--show-toplevel"]))
+            .split("\n")
+            .filter(Boolean)
+        : changedFiles(mergeBase));
   const level = options.level;
   const timings = loadTimings(TIMINGS);
   const graph = importGraph();
@@ -1509,9 +1520,8 @@ async function main(argv) {
             "these, so the batch check would refuse to run after this pull request merges. Commit " +
             "what the set-up writes, or keep it from being written.",
           "",
-          "```",
-          ...dirtyReport(dirtyAtStart),
-          "```",
+          // Indented, not fenced: a diff of a Markdown file can hold a fence of its own.
+          ...dirtyReport(dirtyAtStart).map((line) => `    ${line}`),
           "",
         ]
       : []),

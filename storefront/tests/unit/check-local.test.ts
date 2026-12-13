@@ -485,9 +485,9 @@ describe("dirtyReport (#524)", () => {
       "Uncommitted (git status --porcelain):",
       "   M magento/app/etc/config.php",
       "  ?? magento/pub/stray.txt",
-      "git diff --stat:",
+      "git diff --stat HEAD:",
       "   magento/app/etc/config.php | 2 +-",
-      "git diff:",
+      "git diff HEAD:",
       "-        'Shubo_Downloads' => 1,",
       "+        'Shubo_Downloads' => 1,",
     ]);
