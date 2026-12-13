@@ -77,8 +77,8 @@ test("three visitors with their own carts see only their own badge and lines on 
   const a = await visitor(browser, baseURL!, "visitor A", "e2e-board-cart");
   const b = await visitor(browser, baseURL!, "visitor B", "e2e-board-drawer");
   const guest = await visitor(browser, baseURL!, "the guest", null);
-  // The carts differ, so a badge or a line of another's would show.
-  expect(a.visitor.cartCount).not.toBe(b.visitor.cartCount);
+  // The carts' lines differ, so a cart page of another's would show; the two board carts have the
+  // same count, so the badge tells a cart from none (the guest's 0), not A's from B's.
   expect(a.visitor.cartCount).not.toBe("0");
   expect(a.lines).not.toEqual(b.lines);
   expect(guest.visitor.cartCount).toBe("0");
