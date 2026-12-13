@@ -45,6 +45,7 @@ Format: ID · date · status · who.
 | D-160 (a code owner's approval holds a change to the review workflow) | D-161, then D-173 |
 | D-164 (the guarded paths still wait for his Approve; a guarded pull request holds the queue) | D-173 |
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
+| D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2351,7 +2352,7 @@ Known limits: the workflow ran from `main`, so its absence cannot show on #508's
 
 ## D-179 · 2026-12-13 · Accepted · Owner (previews "deploy far less often and the limit is no longer hit", 2026-12-13, relayed by the coordinator), Claude (how; #520)
 
-**Only a push to `staging` deploys on Vercel by itself. `main` and the sessions' task branches (`claude/**`) do not; a preview of any branch is made on request.** Amends D-060's "pull-request previews build against staging Magento": they still do, when one is made. Spec 09 section 7, `docs/COMMANDS.md` ("Staging").
+**Only a push to `staging` deploys on Vercel by itself. `main` and the sessions' task branches (`claude/**`) do not; a preview of any branch is made on request.** Amends D-060's "pull-request previews build against staging Magento" and D-157's "Pull-request previews and `main` build on Vercel": a preview still builds against staging Magento, when one is made, and `main` no longer builds. Spec 09 section 7, `docs/COMMANDS.md` ("Staging").
 
 - **Why.** Vercel's Hobby plan allows 100 deployments a day (Vercel's documentation, "Limits": "Deployments Created per Day: 100"). On 2026-12-12 eleven pull requests with many pushes each used them up, and from the evening on new deployments were refused: the Vercel status on pull requests was red, and a staging release would not have built. Nobody looks at a task branch's preview by default: the checks that decide a merge run in CI against the fixture origin, and a batch is looked at on staging.
 - **How.** `storefront/vercel.ts` sets `git.deploymentEnabled` to `{ main: false, staging: true, "claude/**": false }`. Vercel matches the keys with minimatch ("Git Configuration": "Use minimatch syntax to define behavior for multiple branches"), where `*` stops at a slash and `**` does not, so `claude/**` matches `claude/497-wishlist-boards` and a deeper name too (checked with the installed `minimatch` 10.2.6 and `tests/unit/vercel-config.test.ts`). An unnamed branch deploys ("By default, any unspecified branch is set to `true`"), and a branch matching several rules deploys when one is true.
