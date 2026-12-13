@@ -189,7 +189,13 @@ jobs:
           CHECKED: ${{ steps.check.outcome }}
         run: |
           # Only the references may change: anything else, untracked files included, refuses the push.
-          other="$(git status --porcelain=v1 --untracked-files=all --no-renames | cut -c4- | grep -v '^storefront/design/reference/' || true)"
+          # git's output is read first and its failure stops the step; only then is it filtered, so a
+          # failing git status never reads as nothing outside the references. grep's 1 is "every line
+          # is a reference", 2 an error.
+          status="$(git status --porcelain=v1 --untracked-files=all --no-renames)" \
+            || { echo "::error::git status failed; nothing is pushed."; exit 1; }
+          other="$(printf '%s\n' "$status" | cut -c4- | { grep -v '^storefront/design/reference/' || [ $? -eq 1 ]; })" \
+            || { echo "::error::Filtering git status failed; nothing is pushed."; exit 1; }
           if [ -n "$other" ]; then
             echo "::error::The export changed files outside storefront/design/reference/; nothing is pushed."
             printf '%s\n' "$other"
