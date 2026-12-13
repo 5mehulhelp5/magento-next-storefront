@@ -1180,7 +1180,7 @@ function accountWishlistBoard(empty: boolean): Partial<Board> {
 /**
  * The wishlist's cards, one region each (#497): the board does not stretch a card to its row, so
  * each card's buttons follow its own content. The fourth card is the reduced price, whose board
- * draws a discount badge the shop's tiles never draw (spec 03 section 3.1): the badge widens the
+ * draws a discount badge the shop's tiles do not draw yet (#285): the badge widens the
  * price and wraps the stock badge onto a second row, 26 px the shop's card cannot match, so that
  * card is expected-fail on #285. Each card masks its image (DS-4's), as every card region does.
  */
@@ -1198,7 +1198,8 @@ function wishlistCards(): Region[] {
     },
     // A card is as tall as its row, and the board's row is card 4's: its discount badge wraps the
     // stock badge onto a second row (#285), 4 px taller than the shop's tallest card. The cards are
-    // compared above that, without their last 5 px rows (the bottom edge included).
+    // compared above that, without their last 5 px rows: the bottom edge, so the card's bottom
+    // hairline (`border-b` on `wishlist-item`) is compared by nothing on this board until #285.
     crop: {
       height: 479,
       reason: "the row's height is card 4's, whose board draws the discount badge (#285)",
@@ -1234,13 +1235,13 @@ function wishlistCards(): Region[] {
         board: [".nl-img", ".nl-price"],
         page: ['[data-slot="product-card-image"]', '[data-slot="tile-price"]'],
         reason:
-          "the image is DS-4's; the reduced price: the shop's tiles draw no discount badge (spec 03 section 3.1), the board's '−40 %'",
+          "the image is DS-4's; the reduced price: the shop's tiles draw no discount badge yet (#285), the board's '−40 %'",
       },
       waived: [
         {
           element: 'status "−40 %"',
           reason: "the tiles draw no discount badge: the regular price struck through says it",
-          decision: "spec 03 section 3.1: a tile's price is Magento's final and regular price",
+          decision: "#285: the tiles' discount badge is not built yet",
         },
       ],
     }),
