@@ -21,7 +21,8 @@
 # signature) or never restored (no workflow restores the pnpm store, D-172). The job `push` runs
 # none of the branch's code: a fresh checkout of the commit recorded, the recordings' diff applied
 # (only plain files named as the recorder names them, storefront/tests/fixtures/origin/<Operation>/
-# <16 hex>.json, so never a CLAUDE.md or a .claude/ folder, which are guarded paths; #509), git's
+# <16 hex>.json, so never a CLAUDE.md or a .claude/ folder, which are guarded paths; #509; every
+# entry of mode 100644 on both sides, or absent on one, #515), git's
 # hooks off, and RECORDINGS_PUSH_TOKEN in that job and its environment alone. A token of the
 # owner's, because a push made with GITHUB_TOKEN starts no workflow, so the pull request's CI would
 # not run on the recordings. It cannot loop: this workflow has no push or pull_request trigger.
@@ -254,8 +255,23 @@ jobs:
           # none is a CLAUDE.md or a .claude/ folder (guarded paths, #509). A name git quotes (a
           # newline, a control or non-ASCII byte) starts with '"' and is refused too. Anything else in
           # the diff refuses the push.
-          bad="$(git -c core.quotePath=true diff --cached --name-only --no-renames | grep -vE '^storefront/tests/fixtures/origin/[A-Za-z0-9_]+/[0-9a-f]{16}[.]json$' || true)"
-          modes="$(git diff --cached --summary --no-renames | grep -vE '^ (create|delete) mode 100644 storefront/tests/fixtures/origin/' || true)"
+          # Every entry's mode, not only a created, deleted or mode-changed one's: both sides 100644, or
+          # 000000 on the absent side of a creation or a deletion, so a content change to a path already
+          # committed as a symlink, an executable or a gitlink is refused too (#515).
+          # git's output is read first and its failure stops the step; only then is it filtered, so a
+          # failing git diff never reads as nothing refused. grep's 1 is "no line refused", 2 an error.
+          names="$(git -c core.quotePath=true diff --cached --name-only --no-renames)" \
+            || { echo "::error::git diff --name-only failed; not pushed."; exit 1; }
+          raw="$(git -c core.quotePath=true diff --cached --raw --no-renames --no-abbrev)" \
+            || { echo "::error::git diff --raw failed; not pushed."; exit 1; }
+          if [ -z "$names" ] || [ -z "$raw" ]; then
+            echo "::error::The recordings' diff stages nothing; not pushed."
+            exit 1
+          fi
+          bad="$(printf '%s\n' "$names" | { grep -vE '^storefront/tests/fixtures/origin/[A-Za-z0-9_]+/[0-9a-f]{16}[.]json$' || [ $? -eq 1 ]; })" \
+            || { echo "::error::Filtering the names failed; not pushed."; exit 1; }
+          modes="$(printf '%s\n' "$raw" | { grep -vE "^:(100644 100644 [0-9a-f]+ [0-9a-f]+ M|000000 100644 [0-9a-f]+ [0-9a-f]+ A|100644 000000 [0-9a-f]+ [0-9a-f]+ D)"$'\t' || [ $? -eq 1 ]; })" \
+            || { echo "::error::Filtering the modes failed; not pushed."; exit 1; }
           if [ -n "$bad" ] || [ -n "$modes" ]; then
             echo "::error::The recordings' diff touches more than plain recordings, storefront/tests/fixtures/origin/<Operation>/<16 hex>.json; not pushed."
             printf '%s\n' "$bad" "$modes"
