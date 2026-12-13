@@ -1196,6 +1196,13 @@ function wishlistCards(): Region[] {
       page: ['[data-slot="product-card-image"]'],
       reason: "the image is DS-4's",
     },
+    // A card is as tall as its row, and the board's row is card 4's: its discount badge wraps the
+    // stock badge onto a second row (#285), 4 px taller than the shop's tallest card. The cards are
+    // compared above that, without their last 5 px rows (the bottom edge included).
+    crop: {
+      height: 479,
+      reason: "the row's height is card 4's, whose board draws the discount badge (#285)",
+    },
     ...extra,
   });
   return [
@@ -1220,6 +1227,7 @@ function wishlistCards(): Region[] {
       ],
     }),
     card(4, {
+      crop: undefined,
       status: "expected-fail",
       issue: 285,
       mask: {
