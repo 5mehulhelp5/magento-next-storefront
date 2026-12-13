@@ -101,6 +101,12 @@ export const fixtures = {
    * (`e2e-…@example.com`); answers its number.
    */
   placeOrder: (email: string) => control<string>("POST", "orders/place", { email }),
+  /**
+   * #441: places an order of E2E-DOWNLOAD for a test customer; `invoiced` makes its link available,
+   * else it stays pending; `downloads` above 0 limits it to that many. Answers its number.
+   */
+  placeDownloadOrder: (email: string, invoiced: boolean, downloads: number) =>
+    control<string>("POST", "orders/place-download", { email, invoiced, downloads }),
   /** P5-3: deletes a cart by its masked ID (spec 05 check 6); answers whether there was one. */
   deleteCart: (cartId: string) => control<boolean>("POST", "carts/delete", { cartId }),
   /**

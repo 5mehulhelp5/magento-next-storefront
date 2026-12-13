@@ -5,6 +5,7 @@ import { NewsletterSwitch } from "@/components/account/account-actions";
 import { AddressForm } from "@/components/account/address-form";
 import { AddressFormPlaceholder } from "@/components/account/address-edit";
 import { AddressesView } from "@/components/account/addresses-view";
+import { DownloadsView } from "@/components/account/downloads-view";
 import { OrderView } from "@/components/account/order-view";
 import { OrdersView } from "@/components/account/orders-view";
 import { OverviewView } from "@/components/account/overview-view";
@@ -40,6 +41,7 @@ import { LoadingRegion } from "@/components/ui/loading-region";
 import { Placeholder } from "@/components/ui/placeholder";
 import type { ViewLine } from "@/lib/cart/browser";
 import type { AccountAddress, OrderDetail, OrderSummary } from "@/lib/customer/types";
+import type { PurchasedDownload } from "@/lib/downloads/types";
 import { getNavigation, getProduct } from "@/lib/catalog/server";
 import type { ProductTile } from "@/lib/catalog/types";
 import type { Wishlist } from "@/lib/wishlist/types";
@@ -207,6 +209,36 @@ const ACCOUNT_ORDERS: readonly OrderSummary[] = [
   { ...ACCOUNT_ORDER, number: "000000027", tone: "refunded", status: "Closed", canReorder: false },
   { ...ACCOUNT_ORDER, number: "000000019", tone: "canceled", status: "Canceled", tracking: null },
   { ...ACCOUNT_ORDER, number: "000000012", tone: "open", status: "Processing", tracking: null },
+];
+
+const ACCOUNT_DOWNLOADS: readonly PurchasedDownload[] = [
+  {
+    order: "000000031",
+    date: "2026-11-12",
+    title: "Linen shirt pattern",
+    linkTitle: "Sizes 34-40",
+    status: "available",
+    remaining: 3,
+    key: "c2h1Ym8tYQ,,",
+  },
+  {
+    order: "000000027",
+    date: "2026-11-02",
+    title: "Wool coat pattern",
+    linkTitle: "Instructions",
+    status: "pending",
+    remaining: null,
+    key: "c2h1Ym8tYg,,",
+  },
+  {
+    order: "000000019",
+    date: "2026-10-21",
+    title: "Silk scarf pattern",
+    linkTitle: "Print file",
+    status: "expired",
+    remaining: 0,
+    key: "c2h1Ym8tYw,,",
+  },
 ];
 
 export default async function PlaceholdersFixture() {
@@ -633,6 +665,13 @@ async function RecordedPairs({
           />
         }
         placeholder={<OrdersView page={null} t={t} locale={locale} />}
+      />
+      <Pair
+        name="account-downloads"
+        fallbacks={["DownloadsView"]}
+        loose={["download-status", "download-link"]}
+        content={<DownloadsView downloads={ACCOUNT_DOWNLOADS} t={t} locale={locale} />}
+        placeholder={<DownloadsView downloads={null} t={t} locale={locale} />}
       />
       <Pair
         name="account-order"

@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\CustomerDownloadableGraphQl\Model\Resolver\CustomerDownloadableProducts">
+        <plugin name="shubo_downloads_purchased_link_fields" type="Shubo\Downloads\Plugin\PurchasedLinkFields"/>
+    </type>
+</config>

@@ -97,6 +97,12 @@ class Control implements ControlInterface
         return $this->orders->place($email);
     }
 
+    public function placeDownloadOrder(string $email, bool $invoiced = true, int $downloads = 0): string
+    {
+        $this->guard->check();
+        return $this->orders->placeDownload($email, $invoiced, $downloads);
+    }
+
     public function requestNewsletterConfirmation(string $email): int
     {
         $this->guard->check();

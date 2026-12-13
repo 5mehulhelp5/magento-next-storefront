@@ -2282,6 +2282,13 @@ export type ReorderAccountOrderMutationVariables = Exact<{
 
 export type ReorderAccountOrderMutation = { reorderItems: { cart: { id: string }, userInputErrors: Array<{ message: string } | null> } | null };
 
+export type PurchasedDownloadFieldsFragment = { order_increment_id: string | null, date: string | null, status: string | null, remaining_downloads: string | null, title: string | null, link_title: string | null, link_hash: string | null };
+
+export type CustomerDownloadsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type CustomerDownloadsQuery = { customerDownloadableProducts: { items: Array<{ order_increment_id: string | null, date: string | null, status: string | null, remaining_downloads: string | null, title: string | null, link_title: string | null, link_hash: string | null } | null> | null } | null };
+
 export type SearchResultsQueryVariables = Exact<{
   search: string;
   filter?: ProductAttributeFilterInput | null | undefined;
@@ -3610,6 +3617,17 @@ export const OrderSummaryFieldsFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"OrderSummaryFields"}) as unknown as TypedDocumentString<OrderSummaryFieldsFragment, unknown>;
+export const PurchasedDownloadFieldsFragmentDoc = new TypedDocumentString(`
+    fragment PurchasedDownloadFields on CustomerDownloadableProduct {
+  order_increment_id
+  date
+  status
+  remaining_downloads
+  title
+  link_title
+  link_hash
+}
+    `, {"fragmentName":"PurchasedDownloadFields"}) as unknown as TypedDocumentString<PurchasedDownloadFieldsFragment, unknown>;
 export const WishlistItemsFieldsFragmentDoc = new TypedDocumentString(`
     fragment WishlistItemsFields on Wishlist {
   items_v2(currentPage: 1, pageSize: $pageSize) {
@@ -5837,6 +5855,23 @@ export const ReorderAccountOrderDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ReorderAccountOrderMutation, ReorderAccountOrderMutationVariables>;
+export const CustomerDownloadsDocument = new TypedDocumentString(`
+    query CustomerDownloads {
+  customerDownloadableProducts {
+    items {
+      ...PurchasedDownloadFields
+    }
+  }
+}
+    fragment PurchasedDownloadFields on CustomerDownloadableProduct {
+  order_increment_id
+  date
+  status
+  remaining_downloads
+  title
+  link_title
+  link_hash
+}`) as unknown as TypedDocumentString<CustomerDownloadsQuery, CustomerDownloadsQueryVariables>;
 export const SearchResultsDocument = new TypedDocumentString(`
     query SearchResults($search: String!, $filter: ProductAttributeFilterInput, $sort: ProductAttributeSortInput, $pageSize: Int!, $currentPage: Int!) {
   products(

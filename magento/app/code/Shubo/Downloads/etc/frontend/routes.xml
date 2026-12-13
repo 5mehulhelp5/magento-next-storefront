@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="standard">
+        <route id="shubo_downloads" frontName="shubo-downloads">
+            <module name="Shubo_Downloads"/>
+        </route>
+    </router>
+</config>
