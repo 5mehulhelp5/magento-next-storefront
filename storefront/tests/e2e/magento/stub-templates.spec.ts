@@ -40,3 +40,117 @@ test("a category URL with listing parameters is served by the refine view", asyn
   await page.goto("/women/clothing/dresses");
   await expect(page.locator('main[data-template="category"] [data-view="default"]')).toBeVisible();
 });
+
+// TEMPORARY DIAGNOSTICS for #504 (removed before the final state): the product page loaded many
+// times, each in a fresh context, with a timeline of the price slot's states, the page's fetches
+// (Server Actions "A", router RSC requests "R") and the load event, relative to navigation start.
+// It always fails, so that check:local prints its summary (the step log's last 30 lines).
+const PROBE_RUNS = 30;
+
+const probeInit = () => {
+  const log: [string, number][] = [];
+  (window as unknown as { __probe: typeof log }).__probe = log;
+  const rec = (key: string) => log.push([key, Math.round(performance.now())]);
+  let last = "";
+  const check = () => {
+    const prices = document.querySelectorAll('[data-slot="product-price"]');
+    const el = prices[0];
+    const err = document.querySelector("[data-region-error]");
+    const state = !el
+      ? err
+        ? `err:${err.getAttribute("data-region-error")}`
+        : "absent"
+      : (el.textContent ?? "").includes("From")
+        ? "from"
+        : el.getAttribute("aria-busy")
+          ? "busy"
+          : `other:${(el.textContent ?? "").slice(0, 16)}`;
+    const sku = document.body?.textContent?.includes("W-DRS-01") ? "S" : "-";
+    const now = `${state}${prices.length > 1 ? `x${prices.length}` : ""}/${sku}`;
+    if (now !== last) {
+      last = now;
+      rec(now);
+    }
+  };
+  new MutationObserver(check).observe(document, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+  });
+  addEventListener("load", () => rec("load"));
+  const original = window.fetch;
+  window.fetch = async function (this: Window, input: RequestInfo | URL, init?: RequestInit) {
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : {}));
+    const url = input instanceof Request ? input.url : String(input);
+    const tag = headers.has("next-action")
+      ? "A"
+      : headers.has("rsc") || url.includes("_rsc")
+        ? "R"
+        : "F";
+    rec(`${tag}>`);
+    try {
+      const response = await original.call(this, input, init);
+      rec(`${tag}<${response.status}`);
+      return response;
+    } catch (error) {
+      rec(`${tag}!`);
+      throw error;
+    }
+  } as typeof fetch;
+};
+
+test("PROBE #504: the product page's price over many loads", async ({ browser }) => {
+  test.setTimeout(PROBE_RUNS * 15_000 + 60_000);
+  const rows: { ok: boolean; line: string; changedAfterLoad: boolean; loadMs: number }[] = [];
+  for (let run = 0; run < PROBE_RUNS; run += 1) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(`pe:${error.message.slice(0, 60)}`));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(`ce:${message.text().slice(0, 60)}`);
+    });
+    await page.addInitScript(probeInit);
+    const response = await page.goto("/linen-wrap-dress");
+    const html = (await response?.text()) ?? "";
+    let ok = true;
+    try {
+      await expect(page.getByText("W-DRS-01")).toBeVisible();
+      await expect(page.locator('[data-slot="product-price"]')).toContainText(
+        en.product.priceFrom,
+        { timeout: 5000 },
+      );
+    } catch {
+      ok = false;
+    }
+    await page.waitForTimeout(3000);
+    const log = await page.evaluate(
+      () => (window as unknown as { __probe: [string, number][] }).__probe,
+    );
+    const load = log.find(([key]) => key === "load")?.[1] ?? -1;
+    const states = log.filter(([key]) => /^(from|busy|absent|err|other)/.test(key));
+    const changedAfterLoad = states.some(([, at]) => at > load);
+    const server = html.includes("$RX") ? " html:$RX" : "";
+    rows.push({
+      ok,
+      changedAfterLoad,
+      loadMs: load,
+      line: `#${run}${ok ? "" : " FAIL"}${server} ${log.map(([k, at]) => `${k}@${at}`).join(" ")}${errors.length ? ` ${errors.slice(0, 2).join(" | ")}` : ""}`,
+    });
+    await context.close();
+  }
+  const fails = rows.filter((row) => !row.ok);
+  const changed = rows.filter((row) => row.changedAfterLoad);
+  const loads = rows.map((row) => row.loadMs).sort((a, b) => a - b);
+  const lines = [
+    `runs=${rows.length} fail=${fails.length} stateChangedAfterLoad=${changed.length} load median=${loads[loads.length >> 1]} max=${loads.at(-1)}`,
+    ...fails.slice(0, 4).map((row) => row.line.slice(0, 600)),
+    ...changed
+      .filter((row) => row.ok)
+      .slice(0, 3)
+      .map((row) => row.line.slice(0, 400)),
+    ...rows.slice(0, 2).map((row) => row.line.slice(0, 400)),
+  ];
+  expect(lines.join("\n")).toBe("PROBE");
+});
