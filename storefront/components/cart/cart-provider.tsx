@@ -157,9 +157,11 @@ function CartLinesHint() {
     : summary && !summary.failed
       ? summary.lineCount
       : null;
+  // A cart action's answer is a cart the cookie names; the summary says so itself (D-181).
+  const hasCart = Boolean(snapshot.cart) || summary?.cart === true;
   useEffect(() => {
-    if (lines !== null) writeCartLinesInBrowser(lines);
-  }, [lines]);
+    if (lines !== null) writeCartLinesInBrowser(lines, hasCart);
+  }, [lines, hasCart]);
   return null;
 }
 

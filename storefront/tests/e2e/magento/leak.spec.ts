@@ -165,9 +165,8 @@ async function expectCartLines(page: Page, names: string[], label: string) {
     await expect(page.locator('[data-slot="cart-empty"]:visible'), label).toBeVisible();
     return;
   }
-  const cart = page.locator('main [data-slot="cart-page"]:visible:not([aria-busy="true"])');
-  await expect(cart, label).toBeVisible();
-  expect(await cart.locator('[data-slot="cart-line-name"]').allInnerTexts(), label).toEqual(names);
+  const read = await cartLineNames(page);
+  expect(read, `${label}: ${JSON.stringify(read)}`).toEqual(names);
 }
 
 test("two customers and a guest never receive each other's data, on any page or after Back", async ({
@@ -199,10 +198,12 @@ test("two customers and a guest never receive each other's data, on any page or 
   await aPage.goto("/account/orders");
   await aPage.waitForLoadState("networkidle");
   const aCount = (await cartCount(aPage).first().textContent()) ?? "";
-  // A's own cart page, alone: the lines every later visit must show (as Magento names them).
+  // The lines every later visit of A's cart page must show, exactly (newest first, as Magento
+  // sorts them, lib/cart/types.ts); the received list is in the message.
+  const aLines = ["E2E Simple"];
   await aPage.goto("/cart");
-  const aLines = await cartLineNames(aPage);
-  expect(aLines.join(" | ")).toContain("E2E Simple");
+  const aRead = await cartLineNames(aPage);
+  expect(aRead, `A's cart page at setup: ${JSON.stringify(aRead)}`).toEqual(aLines);
 
   // Visitor B: another customer, with a cart and a wishlist of their own, on a phone.
   const bCustomer = customer("b");
@@ -214,11 +215,12 @@ test("two customers and a guest never receive each other's data, on any page or 
   await bPage.goto("/account");
   await bPage.waitForLoadState("networkidle");
   const bCount = (await cartCount(bPage).first().textContent()) ?? "";
+  const bLines = ["E2E Downloadable", "E2E Virtual"];
   await bPage.goto("/cart");
-  const bLines = await cartLineNames(bPage);
-  expect(bLines.join(" | ")).toContain("E2E Virtual");
-  expect(bLines.join(" | ")).toContain("E2E Downloadable");
-  expect(bLines).not.toEqual(aLines);
+  const bRead = await cartLineNames(bPage);
+  expect(bRead, `B's cart page at setup: ${JSON.stringify(bRead)}`).toEqual(bLines);
+  // No line name in common, so a line of the other's on a cart page fails the exact comparison.
+  expect(bLines.filter((line) => aLines.includes(line))).toEqual([]);
   expect(bCount).not.toBe(aCount);
 
   const gPage = await newPage(browser, baseURL!);
@@ -291,6 +293,13 @@ test("two customers and a guest never receive each other's data, on any page or 
 
   const visitors = [a, b, guest];
   await sweep(visitors, [...PAGES, `/account/orders/${order}`, `/account/addresses/${addressId}`]);
+  // A's order number is on A's own order pages, so its absence everywhere else means something.
+  for (const visit of ["/account/orders", `/account/orders/${order}`]) {
+    expect(
+      a.received.some((entry) => entry.visit === visit && entry.text.includes(order)),
+      `A's order number in A's ${visit}`,
+    ).toBe(true);
+  }
   expectNoLeak(
     visitors,
     new Map([

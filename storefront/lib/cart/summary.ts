@@ -37,7 +37,9 @@ export const cartSummary = cache(async (store: StoreContext): Promise<CartSummar
         { store, ...(cookie.owner === "customer" && session && { token: session.token }) },
         cookie.cartId,
       );
-      return counts === null ? STALE : { itemCount: counts.quantity, lineCount: counts.lines };
+      return counts === null
+        ? STALE
+        : { itemCount: counts.quantity, lineCount: counts.lines, cart: true };
     } catch (error) {
       unstable_rethrow(error);
       if (isCartGone(error) || error instanceof MagentoUnauthenticated) return STALE;

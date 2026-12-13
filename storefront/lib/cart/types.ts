@@ -18,6 +18,11 @@ export type CartSummary = {
    * badge shows an empty cart and the provider clears the cookie once (spec 05, section 4.3).
    */
   readonly stale?: boolean;
+  /**
+   * The cookie names a cart Magento has, empty or not: the browser may then write a hint of 0 for
+   * the cart page's placeholder, which it never does for a visitor with no cart (D-181).
+   */
+  readonly cart?: true;
 };
 
 export const EMPTY_CART_SUMMARY: CartSummary = { itemCount: 0, lineCount: 0 };

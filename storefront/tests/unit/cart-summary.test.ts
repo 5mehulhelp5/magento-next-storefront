@@ -39,15 +39,21 @@ describe("cartSummary", () => {
   it("is Magento's quantity of the cookie's cart, read as a guest", async () => {
     readCartCookie.mockResolvedValue(guestCart);
     fetchCartQuantity.mockResolvedValue({ quantity: 4, lines: 2 });
-    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 4, lineCount: 2 });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 4, lineCount: 2, cart: true });
     expect(fetchCartQuantity).toHaveBeenCalledWith({ store }, "masked");
+  });
+
+  it("says a cart exists when the cookie's cart is empty (D-181)", async () => {
+    readCartCookie.mockResolvedValue(guestCart);
+    fetchCartQuantity.mockResolvedValue({ quantity: 0, lines: 0 });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 0, lineCount: 0, cart: true });
   });
 
   it("reads a customer's cart with the session's token", async () => {
     readCartCookie.mockResolvedValue({ ...guestCart, owner: "customer" });
     readSession.mockResolvedValue({ token: "t", expiresAt: 1, customerId: 7 });
     fetchCartQuantity.mockResolvedValue({ quantity: 1, lines: 1 });
-    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 1, lineCount: 1 });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 1, lineCount: 1, cart: true });
     expect(fetchCartQuantity).toHaveBeenCalledWith({ store, token: "t" }, "masked");
   });
 

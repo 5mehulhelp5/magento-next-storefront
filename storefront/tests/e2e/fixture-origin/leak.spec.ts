@@ -46,6 +46,8 @@ async function visitor(
   baseURL: string,
   name: string,
   cartId: string | null,
+  /** The cart page's lines, exactly, newest first (the recording's order). */
+  lines: string[],
 ): Promise<{ visitor: Visitor; lines: string[] }> {
   const context = await browser.newContext({ baseURL });
   if (cartId) await setCartCookie(context, cartId, baseURL);
@@ -53,7 +55,10 @@ async function visitor(
   // Its own cart first, alone: the count and lines every later page must show.
   await page.goto("/cart");
   await page.waitForLoadState("networkidle");
-  const lines = cartId ? await cartLines(page) : [];
+  if (cartId) {
+    const read = await cartLines(page);
+    expect(read, `${name}'s cart page at setup: ${JSON.stringify(read)}`).toEqual(lines);
+  }
   const count = (await cartCount(page).first().textContent()) ?? "";
   const own = new Visitor(name, page, new URL(baseURL).origin, [], count, async (url) => {
     if (url !== "/cart") return;
@@ -64,7 +69,8 @@ async function visitor(
       ).toBeVisible();
       return;
     }
-    expect(await cartLines(page), `${name}'s cart page`).toEqual(lines);
+    const read = await cartLines(page);
+    expect(read, `${name}'s cart page: ${JSON.stringify(read)}`).toEqual(lines);
   });
   return { visitor: own, lines };
 }
@@ -74,13 +80,22 @@ test("three visitors with their own carts see only their own badge and lines on 
   baseURL,
 }) => {
   test.setTimeout(300_000);
-  const a = await visitor(browser, baseURL!, "visitor A", "e2e-board-cart");
-  const b = await visitor(browser, baseURL!, "visitor B", "e2e-board-drawer");
-  const guest = await visitor(browser, baseURL!, "the guest", null);
-  // The carts' lines differ, so a cart page of another's would show; the two board carts have the
-  // same count, so the badge tells a cart from none (the guest's 0), not A's from B's.
+  // The board carts share two products, so each is compared exactly: a line of the other's (E2E
+  // Low stock, Merino Hiking Socks) on a cart page fails it.
+  const a = await visitor(browser, baseURL!, "visitor A", "e2e-board-cart", [
+    "Linen Wrap Dress",
+    "Wool Mini Skirt",
+    "E2E Low stock",
+  ]);
+  const b = await visitor(browser, baseURL!, "visitor B", "e2e-board-drawer", [
+    "Linen Wrap Dress",
+    "Wool Mini Skirt",
+    "Merino Hiking Socks",
+  ]);
+  const guest = await visitor(browser, baseURL!, "the guest", null, []);
+  // The two board carts have the same count, so the badge tells a cart from none (the guest's 0),
+  // not A's from B's; their cart pages tell those apart.
   expect(a.visitor.cartCount).not.toBe("0");
-  expect(a.lines).not.toEqual(b.lines);
   expect(guest.visitor.cartCount).toBe("0");
 
   const visitors = [a.visitor, b.visitor, guest.visitor];
