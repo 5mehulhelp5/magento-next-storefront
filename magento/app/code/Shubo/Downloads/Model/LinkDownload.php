@@ -127,16 +127,21 @@ class LinkDownload
         return $changed === 1;
     }
 
-    /** Gives back a download claimed for a file that then could not be sent at all. */
+    /**
+     * Gives back a download claimed for a file that then could not be sent at all. The link is made available again
+     * only from the state this claim's own expiry leaves (`expired` with every download used); an expiry that came
+     * otherwise meanwhile (a refund, a cancellation, an admin) stays.
+     */
     public function release(Item $item): void
     {
         $connection = $this->resource->getConnection();
         $connection->update(
             $this->resource->getTableName('downloadable_link_purchased_item'),
             [
+                // Before the count in the SET list, so it reads the count as it was.
                 'status' => new Expression(sprintf(
                     'IF(status = %s AND number_of_downloads_bought > 0'
-                    . ' AND number_of_downloads_used - 1 < number_of_downloads_bought, %s, status)',
+                    . ' AND number_of_downloads_used = number_of_downloads_bought, %s, status)',
                     $connection->quote(Item::LINK_STATUS_EXPIRED),
                     $connection->quote(Item::LINK_STATUS_AVAILABLE)
                 )),

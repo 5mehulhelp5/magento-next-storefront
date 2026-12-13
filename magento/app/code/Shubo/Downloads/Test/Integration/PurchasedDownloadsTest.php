@@ -324,6 +324,26 @@ class PurchasedDownloadsTest extends TestCase
     }
 
     #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
+    public function testAReleaseKeepsAnExpiryThatCameOtherwise(): void
+    {
+        $owner = $this->customerId('owner');
+        $hash = $this->addLink($owner, 'available', 5, 1);
+        $download = Bootstrap::getObjectManager()->create(LinkDownload::class);
+        $this->assertTrue($download->claim($this->item($hash), $owner));
+        // A refund while the file failed to send: the link is expired with downloads left.
+        $resource = Bootstrap::getObjectManager()->get(ResourceConnection::class);
+        $resource->getConnection()->update(
+            $resource->getTableName('downloadable_link_purchased_item'),
+            ['status' => 'expired'],
+            ['link_hash = ?' => $hash]
+        );
+        $download->release($this->item($hash));
+        $saved = $this->item($hash);
+        $this->assertSame(1, (int) $saved->getNumberOfDownloadsUsed());
+        $this->assertSame('expired', $saved->getStatus());
+    }
+
+    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
     public function testAUrlLinkIsNotServedWhileUrlLinksAreOff(): void
     {
         $hash = $this->addLink($this->customerId('owner'), 'available', 0, 0, 'Pattern', 'https://example.com/a.pdf');

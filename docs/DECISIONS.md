@@ -2370,7 +2370,7 @@ Rejected:
 - **A REST route** (`webapi.xml`): Magento's web API serialises an answer and cannot stream a file.
 - **A Server Action that returns the file:** an action answers RSC, not a file the browser saves.
 
-Known limits: a download cut off mid-way is counted (above). With URL links turned on, a linked server can still redirect while Magento reads it. Checked in Magento's PHPUnit (`Test/Integration/PurchasedDownloadsTest.php`, `PurchasedLinkFieldsTest.php`) and the browser test `tests/e2e/magento/downloads.spec.ts`, both in the Magento check, not in this cloud session, which has no Magento.
+Known limits: a download cut off mid-way is counted (above). A give-back reinstates a link only from its own claim's expiry (`expired` with every download used); a refund that expires the link in the same moment as its last download, before a send that then fails, is undone by the give-back (the window is the milliseconds between the claim and a failure before the headers). With URL links turned on, a linked server can still redirect while Magento reads it. Checked in Magento's PHPUnit (`Test/Integration/PurchasedDownloadsTest.php`, `PurchasedLinkFieldsTest.php`) and the browser test `tests/e2e/magento/downloads.spec.ts`, both in the Magento check, not in this cloud session, which has no Magento.
 
 ## D-178 · 2026-12-13 · Accepted · Claude (#441; owner may override: no board)
 
