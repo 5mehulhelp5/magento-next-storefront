@@ -60,7 +60,7 @@ async function visitor(
     expect(read, `${name}'s cart page at setup: ${JSON.stringify(read)}`).toEqual(lines);
   }
   const count = (await cartCount(page).first().textContent()) ?? "";
-  const own = new Visitor(name, page, new URL(baseURL).origin, [], count, async (url) => {
+  const own = new Visitor(name, page, new URL(baseURL).origin, {}, count, async (url) => {
     if (url !== "/cart") return;
     if (lines.length === 0) {
       await expect(

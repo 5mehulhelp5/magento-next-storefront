@@ -104,7 +104,7 @@ async function addAddress(page: Page, names: { first: string; last: string }, st
 }
 
 /** What identifies a signed-in visitor's session: the token, the cart's ID, the sealed cookies. */
-async function sessionMarkers(page: Page): Promise<string[]> {
+async function sessionMarkers(page: Page): Promise<Record<string, string>> {
   const cookies = await page.context().cookies();
   const sealed = cookies.filter((c) => c.name === "sf_session" || c.name === "sf_cart");
   const session = sealed.find((c) => c.name === "sf_session");
@@ -115,7 +115,11 @@ async function sessionMarkers(page: Page): Promise<string[]> {
   expect(data?.token, "the session's token").toBeTruthy();
   const cart = await readCartCookieOf(page.context());
   expect(cart?.cartId, "the cart's ID").toBeTruthy();
-  return [data!.token, cart!.cartId, ...sealed.map((c) => c.value)];
+  return {
+    token: data!.token,
+    "cart ID": cart!.cartId,
+    ...Object.fromEntries(sealed.map((c) => [`${c.name} cookie`, c.value])),
+  };
 }
 
 type Customer = {
@@ -229,16 +233,16 @@ test("two customers and a guest never receive each other's data, on any page or 
     "visitor A",
     aPage,
     origin,
-    [
-      aCustomer.names.first,
-      aCustomer.names.last,
-      aCustomer.email,
+    {
+      "first name": aCustomer.names.first,
+      "last name": aCustomer.names.last,
+      "e-mail": aCustomer.email,
       street,
-      order,
-      downloadOrder,
-      fileKey,
+      "order number": order,
+      "download order number": downloadOrder,
+      "download key": fileKey,
       ...(await sessionMarkers(aPage)),
-    ],
+    },
     aCount,
     async (url) => {
       await hearts(aPage, ["/e2e-simple"])(url);
@@ -249,12 +253,12 @@ test("two customers and a guest never receive each other's data, on any page or 
     "visitor B",
     bPage,
     origin,
-    [
-      bCustomer.names.first,
-      bCustomer.names.last,
-      bCustomer.email,
+    {
+      "first name": bCustomer.names.first,
+      "last name": bCustomer.names.last,
+      "e-mail": bCustomer.email,
       ...(await sessionMarkers(bPage)),
-    ],
+    },
     bCount,
     async (url) => {
       await hearts(bPage, ["/e2e-virtual"])(url);
@@ -286,7 +290,7 @@ test("two customers and a guest never receive each other's data, on any page or 
       }
     },
   );
-  const guest = new Visitor("the guest", gPage, origin, [], "0", async (url) => {
+  const guest = new Visitor("the guest", gPage, origin, {}, "0", async (url) => {
     await hearts(gPage, [])(url);
     if (url === "/cart") await expectCartLines(gPage, [], "the guest's cart page");
   });
@@ -318,7 +322,8 @@ test("two customers and a guest never receive each other's data, on any page or 
   );
 
   // A's order and address, asked for by B: the page's own "not found" view (a request-time page
-  // answers 200 before its hole reads Magento), and nothing of A's in the answer.
+  // answers 200 before its hole reads Magento), and nothing of A's in the answer but what B's own
+  // URL named (the order number, which the page's trail shows from it).
   for (const [path, missing] of [
     [`/account/orders/${order}`, 'data-slot="order-missing"'],
     [`/account/addresses/${addressId}`, en.accountPages.addressMissing],
@@ -327,7 +332,10 @@ test("two customers and a guest never receive each other's data, on any page or 
     expect(answer.status(), `${path} for B`).toBe(200);
     const text = await answer.text();
     expect(text, `${path} for B`).toContain(missing);
-    for (const marker of a.markers) expect(text, `${path} for B`).not.toContain(marker);
+    for (const [label, value] of Object.entries(a.markers)) {
+      if (path.includes(value)) continue;
+      expect(text.includes(value), `A's ${label} in ${path} for B`).toBe(false);
+    }
   }
   const foreign = await bPage.request.post(filePath, {
     headers: { Origin: origin },

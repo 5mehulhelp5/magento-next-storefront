@@ -360,7 +360,7 @@ export class Visitor {
     /** The storefront's origin: only its responses are kept. */
     private readonly origin: string,
     /** Strings that only this visitor's data or session contains. */
-    readonly markers: string[],
+    readonly markers: Readonly<Record<string, string>>,
     /** The badge's count this visitor's cart has. */
     public cartCount: string,
     /** Checks this visitor's own state on a page (the wishlist heart). */
@@ -466,20 +466,31 @@ export class Visitor {
     await Promise.all(pending);
   }
 
-  /** The responses that hold any of `markers`, with the markers each holds. */
-  found(markers: readonly string[]) {
+  /**
+   * The responses that hold any of `markers`, by the markers' labels (never their values: the log
+   * is public). A marker the visitor's own request named (in its URL: A's order number, asked for by
+   * B, is echoed by B's page; the sign-in redirect keeps it in `next`) came from that visitor, so it
+   * is not counted.
+   */
+  found(markers: Readonly<Record<string, string>>) {
     return this.received
-      .map((entry) => ({
-        visit: entry.visit,
-        url: entry.url,
-        markers: markers.filter((marker) => entry.text.includes(marker)),
-      }))
-      .filter((entry) => entry.markers.length > 0);
+      .map((entry) => {
+        const sent = decodeURIComponentSafe(entry.url);
+        return {
+          visit: entry.visit,
+          url: entry.url,
+          labels: Object.entries(markers)
+            .filter(([, value]) => entry.text.includes(value) && !sent.includes(value))
+            .map(([label]) => label),
+        };
+      })
+      .filter((entry) => entry.labels.length > 0);
   }
 
   /** The responses that hold this visitor's own data. */
   ownResponses() {
-    return this.received.filter((entry) => this.markers.some((m) => entry.text.includes(m)));
+    const values = Object.values(this.markers);
+    return this.received.filter((entry) => values.some((m) => entry.text.includes(m)));
   }
 }
 
@@ -507,9 +518,11 @@ export function expectNoLeak(visitors: readonly Visitor[], expectOwn: Map<Visito
   for (const visitor of visitors) {
     for (const other of visitors) {
       if (other === visitor) continue;
-      expect(visitor.found(other.markers), `${visitor.name} received ${other.name}'s data`).toEqual(
-        [],
-      );
+      // One line per response, so the report fits the tail of a log that keeps only its end.
+      const leaks = visitor
+        .found(other.markers)
+        .map((e) => `${other.name}'s ${e.labels.join(", ")} in ${e.url} (visit ${e.visit})`);
+      expect(leaks, `${visitor.name} received:\n${leaks.join("\n")}\n`).toEqual([]);
     }
     expect(
       visitor.unread.filter((entry) => entry.kind === "document" || entry.action),
@@ -532,5 +545,13 @@ export function expectNoLeak(visitors: readonly Visitor[], expectOwn: Map<Visito
         `${visitor.name} saw their own data on ${url}`,
       ).toBe(true);
     }
+  }
+}
+
+function decodeURIComponentSafe(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
   }
 }
