@@ -27,7 +27,7 @@ Rank by `WORKFLOW` section 9:
 
 1. Levels 1 and 2 first and alone: a red `main`, a failed staging deploy or check, a security finding.
 2. Otherwise fill the batch three, one and one in five: the roadmap and bugs (the bugs first: open `bug` issues, "Batch check: …" issues and review findings left open, level 3; then STATUS "Next" and `docs/ROADMAP.md`'s next open tasks), then one improvement or research task, then one dependency update.
-3. Respect the limits: at most four pull requests open, one in the Magento lane, at most eight opened a day. Skip what is blocked on the inbox.
+3. Respect the limits: at most four pull requests open, one in the Magento lane, at most fifteen opened a day. Skip what is blocked on the inbox.
 4. Write the queue, each choice's reason, into "Duet state".
 
 ## Plan the batch
