@@ -45,7 +45,7 @@ test("a category URL with listing parameters is served by the refine view", asyn
 // times, each in a fresh context, with a timeline of the price slot's states, the page's fetches
 // (Server Actions "A", router RSC requests "R") and the load event, relative to navigation start.
 // It always fails, so that check:local prints its summary (the step log's last 30 lines).
-const PROBE_RUNS = 30;
+const PROBE_RUNS = 40;
 
 const probeInit = () => {
   const log: [string, number][] = [];
@@ -66,7 +66,13 @@ const probeInit = () => {
           ? "from"
           : `other:${(el.textContent ?? "").slice(0, 16)}`;
     const sku = document.querySelector('[data-slot="product"][data-sku="W-DRS-01"]') ? "S" : "-";
-    const now = `${state}${prices.length > 1 ? `x${prices.length}` : ""}/${sku}`;
+    const where = [...prices]
+      .map((price) => {
+        const hidden = price.closest("[hidden]");
+        return hidden ? `h:${hidden.id || "?"}` : "v";
+      })
+      .join(",");
+    const now = `${state}${prices.length > 1 ? `x${prices.length}[${where}]` : ""}/${sku}`;
     if (now !== last) {
       last = now;
       rec(now);
@@ -89,6 +95,7 @@ const probeInit = () => {
       : headers.has("rsc") || url.includes("_rsc")
         ? "R"
         : "F";
+    if (tag !== "A") return original.call(this, input, init);
     rec(`${tag}>`);
     try {
       const response = await original.call(this, input, init);
@@ -139,7 +146,18 @@ test("PROBE #504: the product page's price over many loads", async ({ browser })
       const load = log.find(([key]) => key === "load")?.[1] ?? -1;
       const states = log.filter(([key]) => /^(from|busy|absent|err|other)/.test(key));
       const changedAfterLoad = load >= 0 && states.some(([, at]) => at > load);
-      const server = html.includes("$RX") ? " html:$RX" : "";
+      // The out-of-place segments that hold a price: their id, size and where they start.
+      const segments = [...html.matchAll(/<div hidden id="(S:[^"]+)">/g)]
+        .map((match) => {
+          const start = match.index ?? 0;
+          const end = html.indexOf("<script>$RC", start);
+          const body = html.slice(start, end < 0 ? undefined : end);
+          return body.includes('data-slot="product-price"')
+            ? `${match[1]}:${body.length}B@${start}`
+            : null;
+        })
+        .filter(Boolean);
+      const server = `${html.includes("$RX") ? " html:$RX" : ""} html=${html.length}B seg[${segments.join(" ")}]`;
       rows.push({
         ok: !failed,
         changedAfterLoad,
@@ -165,12 +183,11 @@ test("PROBE #504: the product page's price over many loads", async ({ browser })
     .sort((a, b) => a - b);
   const lines = [
     `runs=${rows.length} fail=${fails.length} stateChangedAfterLoad=${changed.length} load median=${loads[loads.length >> 1]} max=${loads.at(-1)} noLoad=${rows.length - loads.length}`,
-    ...fails.slice(0, 4).map((row) => row.line.slice(0, 600)),
+    ...fails.slice(0, 5).map((row) => row.line.slice(0, 700)),
     ...changed
       .filter((row) => row.ok)
-      .slice(0, 3)
-      .map((row) => row.line.slice(0, 400)),
-    ...rows.slice(0, 2).map((row) => row.line.slice(0, 400)),
+      .slice(0, 4)
+      .map((row) => row.line.slice(0, 500)),
   ];
   expect(lines.join("\n")).toBe("PROBE");
 });
