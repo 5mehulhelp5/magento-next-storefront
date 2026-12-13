@@ -20,12 +20,13 @@
 # its code writes into main's cache is refused (the snapshot, for want of the batch check's
 # signature) or never restored (no workflow restores the pnpm store, D-172). The job `push` runs
 # none of the branch's code: a fresh checkout of the commit recorded, the recordings' diff applied
-# (only files under storefront/tests/fixtures/origin/, plain files), git's hooks off, and
-# RECORDINGS_PUSH_TOKEN in that job and its environment alone. A token of the owner's, because a
-# push made with GITHUB_TOKEN starts no workflow, so the pull request's CI would not run on the
-# recordings. It cannot loop: this workflow has no push or pull_request trigger. Without push,
-# without the token, or when a spec failed, the recordings are only in the artifact `recordings`, a
-# diff to apply with `git apply --index`.
+# (only plain files named as the recorder names them, storefront/tests/fixtures/origin/<Operation>/
+# <16 hex>.json, so never a CLAUDE.md or a .claude/ folder, which are guarded paths; #509), git's
+# hooks off, and RECORDINGS_PUSH_TOKEN in that job and its environment alone. A token of the
+# owner's, because a push made with GITHUB_TOKEN starts no workflow, so the pull request's CI would
+# not run on the recordings. It cannot loop: this workflow has no push or pull_request trigger.
+# Without push, without the token, or when a spec failed, the recordings are only in the artifact
+# `recordings`, a diff to apply with `git apply --index`.
 name: Magento recordings
 
 on:
@@ -247,11 +248,16 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git -c core.hooksPath=/dev/null apply --index "$RUNNER_TEMP/recordings/recordings.diff"
-          # Only the recordings, as plain files: anything else in the diff refuses the push.
-          bad="$(git diff --cached --name-only --no-renames | grep -v '^storefront/tests/fixtures/origin/' || true)"
+          # Only the recordings, as plain files named as the fixture origin names them (recordingPath in
+          # storefront/tests/fixtures/server.mjs): <Operation>/<16 hex>.json, the operation's name with
+          # every character but [A-Za-z0-9_] made "_". So no segment starts with a dot or a dash, and
+          # none is a CLAUDE.md or a .claude/ folder (guarded paths, #509). A name git quotes (a
+          # newline, a control or non-ASCII byte) starts with '"' and is refused too. Anything else in
+          # the diff refuses the push.
+          bad="$(git -c core.quotePath=true diff --cached --name-only --no-renames | grep -vE '^storefront/tests/fixtures/origin/[A-Za-z0-9_]+/[0-9a-f]{16}[.]json$' || true)"
           modes="$(git diff --cached --summary --no-renames | grep -vE '^ (create|delete) mode 100644 storefront/tests/fixtures/origin/' || true)"
           if [ -n "$bad" ] || [ -n "$modes" ]; then
-            echo "::error::The recordings' diff touches more than plain files under storefront/tests/fixtures/origin/; not pushed."
+            echo "::error::The recordings' diff touches more than plain recordings, storefront/tests/fixtures/origin/<Operation>/<16 hex>.json; not pushed."
             printf '%s\n' "$bad" "$modes"
             exit 1
           fi
