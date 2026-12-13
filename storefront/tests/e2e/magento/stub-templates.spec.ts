@@ -60,12 +60,12 @@ const probeInit = () => {
       ? err
         ? `err:${err.getAttribute("data-region-error")}`
         : "absent"
-      : (el.textContent ?? "").includes("From")
-        ? "from"
-        : el.getAttribute("aria-busy")
-          ? "busy"
+      : el.getAttribute("aria-busy")
+        ? "busy"
+        : (el.textContent ?? "").includes("From")
+          ? "from"
           : `other:${(el.textContent ?? "").slice(0, 16)}`;
-    const sku = document.body?.textContent?.includes("W-DRS-01") ? "S" : "-";
+    const sku = document.querySelector('[data-slot="product"][data-sku="W-DRS-01"]') ? "S" : "-";
     const now = `${state}${prices.length > 1 ? `x${prices.length}` : ""}/${sku}`;
     if (now !== last) {
       last = now;
@@ -77,6 +77,7 @@ const probeInit = () => {
     childList: true,
     characterData: true,
     attributes: true,
+    attributeFilter: ["aria-busy", "data-region-error", "data-slot"],
   });
   addEventListener("load", () => rec("load"));
   const original = window.fetch;
