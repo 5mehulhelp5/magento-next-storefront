@@ -29,7 +29,11 @@ for (const { path, template, heading, level = 1 } of pages) {
 test("the product page shows its SKU and Magento's price", async ({ page }) => {
   await page.goto("/linen-wrap-dress");
   await expect(page.getByText("W-DRS-01")).toBeVisible();
-  const price = page.locator('[data-slot="product-price"]');
+  // The shown price, and only one. React streams a boundary that completes later as a hidden copy
+  // (`<div hidden id="S:n">`) and reveals it up to 300 ms after the first paint, after `load` too
+  // (D-112): here the configurable price's selection boundary, a second "From" price (#504).
+  const price = page.locator('[data-slot="product-price"]:visible');
+  await expect(price).toHaveCount(1);
   await expect(price).toContainText(en.product.priceFrom);
   await expect(price).toContainText(/\$[\d,]+\.\d{2}/);
 });
