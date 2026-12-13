@@ -9,7 +9,7 @@ import { en } from "@/messages/en";
 import { register, uniqueEmail } from "../support/account";
 import { cartCount, readCartCookieOf } from "../support/cart";
 import { requiredTestEnv } from "../support/env";
-import { Visitor, expectNoLeak, sweep } from "../support/leak";
+import { Visitor, describeHit, expectNoLeak, sweep } from "../support/leak";
 import { fixtures } from "../support/magento";
 
 // The two-visitor test (P5-6, spec 10 section 4 item 1, D-181) against local Magento, with real
@@ -297,6 +297,7 @@ test("two customers and a guest never receive each other's data, on any page or 
 
   const visitors = [a, b, guest];
   await sweep(visitors, [...PAGES, `/account/orders/${order}`, `/account/addresses/${addressId}`]);
+
   // A's order number is on A's own order pages, so its absence everywhere else means something.
   for (const visit of ["/account/orders", `/account/orders/${order}`]) {
     expect(
@@ -321,6 +322,44 @@ test("two customers and a guest never receive each other's data, on any page or 
     ]),
   );
 
+  // The excused hits (a marker the response's own URL named), printed and then asserted exactly:
+  // only A's order number, only in B's and the guest's responses to A's order URL (B's page echoes
+  // it in its trail) or the sign-in page that URL redirects the guest to (`next`). Anything else is
+  // a failure, with its line in the report.
+  const orderPath = `/account/orders/${order}`;
+  const echoOfOrder = (url: string) => {
+    const parsed = new URL(url, origin);
+    return (
+      parsed.pathname === orderPath ||
+      (parsed.pathname === "/sign-in" && parsed.searchParams.get("next") === orderPath)
+    );
+  };
+  const excused: string[] = [];
+  const unexpected: string[] = [];
+  for (const visitor of visitors) {
+    for (const other of visitors) {
+      if (other === visitor) continue;
+      for (const hit of visitor.found(other.markers).excused) {
+        const line = describeHit(visitor, other, hit);
+        excused.push(line);
+        const expected =
+          other === a &&
+          visitor !== a &&
+          hit.labels.length === 1 &&
+          hit.labels[0] === "order number" &&
+          echoOfOrder(hit.url);
+        if (!expected) unexpected.push(line);
+      }
+    }
+  }
+  console.log(`leak test: excused hits (own URL echoed back):\n${excused.join("\n") || "none"}`);
+  expect(unexpected, `excused hits beyond A's order URL:\n${unexpected.join("\n")}\n`).toEqual([]);
+  // B's page for A's order URL echoes the number in its trail: the explanation, seen in this run.
+  expect(
+    b.found(a.markers).excused.some((hit) => new URL(hit.url, origin).pathname === orderPath),
+    `B's response to A's order URL echoes the number:\n${excused.join("\n")}\n`,
+  ).toBe(true);
+
   // A's order and address, asked for by B: the page's own "not found" view (a request-time page
   // answers 200 before its hole reads Magento), and nothing of A's in the answer but what B's own
   // URL named (the order number, which the page's trail shows from it).
@@ -336,6 +375,18 @@ test("two customers and a guest never receive each other's data, on any page or 
       if (path.includes(value)) continue;
       expect(text.includes(value), `A's ${label} in ${path} for B`).toBe(false);
     }
+    // A's order content (the fixture order's tracking number and its address) is not in it either.
+    expect(text.includes("1Z999AA10123456784"), `A's tracking number in ${path} for B`).toBe(false);
+    expect(text.includes("Harbour Street"), `A's order address in ${path} for B`).toBe(false);
+  }
+  // The guest asking for A's order URL: the proxy's redirect to sign-in, with no body of the order's.
+  {
+    const answer = await gPage.request.get(`/account/orders/${order}`, { maxRedirects: 0 });
+    expect(answer.status(), "A's order URL for the guest").toBe(302);
+    expect(answer.headers()["location"]).toBe(
+      `/sign-in?next=${encodeURIComponent(`/account/orders/${order}`)}`,
+    );
+    expect(await answer.text()).toBe("");
   }
   const foreign = await bPage.request.post(filePath, {
     headers: { Origin: origin },

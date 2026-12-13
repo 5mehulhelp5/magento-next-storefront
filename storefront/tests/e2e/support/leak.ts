@@ -331,6 +331,27 @@ export function expectCache(response: APIResponse | Response, kind: CacheKind, l
 
 // ---- The two-visitor sweep ----------------------------------------------------------------------
 
+/** A response that held markers of another visitor's. */
+export type Hit = {
+  readonly visit: string;
+  readonly url: string;
+  readonly status: number;
+  readonly labels: readonly string[];
+};
+
+/**
+ * One line of a hit for the log: whose markers, which, where. Every one of the other's values in the
+ * URL is replaced by its label, so nothing of theirs is printed (the log is public).
+ */
+export function describeHit(visitor: Visitor, other: Visitor, hit: Hit): string {
+  const mask = (text: string) =>
+    Object.entries(other.markers).reduce(
+      (masked, [label, value]) => masked.split(value).join(`<${label}>`),
+      decodeURIComponentSafe(text),
+    );
+  return `${visitor.name} got ${other.name}'s ${hit.labels.join(", ")} in ${mask(hit.url)} (${hit.status}, visit ${mask(hit.visit)})`;
+}
+
 /** One response a visitor's browser received from the storefront, with its text. */
 type Received = {
   readonly visit: string;
@@ -468,23 +489,29 @@ export class Visitor {
 
   /**
    * The responses that hold any of `markers`, by the markers' labels (never their values: the log
-   * is public). A marker the visitor's own request named (in its URL: A's order number, asked for by
-   * B, is echoed by B's page; the sign-in redirect keeps it in `next`) came from that visitor, so it
-   * is not counted.
+   * is public). `counted` are leaks. `excused` are hits of a marker that the response's own URL names
+   * (the visitor asked for it: A's order number in B's request for A's order page, which the page
+   * echoes, or in the guest's sign-in redirect's `next`); only that marker, only that response. A
+   * spec asserts exactly which excused hits it expects, so the exclusion cannot hide anything else.
    */
   found(markers: Readonly<Record<string, string>>) {
-    return this.received
-      .map((entry) => {
-        const sent = decodeURIComponentSafe(entry.url);
-        return {
-          visit: entry.visit,
-          url: entry.url,
-          labels: Object.entries(markers)
-            .filter(([, value]) => entry.text.includes(value) && !sent.includes(value))
-            .map(([label]) => label),
-        };
-      })
-      .filter((entry) => entry.labels.length > 0);
+    const counted: Hit[] = [];
+    const excused: Hit[] = [];
+    for (const entry of this.received) {
+      const sent = decodeURIComponentSafe(entry.url);
+      const hit = (labels: string[]) => ({
+        visit: entry.visit,
+        url: entry.url,
+        status: entry.status,
+        labels,
+      });
+      const inText = Object.entries(markers).filter(([, value]) => entry.text.includes(value));
+      const mine = inText.filter(([, value]) => !sent.includes(value)).map(([label]) => label);
+      const echoed = inText.filter(([, value]) => sent.includes(value)).map(([label]) => label);
+      if (mine.length) counted.push(hit(mine));
+      if (echoed.length) excused.push(hit(echoed));
+    }
+    return { counted, excused };
   }
 
   /** The responses that hold this visitor's own data. */
@@ -521,7 +548,7 @@ export function expectNoLeak(visitors: readonly Visitor[], expectOwn: Map<Visito
       // One line per response, so the report fits the tail of a log that keeps only its end.
       const leaks = visitor
         .found(other.markers)
-        .map((e) => `${other.name}'s ${e.labels.join(", ")} in ${e.url} (visit ${e.visit})`);
+        .counted.map((hit) => describeHit(visitor, other, hit));
       expect(leaks, `${visitor.name} received:\n${leaks.join("\n")}\n`).toEqual([]);
     }
     expect(
