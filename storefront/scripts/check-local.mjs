@@ -1215,11 +1215,28 @@ export function dirtyReport({ status, stat = "", diff = "" }, max = DIRTY_LINES)
   ];
 }
 
+/**
+ * A git read for the report alone: never throws, so the report cannot stop `check:local`. Its
+ * buffer is large (a re-recorded fixture set or a regenerated `lib/graphql/` is megabytes), and
+ * an output past it is said instead of read; only the first `DIRTY_LINES` lines are shown anyway.
+ */
+function gitForReport(args) {
+  const result = spawnSync("git", args, {
+    cwd: APP,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (result.error?.code === "ENOBUFS")
+    return `(git ${args.join(" ")}: more than 64 MiB, not shown)`;
+  if (result.status !== 0) return `(git ${args.join(" ")} failed: ${(result.stderr ?? "").trim()})`;
+  return result.stdout.trimEnd();
+}
+
 function dirtyNow() {
   return {
-    status: git(["status", "--porcelain"]),
-    stat: git(["diff", "--stat"]),
-    diff: git(["diff"]),
+    status: gitForReport(["status", "--porcelain"]),
+    stat: gitForReport(["diff", "--stat"]),
+    diff: gitForReport(["diff"]),
   };
 }
 
