@@ -5,7 +5,7 @@ import { en } from "@/messages/en";
 
 import { injectData as inject, removeInjection, requestCount } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
-import { customerWishlist, WISHLIST_PAGE, wishlistData } from "../support/wishlist";
+import { customerWishlist, expectHeart, WISHLIST_PAGE, wishlistData } from "../support/wishlist";
 import type { WishlistProduct } from "../support/wishlist";
 
 // The wishlist (P5-7, spec 05 section 5, D-165) against the fixture origin, as CI runs it: a guest's
@@ -61,15 +61,15 @@ test.afterEach(async () => {
 
 test("a guest's heart keeps the product in this browser", async ({ page }) => {
   await page.goto("/e2e-simple");
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   expect(await guestList(page)).toEqual(["E2E-SIMPLE"]);
 
   await page.reload();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
   expect(await guestList(page)).toEqual([]);
 });
 
@@ -83,14 +83,14 @@ test("a customer's heart shows what is kept and adds with the session's token", 
   await expect
     .poll(() => requestCount("CustomerWishlistEntries", WISHLIST_PAGE))
     .toBeGreaterThan(0);
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
 
   const add = { wishlistId: "0", items: [{ sku: "E2E-SIMPLE", quantity: 1 }], ...WISHLIST_PAGE };
   await injectData("AddProductsToWishlist", add, {
     addProductsToWishlist: { wishlist: wishlistData([SIMPLE]), user_errors: [] },
   });
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   expect(await requestCount("AddProductsToWishlist", add)).toBe(1);
   expect(await guestList(page)).toEqual([]);
 
@@ -99,7 +99,7 @@ test("a customer's heart shows what is kept and adds with the session's token", 
     removeProductsFromWishlist: { wishlist: wishlistData([]), user_errors: [] },
   });
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
   expect(await requestCount("RemoveProductsFromWishlist", remove)).toBe(1);
 });
 
@@ -168,5 +168,5 @@ test("a guest's list is merged once the visitor is signed in, adding only what i
   await page.reload();
   await expect.poll(() => guestList(page)).toEqual([]);
   expect(await requestCount("AddProductsToWishlist", add)).toBe(1);
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
 });

@@ -11,6 +11,7 @@ import {
   signOut,
   uniqueEmail,
 } from "../support/account";
+import { expectHeart } from "../support/wishlist";
 
 // The wishlist (P5-7, spec 05 section 5, D-165) against local Magento: each test registers its own
 // customer. A customer keeps a product from the product page's heart, finds it on the wishlist page
@@ -36,18 +37,18 @@ test("a customer keeps a product from its page, sees it on the wishlist page and
   await register(page, uniqueEmail("wishlist"));
 
   await page.goto("/e2e-simple");
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   expect(await guestList(page)).toEqual([]);
 
   // Read again from Magento on a new load.
   await page.reload();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
 
   await page.goto("/e2e-config");
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
 
   await page.goto("/account/wishlist");
   await expect(items(page)).toHaveCount(2);
@@ -75,9 +76,9 @@ test("a customer keeps a product from its page, sees it on the wishlist page and
   // Pressed again, the heart takes the product out.
   await page.goto("/e2e-simple");
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
   await page.goto("/account/wishlist");
   await expect(page.locator('[data-slot="wishlist-empty"]:visible')).toBeVisible();
 });
@@ -89,17 +90,17 @@ test("a guest's wishlist is kept in the browser and merged on sign-in", async ({
 
   await page.goto("/e2e-simple");
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   await page.goto("/e2e-virtual");
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   expect(await guestList(page)).toEqual(["E2E-SIMPLE", "E2E-VIRTUAL"]);
 
   // A guest's heart survives a reload, and pressed again it lets the product go.
   await page.reload();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
   await heart(page).click();
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "false");
+  await expectHeart(heart(page), false);
   expect(await guestList(page)).toEqual(["E2E-SIMPLE"]);
 
   await page.goto("/sign-in");
@@ -111,7 +112,7 @@ test("a guest's wishlist is kept in the browser and merged on sign-in", async ({
   await expect(items(page)).toContainText("E2E Simple");
 
   await page.goto("/e2e-simple");
-  await expect(heart(page)).toHaveAttribute("aria-pressed", "true");
+  await expectHeart(heart(page), true);
 });
 
 test("the wishlist page is a request-time page, private to the customer", async ({ page }) => {
