@@ -185,8 +185,24 @@ describe("design targets", () => {
         "e.ts": 'const target = "http://shop.test:3000/customer/account";',
         "f.ts": "// Magento's e-mails link to /customer/account/ and its pages.",
         "g.tsx": 'import { x } from "@/lib/customer/account";\nredirect("/customer/account");',
+        "h.tsx": 'redirect("/default/customer/account");',
+        "i.tsx": 'await fetch("http://shop.test:3000/default/customer/account");',
+        "j.tsx": 'const target = "//shop.test/customer/account";',
+        "k.tsx": "new URL(`${origin}/default/customer/account`);",
       }),
-    ).toEqual(["a.tsx", "b.tsx", "c.tsx", "d.tsx", "e.ts", "f.ts", "g.tsx"]);
+    ).toEqual([
+      "a.tsx",
+      "b.tsx",
+      "c.tsx",
+      "d.tsx",
+      "e.ts",
+      "f.ts",
+      "g.tsx",
+      "h.tsx",
+      "i.tsx",
+      "j.tsx",
+      "k.tsx",
+    ]);
   });
 
   it("selects a page for a route handler its file fetches, not one whose path its import holds (#540)", () => {

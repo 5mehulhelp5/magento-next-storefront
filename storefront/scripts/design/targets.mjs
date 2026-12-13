@@ -190,13 +190,15 @@ export function proxyClosure(graph) {
 /**
  * Whether `text` names a URL path that `named` (global) matches. A match that continues a module
  * path or a file's path is no naming (#540): `@/lib/customer/account`, `./customer/account` and
- * `app/api/revalidate/` hold the path after a word character, `.` or `@`. An absolute URL
- * (`http://<host>:<port>` and the path) is one, as is a path after a quote, a space or `}`.
+ * `app/api/revalidate/` hold the path after a word character, `.` or `@`, in a word that starts
+ * with neither `/` nor a scheme. A path after a quote, a space or `}` names it, and so does one
+ * in a URL path (`/default/…`, `//host/…`, `http://host:port/default/…`).
  */
 function names(text, named) {
   for (const match of text.matchAll(named)) {
     if (!/[\w.@]/.test(text[match.index - 1] ?? "")) return true;
-    if (/[a-z][\w+.-]*:\/\/[\w.@:%+~-]*$/i.test(text.slice(0, match.index))) return true;
+    const word = /[^\s"'`(),=<>{}]*$/.exec(text.slice(0, match.index))[0];
+    if (word.startsWith("/") || /^[a-z][\w+.-]*:\/\//i.test(word)) return true;
   }
   return false;
 }
