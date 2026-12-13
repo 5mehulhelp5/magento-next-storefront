@@ -740,10 +740,6 @@ const SIGN_OUT_PAIR: Pair = {
   reason: "signing out is an action (P5-2): a button drawn as the board's link",
 };
 
-/**
- * The account menu: the list from `md`, the row that expands on phones (D-087). The AccountPages
- * boards (`withList` false) draw the closed row without its list; the Account board draws both.
- */
 /** The menu's Downloads entry (#441), which no board draws. */
 const NO_DOWNLOADS_ENTRY: NonNullable<Region["omit"]> = {
   page: ['li[data-account-entry="downloads"]'],
@@ -752,6 +748,10 @@ const NO_DOWNLOADS_ENTRY: NonNullable<Region["omit"]> = {
     "D-178 (#441): the purchased downloads have their own account page, in the menu after Orders",
 };
 
+/**
+ * The account menu: the list from `md`, the row that expands on phones (D-087). The AccountPages
+ * boards (`withList` false) draw the closed row without its list; the Account board draws both.
+ */
 function accountMenuRegion(phone: boolean, withList = true): Region {
   return phone
     ? {

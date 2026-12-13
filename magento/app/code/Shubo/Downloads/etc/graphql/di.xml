@@ -3,4 +3,7 @@
     <type name="Magento\CustomerDownloadableGraphQl\Model\Resolver\CustomerDownloadableProducts">
         <plugin name="shubo_downloads_purchased_link_fields" type="Shubo\Downloads\Plugin\PurchasedLinkFields"/>
     </type>
+    <type name="Magento\DownloadableGraphQl\Model\ResourceModel\GetPurchasedDownloadableProducts">
+        <plugin name="shubo_downloads_purchased_link_fields" type="Shubo\Downloads\Plugin\PurchasedLinkFields"/>
+    </type>
 </config>

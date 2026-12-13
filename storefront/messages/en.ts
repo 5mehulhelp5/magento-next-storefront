@@ -409,6 +409,7 @@ export const en = {
     downloadRefusedExpired: "That file has no downloads left.",
     downloadRefusedUnavailable: "That file cannot be downloaded.",
     downloadRefusedFailed: "The file could not be fetched just now. Try again in a few minutes.",
+    downloadRefusedElsewhere: "To download a file, use its Download link on this page.",
   },
   newsletter: {
     confirmedTitle: "Your subscription is confirmed",

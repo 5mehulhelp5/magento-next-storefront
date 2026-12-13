@@ -23,5 +23,14 @@ export type PurchasedDownload = {
   readonly key: string | null;
 };
 
-/** Why a download gave no file, as the page's notice says (`?download=`). */
-export type DownloadRefusal = "missing" | "pending" | "expired" | "unavailable" | "failed";
+/**
+ * Why a download gave no file, as the page's notice says (`?download=`); `elsewhere` is a request
+ * that did not come from the shop's own page (D-177).
+ */
+export type DownloadRefusal =
+  | "missing"
+  | "pending"
+  | "expired"
+  | "unavailable"
+  | "failed"
+  | "elsewhere";

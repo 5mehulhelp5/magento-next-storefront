@@ -45,6 +45,7 @@ const REFUSALS = {
   expired: "downloadRefusedExpired",
   unavailable: "downloadRefusedUnavailable",
   failed: "downloadRefusedFailed",
+  elsewhere: "downloadRefusedElsewhere",
 } as const;
 
 function DownloadStatus({ status, t }: { status: PurchasedLinkStatus | null; t: Translate }) {
@@ -124,11 +125,11 @@ function Row({
       <td className={`${CELL} text-right whitespace-nowrap`}>
         {download ? (
           key && (
-            // A file, not a page: a plain anchor, never prefetched, since a request counts a
-            // download (D-177).
+            // A plain anchor, never prefetched, since a request counts a download (D-177). No
+            // `download` attribute: the file comes as an attachment anyway, and a refusal's
+            // redirect must navigate to the page's notice, not be saved as a file.
             <a
               href={purchasedFilePath(key)}
-              download
               data-slot="download-link"
               aria-label={t("accountPages.downloadLabel", { title: download.title })}
               className={`${TEXT_LINK} inline-flex items-center gap-1 text-[13px]`}

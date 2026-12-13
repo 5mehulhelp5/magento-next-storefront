@@ -70,8 +70,14 @@ class PurchasedDownloadsTest extends TestCase
     }
 
     /** A purchased link as Magento writes one for an order's downloadable item. Answers its key. */
-    private function addLink(?int $customerId, string $status, int $bought, int $used, string $title = 'Pattern'): string
-    {
+    private function addLink(
+        ?int $customerId,
+        string $status,
+        int $bought,
+        int $used,
+        string $title = 'Pattern',
+        ?string $url = null
+    ): string {
         $resource = Bootstrap::getObjectManager()->get(ResourceConnection::class);
         $connection = $resource->getConnection();
         $connection->insert($resource->getTableName('downloadable_link_purchased'), [
@@ -95,8 +101,9 @@ class PurchasedDownloadsTest extends TestCase
             'link_id' => 0,
             'link_title' => $title,
             'is_shareable' => 0,
-            'link_file' => self::FILE,
-            'link_type' => 'file',
+            'link_file' => $url === null ? self::FILE : null,
+            'link_url' => $url,
+            'link_type' => $url === null ? 'file' : 'url',
             'status' => $status,
         ]);
         return $hash;
@@ -254,5 +261,52 @@ class PurchasedDownloadsTest extends TestCase
         $this->assertSame(6, (int) $saved->getNumberOfDownloadsUsed());
         $this->assertSame('available', $saved->getStatus());
         $this->assertNull($this->refusal($this->customerId('owner'), $hash));
+    }
+
+    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
+    public function testTwoDownloadsAtOnceAreBothCountedAndTheLastExpiresTheLink(): void
+    {
+        $hash = $this->addLink($this->customerId('owner'), 'available', 2, 0);
+        $download = Bootstrap::getObjectManager()->create(LinkDownload::class);
+        // Both requests loaded the item before either counted.
+        $first = $this->item($hash);
+        $second = $this->item($hash);
+        $download->count($first);
+        $download->count($second);
+        $saved = $this->item($hash);
+        $this->assertSame(2, (int) $saved->getNumberOfDownloadsUsed());
+        $this->assertSame('expired', $saved->getStatus());
+    }
+
+    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
+    public function testACountKeepsAStatusChangedWhileTheFileStreamed(): void
+    {
+        $hash = $this->addLink($this->customerId('owner'), 'available', 0, 0);
+        $streaming = $this->item($hash);
+        $resource = Bootstrap::getObjectManager()->get(ResourceConnection::class);
+        $resource->getConnection()->update(
+            $resource->getTableName('downloadable_link_purchased_item'),
+            ['status' => 'pending'],
+            ['link_hash = ?' => $hash]
+        );
+        Bootstrap::getObjectManager()->create(LinkDownload::class)->count($streaming);
+        $saved = $this->item($hash);
+        $this->assertSame(1, (int) $saved->getNumberOfDownloadsUsed());
+        $this->assertSame('pending', $saved->getStatus());
+    }
+
+    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
+    public function testAUrlLinkOffTheDownloadableDomainsIsNotRead(): void
+    {
+        $hash = $this->addLink(
+            $this->customerId('owner'),
+            'available',
+            0,
+            0,
+            'Pattern',
+            'http://169.254.169.254/latest/meta-data/'
+        );
+        $this->assertSame([503, null], $this->dispatch('Bearer ' . $this->token('owner'), $hash));
+        $this->assertSame(0, (int) $this->item($hash)->getNumberOfDownloadsUsed());
     }
 }

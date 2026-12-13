@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace Shubo\Downloads\Model;
 
-use Magento\Downloadable\Helper\Download as DownloadHelper;
-use Magento\Downloadable\Helper\DownloadFactory as DownloadHelperFactory;
+use Magento\Downloadable\Helper\Download as CoreDownload;
+use Magento\Downloadable\Model\Url\DomainValidator;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Sql\Expression;
 use Magento\Downloadable\Helper\File as FileHelper;
 use Magento\Downloadable\Model\Link;
 use Magento\Downloadable\Model\Link\Purchased\Item;
@@ -30,7 +32,9 @@ class LinkDownload
     public function __construct(
         private readonly DownloadHelperFactory $helperFactory,
         private readonly FileHelper $fileHelper,
-        private readonly Link $link
+        private readonly Link $link,
+        private readonly DomainValidator $domains,
+        private readonly ResourceConnection $resource
     ) {
     }
 
@@ -42,18 +46,36 @@ class LinkDownload
     public function prepare(Item $item): void
     {
         $this->helper = $this->helperFactory->create();
-        if ($item->getLinkType() === DownloadHelper::LINK_TYPE_URL) {
-            $this->helper->setResource((string) $item->getLinkUrl(), DownloadHelper::LINK_TYPE_URL);
-        } elseif ($item->getLinkType() === DownloadHelper::LINK_TYPE_FILE) {
+        if ($item->getLinkType() === CoreDownload::LINK_TYPE_URL) {
+            $url = (string) $item->getLinkUrl();
+            $this->checkUrl($url);
+            $this->helper->setResource($url, CoreDownload::LINK_TYPE_URL);
+            // The helper took the first redirect's Location in the link's place: that address must pass too.
+            $this->checkUrl($this->helper->resource());
+        } elseif ($item->getLinkType() === CoreDownload::LINK_TYPE_FILE) {
             $this->helper->setResource(
                 $this->fileHelper->getFilePath($this->link->getBasePath(), (string) $item->getLinkFile()),
-                DownloadHelper::LINK_TYPE_FILE
+                CoreDownload::LINK_TYPE_FILE
             );
         } else {
             throw new \InvalidArgumentException('The purchased link has no download type.');
         }
         // Opens the file (or the URL) now, so a missing one fails before anything is sent.
         $this->helper->getFilename();
+    }
+
+    /**
+     * A URL Magento may read for a URL link: http or https, on a host of the store's downloadable domains (the list
+     * `downloadable:domains:add` keeps, which core checks only when the link is saved).
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function checkUrl(string $url): void
+    {
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        if (!in_array($scheme, ['http', 'https'], true) || !$this->domains->isValid($url)) {
+            throw new \InvalidArgumentException('The purchased link\'s URL is not on the downloadable domains.');
+        }
     }
 
     /**
@@ -87,15 +109,27 @@ class LinkDownload
         $this->count($item);
     }
 
-    /** One more download used; the last one expires the link. Core's count, line for line. */
+    /**
+     * One more download used; the download that uses the last one expires the link: core's count, made atomic. One
+     * UPDATE that adds to the stored count, so two downloads at once are both counted, and that sets `expired` only
+     * from the stored row, so a status changed while the file was streaming (a refund) is not written back.
+     */
     public function count(Item $item): void
     {
-        $bought = (int) $item->getNumberOfDownloadsBought();
-        $left = $bought - (int) $item->getNumberOfDownloadsUsed();
-        $item->setNumberOfDownloadsUsed((int) $item->getNumberOfDownloadsUsed() + 1);
-        if ($bought !== 0 && !($left - 1)) {
-            $item->setStatus(Item::LINK_STATUS_EXPIRED);
-        }
-        $item->save();
+        $connection = $this->resource->getConnection();
+        $connection->update(
+            $this->resource->getTableName('downloadable_link_purchased_item'),
+            [
+                // Before the count in the SET list, so it reads the count as it was.
+                'status' => new Expression(sprintf(
+                    'IF(number_of_downloads_bought > 0 AND number_of_downloads_used + 1 >= number_of_downloads_bought'
+                    . ' AND status = %s, %s, status)',
+                    $connection->quote(Item::LINK_STATUS_AVAILABLE),
+                    $connection->quote(Item::LINK_STATUS_EXPIRED)
+                )),
+                'number_of_downloads_used' => new Expression('number_of_downloads_used + 1'),
+            ],
+            ['item_id = ?' => (int) $item->getId()]
+        );
     }
 }

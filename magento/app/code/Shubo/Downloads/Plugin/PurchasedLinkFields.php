@@ -12,16 +12,30 @@ use Magento\GraphQl\Model\Query\ContextInterface;
 
 /**
  * Adds `title`, `link_title` and `link_hash` to each item of `customerDownloadableProducts` (D-177). Core's resolver
- * (2.4.9) reads the purchased rows and keeps five of their columns; this reads the same rows with core's own query
- * and finds each item's row by the `download_url` core built from it, built here the same way, so the match does
- * not depend on the order of the rows or on how the URL encodes the key.
+ * (2.4.9) reads the purchased rows with `GetPurchasedDownloadableProducts` and keeps five of their columns; this
+ * keeps the rows that query answered (an after plugin on it, the same instance, graphql area only), so nothing is
+ * read twice, and finds each item's row by the `download_url` core built from it, built here the same way, so the
+ * match does not depend on the order of the rows or on how the URL encodes the key.
  */
 class PurchasedLinkFields
 {
+    /** @var array<int, list<array<string, mixed>>> the rows core's query answered, by customer */
+    private array $rows = [];
+
     public function __construct(
         private readonly GetPurchasedDownloadableProducts $purchased,
         private readonly UrlInterface $urlBuilder
     ) {
+    }
+
+    /**
+     * @param list<array<string, mixed>> $result
+     * @return list<array<string, mixed>>
+     */
+    public function afterExecute(GetPurchasedDownloadableProducts $subject, array $result, int $customerId): array
+    {
+        $this->rows[$customerId] = $result;
+        return $result;
     }
 
     /**
@@ -41,8 +55,9 @@ class PurchasedLinkFields
         if (!is_array($result) || empty($result['items']) || !$context instanceof ContextInterface) {
             return $result;
         }
+        $customerId = (int) $context->getUserId();
         $rows = [];
-        foreach ($this->purchased->execute((int) $context->getUserId()) as $row) {
+        foreach ($this->rows[$customerId] ?? $this->purchased->execute($customerId) as $row) {
             if (!empty($row['link_hash'])) {
                 $rows[$this->urlOf((string) $row['link_hash'])] = $row;
             }
@@ -53,6 +68,7 @@ class PurchasedLinkFields
             $result['items'][$index]['link_title'] = $row['link_title'] ?? null;
             $result['items'][$index]['link_hash'] = $row['link_hash'] ?? null;
         }
+        unset($this->rows[$customerId]);
         return $result;
     }
 

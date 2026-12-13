@@ -18,6 +18,8 @@ vi.mock("next/server", async (original) => ({
 
 let session: { token: string } | null = null;
 vi.mock("@/lib/session/cookies", () => ({ readSession: async () => session }));
+let crossSite = false;
+vi.mock("@/lib/session/context", () => ({ readCrossSiteNavigation: async () => crossSite }));
 
 const KEY = "MC4xMjM0NTYgMTcwMDAwMDAwMDEyMzQ1Ng,,";
 
@@ -27,6 +29,7 @@ let answer: () => Response;
 beforeEach(() => {
   sent.length = 0;
   session = { token: "customer-token" };
+  crossSite = false;
   vi.stubEnv("MAGENTO_ORIGIN", "http://api.shop.test:8180");
   vi.stubEnv("ORIGIN_SECRET", "a".repeat(64));
   answer = () => new Response("%PDF-1.4", { headers: { "Content-Length": "8" } });
@@ -217,6 +220,20 @@ describe("/account/downloads/file/<key>", () => {
     expect((await open(KEY)).headers.get("location")).toBe("/account/downloads?download=failed");
     answer = () => new Response(null, { status: 401 });
     expect((await open(KEY)).headers.get("location")).toBe("/account/downloads");
+  });
+
+  it("reads a key whose commas the URL carries encoded", async () => {
+    const response = await open(KEY.replaceAll(",", "%2C"));
+    expect(response.status).toBe(200);
+    expect(String(sent[0]!.init.body)).toBe(`id=${encodeURIComponent(KEY)}`);
+  });
+
+  it("refuses a request that did not come from the shop's own page, and asks Magento nothing", async () => {
+    crossSite = true;
+    const response = await open(KEY);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/account/downloads?download=elsewhere");
+    expect(sent).toHaveLength(0);
   });
 
   it("answers HEAD without asking Magento, so a link checker counts nothing", async () => {

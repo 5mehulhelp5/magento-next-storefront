@@ -60,19 +60,19 @@ test("a customer downloads a file they bought, and Magento counts it", async ({ 
   expect(response.headers()["content-disposition"]).toMatch(/^attachment; /);
   expect(response.headers()["set-cookie"]).toBeUndefined();
 
-  // Two downloads of two: none left, so the link is Magento's expired one and gives no file.
-  await page.reload();
+  // Two downloads of two: none left. The row's link, clicked again, gives no file: the page's
+  // notice, by a normal navigation (the anchor has no `download` attribute).
+  await link.click();
+  await expect(page).toHaveURL(/\/account\/downloads\?download=expired$/);
+  await expect(page.locator('[data-slot="download-notice"]:visible')).toHaveText(
+    pages.downloadRefusedExpired,
+  );
   const spent = rows(page).filter({ hasText: paid });
   await expect(spent.locator('[data-slot="download-remaining"]')).toHaveText("0");
   await expect(spent.locator('[data-slot="download-status"]')).toHaveText(
     pages.downloadStatusExpired,
   );
   await expect(spent.locator('[data-slot="download-link"]')).toHaveCount(0);
-  await page.goto(href);
-  await expect(page).toHaveURL(/\/account\/downloads\?download=expired$/);
-  await expect(page.locator('[data-slot="download-notice"]:visible')).toHaveText(
-    pages.downloadRefusedExpired,
-  );
 });
 
 test("another customer's link and a guest get no file", async ({ page }) => {
@@ -84,26 +84,27 @@ test("another customer's link and a guest get no file", async ({ page }) => {
   expect(href).not.toBe("");
   await signOut(page);
 
-  // A guest: the proxy sends the path to sign-in, and nothing reaches Magento.
+  // A guest: the proxy sends the path to sign-in, back to the downloads (never to the file, which
+  // signing in would then download), and nothing reaches Magento.
   const guest = await page.request.get(href, { maxRedirects: 0 });
   expect(guest.status()).toBe(302);
-  expect(guest.headers()["location"]).toContain("/sign-in?next=");
+  expect(guest.headers()["location"]).toMatch(/\/sign-in\?next=%2Faccount%2Fdownloads$/);
 
   const other = uniqueEmail("downloads-other");
   await register(page, other);
   const response = await page.request.get(href, { maxRedirects: 0 });
   expect(response.status()).toBe(303);
   expect(response.headers()["location"]).toBe("/account/downloads?download=missing");
-  await page.goto(href);
-  await expect(page.locator('[data-slot="download-notice"]:visible')).toHaveText(
-    pages.downloadRefusedMissing,
-  );
-  await expect(page.locator('[data-slot="downloads-empty"]:visible')).toBeVisible();
 
-  // The owner's count is untouched.
+  // The owner, opening the link from elsewhere (a typed URL here; another site's link the same):
+  // no file, nothing asked of Magento, and the count untouched.
   await signOut(page);
   await signIn(page, owner, PASSWORD);
-  await page.goto("/account/downloads");
+  await page.goto(href);
+  await expect(page).toHaveURL(/\/account\/downloads\?download=elsewhere$/);
+  await expect(page.locator('[data-slot="download-notice"]:visible')).toHaveText(
+    pages.downloadRefusedElsewhere,
+  );
   await expect(
     rows(page).filter({ hasText: order }).locator('[data-slot="download-remaining"]'),
   ).toHaveText("3");

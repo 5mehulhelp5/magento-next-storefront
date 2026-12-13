@@ -72,11 +72,15 @@ class Download implements HttpPostActionInterface, CsrfAwareActionInterface
         try {
             $this->download->send($item, $this->response);
         } catch (\Throwable $error) {
-            // The headers may be gone already: nothing more can be said to the caller, and nothing was counted.
             $this->logger->error('Shubo_Downloads: the download stopped', [
                 'item_id' => $item->getId(),
                 'exception' => $error,
             ]);
+            // Before the headers went out the caller can still be told; after, nothing more can be said. Either way
+            // nothing was counted.
+            if (!headers_sent()) {
+                return $this->answer(503);
+            }
         }
         // As core's controller: the body is written, so end here rather than let Magento send a response after it.
         // phpcs:ignore Magento2.Security.LanguageConstruct.ExitUsage

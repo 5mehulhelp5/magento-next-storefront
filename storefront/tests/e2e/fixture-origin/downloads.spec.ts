@@ -64,7 +64,7 @@ test("lists each purchased link with Magento's status and count; only an availab
     name: pages.downloadLabel.replace("{title}", "Linen pattern"),
   });
   await expect(link).toHaveAttribute("href", `/account/downloads/file/${KEY}1`);
-  await expect(link).toHaveAttribute("download", "");
+  await expect(link).not.toHaveAttribute("download");
   await expect(linen.getByRole("link", { name: "000000041" })).toHaveAttribute(
     "href",
     "/account/orders/000000041",
@@ -92,6 +92,13 @@ test("lists each purchased link with Magento's status and count; only an availab
     pages.downloadStatusExpired,
   );
   await expect(silk.locator('[data-slot="download-link"]')).toHaveCount(0);
+
+  // A click on the link is a same-origin navigation; a refusal (the fixture origin has no
+  // Shubo_Downloads) navigates to the page's notice rather than being saved as a file.
+  await answer([item("000000041", "available", "3", "Linen pattern", "Sizes 34-40")], 3);
+  await link.click();
+  await expect(page).toHaveURL(/\/account\/downloads\?download=(missing|failed)$/);
+  await expect(page.locator('[data-slot="download-notice"]:visible')).toBeVisible();
 
   const menu = page.locator('[data-slot="account-menu"]:visible');
   await expect(menu.getByRole("link", { name: pages.downloads })).toHaveAttribute(
