@@ -7,12 +7,12 @@ import {
 } from "lucide-react";
 
 import { orderDay } from "@/components/account/order-parts";
-import { TEXT_LINK } from "@/components/account/styles";
 import { badgeVariants } from "@/components/ui/badge-variants";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { purchasedFilePath } from "@/lib/downloads/input";
 import type {
   DownloadRefusal,
@@ -76,7 +76,7 @@ function Row({
           <Link
             href={`/account/orders/${download.order}`}
             prefetch="hover"
-            className={`${TEXT_LINK} figure font-medium`}
+            className={textLinkVariants({ className: "figure font-medium" })}
           >
             {download.order}
           </Link>

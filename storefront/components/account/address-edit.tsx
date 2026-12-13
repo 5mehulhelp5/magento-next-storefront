@@ -1,7 +1,7 @@
 import { AddressForm } from "@/components/account/address-form";
 import { SignedOut } from "@/components/account/signed-out";
-import { TEXT_LINK } from "@/components/account/styles";
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { readAccountCustomer } from "@/lib/customer/read";
 import type { Translate } from "@/lib/i18n/messages";
 import type { StoreContext } from "@/lib/store/request";
@@ -48,7 +48,7 @@ export async function AddressEdit({
     return (
       <div className="flex flex-col items-start gap-3">
         <p className="m-0">{t("accountPages.addressMissing")}</p>
-        <Link href="/account/addresses" prefetch="hover" className={TEXT_LINK}>
+        <Link href="/account/addresses" prefetch="hover" className={textLinkVariants()}>
           {t("accountPages.backToAddresses")}
         </Link>
       </div>

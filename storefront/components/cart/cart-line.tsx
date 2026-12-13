@@ -10,6 +10,7 @@ import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Spinner } from "@/components/ui/spinner";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import type { ViewLine } from "@/lib/cart/browser";
 import { MAX_LINE_QUANTITY } from "@/lib/cart/types";
 import { formatMoney } from "@/lib/format/money";
@@ -131,18 +132,19 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
             </span>
           )}
           {!compact && href && line.variantSku && line.options.length > 0 && (
-            <Link href={href} prefetch="hover" className={TEXT_LINK}>
+            <Link href={href} prefetch="hover" className={textLinkVariants({ size: "sm" })}>
               {changeOptions(line, t)}
             </Link>
           )}
           <button
-            // primitive-exception: the full line's Remove is the boards' text link (TEXT_LINK); Button's link variant has a box and weight it lacks (#397)
             type="button"
             aria-label={t("cart.removeLine", { name: line.name })}
             disabled={line.locked}
             onClick={() => void store.remove(line.uid)}
             className={
-              compact ? buttonVariants({ variant: "ghost", size: "sm" }) : `${TEXT_LINK} ml-auto`
+              compact
+                ? buttonVariants({ variant: "ghost", size: "sm" })
+                : textLinkVariants({ size: "sm", className: "ml-auto" })
             }
           >
             {t("cart.remove")}
@@ -186,10 +188,6 @@ export function CartLinePlaceholder() {
     </li>
   );
 }
-
-/** The boards' `wf-link` at 13 px: an underlined text action. */
-const TEXT_LINK =
-  "text-[13px] leading-5 text-foreground underline underline-offset-3 outline-none focus-visible:focus-ring disabled:opacity-50";
 
 function optionText(line: ViewLine): string {
   // An option without a label is a downloadable line's links: their titles alone.

@@ -9,11 +9,11 @@ import {
   useProtectedAction,
 } from "@/components/account/form-parts";
 import { accountRules } from "@/components/account/rules";
-import { TEXT_LINK } from "@/components/account/styles";
 import { useFieldForm } from "@/components/forms/field-form";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { requestPasswordReset } from "@/lib/customer/action";
 
 /**
@@ -68,7 +68,7 @@ export function ForgotPasswordView() {
         </button>
       </form>
       {outcome && <Notice tone={outcome.ok ? "success" : "error"}>{outcome.message}</Notice>}
-      <Link href="/sign-in" prefetch="hover" className={TEXT_LINK}>
+      <Link href="/sign-in" prefetch="hover" className={textLinkVariants()}>
         {t("account.backToSignIn")}
       </Link>
     </section>

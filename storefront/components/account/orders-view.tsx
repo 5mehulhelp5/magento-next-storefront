@@ -2,7 +2,6 @@ import { ShoppingBagIcon } from "lucide-react";
 
 import { ReorderButton } from "@/components/account/account-actions";
 import { money, OrderStatus, orderDay } from "@/components/account/order-parts";
-import { TEXT_LINK } from "@/components/account/styles";
 import { pageWindow } from "@/lib/format/page-window";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
@@ -16,6 +15,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Placeholder } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import type { OrderPage, OrderSummary } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
 
@@ -39,7 +39,7 @@ function Row({ order, t, locale }: { order: OrderSummary | null; t: Translate; l
           <Link
             href={`/account/orders/${order.number}`}
             prefetch="hover"
-            className={`${TEXT_LINK} figure font-medium`}
+            className={textLinkVariants({ className: "figure font-medium" })}
           >
             {order.number}
           </Link>
@@ -68,7 +68,7 @@ function Row({ order, t, locale }: { order: OrderSummary | null; t: Translate; l
               href={`/account/orders/${order.number}`}
               prefetch="hover"
               aria-label={t("accountPages.viewLabel", { number: order.number })}
-              className={`${TEXT_LINK} text-[13px]`}
+              className={textLinkVariants({ size: "sm" })}
             >
               {t("accountPages.view")}
             </Link>
