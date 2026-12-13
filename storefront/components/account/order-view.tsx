@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
-import { cancellationOutcome } from "@/lib/customer/account";
+import { cancellationOutcome } from "@/lib/customer/cancellation";
 import type { OrderDetail, OrderLine } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
 

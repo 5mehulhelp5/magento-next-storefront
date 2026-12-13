@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { cancellationOutcome, toOrderDetail } from "@/lib/customer/account";
+import { toOrderDetail } from "@/lib/customer/account";
+import { cancellationOutcome } from "@/lib/customer/cancellation";
 
 // What the order's page says after a cancellation request (#401, spec 05 section 5), from the order
 // Magento gives: the mapping of `available_actions` and the reasons, and the outcome for each of the
