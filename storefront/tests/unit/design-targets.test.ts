@@ -174,6 +174,8 @@ describe("design targets", () => {
         "d.tsx": 'const account = await import("@/lib/customer/account");',
         "e.ts": "// The mappers of `lib/customer/account.ts`.",
         "f.ts": 'vi.mock("@/customer/account");',
+        "g.ts": "// The redirect app/[store]/(shop)/customer/account/route.ts.",
+        "h.ts": "// `app/[store]/customer/account`.",
       }),
     ).toEqual([]);
     expect(
