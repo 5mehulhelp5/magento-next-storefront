@@ -318,7 +318,7 @@ export const en = {
     reorder: "Reorder",
     reorderLabel: "Reorder order {number}",
     cancelOrder: "Request cancellation",
-    cancelOrderLabel: "Request the cancellation of order {number}",
+    cancelOrderLabel: "Request cancellation of order {number}",
     cancelOrderTitle: "Cancel order {number}?",
     cancelOrderText: "Tell us why. Once the shop has canceled it, the order cannot be restored.",
     cancelOrderReason: "Reason",

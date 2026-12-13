@@ -1074,7 +1074,7 @@ function accountOrderBoard(phone: boolean): Partial<Board> {
         },
         {
           board: 'button "Request cancellation"',
-          page: 'button "Request the cancellation of order 00000000031"',
+          page: 'button "Request cancellation of order 00000000031"',
           reason: "it opens the cancellation's dialog (#401); its name says which order",
         },
       ],
