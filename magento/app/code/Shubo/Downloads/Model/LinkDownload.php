@@ -4,28 +4,39 @@ declare(strict_types=1);
 namespace Shubo\Downloads\Model;
 
 use Magento\Downloadable\Helper\Download as CoreDownload;
-use Magento\Downloadable\Model\Url\DomainValidator;
-use Magento\Framework\App\ResourceConnection;
-use Magento\Framework\DB\Sql\Expression;
 use Magento\Downloadable\Helper\File as FileHelper;
 use Magento\Downloadable\Model\Link;
 use Magento\Downloadable\Model\Link\Purchased\Item;
+use Magento\Downloadable\Model\Url\DomainValidator;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\Response\Http as HttpResponse;
+use Magento\Framework\DB\Sql\Expression;
 use Magento\Framework\HTTP\Mime;
+use Magento\Store\Model\ScopeInterface;
 
 /**
- * Sends a purchased link's file and counts the download, as `Magento\Downloadable\Controller\Download\Link::execute()`
- * and its parent's `_processDownload()` do (2.4.9): the resource is the file under `downloadable/files/links` in
- * pub/media for a file link, or the link's URL for a URL link, which Magento's download helper reads and passes on
- * (so the storefront never sees the URL, as on Magento's own page); the count goes up by one after the whole body
- * was written, and the link becomes `expired` when that was its last download.
+ * Sends a purchased link's file, as `Magento\Downloadable\Controller\Download\Link::execute()` and its parent's
+ * `_processDownload()` do (2.4.9): the resource is the file under `downloadable/files/links` in pub/media for a file
+ * link, read through Magento's download helper.
  *
- * Two differences from core: the file is always an attachment (core uses the store's "Use Content-Disposition"
- * setting, `inline` included), and `Cache-Control` is `private, no-store` (core: `must-revalidate`), since the answer
- * belongs to one customer.
+ * Differences from core, on purpose (D-177):
+ * - **The count is claimed before the file is sent,** in one conditional UPDATE that only an available link of this
+ *   customer with a download left passes, and that expires the link with its last download. Core counts after the
+ *   file, from the row it read before: parallel requests could each be served past the limit and lose counts, and a
+ *   status changed meanwhile was written back. So a download cut off mid-way is counted here; one that fails before
+ *   anything is sent is given back (`release`).
+ * - **A URL link is served only when `catalog/downloadable/shubo_serve_url_links` is on** (off by default). Core's
+ *   helper fetches the URL with `get_headers()` and the http stream wrapper, which follow redirects, and takes a
+ *   redirect's `Location` as the resource, so the linked host decides what Magento reads and passes on. When a shop
+ *   turns it on, the link's URL and the first redirect's `Location` must be http or https on the downloadable domains.
+ * - The file is always an attachment with `nosniff` (core follows the store's Content-Disposition setting), and
+ *   `Cache-Control` is `private, no-store` (core: `must-revalidate`).
  */
 class LinkDownload
 {
+    public const URL_LINKS_PATH = 'catalog/downloadable/shubo_serve_url_links';
+
     /** The helper of the prepared link: a new one per link, since it keeps its open handle. */
     private ?DownloadHelper $helper = null;
 
@@ -34,19 +45,25 @@ class LinkDownload
         private readonly FileHelper $fileHelper,
         private readonly Link $link,
         private readonly DomainValidator $domains,
-        private readonly ResourceConnection $resource
+        private readonly ResourceConnection $resource,
+        private readonly ScopeConfigInterface $config
     ) {
     }
 
     /**
-     * Prepares the helper for the link's resource (core's `setResource`, which also checks a file path for "../").
+     * Prepares the helper for the link's resource and opens it, so a missing file fails before anything is counted
+     * or sent (core's `setResource`, which also refuses a file path with "../").
      *
+     * @throws DownloadRefused for a URL link while URL links are off
      * @throws \Exception when the link has no resource Magento can read
      */
     public function prepare(Item $item): void
     {
         $this->helper = $this->helperFactory->create();
         if ($item->getLinkType() === CoreDownload::LINK_TYPE_URL) {
+            if (!$this->config->isSetFlag(self::URL_LINKS_PATH, ScopeInterface::SCOPE_STORE)) {
+                throw new DownloadRefused(LinkAccess::UNAVAILABLE);
+            }
             $url = (string) $item->getLinkUrl();
             $this->checkUrl($url);
             $this->helper->setResource($url, CoreDownload::LINK_TYPE_URL);
@@ -60,7 +77,6 @@ class LinkDownload
         } else {
             throw new \InvalidArgumentException('The purchased link has no download type.');
         }
-        // Opens the file (or the URL) now, so a missing one fails before anything is sent.
         $this->helper->getFilename();
     }
 
@@ -79,10 +95,59 @@ class LinkDownload
     }
 
     /**
-     * Sends the headers and the body of the prepared link, then counts the download. Nothing is counted when the
-     * body could not be written to the end.
+     * Takes one download of the customer's link, atomically: one UPDATE that passes only while the link is
+     * `available`, belongs to the customer and has a download left (or no limit), adds one to the stored count and
+     * sets `expired` when that was the last one. Answers whether it took one; two requests for the last download
+     * cannot both pass.
      */
-    public function send(Item $item, HttpResponse $response): void
+    public function claim(Item $item, int $customerId): bool
+    {
+        $connection = $this->resource->getConnection();
+        $purchased = $connection->select()
+            ->from($this->resource->getTableName('downloadable_link_purchased'), ['purchased_id'])
+            ->where('customer_id = ?', $customerId);
+        $changed = $connection->update(
+            $this->resource->getTableName('downloadable_link_purchased_item'),
+            [
+                // Before the count in the SET list, so it reads the count as it was.
+                'status' => new Expression(sprintf(
+                    'IF(number_of_downloads_bought > 0 AND number_of_downloads_used + 1 >= number_of_downloads_bought,'
+                    . ' %s, status)',
+                    $connection->quote(Item::LINK_STATUS_EXPIRED)
+                )),
+                'number_of_downloads_used' => new Expression('number_of_downloads_used + 1'),
+            ],
+            [
+                'item_id = ?' => (int) $item->getId(),
+                'status = ?' => Item::LINK_STATUS_AVAILABLE,
+                '(number_of_downloads_bought = 0 OR number_of_downloads_used < number_of_downloads_bought)',
+                'purchased_id IN (?)' => $purchased,
+            ]
+        );
+        return $changed === 1;
+    }
+
+    /** Gives back a download claimed for a file that then could not be sent at all. */
+    public function release(Item $item): void
+    {
+        $connection = $this->resource->getConnection();
+        $connection->update(
+            $this->resource->getTableName('downloadable_link_purchased_item'),
+            [
+                'status' => new Expression(sprintf(
+                    'IF(status = %s AND number_of_downloads_bought > 0'
+                    . ' AND number_of_downloads_used - 1 < number_of_downloads_bought, %s, status)',
+                    $connection->quote(Item::LINK_STATUS_EXPIRED),
+                    $connection->quote(Item::LINK_STATUS_AVAILABLE)
+                )),
+                'number_of_downloads_used' => new Expression('number_of_downloads_used - 1'),
+            ],
+            ['item_id = ?' => (int) $item->getId(), 'number_of_downloads_used > 0']
+        );
+    }
+
+    /** Sends the headers and the body of the prepared link. */
+    public function send(HttpResponse $response): void
     {
         if ($this->helper === null) {
             throw new \LogicException('LinkDownload::send() before prepare().');
@@ -106,30 +171,5 @@ class LinkDownload
         $response->clearBody();
         $response->sendHeaders();
         $this->helper->output();
-        $this->count($item);
-    }
-
-    /**
-     * One more download used; the download that uses the last one expires the link: core's count, made atomic. One
-     * UPDATE that adds to the stored count, so two downloads at once are both counted, and that sets `expired` only
-     * from the stored row, so a status changed while the file was streaming (a refund) is not written back.
-     */
-    public function count(Item $item): void
-    {
-        $connection = $this->resource->getConnection();
-        $connection->update(
-            $this->resource->getTableName('downloadable_link_purchased_item'),
-            [
-                // Before the count in the SET list, so it reads the count as it was.
-                'status' => new Expression(sprintf(
-                    'IF(number_of_downloads_bought > 0 AND number_of_downloads_used + 1 >= number_of_downloads_bought'
-                    . ' AND status = %s, %s, status)',
-                    $connection->quote(Item::LINK_STATUS_AVAILABLE),
-                    $connection->quote(Item::LINK_STATUS_EXPIRED)
-                )),
-                'number_of_downloads_used' => new Expression('number_of_downloads_used + 1'),
-            ],
-            ['item_id = ?' => (int) $item->getId()]
-        );
     }
 }

@@ -15,6 +15,7 @@ use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Filesystem;
 use Magento\Integration\Api\CustomerTokenServiceInterface;
 use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorage;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -216,17 +217,19 @@ class PurchasedDownloadsTest extends TestCase
     }
 
     #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
-    public function testTheOwnersDownloadStreamsTheFileAndCountsIt(): void
+    public function testTheOwnersDownloadIsCountedAndStreamed(): void
     {
         $om = Bootstrap::getObjectManager();
-        $hash = $this->addLink($this->customerId('owner'), 'available', 3, 1);
-        $item = $om->create(PurchasedLinks::class)->find($this->customerId('owner'), $hash);
+        $owner = $this->customerId('owner');
+        $hash = $this->addLink($owner, 'available', 3, 1);
+        $item = $om->create(PurchasedLinks::class)->find($owner, $hash);
         $download = $om->create(LinkDownload::class);
         $download->prepare($item);
+        $this->assertTrue($download->claim($item, $owner));
         $response = $om->create(HttpResponse::class);
         ob_start();
         try {
-            $download->send($item, $response);
+            $download->send($response);
         } finally {
             $body = ob_get_clean();
         }
@@ -243,59 +246,96 @@ class PurchasedDownloadsTest extends TestCase
         $this->assertSame(2, (int) $saved->getNumberOfDownloadsUsed());
         $this->assertSame('available', $saved->getStatus());
 
-        // The last download expires the link, as core's controller does.
-        $download->count($saved);
+        // The last download expires the link in the same step; nothing more can be taken.
+        $this->assertTrue($download->claim($saved, $owner));
         $last = $this->item($hash);
         $this->assertSame(3, (int) $last->getNumberOfDownloadsUsed());
         $this->assertSame('expired', $last->getStatus());
-        $this->assertSame(LinkAccess::EXPIRED, $this->refusal($this->customerId('owner'), $hash));
+        $this->assertFalse($download->claim($last, $owner));
+        $this->assertSame(LinkAccess::EXPIRED, $this->refusal($owner, $hash));
     }
 
     #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
     public function testALinkWithNoLimitStaysAvailable(): void
     {
-        $hash = $this->addLink($this->customerId('owner'), 'available', 0, 5);
-        $om = Bootstrap::getObjectManager();
-        $om->create(LinkDownload::class)->count($this->item($hash));
+        $owner = $this->customerId('owner');
+        $hash = $this->addLink($owner, 'available', 0, 5);
+        $this->assertTrue(Bootstrap::getObjectManager()->create(LinkDownload::class)->claim($this->item($hash), $owner));
         $saved = $this->item($hash);
         $this->assertSame(6, (int) $saved->getNumberOfDownloadsUsed());
         $this->assertSame('available', $saved->getStatus());
-        $this->assertNull($this->refusal($this->customerId('owner'), $hash));
+        $this->assertNull($this->refusal($owner, $hash));
     }
 
     #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
-    public function testTwoDownloadsAtOnceAreBothCountedAndTheLastExpiresTheLink(): void
+    public function testTwoRequestsForTheLastDownloadServeOne(): void
     {
-        $hash = $this->addLink($this->customerId('owner'), 'available', 2, 0);
+        $owner = $this->customerId('owner');
+        $hash = $this->addLink($owner, 'available', 2, 1);
         $download = Bootstrap::getObjectManager()->create(LinkDownload::class);
-        // Both requests loaded the item before either counted.
+        // Both requests read the link, with one download left, before either took it.
         $first = $this->item($hash);
         $second = $this->item($hash);
-        $download->count($first);
-        $download->count($second);
+        $this->assertTrue($download->claim($first, $owner));
+        $this->assertFalse($download->claim($second, $owner));
         $saved = $this->item($hash);
         $this->assertSame(2, (int) $saved->getNumberOfDownloadsUsed());
         $this->assertSame('expired', $saved->getStatus());
     }
 
-    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
-    public function testACountKeepsAStatusChangedWhileTheFileStreamed(): void
+    #[
+        DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner'),
+        DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'other'),
+    ]
+    public function testAClaimNeedsTheLinkAsItIsNowAndItsOwner(): void
     {
-        $hash = $this->addLink($this->customerId('owner'), 'available', 0, 0);
-        $streaming = $this->item($hash);
+        $owner = $this->customerId('owner');
+        $hash = $this->addLink($owner, 'available', 0, 0);
+        $download = Bootstrap::getObjectManager()->create(LinkDownload::class);
+        $read = $this->item($hash);
+        $this->assertFalse($download->claim($read, $this->customerId('other')));
+        // A refund while the request ran: the link is no longer available, and stays so.
         $resource = Bootstrap::getObjectManager()->get(ResourceConnection::class);
         $resource->getConnection()->update(
             $resource->getTableName('downloadable_link_purchased_item'),
-            ['status' => 'pending'],
+            ['status' => 'expired'],
             ['link_hash = ?' => $hash]
         );
-        Bootstrap::getObjectManager()->create(LinkDownload::class)->count($streaming);
+        $this->assertFalse($download->claim($read, $owner));
         $saved = $this->item($hash);
-        $this->assertSame(1, (int) $saved->getNumberOfDownloadsUsed());
-        $this->assertSame('pending', $saved->getStatus());
+        $this->assertSame(0, (int) $saved->getNumberOfDownloadsUsed());
+        $this->assertSame('expired', $saved->getStatus());
     }
 
     #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
+    public function testAReleaseGivesTheDownloadBack(): void
+    {
+        $owner = $this->customerId('owner');
+        $hash = $this->addLink($owner, 'available', 1, 0);
+        $download = Bootstrap::getObjectManager()->create(LinkDownload::class);
+        $this->assertTrue($download->claim($this->item($hash), $owner));
+        $this->assertSame('expired', $this->item($hash)->getStatus());
+        $download->release($this->item($hash));
+        $saved = $this->item($hash);
+        $this->assertSame(0, (int) $saved->getNumberOfDownloadsUsed());
+        $this->assertSame('available', $saved->getStatus());
+    }
+
+    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
+    public function testAUrlLinkIsNotServedWhileUrlLinksAreOff(): void
+    {
+        $hash = $this->addLink($this->customerId('owner'), 'available', 0, 0, 'Pattern', 'https://example.com/a.pdf');
+        $this->assertSame(
+            [403, LinkAccess::UNAVAILABLE],
+            $this->dispatch('Bearer ' . $this->token('owner'), $hash)
+        );
+        $this->assertSame(0, (int) $this->item($hash)->getNumberOfDownloadsUsed());
+    }
+
+    #[
+        Config(LinkDownload::URL_LINKS_PATH, 1),
+        DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner'),
+    ]
     public function testAUrlLinkOffTheDownloadableDomainsIsNotRead(): void
     {
         $hash = $this->addLink(

@@ -9,6 +9,7 @@ import {
 import { orderDay } from "@/components/account/order-parts";
 import { TEXT_LINK } from "@/components/account/styles";
 import { badgeVariants } from "@/components/ui/badge-variants";
+import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
@@ -22,7 +23,7 @@ import type { Translate } from "@/lib/i18n/messages";
 
 // "Account · downloads" (spec 05 section 5, D-178): the customer's purchased links as a table in the
 // orders page's look, with no board of its own: order, date, product, Magento's link status,
-// downloads left and the Download link; or the empty state. `downloads` null draws the hole's
+// downloads left and the Download button (a form per file); or the empty state. `downloads` null draws the hole's
 // placeholder, the table with three rows (D-123); the columns have fixed widths, so the
 // placeholder's boxes are the content's whatever the text. Nothing here is counted or computed: the status
 // and the count are Magento's.
@@ -125,18 +126,21 @@ function Row({
       <td className={`${CELL} text-right whitespace-nowrap`}>
         {download ? (
           key && (
-            // A plain anchor, never prefetched, since a request counts a download (D-177). No
-            // `download` attribute: the file comes as an attachment anyway, and a refusal's
-            // redirect must navigate to the page's notice, not be saved as a file.
-            <a
-              href={purchasedFilePath(key)}
-              data-slot="download-link"
-              aria-label={t("accountPages.downloadLabel", { title: download.title })}
-              className={`${TEXT_LINK} inline-flex items-center gap-1 text-[13px]`}
-            >
-              <DownloadIcon aria-hidden="true" className="size-3.5" />
-              {t("accountPages.download")}
-            </a>
+            // A form per file (D-177): a download spends one of a limited number, so it is a POST,
+            // which another site's link cannot send; it works before any script has loaded. The
+            // file comes as an attachment and the page stays; a refusal navigates to its notice.
+            <form method="post" action={purchasedFilePath(key)} data-slot="download-form">
+              <Button
+                type="submit"
+                variant="link"
+                size="sm"
+                data-slot="download-link"
+                aria-label={t("accountPages.downloadLabel", { title: download.title })}
+              >
+                <DownloadIcon aria-hidden="true" />
+                {t("accountPages.download")}
+              </Button>
+            </form>
           )
         ) : (
           <span className="text-[13px]">
@@ -199,7 +203,7 @@ export function DownloadsView({
       aria-busy={downloads ? undefined : true}
       className="overflow-x-auto border"
     >
-      <table className="w-full min-w-160 table-fixed border-collapse text-sm">
+      <table className="w-full min-w-224 table-fixed border-collapse text-sm">
         <thead>
           <tr className="text-left text-xs leading-5 text-muted-foreground">
             <th scope="col" className={`${HEAD} w-30`}>

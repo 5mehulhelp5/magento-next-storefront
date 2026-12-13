@@ -8,6 +8,7 @@
         "magento/framework": "*",
         "magento/module-authorization": "*",
         "magento/module-customer-downloadable-graph-ql": "*",
+        "magento/module-config": "*",
         "magento/module-downloadable": "*",
         "magento/module-downloadable-graph-ql": "*",
         "magento/module-graph-ql": "*",

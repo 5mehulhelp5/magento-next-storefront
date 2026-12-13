@@ -26,9 +26,11 @@ use Shubo\Downloads\Model\PurchasedLinks;
  * A POST, because it counts a download, and because Varnish passes a POST and could otherwise hash a GET. No form
  * key: the caller is a server with the customer's token, and no cookie authenticates anything here.
  *
- * Answers: 200 and the file; 401 for no token or one Magento does not take (a customer's only); 404 for a key that
- * is not one of this customer's links; 403 with `X-Shubo-Download-Refused: pending|expired|unavailable` for a link
- * that cannot be downloaded now; 503 when the file cannot be read. Every answer is `private, no-store`.
+ * Answers: 200 and the file, its download counted before it is sent; 401 for no token or one Magento does not take
+ * (a customer's only); 404 for a key that is not one of this customer's links; 403 with
+ * `X-Shubo-Download-Refused: pending|expired|unavailable` for a link that cannot be downloaded now (a URL link while
+ * URL links are off is `unavailable`); 503 when the file cannot be read, never an empty 200. Every answer is
+ * `private, no-store`.
  */
 class Download implements HttpPostActionInterface, CsrfAwareActionInterface
 {
@@ -62,6 +64,8 @@ class Download implements HttpPostActionInterface, CsrfAwareActionInterface
         }
         try {
             $this->download->prepare($item);
+        } catch (DownloadRefused $refused) {
+            return $this->answer(403, $refused->reason);
         } catch (\Throwable $error) {
             $this->logger->error('Shubo_Downloads: the purchased link has no readable file', [
                 'item_id' => $item->getId(),
@@ -69,16 +73,29 @@ class Download implements HttpPostActionInterface, CsrfAwareActionInterface
             ]);
             return $this->answer(503);
         }
+        // The count is taken before the file is sent (D-177): a request that loses the race for the last
+        // download, or whose link changed since it was read, is refused as the link is now.
+        if (!$this->download->claim($item, $customerId)) {
+            try {
+                $this->links->find($customerId, (string) $hash);
+            } catch (DownloadRefused $refused) {
+                return $refused->reason === LinkAccess::MISSING
+                    ? $this->answer(404)
+                    : $this->answer(403, $refused->reason);
+            }
+            return $this->answer(403, LinkAccess::EXPIRED);
+        }
         try {
-            $this->download->send($item, $this->response);
+            $this->download->send($this->response);
         } catch (\Throwable $error) {
             $this->logger->error('Shubo_Downloads: the download stopped', [
                 'item_id' => $item->getId(),
                 'exception' => $error,
             ]);
-            // Before the headers went out the caller can still be told; after, nothing more can be said. Either way
-            // nothing was counted.
+            // Before the headers went out nothing was sent: the download is given back and the caller told.
+            // After, nothing more can be said, and the download stays counted.
             if (!headers_sent()) {
+                $this->download->release($item);
                 return $this->answer(503);
             }
         }

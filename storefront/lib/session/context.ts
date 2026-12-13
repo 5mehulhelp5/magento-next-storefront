@@ -30,15 +30,3 @@ export async function browserContext(): Promise<BrowserContext> {
   const ip = forwarded && isIP(forwarded) !== 0 ? forwarded : undefined;
   return { ...(userAgent && { userAgent }), ...(ip && { ip }) };
 }
-
-/**
- * Whether the request is a navigation from another site's page, or one the visitor did not start
- * from a page of the shop (a typed or bookmarked URL): a `Sec-Fetch-Site` other than
- * `same-origin`. A request without the header (a browser too old to send it, or no browser) is not
- * known to be one. For a GET that changes something with the session cookie alone, which
- * `SameSite=Lax` sends on another site's top-level navigation (the purchased file, D-177).
- */
-export async function readCrossSiteNavigation(): Promise<boolean> {
-  const site = (await headers()).get("sec-fetch-site");
-  return site !== null && site !== "same-origin";
-}

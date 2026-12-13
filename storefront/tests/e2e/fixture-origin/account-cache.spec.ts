@@ -19,8 +19,6 @@ const ROUTES = [
   "/account/addresses/1",
   "/account/profile",
   "/account/newsletter",
-  "/account/downloads",
-  "/account/downloads?download=expired",
 ];
 
 const customer = { firstname: "Anna", lastname: "Berg", email: "anna.berg@example.com" };
@@ -49,12 +47,6 @@ async function answerReads() {
     { number: "000000031" },
     { customer: { orders: { items: [] } } },
     times,
-  );
-  await injectData(
-    "CustomerDownloads",
-    {},
-    { customerDownloadableProducts: { items: [] } },
-    times * 2,
   );
   await injectData(
     "AddressForm",

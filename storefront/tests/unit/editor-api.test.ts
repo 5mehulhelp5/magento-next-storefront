@@ -8,7 +8,8 @@ import { GET as bySkuGet } from "@/app/[store]/(editor)/editor/api/products/by-s
 import { GET as productsGet } from "@/app/[store]/(editor)/editor/api/products/route";
 import { POST as uploadPost } from "@/app/[store]/(editor)/editor/api/upload/route";
 import { MAX_UPLOAD_BYTES } from "@/blocks/fields/schema";
-import { isSameOrigin, pageNumber, searchText } from "@/lib/cms/editor-api";
+import { pageNumber, searchText } from "@/lib/cms/editor-api";
+import { isSameOrigin } from "@/lib/http/origin";
 import { signEditorRequest } from "@/lib/magento/editor-rest";
 import { MagentoGraphQLError, MagentoUnavailable } from "@/lib/magento/magento";
 import { writeEditorSession } from "@/lib/session/cookies";

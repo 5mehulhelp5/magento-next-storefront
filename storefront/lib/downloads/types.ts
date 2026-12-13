@@ -24,8 +24,8 @@ export type PurchasedDownload = {
 };
 
 /**
- * Why a download gave no file, as the page's notice says (`?download=`); `elsewhere` is a request
- * that did not come from the shop's own page (D-177).
+ * Why a download gave no file, as the page's notice says (`?download=`); `elsewhere` is a POST from
+ * another site's page, or one without an `Origin` (D-177).
  */
 export type DownloadRefusal =
   | "missing"

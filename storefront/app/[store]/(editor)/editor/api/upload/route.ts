@@ -3,12 +3,8 @@ import { z } from "zod";
 
 import { MAX_UPLOAD_BYTES, UPLOAD_TYPES, VIDEO_UPLOAD_TYPES } from "@/blocks/fields/schema";
 import { uploadEditorMedia } from "@/lib/cms/document";
-import {
-  editorApiError,
-  editorApiJson,
-  editorApiSession,
-  isSameOrigin,
-} from "@/lib/cms/editor-api";
+import { editorApiError, editorApiJson, editorApiSession } from "@/lib/cms/editor-api";
+import { isSameOrigin } from "@/lib/http/origin";
 import { clearEditorSession } from "@/lib/session/cookies";
 
 // The upload (spec 04, sections 3.3 and 6): a form with one `file`, an image or the Hero's video

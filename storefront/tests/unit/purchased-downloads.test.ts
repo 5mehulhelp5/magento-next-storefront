@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GET, HEAD } from "@/app/[store]/(shop)/account/downloads/file/[key]/route";
+import { NextRequest } from "next/server";
+
+import { GET, HEAD, POST } from "@/app/[store]/(shop)/account/downloads/file/[key]/route";
 import { purchasedHeaders } from "@/lib/downloads/file";
 import { DownloadNoticeInput, PurchasedFileInput, purchasedFilePath } from "@/lib/downloads/input";
 import { fetchPurchasedFile } from "@/lib/downloads/operations";
@@ -18,8 +20,6 @@ vi.mock("next/server", async (original) => ({
 
 let session: { token: string } | null = null;
 vi.mock("@/lib/session/cookies", () => ({ readSession: async () => session }));
-let crossSite = false;
-vi.mock("@/lib/session/context", () => ({ readCrossSiteNavigation: async () => crossSite }));
 
 const KEY = "MC4xMjM0NTYgMTcwMDAwMDAwMDEyMzQ1Ng,,";
 
@@ -29,7 +29,6 @@ let answer: () => Response;
 beforeEach(() => {
   sent.length = 0;
   session = { token: "customer-token" };
-  crossSite = false;
   vi.stubEnv("MAGENTO_ORIGIN", "http://api.shop.test:8180");
   vi.stubEnv("ORIGIN_SECRET", "a".repeat(64));
   answer = () => new Response("%PDF-1.4", { headers: { "Content-Length": "8" } });
@@ -160,14 +159,21 @@ describe("fetchPurchasedFile", () => {
 });
 
 describe("/account/downloads/file/<key>", () => {
-  async function open(key: string, store = "default") {
-    const response = await GET(
-      new Request(`http://shop.test:3000/${store}/account/downloads/file/${key}`),
-      {
-        params: Promise.resolve({ store, key }),
-      },
+  const SAME_ORIGIN = "http://shop.test:3000";
+
+  async function open(
+    key: string,
+    { store = "default", origin = SAME_ORIGIN as string | null } = {},
+  ) {
+    const headers: Record<string, string> = { host: "shop.test:3000" };
+    if (origin !== null) headers.origin = origin;
+    return POST(
+      new NextRequest(`http://shop.test:3000/${store}/account/downloads/file/${key}`, {
+        method: "POST",
+        headers,
+      }),
+      { params: Promise.resolve({ store, key }) },
     );
-    return response;
   }
 
   it("streams the signed-in customer's file as a private attachment", async () => {
@@ -193,6 +199,23 @@ describe("/account/downloads/file/<key>", () => {
     expect(sent[0]!.headers.get("authorization")).toBe("Bearer customer-token");
   });
 
+  it("refuses a POST from another site, or one without an Origin, and asks Magento nothing", async () => {
+    for (const origin of ["http://evil.test", "null", null]) {
+      const response = await open(KEY, { origin });
+      expect(response.status, String(origin)).toBe(303);
+      expect(response.headers.get("location")).toBe("/account/downloads?download=elsewhere");
+    }
+    expect(sent).toHaveLength(0);
+  });
+
+  it("spends nothing on GET or HEAD", async () => {
+    for (const response of [await GET(), await HEAD()]) {
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toBe("POST");
+    }
+    expect(sent).toHaveLength(0);
+  });
+
   it("sends a guest to sign-in and asks Magento nothing", async () => {
     session = null;
     const response = await open(KEY);
@@ -209,7 +232,15 @@ describe("/account/downloads/file/<key>", () => {
     expect(response.headers.get("location")).toBe("/account/downloads?download=missing");
     response = await open("..%2F..%2Fapp%2Fetc");
     expect(response.headers.get("location")).toBe("/account/downloads?download=missing");
+    response = await open("%E0%A4%A");
+    expect(response.headers.get("location")).toBe("/account/downloads?download=missing");
     expect(sent).toHaveLength(1);
+  });
+
+  it("reads a key whose commas the URL carries encoded", async () => {
+    const response = await open(KEY.replaceAll(",", "%2C"));
+    expect(response.status).toBe(200);
+    expect(String(sent[0]!.init.body)).toBe(`id=${encodeURIComponent(KEY)}`);
   });
 
   it("names Magento's refusal and a failure on the page", async () => {
@@ -222,28 +253,8 @@ describe("/account/downloads/file/<key>", () => {
     expect((await open(KEY)).headers.get("location")).toBe("/account/downloads");
   });
 
-  it("reads a key whose commas the URL carries encoded", async () => {
-    const response = await open(KEY.replaceAll(",", "%2C"));
-    expect(response.status).toBe(200);
-    expect(String(sent[0]!.init.body)).toBe(`id=${encodeURIComponent(KEY)}`);
-  });
-
-  it("refuses a request that did not come from the shop's own page, and asks Magento nothing", async () => {
-    crossSite = true;
-    const response = await open(KEY);
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("/account/downloads?download=elsewhere");
-    expect(sent).toHaveLength(0);
-  });
-
-  it("answers HEAD without asking Magento, so a link checker counts nothing", async () => {
-    const response = await HEAD();
-    expect(response.status).toBe(405);
-    expect(sent).toHaveLength(0);
-  });
-
   it("knows no other store", async () => {
-    await expect(open(KEY, "elsewhere")).rejects.toThrow();
+    await expect(open(KEY, { store: "elsewhere" })).rejects.toThrow();
   });
 });
 

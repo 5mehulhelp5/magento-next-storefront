@@ -8,6 +8,7 @@
             <module name="Magento_Downloadable"/>
             <module name="Magento_DownloadableGraphQl"/>
             <module name="Magento_CustomerDownloadableGraphQl"/>
+            <module name="Magento_Config"/>
         </sequence>
     </module>
 </config>
