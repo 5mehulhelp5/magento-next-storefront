@@ -110,5 +110,8 @@ test("three visitors with their own carts see only their own badge and lines on 
     // Reading pages, the badge's summary included, never writes a cookie (spec 05 section 2).
     expect(each.setCookies, `${each.name}'s Set-Cookie`).toEqual([]);
   }
+  // The guest, who never had a cart, ends with no cookie at all: none written by the browser either
+  // (spec 05 check 1), after its cart page among the others.
+  expect(await guest.visitor.page.context().cookies()).toEqual([]);
   for (const each of visitors) await each.page.context().close();
 });

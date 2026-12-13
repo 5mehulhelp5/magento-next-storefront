@@ -157,8 +157,9 @@ function CartLinesHint() {
     : summary && !summary.failed
       ? summary.lineCount
       : null;
-  // A cart action's answer is a cart the cookie names; the summary says so itself (D-181).
-  const hasCart = Boolean(snapshot.cart) || summary?.cart === true;
+  // Only the summary says a cart cookie names a cart (D-181): the cart page puts an empty cart in
+  // the snapshot for a visitor who has none, and a cart a visitor emptied has a hint already.
+  const hasCart = summary?.cart === true;
   useEffect(() => {
     if (lines !== null) writeCartLinesInBrowser(lines, hasCart);
   }, [lines, hasCart]);
