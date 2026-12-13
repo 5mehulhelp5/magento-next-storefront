@@ -21,6 +21,7 @@ use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Type;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
+use Magento\CatalogInventory\Api\Data\StockItemInterface;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\ConfigurableProduct\Helper\Product\Options\Factory as ConfigurableOptionsFactory;
 use Magento\Downloadable\Api\Data\File\ContentInterfaceFactory as FileContentFactory;
@@ -155,7 +156,9 @@ class Installer
             }
             $stock = $this->stockRegistry->getStockItemBySku($sku);
             $priceDiffers = abs((float) $product->getPrice() - (float) $target['price']) > 0.001;
-            $stockDiffers = (int) $stock->getQty() !== $target['qty'] || (bool) $stock->getIsInStock() !== ($target['qty'] > 0);
+            $stockDiffers = (int) $stock->getQty() !== $target['qty']
+                || (bool) $stock->getIsInStock() !== ($target['qty'] > 0 || $target['backorders'])
+                || ((int) $stock->getBackorders() > 0) !== $target['backorders'];
             $disabled = (int) $product->getStatus() !== Status::STATUS_ENABLED;
             if (!$priceDiffers && !$stockDiffers && !$disabled) {
                 continue;
@@ -163,7 +166,7 @@ class Installer
             $reenabled = $reenabled || $disabled;
             $product->setStatus(Status::STATUS_ENABLED);
             $product->setPrice($target['price']);
-            $this->setStock($product, $target['qty']);
+            $this->setStock($product, $target['qty'], true, $target['backorders']);
             $this->productRepository->save($product);
             $changed[] = $sku;
             $this->count('product', 'reset');
@@ -258,13 +261,16 @@ class Installer
         }
     }
 
-    public function setStock(Product $product, float|int $qty, bool $manage = true): void
+    /** `$backorders`: sold beyond its quantity (Magento's "Allow Qty Below 0", without notifying the customer). */
+    public function setStock(Product $product, float|int $qty, bool $manage = true, bool $backorders = false): void
     {
         $product->setStockData([
             'use_config_manage_stock' => $manage ? 1 : 0,
             'manage_stock' => $manage ? 1 : 0,
+            'use_config_backorders' => $backorders ? 0 : 1,
+            'backorders' => $backorders ? StockItemInterface::BACKORDERS_YES_NONOTIFY : StockItemInterface::BACKORDERS_NO,
             'qty' => $qty,
-            'is_in_stock' => ($qty > 0 || !$manage) ? 1 : 0,
+            'is_in_stock' => ($qty > 0 || !$manage || $backorders) ? 1 : 0,
         ]);
     }
 
@@ -348,7 +354,7 @@ class Installer
                 break;
             default:
                 $product->setPrice($d['price']);
-                $this->setStock($product, $d['qty']);
+                $this->setStock($product, $d['qty'], true, $d['backorders'] ?? false);
                 if ($d['type'] === 'downloadable') {
                     $this->downloadable($product, $d['name']);
                 }

@@ -1,6 +1,6 @@
 # 01 — Magento client, caching and invalidation
 
-Decisions: D-007, D-008, D-009, D-010, D-018, D-019, D-023, D-037, D-039, D-042, D-043, D-045, D-049, D-052, D-054, D-077, D-080, D-135. Research: `research/05-data-caching.md`, `research/11-vercel-shop.md` (sections 3, 4), `research/12-vercel-platform.md` (section 3), `research/14-magento-headless-modules.md` (parts 1, 2.5).
+Decisions: D-007, D-008, D-009, D-010, D-018, D-019, D-023, D-037, D-039, D-042, D-043, D-045, D-049, D-052, D-054, D-077, D-080, D-135, D-183. Research: `research/05-data-caching.md`, `research/11-vercel-shop.md` (sections 3, 4), `research/12-vercel-platform.md` (section 3), `research/14-magento-headless-modules.md` (parts 1, 2.5).
 
 ## 1. The Magento client
 
@@ -97,6 +97,8 @@ The storefront's own copy: the bridge's `cat_c_p_<categoryId>` (section 5; tag t
 | `cms` | 5 min | 1 day | 30 days | CMS pages and blocks, navigation |
 | `config` | 5 min | 1 h | 7 days | Store config, countries (the address form), product attribute metadata, brands; a city list with the Georgia pack (unscheduled, not built) |
 | `stock` | 30 s | 60 s | 2 min | Stock hole only. Deliberately too short to be prerendered. |
+
+**How long a stale stock badge can live** (#550, D-183): at most the `stock` profile's `expire`, **2 minutes after Magento's answer changes**. An entry is never served past `expire`; one older than `revalidate` (60 s) is served once more while it is read again. A stock save also sends the product's tags through the bridge (section 5), which ends the entry sooner; the 2 minutes are the bound when no webhook arrives (`tests/e2e/stock.spec.ts` and `tests/e2e/magento/stock-agreement.spec.ts` measure it with no bridge). Magento's own answer (`stock_status`, MSI's salability) changes at a stock save; after an order takes the last salable unit, it changes once MSI's salability update has run (a queue consumer that cron starts every minute), while the cart's `errors` see the reservation at once. The cart is never cached, so it is never stale.
 
 For content to be part of the static shell, both `stale` and `expire` must be at least 300 seconds. The time-based values are a backstop: when a webhook is lost, the entry is refetched after at most one `revalidate` period, and Magento has purged Varnish for that change on its own. A change that produces **no** Magento purge at all stays in Varnish for `system/full_page_cache/ttl` (default 24 hours); lower that setting if such changes matter.
 

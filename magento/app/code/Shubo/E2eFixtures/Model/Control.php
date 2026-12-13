@@ -217,7 +217,7 @@ class Control implements ControlInterface
             throw new InputException(__('The quantity must not be negative.'));
         }
         $this->asAdmin();
-        $this->installer->setStock($product, $qty);
+        $this->installer->setStock($product, $qty, true, Definition::resettable()[$sku]['backorders']);
         return $this->state($this->save($product));
     }
 
