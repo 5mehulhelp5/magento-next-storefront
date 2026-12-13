@@ -79,9 +79,10 @@ class PurchasedLinkFieldsTest extends TestCase
             'Authorization' => 'Bearer ' . $token,
         ]));
         $output = json_decode((string) $om->create(GraphQl::class)->dispatch($request)->getContent(), true);
-        $this->assertArrayNotHasKey('errors', $output);
+        $this->assertArrayNotHasKey('errors', $output, json_encode($output['errors'] ?? null));
         $items = $output['data']['customerDownloadableProducts']['items'];
-        usort($items, static fn (array $a, array $b) => strcmp($a['title'], $b['title']));
+        usort($items, static fn (array $a, array $b) => strcmp((string) $a['link_title'], (string) $b['link_title']));
+        $items = array_reverse($items);
         $this->assertSame(['Pattern A', 'Pattern B'], array_column($items, 'title'));
         $this->assertSame(['Sizes 34-40', 'Instructions'], array_column($items, 'link_title'));
         $this->assertSame(['c2h1Ym8tYQ,,', 'c2h1Ym8tYg,,'], array_column($items, 'link_hash'));

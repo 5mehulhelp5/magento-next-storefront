@@ -27,7 +27,7 @@ class CustomerTokenTest extends TestCase
     {
         $reader = $this->createMock(UserTokenReaderInterface::class);
         if ($token === null) {
-            $reader->method('read')->willThrowException(new UserTokenException(__('bad')));
+            $reader->method('read')->willThrowException(new UserTokenException('bad'));
         } else {
             $reader->method('read')->willReturn($token);
         }

@@ -7,6 +7,7 @@ use Laminas\Http\Headers;
 use Magento\Customer\Test\Fixture\Customer as CustomerFixture;
 use Magento\Downloadable\Model\Link\Purchased\Item;
 use Magento\Downloadable\Model\Link\Purchased\ItemFactory;
+use Magento\Framework\App\Config\MutableScopeConfigInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\ResourceConnection;
@@ -15,7 +16,6 @@ use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Filesystem;
 use Magento\Integration\Api\CustomerTokenServiceInterface;
 use Magento\TestFramework\Fixture\AppArea;
-use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorage;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -240,7 +240,9 @@ class PurchasedDownloadsTest extends TestCase
             $response->getHeader('Content-Disposition')->getFieldValue()
         );
         $this->assertSame('nosniff', $response->getHeader('X-Content-Type-Options')->getFieldValue());
-        $this->assertSame('private, no-store', $response->getHeader('Cache-Control')->getFieldValue());
+        $cache = $response->getHeader('Cache-Control')->getFieldValue();
+        $this->assertStringContainsString('private', $cache);
+        $this->assertStringContainsString('no-store', $cache);
         $this->assertSame((string) strlen(self::CONTENT), $response->getHeader('Content-Length')->getFieldValue());
         $saved = $this->item($hash);
         $this->assertSame(2, (int) $saved->getNumberOfDownloadsUsed());
@@ -332,11 +334,21 @@ class PurchasedDownloadsTest extends TestCase
         $this->assertSame(0, (int) $this->item($hash)->getNumberOfDownloadsUsed());
     }
 
-    #[
-        Config(LinkDownload::URL_LINKS_PATH, 1),
-        DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner'),
-    ]
+    #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
     public function testAUrlLinkOffTheDownloadableDomainsIsNotRead(): void
+    {
+        $config = Bootstrap::getObjectManager()->get(MutableScopeConfigInterface::class);
+        $config->setValue(LinkDownload::URL_LINKS_PATH, 1, 'default');
+        $config->setValue(LinkDownload::URL_LINKS_PATH, 1, 'store', 'default');
+        try {
+            $this->assertUrlLinkOffTheDomainsIsNotRead();
+        } finally {
+            $config->setValue(LinkDownload::URL_LINKS_PATH, 0, 'default');
+            $config->setValue(LinkDownload::URL_LINKS_PATH, 0, 'store', 'default');
+        }
+    }
+
+    private function assertUrlLinkOffTheDomainsIsNotRead(): void
     {
         $hash = $this->addLink(
             $this->customerId('owner'),

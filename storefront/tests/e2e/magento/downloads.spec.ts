@@ -5,7 +5,14 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
-import { PASSWORD, register, signIn, signOut, uniqueEmail } from "../support/account";
+import {
+  PASSWORD,
+  expectHardNavigation,
+  register,
+  signIn,
+  signOut,
+  uniqueEmail,
+} from "../support/account";
 import { fixtures } from "../support/magento";
 
 // The account's purchased downloads (#441, spec 05 section 5, D-177, D-178) against local Magento:
@@ -103,6 +110,7 @@ test("another customer's link, a guest and another site's POST get no file", asy
   const foreign = await post(page, path, "https://elsewhere.example");
   expect(foreign.status()).toBe(303);
   expect(foreign.headers()["location"]).toBe("/account/downloads?download=elsewhere");
+  await page.goto("/account");
   await signOut(page);
 
   // A guest: the proxy sends the path to sign-in, back to the downloads (never to the file), and
@@ -118,8 +126,10 @@ test("another customer's link, a guest and another site's POST get no file", asy
   expect(response.headers()["location"]).toBe("/account/downloads?download=missing");
 
   // The owner's count is untouched by all of it.
+  await page.goto("/account");
   await signOut(page);
-  await signIn(page, owner, PASSWORD);
+  await page.goto("/sign-in");
+  await expectHardNavigation(page, () => signIn(page, owner, PASSWORD), /\/account$/);
   await page.goto("/account/downloads");
   await expect(
     rows(page).filter({ hasText: order }).locator('[data-slot="download-remaining"]'),
