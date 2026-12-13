@@ -2,6 +2,9 @@
 // injection: Magento's answers to a customer token are never recorded (D-057). The fields are the
 // `WishlistItemsFields` fragment's (`lib/wishlist/operations.ts`).
 
+import { expect } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+
 export type WishlistProduct = {
   readonly id: string;
   readonly sku: string;
@@ -59,4 +62,22 @@ export function wishlistData(products: readonly WishlistProduct[]) {
 /** `CustomerWishlist`'s answer; with no products, the customer has no wishlist yet. */
 export function customerWishlist(products: readonly WishlistProduct[] | null) {
   return { customer: { wishlists: products ? [wishlistData(products)] : [] } };
+}
+
+/**
+ * The buy box's heart is pressed or not, and draws it (#513): pressed, its path is filled with the
+ * button's text colour; not pressed, it is not filled. No board draws the kept product's heart.
+ */
+export async function expectHeart(button: Locator, pressed: boolean) {
+  await expect(button).toHaveAttribute("aria-pressed", String(pressed));
+  await expect
+    .poll(() =>
+      button.locator("svg path").evaluate((path) => {
+        const fill = getComputedStyle(path).fill;
+        const color = getComputedStyle(path.closest("button")!).color;
+        if (fill === "none") return "none";
+        return fill === color ? "text colour" : `${fill}, the text being ${color}`;
+      }),
+    )
+    .toBe(pressed ? "text colour" : "none");
 }
