@@ -48,6 +48,15 @@ test("a long shop name never makes a 320 px page scroll sideways", async ({ page
   const drawer = page.getByRole("dialog", { name: en.header.menu });
   await expect(drawer).toBeVisible();
   const close = drawer.getByRole("button", { name: en.header.closeMenu });
+  // Measured where the drawer comes to rest: it slides in from 2.5rem to the left (#535). Base UI
+  // removes data-starting-style when the transition starts; then wait for it to finish. A cancelled
+  // animation (its element re-rendered or its transition replaced) rejects `finished`: also done.
+  await expect(drawer).not.toHaveAttribute("data-starting-style");
+  await drawer.evaluate((element) =>
+    Promise.allSettled(
+      element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+    ),
+  );
   const [panel, button] = [await drawer.boundingBox(), await close.boundingBox()];
   expect(button!.x + button!.width).toBeLessThanOrEqual(panel!.x + panel!.width);
   expect(await overflow()).toBe(0);
