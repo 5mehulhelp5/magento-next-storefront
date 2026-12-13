@@ -7,6 +7,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Directory\Model\RegionFactory;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -39,6 +40,9 @@ class OrderFixtures
     /** SKU => quantity. */
     public const LINES = ['E2E-SIMPLE' => 1, 'E2E-PART-A' => 2];
 
+    /** The downloadable product a download order holds (Definition). */
+    public const DOWNLOAD = 'E2E-DOWNLOAD';
+
     public const TRACK = ['carrier' => 'custom', 'title' => 'E2E Carrier', 'number' => '1Z999AA10123456784'];
 
     private const ADDRESS = [
@@ -65,7 +69,8 @@ class OrderFixtures
         private readonly InvoiceOrderInterface $invoiceOrder,
         private readonly ShipOrderInterface $shipOrder,
         private readonly ShipmentTrackCreationInterfaceFactory $trackFactory,
-        private readonly RegionFactory $regionFactory
+        private readonly RegionFactory $regionFactory,
+        private readonly ResourceConnection $resource
     ) {
     }
 
@@ -90,6 +95,44 @@ class OrderFixtures
      */
     public function place(string $email): string
     {
+        return $this->placeLines($email, self::LINES, true);
+    }
+
+    /**
+     * Places an order of the downloadable fixture product (`E2E-DOWNLOAD`, its one file link) for a test customer
+     * (#441, spec 05 section 5): invoiced, so Magento makes its link available, or left unpaid, so the link stays
+     * `pending`. `$downloads` above 0 sets the number of downloads bought on the order's links (the product's own
+     * link has no limit). Answers the order's number.
+     *
+     * @throws NoSuchEntityException for an address that is not a test customer's, or has no account
+     */
+    public function placeDownload(string $email, bool $invoiced, int $downloads): string
+    {
+        if ($downloads < 0 || $downloads > 100) {
+            throw new LocalizedException(__('Order fixture: downloads must be 0 to 100.'));
+        }
+        $number = $this->placeLines($email, [self::DOWNLOAD => 1], $invoiced);
+        if ($downloads > 0) {
+            $connection = $this->resource->getConnection();
+            $purchased = $this->resource->getTableName('downloadable_link_purchased');
+            $ids = $connection->fetchCol(
+                $connection->select()->from($purchased, ['purchased_id'])->where('order_increment_id = ?', $number)
+            );
+            $connection->update(
+                $this->resource->getTableName('downloadable_link_purchased_item'),
+                ['number_of_downloads_bought' => $downloads],
+                ['purchased_id IN (?)' => $ids]
+            );
+        }
+        return $number;
+    }
+
+    /**
+     * @param array<string, int> $lines SKU => quantity
+     * @throws NoSuchEntityException
+     */
+    private function placeLines(string $email, array $lines, bool $invoiced): string
+    {
         if (!CartLifecycle::isTestAddress($email)) {
             throw new NoSuchEntityException(__('Not a test customer.'));
         }
@@ -101,7 +144,7 @@ class OrderFixtures
         $quote->setStore($store);
         $quote->setStoreId($storeId);
         $quote->assignCustomer($customer);
-        foreach (self::LINES as $sku => $qty) {
+        foreach ($lines as $sku => $qty) {
             $product = $this->productRepository->get($sku, false, $storeId, true);
             $item = $quote->addProduct($product, new DataObject(['qty' => $qty]));
             if (is_string($item)) {
@@ -122,13 +165,15 @@ class OrderFixtures
             'telephone' => $address['telephone'],
         ];
         $quote->getBillingAddress()->addData($address);
-        $shipping = $quote->getShippingAddress()->addData($address);
-        $shipping->setCollectShippingRates(true)->collectShippingRates()->setShippingMethod('flatrate_flatrate');
+        if (!$quote->isVirtual()) {
+            $shipping = $quote->getShippingAddress()->addData($address);
+            $shipping->setCollectShippingRates(true)->collectShippingRates()->setShippingMethod('flatrate_flatrate');
+        }
         $quote->setPaymentMethod('checkmo');
         $quote->setInventoryProcessed(false);
         $quote->collectTotals();
         try {
-            return $this->submit($quote);
+            return $this->submit($quote, $invoiced);
         } finally {
             $this->placing = null;
         }
@@ -140,7 +185,7 @@ class OrderFixtures
         return $this->placing !== null && (int) $quote->getId() === $this->placing;
     }
 
-    private function submit(Quote $quote): string
+    private function submit(Quote $quote, bool $invoiced): string
     {
         // The quote has no ID before its first save: the access check lets a new quote through.
         $this->placing = 0;
@@ -158,7 +203,13 @@ class OrderFixtures
         $order->setExtOrderId(self::MARKER);
         $this->orderRepository->save($order);
         $orderId = (int) $order->getEntityId();
+        if (!$invoiced) {
+            return (string) $order->getIncrementId();
+        }
         $this->invoiceOrder->execute($orderId, true);
+        if ($order->getIsVirtual()) {
+            return (string) $order->getIncrementId();
+        }
         $track = $this->trackFactory->create()
             ->setCarrierCode(self::TRACK['carrier'])
             ->setTitle(self::TRACK['title'])

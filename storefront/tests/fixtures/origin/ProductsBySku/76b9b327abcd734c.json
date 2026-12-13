@@ -18,7 +18,7 @@
             "url_key": "e2e-simple",
             "listing_attributes": [],
             "small_image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
               "label": "E2E Simple"
             },
             "price_range": {

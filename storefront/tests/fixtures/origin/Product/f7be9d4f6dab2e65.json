@@ -12,12 +12,12 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTg5",
+            "uid": "OTI3",
             "sku": "E2E-LOWSTOCK",
             "name": "E2E Low stock",
             "url_key": "e2e-lowstock",
             "image": {
-              "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
               "label": "E2E Low stock"
             },
             "media_gallery": [],

@@ -45,26 +45,6 @@ export function editorApiError(error: EditorApiError, message?: string): Respons
   return editorApiJson({ error, ...(message !== undefined && { message }) }, STATUS[error]);
 }
 
-/**
- * Whether a non-GET request came from a page of this host: its `Origin` must be an http(s) origin
- * whose host is the request's own. Browsers send `Origin` on every cross-origin request and on
- * same-origin POSTs; a request without one is refused, so a form on another site cannot upload.
- */
-export function isSameOrigin(origin: string | null, host: string | null): boolean {
-  if (!origin || !host || origin === "null") return false;
-  let url: URL;
-  try {
-    url = new URL(origin);
-  } catch {
-    return false;
-  }
-  return (
-    (url.protocol === "https:" || url.protocol === "http:") &&
-    url.origin === origin &&
-    url.host === host.toLowerCase()
-  );
-}
-
 /** The editor session of this request in its store, or null without one or with one for another store. */
 export async function editorApiSession(): Promise<{
   readonly store: StoreContext;

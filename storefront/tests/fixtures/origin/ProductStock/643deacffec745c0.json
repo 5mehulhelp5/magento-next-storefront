@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "BundleProduct",
-            "uid": "OTM3",
+            "uid": "OTM4",
             "sku": "E2E-BUNDLE",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": null,
@@ -21,7 +21,7 @@
                 "options": [
                   {
                     "product": {
-                      "uid": "OTI5",
+                      "uid": "OTMw",
                       "sku": "E2E-PART-A",
                       "stock_status": "IN_STOCK",
                       "only_x_left_in_stock": null
@@ -29,7 +29,7 @@
                   },
                   {
                     "product": {
-                      "uid": "OTMw",
+                      "uid": "OTMx",
                       "sku": "E2E-PART-B",
                       "stock_status": "IN_STOCK",
                       "only_x_left_in_stock": null

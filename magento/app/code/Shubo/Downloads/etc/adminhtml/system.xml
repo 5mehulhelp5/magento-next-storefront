@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="catalog">
+            <group id="downloadable">
+                <field id="shubo_serve_url_links" translate="label comment" type="select" sortOrder="900" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Serve URL Links to the Headless Storefront</label>
+                    <comment>Off by default. When on, Magento fetches a purchased URL link's address for the customer; the address and its first redirect must be on the downloadable domains, but further redirects are followed.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

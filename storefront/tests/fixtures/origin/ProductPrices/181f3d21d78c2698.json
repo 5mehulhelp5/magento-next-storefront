@@ -35,12 +35,12 @@
               {
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzgvMTYvMQ==",
+                    "uid": "YnVuZGxlLzEvMS8x",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzgvMTcvMQ==",
+                    "uid": "YnVuZGxlLzEvMi8x",
                     "price": 0,
                     "price_type": "FIXED"
                   }
@@ -49,12 +49,12 @@
               {
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzkvMTgvMQ==",
+                    "uid": "YnVuZGxlLzIvMy8x",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzkvMTkvMQ==",
+                    "uid": "YnVuZGxlLzIvNC8x",
                     "price": 2,
                     "price_type": "FIXED"
                   }

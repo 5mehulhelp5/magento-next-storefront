@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTY0",
+            "uid": "OTY3",
             "sku": "E2E-PAGE-27",
             "price_range": {
               "minimum_price": {

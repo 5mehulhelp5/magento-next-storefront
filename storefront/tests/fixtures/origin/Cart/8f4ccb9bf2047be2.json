@@ -18,7 +18,7 @@
         "itemsV2": {
           "items": [
             {
-              "uid": "ODQ3",
+              "uid": "MzE=",
               "quantity": 1,
               "errors": null,
               "not_available_message": null,
@@ -59,7 +59,7 @@
               "customizable_options": []
             },
             {
-              "uid": "ODQ1",
+              "uid": "Mjk=",
               "quantity": 1,
               "errors": null,
               "not_available_message": null,
@@ -100,7 +100,7 @@
               "customizable_options": []
             },
             {
-              "uid": "ODQ0",
+              "uid": "Mjg=",
               "quantity": 2,
               "errors": [
                 {
@@ -113,7 +113,7 @@
                 "name": "E2E Low stock",
                 "url_key": "e2e-lowstock",
                 "small_image": {
-                  "url": "http://api.shop.test:8180/static/version1795816955/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+                  "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
                   "label": "E2E Low stock"
                 }
               },

@@ -1,0 +1,31 @@
+{
+  "operationName": "CmsBlock",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "identifier": "11"
+  },
+  "documentHash": "3c230ac374acf5f8",
+  "response": {
+    "errors": [
+      {
+        "message": "The CMS block with the \"11\" ID doesn't exist.",
+        "locations": [
+          {
+            "line": 4,
+            "column": 5
+          }
+        ],
+        "path": ["cmsBlocks", "items", 0],
+        "extensions": {
+          "category": "graphql-no-such-entity"
+        }
+      }
+    ],
+    "data": {
+      "cmsBlocks": {
+        "items": [null]
+      }
+    }
+  }
+}

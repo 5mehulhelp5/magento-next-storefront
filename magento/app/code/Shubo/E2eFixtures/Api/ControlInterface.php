@@ -181,6 +181,18 @@ interface ControlInterface
     public function placeOrder(string $email): string;
 
     /**
+     * Places an order of `E2E-DOWNLOAD` for a test customer (an address `e2e-…@example.com`): invoiced, which makes
+     * its link available, or not, which leaves it pending; `downloads` above 0 limits the link to that many downloads
+     * (#441). Answers the order's number.
+     *
+     * @param string $email
+     * @param bool $invoiced
+     * @param int $downloads
+     * @return string
+     */
+    public function placeDownloadOrder(string $email, bool $invoiced = true, int $downloads = 0): string;
+
+    /**
      * Deletes a cart by its masked ID, as Magento's quote cleanup or an order placed elsewhere leaves it (P5-3, spec 05
      * check 6): a guest cart or a test customer's, never a board cart. Answers whether there was one.
      *

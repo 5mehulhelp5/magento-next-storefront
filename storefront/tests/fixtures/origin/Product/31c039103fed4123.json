@@ -88,14 +88,14 @@
             },
             "items": [
               {
-                "uid": "YnVuZGxlLzg=",
+                "uid": "YnVuZGxlLzE=",
                 "title": "Pocket square",
                 "required": true,
                 "type": "radio",
                 "position": 1,
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzgvMTYvMQ==",
+                    "uid": "YnVuZGxlLzEvMS8x",
                     "label": "Pocket Square, navy",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -106,7 +106,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzgvMTcvMQ==",
+                    "uid": "YnVuZGxlLzEvMi8x",
                     "label": "Pocket Square, burgundy",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -119,14 +119,14 @@
                 ]
               },
               {
-                "uid": "YnVuZGxlLzk=",
+                "uid": "YnVuZGxlLzI=",
                 "title": "Socks",
                 "required": true,
                 "type": "select",
                 "position": 2,
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzkvMTgvMQ==",
+                    "uid": "YnVuZGxlLzIvMy8x",
                     "label": "Merino Hiking Socks",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -137,7 +137,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzkvMTkvMQ==",
+                    "uid": "YnVuZGxlLzIvNC8x",
                     "label": "Striped Crew Socks",
                     "quantity": 1,
                     "can_change_quantity": false,

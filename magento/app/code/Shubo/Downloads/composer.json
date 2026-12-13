@@ -1,0 +1,26 @@
+{
+    "name": "shubo/module-downloads",
+    "description": "Shubo_Downloads: a customer's purchased downloadable links for the headless storefront. A download endpoint that takes the customer's token, checks the link is theirs, available and has downloads left, counts the download as Magento's own controller does and streams the file; and the purchase's title, link title and key on customerDownloadableProducts.",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "require": {
+        "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
+        "magento/framework": "*",
+        "magento/module-authorization": "*",
+        "magento/module-customer-downloadable-graph-ql": "*",
+        "magento/module-config": "*",
+        "magento/module-downloadable": "*",
+        "magento/module-downloadable-graph-ql": "*",
+        "magento/module-graph-ql": "*",
+        "magento/module-integration": "*",
+        "magento/module-store": "*"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Shubo\\Downloads\\": ""
+        }
+    }
+}

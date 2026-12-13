@@ -115,7 +115,7 @@
                 "position": 0,
                 "values": [
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "label": "S",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -123,7 +123,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "label": "M",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -131,7 +131,7 @@
                     }
                   },
                   {
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
                     "label": "L",
                     "swatch_data": {
                       "__typename": "TextSwatchData",
@@ -146,7 +146,7 @@
                 "attributes": [
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMQ==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "value_index": 31
                   }
                 ],
@@ -163,7 +163,7 @@
                 "attributes": [
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMg==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "value_index": 32
                   }
                 ],
@@ -180,7 +180,7 @@
                 "attributes": [
                   {
                     "code": "size",
-                    "uid": "Y29uZmlndXJhYmxlLzEzNy8zMw==",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
                     "value_index": 33
                   }
                 ],

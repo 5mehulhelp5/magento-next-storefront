@@ -47,3 +47,22 @@ export function sampleUrlPath(url: string | null | undefined): string | null {
   const sample = parseSamplePath(pathname);
   return sample ? samplePath(sample) : null;
 }
+
+/** Where the account's purchased files are downloaded (D-177): `/account/downloads/file/<key>`. */
+export const PURCHASED_FILE_PREFIX = "/account/downloads/file/";
+
+/**
+ * A purchased link's key, Magento's `link_hash`: `strtr(base64_encode(…), '+/=', '-_,')`, so
+ * letters of both cases, digits, `-`, `_` and `,`, at most 255 long (its column).
+ */
+export const PURCHASED_KEY = /^[A-Za-z0-9_,-]{1,255}$/;
+
+/**
+ * The key of a purchased-file path, or null for any other path. The key is case-sensitive, so the
+ * proxy passes this path on as it is, never case-folded (D-177); a comma may come percent-encoded.
+ */
+export function purchasedFileKey(pathname: string): string | null {
+  if (!pathname.startsWith(PURCHASED_FILE_PREFIX)) return null;
+  const key = pathname.slice(PURCHASED_FILE_PREFIX.length).replace(/%2C/gi, ",");
+  return PURCHASED_KEY.test(key) ? key : null;
+}

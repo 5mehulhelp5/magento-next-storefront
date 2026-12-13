@@ -35,17 +35,17 @@
               {
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzEwLzIwLzE=",
+                    "uid": "YnVuZGxlLzMvNS8x",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzEwLzIxLzE=",
+                    "uid": "YnVuZGxlLzMvNi8x",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzEwLzIyLzE=",
+                    "uid": "YnVuZGxlLzMvNy8x",
                     "price": 0,
                     "price_type": "FIXED"
                   }
@@ -54,12 +54,12 @@
               {
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzExLzIzLzE=",
+                    "uid": "YnVuZGxlLzQvOC8x",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzExLzI0LzE=",
+                    "uid": "YnVuZGxlLzQvOS8x",
                     "price": 0,
                     "price_type": "FIXED"
                   }
@@ -68,12 +68,12 @@
               {
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzEyLzI1LzI=",
+                    "uid": "YnVuZGxlLzUvMTAvMg==",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzEyLzI2LzI=",
+                    "uid": "YnVuZGxlLzUvMTEvMg==",
                     "price": 0,
                     "price_type": "FIXED"
                   }
@@ -82,12 +82,12 @@
               {
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzEzLzI3LzE=",
+                    "uid": "YnVuZGxlLzYvMTIvMQ==",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "YnVuZGxlLzEzLzI4LzE=",
+                    "uid": "YnVuZGxlLzYvMTMvMQ==",
                     "price": 0,
                     "price_type": "FIXED"
                   }

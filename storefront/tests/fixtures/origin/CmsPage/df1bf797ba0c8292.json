@@ -9,7 +9,7 @@
   "response": {
     "data": {
       "cmsPage": {
-        "page_id": 10,
+        "page_id": 11,
         "identifier": "e2e-cms",
         "title": "E2E CMS page",
         "meta_title": null,

@@ -12,7 +12,7 @@
         "items": [
           {
             "__typename": "SimpleProduct",
-            "uid": "OTU5",
+            "uid": "OTYy",
             "sku": "E2E-PAGE-22",
             "stock_status": "IN_STOCK",
             "only_x_left_in_stock": null

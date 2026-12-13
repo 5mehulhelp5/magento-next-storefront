@@ -34,17 +34,17 @@
               {
                 "choices": [
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi81LzQ=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi8yLzE=",
                     "price": 0,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi81LzU=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi8yLzI=",
                     "price": 4,
                     "price_type": "FIXED"
                   },
                   {
-                    "uid": "Y3VzdG9tLW9wdGlvbi81LzY=",
+                    "uid": "Y3VzdG9tLW9wdGlvbi8yLzM=",
                     "price": 9,
                     "price_type": "FIXED"
                   }

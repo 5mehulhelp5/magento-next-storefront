@@ -95,14 +95,14 @@
             },
             "items": [
               {
-                "uid": "YnVuZGxlLzEw",
+                "uid": "YnVuZGxlLzM=",
                 "title": "Bag",
                 "required": true,
                 "type": "select",
                 "position": 1,
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzEwLzIwLzE=",
+                    "uid": "YnVuZGxlLzMvNS8x",
                     "label": "Leather Tote",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -113,7 +113,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzEwLzIxLzE=",
+                    "uid": "YnVuZGxlLzMvNi8x",
                     "label": "Canvas Weekender",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -124,7 +124,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzEwLzIyLzE=",
+                    "uid": "YnVuZGxlLzMvNy8x",
                     "label": "Mini Crossbody Bag",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -137,14 +137,14 @@
                 ]
               },
               {
-                "uid": "YnVuZGxlLzEx",
+                "uid": "YnVuZGxlLzQ=",
                 "title": "Tee",
                 "required": true,
                 "type": "radio",
                 "position": 2,
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzExLzIzLzE=",
+                    "uid": "YnVuZGxlLzQvOC8x",
                     "label": "Capsule Tee, white",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -155,7 +155,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzExLzI0LzE=",
+                    "uid": "YnVuZGxlLzQvOS8x",
                     "label": "Capsule Tee, black",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -168,14 +168,14 @@
                 ]
               },
               {
-                "uid": "YnVuZGxlLzEy",
+                "uid": "YnVuZGxlLzU=",
                 "title": "Socks",
                 "required": false,
                 "type": "checkbox",
                 "position": 3,
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzEyLzI1LzI=",
+                    "uid": "YnVuZGxlLzUvMTAvMg==",
                     "label": "Merino Hiking Socks",
                     "quantity": 2,
                     "can_change_quantity": true,
@@ -186,7 +186,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzEyLzI2LzI=",
+                    "uid": "YnVuZGxlLzUvMTEvMg==",
                     "label": "Cotton Ankle Socks",
                     "quantity": 2,
                     "can_change_quantity": true,
@@ -199,14 +199,14 @@
                 ]
               },
               {
-                "uid": "YnVuZGxlLzEz",
+                "uid": "YnVuZGxlLzY=",
                 "title": "Jewellery",
                 "required": false,
                 "type": "multi",
                 "position": 4,
                 "options": [
                   {
-                    "uid": "YnVuZGxlLzEzLzI3LzE=",
+                    "uid": "YnVuZGxlLzYvMTIvMQ==",
                     "label": "Arc Earrings",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -217,7 +217,7 @@
                     }
                   },
                   {
-                    "uid": "YnVuZGxlLzEzLzI4LzE=",
+                    "uid": "YnVuZGxlLzYvMTMvMQ==",
                     "label": "Signet Ring",
                     "quantity": 1,
                     "can_change_quantity": false,
@@ -353,12 +353,12 @@
             "options": [
               {
                 "__typename": "CustomizableFieldOption",
-                "uid": "Y3VzdG9tLW9wdGlvbi80",
+                "uid": "Y3VzdG9tLW9wdGlvbi8x",
                 "title": "Monogram",
                 "required": false,
                 "sort_order": 1,
                 "value": {
-                  "uid": "Y3VzdG9tLW9wdGlvbi80",
+                  "uid": "Y3VzdG9tLW9wdGlvbi8x",
                   "max_characters": 3
                 }
               }
