@@ -213,7 +213,7 @@ This repository started from a fresh history on 2026-12-08. Every issue and pull
 | The run a dispatch started | Before the dispatch, `T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`; then `gh api "$R/actions/workflows/<file>/runs?event=workflow_dispatch&branch=main&created=>=$T&per_page=5" --jq '.workflow_runs[] \| {id, status, conclusion, head_sha, created_at}'`, and take the one whose `head_sha` is `main`'s head at the dispatch; none yet means wait |
 | A run's jobs and a job's log | `gh api $R/actions/runs/<run>/jobs`; `gh api $R/actions/jobs/<job>/logs` |
 | Re-run a run's failed jobs | `gh api -X POST $R/actions/runs/<run>/rerun-failed-jobs` |
-| Vercel's status on a commit, after a push of `staging` at time `T` | `gh api "$R/commits/<sha>/statuses?per_page=100" --jq '[.[] \| select((.context \| test("vercel"; "i")) and .created_at >= "'$T'")][0] \| {state, context, created_at}'`: a status from before the push (the commit's build on `main`) is not the staging build's |
+| Vercel's status on a commit, after a push of `staging` at time `T` | `gh api "$R/commits/<sha>/statuses?per_page=100" --jq '[.[] \| select((.context \| test("vercel"; "i")) and .created_at >= "'$T'")][0] \| {state, context, created_at}'`: a status from before the push (a preview made on request for that commit; `main` no longer builds on a push, D-179) is not the staging build's |
 
 A cloud session cannot wait inside a turn for a run or a pull request: it ends its turn and is woken by the pull request's activity, or by a scheduled check-in, and reads the state again then.
 
