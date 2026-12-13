@@ -1163,51 +1163,80 @@ function accountAddressesBoard(empty: boolean): Partial<Board> {
 function accountWishlistBoard(empty: boolean): Partial<Board> {
   return accountBoard(empty ? "wishlist-empty" : "wishlist", "/account/wishlist", empty, [
     { ...ACCOUNT_PAGE_HEADING, owner: P5_7 },
-    empty
-      ? {
-          name: "empty",
-          board: `${BOARD_CONTENT} > div`,
-          page: `${PAGE_CONTENT} [data-slot="wishlist-empty"]`,
-          owner: P5_7,
-          status: "enforced",
-        }
-      : {
-          name: "list",
-          board: `${BOARD_CONTENT} > div.nl-cards`,
-          page: `${PAGE_CONTENT} [data-slot="wishlist"]`,
-          owner: P5_7,
-          status: "enforced",
-          mask: {
-            board: [".nl-img", "div:nth-child(4) .nl-price"],
-            page: [
-              '[data-slot="product-card-image"]',
-              '[data-slot="wishlist-item"]:nth-child(4) [data-slot="tile-price"]',
-            ],
-            reason:
-              "the image is DS-4's; the reduced card's price: the shop's tiles draw no discount badge (spec 03 section 3.1), the board's '−40 %'",
+    ...(empty
+      ? [
+          {
+            name: "empty",
+            board: `${BOARD_CONTENT} > div`,
+            page: `${PAGE_CONTENT} [data-slot="wishlist-empty"]`,
+            owner: P5_7,
+            status: "enforced" as const,
           },
-          pairs: [
-            {
-              board: 'button "Choose options"',
-              page: 'link "Choose options"',
-              reason:
-                "it opens the product page to choose the options: a link drawn as the board's button",
-            },
-            {
-              board: 'button "View"',
-              page: 'link "View"',
-              reason: "it opens the sold-out product's page: a link drawn as the board's button",
-            },
-          ],
-          waived: [
-            {
-              element: 'status "−40 %"',
-              reason: "the tiles draw no discount badge: the regular price struck through says it",
-              decision: "spec 03 section 3.1: a tile's price is Magento's final and regular price",
-            },
-          ],
-        },
+        ]
+      : wishlistCards()),
   ]);
+}
+
+/**
+ * The wishlist's cards, one region each (#497): the board does not stretch a card to its row, so
+ * each card's buttons follow its own content. The fourth card is the reduced price, whose board
+ * draws a discount badge the shop's tiles never draw (spec 03 section 3.1): the badge widens the
+ * price and wraps the stock badge onto a second row, 26 px the shop's card cannot match, so that
+ * card is expected-fail on #517. Each card masks its image (DS-4's).
+ */
+function wishlistCards(): Region[] {
+  const card = (index: number, extra: Partial<Region> = {}): Region => ({
+    name: `card-${index}`,
+    board: `${BOARD_CONTENT} > div.nl-cards > div:nth-child(${index})`,
+    page: `${PAGE_CONTENT} [data-slot="wishlist"] > [data-slot="wishlist-item"]:nth-child(${index})`,
+    owner: P5_7,
+    status: "enforced",
+    mask: {
+      board: [".nl-img"],
+      page: ['[data-slot="product-card-image"]'],
+      reason: "the image is DS-4's",
+    },
+    ...extra,
+  });
+  return [
+    card(1, {
+      pairs: [
+        {
+          board: 'button "Choose options"',
+          page: 'link "Choose options"',
+          reason:
+            "it opens the product page to choose the options: a link drawn as the board's button",
+        },
+      ],
+    }),
+    card(2),
+    card(3, {
+      pairs: [
+        {
+          board: 'button "View"',
+          page: 'link "View"',
+          reason: "it opens the sold-out product's page: a link drawn as the board's button",
+        },
+      ],
+    }),
+    card(4, {
+      status: "expected-fail",
+      issue: 517,
+      mask: {
+        board: [".nl-img", ".nl-price"],
+        page: ['[data-slot="product-card-image"]', '[data-slot="tile-price"]'],
+        reason:
+          "the image is DS-4's; the reduced price: the shop's tiles draw no discount badge (spec 03 section 3.1), the board's '−40 %'",
+      },
+      waived: [
+        {
+          element: 'status "−40 %"',
+          reason: "the tiles draw no discount badge: the regular price struck through says it",
+          decision: "spec 03 section 3.1: a tile's price is Magento's final and regular price",
+        },
+      ],
+    }),
+  ];
 }
 
 /** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */

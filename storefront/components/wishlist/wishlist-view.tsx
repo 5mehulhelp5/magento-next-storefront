@@ -70,14 +70,17 @@ function Item({
       data-sku={item.product.sku}
       className="flex flex-col border-r border-b bg-card"
     >
-      <ProductCard
-        product={item.product}
-        money={money}
-        t={t}
-        prefetch="hover"
-        sizes={IMAGE_SIZES.rail}
-        stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
-      />
+      {/* Not stretched to the row: the buttons follow the card's own content, as on the board. */}
+      <div>
+        <ProductCard
+          product={item.product}
+          money={money}
+          t={t}
+          prefetch="hover"
+          sizes={IMAGE_SIZES.rail}
+          stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
+        />
+      </div>
       <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
         {item.action === "add" ? (
           <WishlistAddToCart product={item.product} customOptions={item.customOptions} />
@@ -85,7 +88,7 @@ function Item({
           <Link
             href={href}
             prefetch="hover"
-            className={buttonVariants({ variant: "secondary", size: "sm", className: "flex-1" })}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             {item.action === "view"
               ? t("accountPages.wishlistView")
@@ -129,10 +132,7 @@ function ItemPlaceholder() {
         </div>
       </div>
       <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
-        <span
-          aria-hidden="true"
-          className={buttonVariants({ variant: "secondary", size: "sm", className: "flex-1" })}
-        >
+        <span aria-hidden="true" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Placeholder chars={11} />
         </span>
         <span aria-hidden="true" className={buttonVariants({ variant: "ghost", size: "sm" })}>
