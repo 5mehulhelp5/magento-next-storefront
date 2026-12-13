@@ -12,6 +12,7 @@ import {
   select,
   stepDurations,
   summaryHead,
+  dirtyReport,
 } from "../../scripts/check-local.mjs";
 import { designTargets, importGraph, mainBoards } from "../../scripts/design/targets.mjs";
 import { e2eTargets, specClosures } from "../../scripts/e2e-targets.mjs";
@@ -467,5 +468,35 @@ describe("build inputs", () => {
       "CLAUDE.md",
     ])
       expect(isBuildInput(file), file).toBe(false);
+  });
+});
+
+describe("dirtyReport (#524)", () => {
+  it("names what is uncommitted, then the diff, each cut to its limit", () => {
+    const lines = dirtyReport(
+      {
+        status: " M magento/app/etc/config.php\n?? magento/pub/stray.txt",
+        stat: " magento/app/etc/config.php | 2 +-",
+        diff: "-        'Shubo_Downloads' => 1,\n+        'Shubo_Downloads' => 1,",
+      },
+      40,
+    );
+    expect(lines).toEqual([
+      "Uncommitted (git status --porcelain):",
+      "   M magento/app/etc/config.php",
+      "  ?? magento/pub/stray.txt",
+      "git diff --stat HEAD:",
+      "   magento/app/etc/config.php | 2 +-",
+      "git diff HEAD:",
+      "-        'Shubo_Downloads' => 1,",
+      "+        'Shubo_Downloads' => 1,",
+    ]);
+  });
+
+  it("cuts a long list and says how much was left out", () => {
+    const status = Array.from({ length: 45 }, (_, i) => `?? file-${i}`).join("\n");
+    const lines = dirtyReport({ status }, 40);
+    expect(lines).toHaveLength(42);
+    expect(lines.at(-1)).toBe("  … 5 more lines");
   });
 });
