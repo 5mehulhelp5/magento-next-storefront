@@ -92,6 +92,8 @@ test("three visitors with their own carts see only their own badge and lines on 
       each.received.some((entry) => entry.action),
       `${each.name}'s summaries`,
     ).toBe(true);
+    // Reading pages, the badge's summary included, never writes a cookie (spec 05 section 2).
+    expect(each.setCookies, `${each.name}'s Set-Cookie`).toEqual([]);
   }
   for (const each of visitors) await each.page.context().close();
 });
