@@ -105,46 +105,65 @@ test("PROBE #504: the product page's price over many loads", async ({ browser })
   const rows: { ok: boolean; line: string; changedAfterLoad: boolean; loadMs: number }[] = [];
   for (let run = 0; run < PROBE_RUNS; run += 1) {
     const context = await browser.newContext();
-    const page = await context.newPage();
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(`pe:${error.message.slice(0, 60)}`));
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(`ce:${message.text().slice(0, 60)}`);
-    });
-    await page.addInitScript(probeInit);
-    const response = await page.goto("/linen-wrap-dress");
-    const html = (await response?.text()) ?? "";
-    let ok = true;
     try {
-      await expect(page.getByText("W-DRS-01")).toBeVisible();
-      await expect(page.locator('[data-slot="product-price"]')).toContainText(
-        en.product.priceFrom,
-        { timeout: 5000 },
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(`pe:${error.message.slice(0, 60)}`));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(`ce:${message.text().slice(0, 60)}`);
+      });
+      await page.addInitScript(probeInit);
+      const response = await page.goto("/linen-wrap-dress");
+      const html = (await response?.text().catch(() => "")) ?? "";
+      let failed = "";
+      try {
+        await expect(page.getByText("W-DRS-01")).toBeVisible();
+      } catch (error) {
+        failed = `sku:${String(error).split("\n")[0]?.slice(0, 60)}`;
+      }
+      if (!failed) {
+        try {
+          await expect(page.locator('[data-slot="product-price"]')).toContainText(
+            en.product.priceFrom,
+            { timeout: 5000 },
+          );
+        } catch {
+          failed = "price";
+        }
+      }
+      await page.waitForTimeout(3000);
+      const log = await page.evaluate(
+        () => (window as unknown as { __probe: [string, number][] }).__probe,
       );
-    } catch {
-      ok = false;
+      const load = log.find(([key]) => key === "load")?.[1] ?? -1;
+      const states = log.filter(([key]) => /^(from|busy|absent|err|other)/.test(key));
+      const changedAfterLoad = load >= 0 && states.some(([, at]) => at > load);
+      const server = html.includes("$RX") ? " html:$RX" : "";
+      rows.push({
+        ok: !failed,
+        changedAfterLoad,
+        loadMs: load,
+        line: `#${run}${failed ? ` FAIL(${failed})` : ""}${server} ${log.map(([k, at]) => `${k}@${at}`).join(" ")}${errors.length ? ` ${errors.slice(0, 2).join(" | ")}` : ""}`,
+      });
+    } catch (error) {
+      rows.push({
+        ok: false,
+        changedAfterLoad: false,
+        loadMs: -1,
+        line: `#${run} THROW ${String(error).slice(0, 120)}`,
+      });
+    } finally {
+      await context.close();
     }
-    await page.waitForTimeout(3000);
-    const log = await page.evaluate(
-      () => (window as unknown as { __probe: [string, number][] }).__probe,
-    );
-    const load = log.find(([key]) => key === "load")?.[1] ?? -1;
-    const states = log.filter(([key]) => /^(from|busy|absent|err|other)/.test(key));
-    const changedAfterLoad = states.some(([, at]) => at > load);
-    const server = html.includes("$RX") ? " html:$RX" : "";
-    rows.push({
-      ok,
-      changedAfterLoad,
-      loadMs: load,
-      line: `#${run}${ok ? "" : " FAIL"}${server} ${log.map(([k, at]) => `${k}@${at}`).join(" ")}${errors.length ? ` ${errors.slice(0, 2).join(" | ")}` : ""}`,
-    });
-    await context.close();
   }
   const fails = rows.filter((row) => !row.ok);
   const changed = rows.filter((row) => row.changedAfterLoad);
-  const loads = rows.map((row) => row.loadMs).sort((a, b) => a - b);
+  const loads = rows
+    .map((row) => row.loadMs)
+    .filter((ms) => ms >= 0)
+    .sort((a, b) => a - b);
   const lines = [
-    `runs=${rows.length} fail=${fails.length} stateChangedAfterLoad=${changed.length} load median=${loads[loads.length >> 1]} max=${loads.at(-1)}`,
+    `runs=${rows.length} fail=${fails.length} stateChangedAfterLoad=${changed.length} load median=${loads[loads.length >> 1]} max=${loads.at(-1)} noLoad=${rows.length - loads.length}`,
     ...fails.slice(0, 4).map((row) => row.line.slice(0, 600)),
     ...changed
       .filter((row) => row.ok)
