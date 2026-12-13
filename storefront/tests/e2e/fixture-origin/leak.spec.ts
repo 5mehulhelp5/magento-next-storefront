@@ -8,7 +8,9 @@ import { Visitor, expectNoLeak, sweep } from "../support/leak";
 // needs no real session, so every pull request keeps it. Three visitors in separate browser
 // contexts, each with its own cart (the fixtures' board carts, under fixed masked IDs) or none,
 // load the same shop pages one after the other, each URL started by the next visitor in turn, then
-// press Back: each badge shows its own count and the cart page its own lines on every page. The
+// press Back: each badge shows its own count and the cart page its own lines on every page, and
+// every Server Action answer is `no-store`. It searches for no markers: a board cart's product
+// names are on public pages too, so only the counts and the cart page's lines tell carts apart. The
 // customer half (names, addresses, orders, the wishlist, downloads) needs Magento's answers to a
 // real token, which are never recorded (D-057): `magento/leak.spec.ts`.
 

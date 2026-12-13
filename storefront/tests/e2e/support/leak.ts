@@ -339,6 +339,8 @@ type Received = {
   readonly cacheControl: string | undefined;
   /** A Server Action's answer (a POST marked `Next-Action`). */
   readonly action: boolean;
+  /** Playwright's resource type of the request: `document`, `fetch`, … */
+  readonly kind: string;
   readonly text: string;
 };
 
@@ -388,6 +390,7 @@ export class Visitor {
   }
 
   private async keep(response: Response) {
+    const visit = this.visit;
     const url = new URL(response.url());
     if (url.origin !== this.origin) return;
     // `headers()` leaves out the cookie headers; `allHeaders()` has them.
@@ -401,16 +404,37 @@ export class Visitor {
     }
     if (url.pathname.startsWith("/_next/static/")) return;
     const type = response.headers()["content-type"] ?? "";
+    // A redirect has no body; anything else that carries text is read, or listed as unread.
+    if (response.status() >= 300 && response.status() < 400) return;
     if (!TEXT_TYPES.test(type)) return;
-    const text = await response.text().catch(() => "");
-    this.received.push({
-      visit: this.visit,
+    const entry = {
+      visit,
       url: url.pathname + url.search,
       status: response.status(),
       cacheControl: response.headers()["cache-control"],
       action: Boolean(response.request().headers()["next-action"]),
-      text,
-    });
+      kind: response.request().resourceType(),
+    };
+    try {
+      this.received.push({ ...entry, text: await response.text() });
+    } catch {
+      this.unread.push(entry);
+    }
+  }
+
+  /**
+   * Responses whose body the browser no longer had when it was read: a prefetch the next page load
+   * cancelled. A document or a Server Action answer among them fails `expectNoLeak`, which cannot
+   * search what it cannot read.
+   */
+  readonly unread: Omit<Received, "text">[] = [];
+
+  /** The badge shows this visitor's own count, and `onPage` its own state, on the page now open. */
+  private async checkPage(url: string) {
+    const badge = cartCount(this.page).first();
+    await expect(badge, `${this.name}'s badge on ${url}`).toBeVisible();
+    await expect(badge, `${this.name}'s badge on ${url}`).toHaveText(this.cartCount);
+    await this.onPage(url);
   }
 
   /** Loads `url` as a document, waits for its holes, prefetches and summaries, and checks the badge. */
@@ -418,11 +442,7 @@ export class Visitor {
     this.visit = url;
     await this.page.goto(url);
     await this.settle();
-    const badge = cartCount(this.page).first();
-    if (await badge.isVisible().catch(() => false)) {
-      await expect(badge, `${this.name}'s badge on ${url}`).toHaveText(this.cartCount);
-    }
-    await this.onPage(url);
+    await this.checkPage(url);
   }
 
   /** Presses Back and waits as `load` does. */
@@ -430,6 +450,8 @@ export class Visitor {
     this.visit = `back: ${label}`;
     await this.page.goBack();
     await this.settle();
+    const now = new URL(this.page.url());
+    await this.checkPage(now.pathname + now.search);
   }
 
   async settle() {
@@ -489,6 +511,10 @@ export function expectNoLeak(visitors: readonly Visitor[], expectOwn: Map<Visito
         [],
       );
     }
+    expect(
+      visitor.unread.filter((entry) => entry.kind === "document" || entry.action),
+      `${visitor.name}: documents and Server Action answers whose body could not be read`,
+    ).toEqual([]);
     // A Server Action answers one visitor (the badge's summary, the wishlist's state): never kept.
     for (const entry of visitor.received.filter((received) => received.action)) {
       const label = `${visitor.name}'s Server Action answer on ${entry.visit}`;

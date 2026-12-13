@@ -214,7 +214,8 @@ export function clearCartCookie(): Promise<void> {
 
 /**
  * The cart's line count as the browser last wrote it (`sf_cart_lines`, D-123): only a hint for the
- * cart page's placeholder, never for anything Magento decides. Null when absent or not a count.
+ * cart page's placeholder, never for anything Magento decides. With no usable hint: 0 when there is
+ * no cart cookie either (D-181), otherwise null.
  */
 export async function readCartLinesHint(): Promise<number | null> {
   const jar = await cookies();

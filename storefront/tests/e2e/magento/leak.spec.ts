@@ -243,6 +243,18 @@ test("two customers and a guest never receive each other's data, on any page or 
       if (url === "/cart") {
         await expectCartLines(bPage, ["E2E Virtual", "E2E Downloadable"], "B's cart page");
       }
+      if (url === `/account/orders/${order}`) {
+        await expect(
+          bPage.locator('[data-slot="order-missing"]:visible'),
+          "A's order for B",
+        ).toBeVisible();
+      }
+      if (url === `/account/addresses/${addressId}`) {
+        await expect(
+          bPage.getByText(en.accountPages.addressMissing).filter({ visible: true }),
+          "A's address for B",
+        ).toBeVisible();
+      }
       if (url === "/") {
         // The menu drawer's foot reads the name (`loadAccountSummary`).
         await bPage.locator('[data-slot="mobile-nav-trigger"]').click();
@@ -280,10 +292,16 @@ test("two customers and a guest never receive each other's data, on any page or 
     ]),
   );
 
-  // A's order, address and file, asked for by B: not found, and nothing of A's in the answer.
-  for (const path of [`/account/orders/${order}`, `/account/addresses/${addressId}`]) {
+  // A's order and address, asked for by B: the page's own "not found" view (a request-time page
+  // answers 200 before its hole reads Magento), and nothing of A's in the answer.
+  for (const [path, missing] of [
+    [`/account/orders/${order}`, 'data-slot="order-missing"'],
+    [`/account/addresses/${addressId}`, en.accountPages.addressMissing],
+  ] as const) {
     const answer = await bPage.request.get(path);
+    expect(answer.status(), `${path} for B`).toBe(200);
     const text = await answer.text();
+    expect(text, `${path} for B`).toContain(missing);
     for (const marker of a.markers) expect(text, `${path} for B`).not.toContain(marker);
   }
   const foreign = await bPage.request.post(filePath, {
