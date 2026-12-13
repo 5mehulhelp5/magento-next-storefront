@@ -9,9 +9,9 @@
   "response": {
     "data": {
       "cart": {
-        "total_quantity": 3,
+        "total_quantity": 4,
         "itemsV2": {
-          "total_count": 2
+          "total_count": 3
         }
       }
     }
