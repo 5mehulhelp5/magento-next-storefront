@@ -136,10 +136,15 @@ test("names why the last download gave no file, and ignores a notice it does not
   baseURL,
 }) => {
   await setSessionCookie(page.context(), baseURL);
-  await answer([item("000000041", "available", "1", "Linen pattern")], 4);
+  await answer([item("000000041", "available", "1", "Linen pattern")], 6);
   await page.goto("/account/downloads?download=expired");
   await expect(page.locator('[data-slot="download-notice"]:visible')).toHaveText(
     pages.downloadRefusedExpired,
+  );
+  // Every refusal the handler names has its words, `elsewhere` (another site's POST) included.
+  await page.goto("/account/downloads?download=elsewhere");
+  await expect(page.locator('[data-slot="download-notice"]:visible')).toHaveText(
+    pages.downloadRefusedElsewhere,
   );
   await page.goto("/account/downloads?download=%3Cb%3E");
   await expect(table(page)).toBeVisible();

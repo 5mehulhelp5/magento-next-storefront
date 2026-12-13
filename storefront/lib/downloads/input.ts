@@ -16,6 +16,7 @@ export const DownloadNoticeInput = z.enum([
   "expired",
   "unavailable",
   "failed",
+  "elsewhere",
 ]);
 
 /** The storefront path that downloads a purchased link. */

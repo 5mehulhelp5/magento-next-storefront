@@ -100,7 +100,9 @@ describe("the key's schema", () => {
   });
 
   it("names only the page's notices", () => {
-    expect(DownloadNoticeInput.safeParse("expired").success).toBe(true);
+    for (const notice of ["missing", "pending", "expired", "unavailable", "failed", "elsewhere"]) {
+      expect(DownloadNoticeInput.safeParse(notice).success, notice).toBe(true);
+    }
     expect(DownloadNoticeInput.safeParse("<script>").success).toBe(false);
     expect(DownloadNoticeInput.safeParse(["expired"]).success).toBe(false);
   });
