@@ -158,6 +158,8 @@ const ACCOUNT_ORDER: OrderDetail = {
   images: [{ url: "http://api.shop.test:8180/media/catalog/product/e2e.jpg", label: "" }],
   tracking: { title: "E2E Carrier", number: "1Z999AA10123456784" },
   canReorder: true,
+  canCancel: false,
+  cancellationReasons: [],
   lines: [
     {
       id: "1",

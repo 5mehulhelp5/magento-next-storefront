@@ -173,12 +173,16 @@ interface ControlInterface
 
     /**
      * Places, invoices and ships an order with a tracking number for a test customer (an address `e2e-…@example.com`),
-     * as the install does for the first fixture customer (P5-4). Answers the order's number.
+     * as the install does for the first fixture customer (P5-4); with `shipped` false, places it only: not invoiced,
+     * not shipped, so Magento can still cancel it (#401); with `shipped` false and `paid` true, invoices it without
+     * shipping it, which Magento cancels by a refund. Answers the order's number.
      *
      * @param string $email
+     * @param bool $shipped
+     * @param bool $paid
      * @return string
      */
-    public function placeOrder(string $email): string;
+    public function placeOrder(string $email, bool $shipped = true, bool $paid = false): string;
 
     /**
      * Places an order of `E2E-DOWNLOAD` for a test customer (an address `e2e-…@example.com`): invoiced, which makes
@@ -214,6 +218,18 @@ interface ControlInterface
      * @return bool whether it is on now
      */
     public function setAccountConfirmation(bool $enabled, bool $expected = false): bool;
+
+    /**
+     * Turns the test-only order cancellation on or off (#401): while on, customers may cancel their orders, as with
+     * `sales/cancellation/enabled` set, without writing that setting; whether an order can still be canceled stays
+     * Magento's. It switches itself off after ten minutes. Compare-and-set, as `setAccountConfirmation`: refused (400)
+     * unless its state is $expected. Not part of `reset`: the test that turns it on turns it off.
+     *
+     * @param bool $enabled
+     * @param bool $expected whether it is on now (a lapsed one counts as off)
+     * @return bool whether it is on now
+     */
+    public function setOrderCancellation(bool $enabled, bool $expected = false): bool;
 
     /**
      * Subscribes a test address (`e2e-…@example.com`) to the newsletter as a guest who has to confirm, and sends

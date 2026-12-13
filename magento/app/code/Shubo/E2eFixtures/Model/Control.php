@@ -53,6 +53,7 @@ class Control implements ControlInterface
         private readonly CartFixtures $carts,
         private readonly CartLifecycle $lifecycle,
         private readonly ConfirmationSwitch $confirmation,
+        private readonly CancellationSwitch $cancellation,
         private readonly OrderFixtures $orders,
         private readonly NewsletterFixtures $newsletter,
         private readonly CatalogRulePrices $catalogRulePrices
@@ -91,10 +92,10 @@ class Control implements ControlInterface
         return true;
     }
 
-    public function placeOrder(string $email): string
+    public function placeOrder(string $email, bool $shipped = true, bool $paid = false): string
     {
         $this->guard->check();
-        return $this->orders->place($email);
+        return $this->orders->place($email, $shipped, $paid);
     }
 
     public function placeDownloadOrder(string $email, bool $invoiced = true, int $downloads = 0): string
@@ -134,6 +135,20 @@ class Control implements ControlInterface
             ));
         }
         return $this->confirmation->isOn();
+    }
+
+    public function setOrderCancellation(bool $enabled, bool $expected = false): bool
+    {
+        $this->guard->check();
+        if (!$this->cancellation->change($enabled, $expected)) {
+            throw new StateException(__(
+                'Order cancellation is %1, not %2: another test run holds it (it switches off after %3 s).',
+                $this->cancellation->isOn() ? 'on' : 'off',
+                $expected ? 'on' : 'off',
+                CancellationSwitch::TTL
+            ));
+        }
+        return $this->cancellation->isOn();
     }
 
     public function reset(): array

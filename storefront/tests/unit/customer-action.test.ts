@@ -27,6 +27,7 @@ const withLock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/platform/redis", () => ({ withLock }));
 
 const {
+  cancelOrder,
   changePassword,
   createAddress,
   loadAccountSummary,
@@ -713,5 +714,109 @@ describe("the account pages' actions", () => {
       next: "/cart?reorder=partial",
     });
     await expect(reorder({ number: "../000000031" })).resolves.toMatchObject({ reason: "invalid" });
+  });
+
+  describe("cancelOrder (#401)", () => {
+    const REASONS = ["The order was placed by mistake", "Other"];
+    let orders: { id: string; number: string }[];
+    let canceled: Record<string, unknown>;
+    beforeEach(() => {
+      orders = [{ id: "MzE=", number: "000000031" }];
+      canceled = {
+        data: { cancelOrder: { error: null, errorV2: null, order: { number: "000000031" } } },
+      };
+      answers.AccountOrderCancellation = () => ({
+        data: {
+          storeConfig: {
+            order_cancellation_reasons: REASONS.map((description) => ({ description })),
+          },
+          customer: { orders: { items: orders } },
+        },
+      });
+      answers.CancelAccountOrder = () => canceled;
+    });
+
+    it("cancel the order Magento's ID names, read again by the URL's number with the token", async () => {
+      await signedIn();
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual({
+        ok: true,
+        next: "/account/orders/000000031?cancel=sent",
+      });
+      expect(calls.map((entry) => entry.operation)).toEqual([
+        "AccountOrderCancellation",
+        "CancelAccountOrder",
+      ]);
+      expect(calls[0]?.variables).toEqual({ number: "000000031" });
+      expect(calls[1]?.variables).toEqual({ input: { order_id: "MzE=", reason: "Other" } });
+      expect(calls.every((call) => call.headers.get("authorization") === `Bearer ${TOKEN}`)).toBe(
+        true,
+      );
+    });
+
+    it("show Magento's refusal in its own words", async () => {
+      await signedIn();
+      canceled = {
+        data: {
+          cancelOrder: {
+            error: "Order with one or more items shipped cannot be cancelled",
+            errorV2: {
+              code: "PARTIAL_ORDER_ITEM_SHIPPED",
+              message: "Order with one or more items shipped cannot be cancelled",
+            },
+            order: null,
+          },
+        },
+      };
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual({
+        ok: false,
+        reason: "refused",
+        message: "Order with one or more items shipped cannot be cancelled",
+      });
+    });
+
+    it("send nothing for a reason the store does not offer, or an order not the customer's", async () => {
+      await signedIn();
+      await expect(cancelOrder({ number: "000000031", reason: "Because" })).resolves.toEqual({
+        ok: false,
+        reason: "invalid",
+        fields: ["reason"],
+      });
+      orders = [];
+      await expect(cancelOrder({ number: "000000099", reason: "Other" })).resolves.toEqual({
+        ok: false,
+        reason: "invalid",
+        fields: ["number"],
+      });
+      expect(calls.map((entry) => entry.operation)).not.toContain("CancelAccountOrder");
+    });
+
+    it("refuse an order ID, a customer or an empty reason sent by the browser", async () => {
+      await signedIn();
+      for (const input of [
+        { number: "000000031", reason: "Other", orderId: "MzE=" },
+        { number: "000000031", reason: "Other", customerId: 7 },
+        { number: "000000031", reason: "" },
+        { number: "../000000031", reason: "Other" },
+        { number: "000000031" },
+      ]) {
+        await expect(cancelOrder(input)).resolves.toMatchObject({ ok: false, reason: "invalid" });
+      }
+      expect(calls).toEqual([]);
+    });
+
+    it("end a session Magento refuses, and send nothing signed out", async () => {
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual({
+        ok: false,
+        reason: "expired",
+      });
+      expect(calls).toEqual([]);
+      await signedIn();
+      answers.AccountOrderCancellation = unauthenticated;
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual({
+        ok: false,
+        reason: "expired",
+      });
+      expect(await readSession()).toBeNull();
+    });
   });
 });

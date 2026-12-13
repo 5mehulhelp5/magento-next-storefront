@@ -39,3 +39,6 @@ export const TELEPHONE_LENGTH = { min: 1, max: 32 } as const;
 
 /** Magento's order number: its increment ID. */
 export const ORDER_NUMBER = /^[A-Za-z0-9-]{1,32}$/;
+
+/** A cancellation's reason: one of the store's, which Magento keeps as free text. */
+export const CANCELLATION_REASON_LENGTH = { min: 1, max: 255 } as const;

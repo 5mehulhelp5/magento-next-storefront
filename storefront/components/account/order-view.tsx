@@ -1,20 +1,24 @@
 import type { ReactNode } from "react";
 
 import { ReorderButton } from "@/components/account/account-actions";
+import { CancelOrderButton } from "@/components/account/cancel-order";
 import { orderAddressLines } from "@/components/account/address-text";
 import { money, OrderStatus, OrderThumb, orderDay } from "@/components/account/order-parts";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
+import { cancellationOutcome } from "@/lib/customer/cancellation";
 import type { OrderDetail, OrderLine } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
 
 // "Account · order detail" (the AccountPages boards; spec 05 section 5): Magento's status, Reorder,
 // each shipment with its tracking numbers, the lines, the address, the methods and Magento's totals
-// (spec 00 rule 17). A shipment's progress and a carrier's tracking link are P6-11's and P5-11's;
-// cancellation where Magento enables it is #401. `order` null draws the hole's placeholder: one
-// shipment and two lines, its fixed count (D-123).
+// (spec 00 rule 17). A shipment's progress and a carrier's tracking link are P6-11's and P5-11's.
+// Request cancellation only where Magento offers it (#401). `order` null draws the hole's
+// placeholder: one shipment and two lines, its fixed count (D-123). `cancel` is the page loaded
+// again after a cancellation request: `sent` when Magento answered, `unknown` when no answer came.
+// What it says comes from the order Magento now gives (`cancellationOutcome`).
 
 const SMALL = "text-xs leading-4 text-muted-foreground";
 
@@ -103,10 +107,12 @@ export function OrderView({
   order,
   t,
   locale,
+  cancel = null,
 }: {
   order: OrderDetail | null;
   t: Translate;
   locale: string;
+  cancel?: "sent" | "unknown" | null;
 }) {
   const shipments = order ? order.shipments : [null];
   const lines = order ? order.lines : [null, null];
@@ -128,15 +134,25 @@ export function OrderView({
           )}
         </span>
       </header>
+      {cancel && order && (cancel === "unknown" || cancellationOutcome(order) === "done") && (
+        <p role="status" data-slot="order-cancel-outcome" className="m-0 text-sm">
+          {cancellationOutcome(order) === "done"
+            ? t("accountPages.orderCancelDone")
+            : t("accountPages.orderCancelUnknown")}
+        </p>
+      )}
       {/* Most orders can be reordered: the placeholder keeps the button's row. */}
-      {(!order || order.canReorder) && (
+      {(!order || order.canReorder || order.canCancel) && (
         <div data-slot="order-actions" className="flex flex-wrap gap-2">
-          {order ? (
-            <ReorderButton number={order.number} look="secondary" />
-          ) : (
+          {!order ? (
             <span aria-hidden="true" className={buttonVariants({ variant: "secondary" })}>
               <span className="invisible">{t("account.reorder")}</span>
             </span>
+          ) : (
+            order.canReorder && <ReorderButton number={order.number} look="secondary" />
+          )}
+          {order?.canCancel && (
+            <CancelOrderButton number={order.number} reasons={order.cancellationReasons} />
           )}
         </div>
       )}

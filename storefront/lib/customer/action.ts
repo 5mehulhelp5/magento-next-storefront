@@ -19,6 +19,7 @@ import type { CustomerSession } from "@/lib/session/cookies";
 
 import {
   addressSchema,
+  cancelOrderSchema,
   changePasswordSchema,
   createAddressSchema,
   deleteAddressSchema,
@@ -33,11 +34,13 @@ import {
   updateAddressSchema,
 } from "./input";
 import {
+  fetchCancelOrder,
   fetchChangePassword,
   fetchCreateAddress,
   fetchCreateCustomer,
   fetchCustomerProfile,
   fetchDeleteAddress,
+  fetchOrderCancellation,
   fetchReorder,
   fetchUpdateAddress,
   fetchUpdateCustomer,
@@ -52,6 +55,7 @@ import type { AddressInput, CustomerAccess } from "./operations";
 import { sessionFromToken } from "./token";
 import type {
   AccountSaveResult,
+  CancelOrderResult,
   ProfileSaveResult,
   AccountSummary,
   Failure,
@@ -574,4 +578,27 @@ export async function reorder(input: unknown): Promise<ReorderResult> {
     return { ok: true, next: "/cart" } as const;
   });
   return result.ok || result.reason !== "refused" ? result : UNAVAILABLE;
+}
+
+/**
+ * Asks Magento to cancel one of the customer's orders (`cancelOrder`, spec 05 section 5). The order
+ * is read again with the session's token by the URL's number, so another customer's finds nothing;
+ * the reason must be one of the store's. Whether the order can be canceled is Magento's to decide:
+ * its refusal comes back with its own message, and once it canceled the order the browser reads
+ * the order's page again, which shows Magento's new status.
+ */
+export async function cancelOrder(input: unknown): Promise<CancelOrderResult> {
+  const parsed = cancelOrderSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { number, reason } = parsed.data;
+  return withAccount("the order could not be canceled", async (magento, session) => {
+    const order = await fetchOrderCancellation(magento, session.token, number);
+    if (!order) return { ok: false, reason: "invalid", fields: ["number"] } as const;
+    if (!order.reasons.includes(reason)) {
+      return { ok: false, reason: "invalid", fields: ["reason"] } as const;
+    }
+    const { refused } = await fetchCancelOrder(magento, session.token, order.id, reason);
+    if (refused) return { ok: false, reason: "refused", message: refused } as const;
+    return { ok: true, next: `/account/orders/${number}?cancel=sent` } as const;
+  });
 }

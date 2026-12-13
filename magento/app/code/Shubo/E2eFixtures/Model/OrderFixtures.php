@@ -89,13 +89,15 @@ class OrderFixtures
     }
 
     /**
-     * Places, invoices and ships an order for a test customer (an address `e2e-…@example.com`). Answers its number.
+     * Places, invoices and ships an order for a test customer (an address `e2e-…@example.com`); with `$shipped` false,
+     * places it only (`pending`: not invoiced, not shipped), or with `$paid` invoices it without shipping it
+     * (`processing`): orders Magento can still cancel (#401), the paid one by a refund. Answers its number.
      *
      * @throws NoSuchEntityException for an address that is not a test customer's, or has no account
      */
-    public function place(string $email): string
+    public function place(string $email, bool $shipped = true, bool $paid = false): string
     {
-        return $this->placeLines($email, self::LINES, true);
+        return $this->placeLines($email, self::LINES, $shipped || $paid, $shipped);
     }
 
     /**
@@ -131,7 +133,7 @@ class OrderFixtures
      * @param array<string, int> $lines SKU => quantity
      * @throws NoSuchEntityException
      */
-    private function placeLines(string $email, array $lines, bool $invoiced): string
+    private function placeLines(string $email, array $lines, bool $invoiced, bool $ship = true): string
     {
         if (!CartLifecycle::isTestAddress($email)) {
             throw new NoSuchEntityException(__('Not a test customer.'));
@@ -173,7 +175,7 @@ class OrderFixtures
         $quote->setInventoryProcessed(false);
         $quote->collectTotals();
         try {
-            return $this->submit($quote, $invoiced);
+            return $this->submit($quote, $invoiced, $ship);
         } finally {
             $this->placing = null;
         }
@@ -185,7 +187,7 @@ class OrderFixtures
         return $this->placing !== null && (int) $quote->getId() === $this->placing;
     }
 
-    private function submit(Quote $quote, bool $invoiced): string
+    private function submit(Quote $quote, bool $invoiced, bool $ship): string
     {
         // The quote has no ID before its first save: the access check lets a new quote through.
         $this->placing = 0;
@@ -207,7 +209,7 @@ class OrderFixtures
             return (string) $order->getIncrementId();
         }
         $this->invoiceOrder->execute($orderId, true);
-        if ($order->getIsVirtual()) {
+        if (!$ship || $order->getIsVirtual()) {
             return (string) $order->getIncrementId();
         }
         $track = $this->trackFactory->create()

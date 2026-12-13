@@ -728,8 +728,6 @@ function passwordBoard(
 // ---- Account: the overview and its pages (P5-4, #56) ---------------------------------------------
 
 const PAGE_ACCOUNT = 'main[data-template="account"]';
-/** Order cancellation from the order detail (#401). */
-const CANCELLATION_ISSUE = 401;
 const BOARD_CONTENT = "main > div > div";
 const PAGE_CONTENT = `${PAGE_ACCOUNT} [data-slot="account-page"]`;
 
@@ -1060,12 +1058,26 @@ function accountOrderBoard(phone: boolean): Partial<Board> {
       ],
     },
     {
+      // Reorder and Request cancellation (#401). The board draws both on its shipped order; the
+      // state answers that order with Magento's `CANCEL` as well, which Magento itself gives only
+      // before shipping (`magento/order-cancel.spec.ts`).
       name: "actions",
       board: `${BOARD_CONTENT} > header + div`,
       page: `${PAGE_CONTENT} [data-slot="order-actions"]`,
       owner: P5_4,
-      status: "expected-fail",
-      issue: CANCELLATION_ISSUE,
+      status: "enforced",
+      pairs: [
+        {
+          board: 'button "Reorder"',
+          page: 'button "Reorder order 00000000031"',
+          reason: "reordering is an action (P5-4); its name says which order",
+        },
+        {
+          board: 'button "Request cancellation"',
+          page: 'button "Request cancellation of order 00000000031"',
+          reason: "it opens the cancellation's dialog (#401); its name says which order",
+        },
+      ],
     },
     {
       name: "shipment",

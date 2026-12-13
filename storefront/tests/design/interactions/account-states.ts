@@ -169,6 +169,8 @@ function detail() {
         items: [
           {
             ...order,
+            // The board draws Request cancellation beside Reorder (#401): Magento's `CANCEL`.
+            available_actions: ["REORDER", "CANCEL"],
             shipping_method: "Flat rate",
             payment_methods: [{ name: "Bank transfer" }],
             shipping_address: {
@@ -326,6 +328,20 @@ export const ACCOUNT_STATES: Record<string, (context: BrowserContext) => Promise
   order: async (context) => {
     await signedIn(context);
     await inject("AccountOrder", { number: SHIPPED.number }, detail());
+    // The store's reasons, which Magento 2.4.9 has by default (read for an order offering `CANCEL`).
+    await inject(
+      "OrderCancellationReasons",
+      {},
+      {
+        storeConfig: {
+          order_cancellation_reasons: [
+            { description: "The item(s) are no longer needed" },
+            { description: "The order was placed by mistake" },
+            { description: "Other" },
+          ],
+        },
+      },
+    );
   },
   /** "Account · addresses": three, the first two the defaults. */
   addresses: async (context) => {

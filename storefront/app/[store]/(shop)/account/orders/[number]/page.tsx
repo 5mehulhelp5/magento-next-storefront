@@ -16,7 +16,8 @@ import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 
 // One of the customer's orders (spec 05 section 5; the AccountPages boards). The number is the
 // URL's; the order is read at request time with the customer's token, so another customer's number
-// finds nothing. The static shell is prerendered for the placeholder alone.
+// finds nothing. The static shell is prerendered for the placeholder alone. `?cancel=` is the page
+// loaded again after a cancellation request (#401), read in the hole only.
 
 type OrderPageProps = PageProps<"/[store]/account/orders/[number]">;
 
@@ -43,24 +44,29 @@ async function Order({
   store,
   locale,
   params,
+  searchParams,
 }: {
   store: StoreContext;
   locale: string;
   params: OrderPageProps["params"];
+  searchParams: OrderPageProps["searchParams"];
 }) {
   const t = translator(locale);
   const number = await numberOf(params);
   if (!number) return <OrderMissing t={t} />;
   const read = await readOrder(store, number);
   if (read.signedOut) return <SignedOut t={t} next={`/account/orders/${number}`} />;
+  // `?cancel=sent|unknown`: the page loaded again after a cancellation request (`cancelOrder`).
+  const { cancel: param } = await searchParams;
+  const cancel = param === "sent" || param === "unknown" ? param : null;
   return read.value ? (
-    <OrderView order={read.value} t={t} locale={locale} />
+    <OrderView order={read.value} t={t} locale={locale} cancel={cancel} />
   ) : (
     <OrderMissing t={t} />
   );
 }
 
-export default async function OrderPage({ params }: OrderPageProps) {
+export default async function OrderPage({ params, searchParams }: OrderPageProps) {
   const store = await storeFromRootParams();
   const locale = await storeLocale(store);
   const t = translator(locale);
@@ -75,7 +81,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
       t={t}
     >
       <Hole fallback={<OrderView order={null} t={t} locale={locale} />}>
-        <Order store={store} locale={locale} params={params} />
+        <Order store={store} locale={locale} params={params} searchParams={searchParams} />
       </Hole>
     </AccountPageFrame>
   );

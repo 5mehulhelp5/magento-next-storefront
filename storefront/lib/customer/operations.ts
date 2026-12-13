@@ -1,13 +1,16 @@
 import "server-only";
 
 import { graphql } from "@/lib/graphql/gql";
-import { magento } from "@/lib/magento/magento";
+import { unstable_rethrow } from "next/navigation";
+
+import { magento, MagentoUnauthenticated } from "@/lib/magento/magento";
 import type { BrowserContext } from "@/lib/magento/magento";
 import type { StoreContext } from "@/lib/store/request";
 
 import type { CountryCodeEnum } from "@/lib/graphql/graphql";
 
 import { toAccountCustomer, toOrderDetail, toOrderSummary } from "./account";
+import { CANCELLATION_REASON_LENGTH } from "./limits";
 import type { AccountCustomer, CustomerProfile, OrderDetail, OrderPage } from "./types";
 
 // The customer's Magento calls (spec 05, section 3). Every one is a POST outside any cache (spec 00
@@ -436,6 +439,49 @@ const ORDER_DOCUMENT = graphql(`
   }
 `);
 
+const CANCELLATION_REASONS_DOCUMENT = graphql(`
+  query OrderCancellationReasons {
+    storeConfig {
+      order_cancellation_reasons {
+        description
+      }
+    }
+  }
+`);
+
+const ORDER_CANCELLATION_DOCUMENT = graphql(`
+  query AccountOrderCancellation($number: String!) {
+    storeConfig {
+      order_cancellation_reasons {
+        description
+      }
+    }
+    customer {
+      orders(filter: { number: { eq: $number } }, pageSize: 1) {
+        items {
+          id
+          number
+        }
+      }
+    }
+  }
+`);
+
+const CANCEL_ORDER_DOCUMENT = graphql(`
+  mutation CancelAccountOrder($input: CancelOrderInput!) {
+    cancelOrder(input: $input) {
+      error
+      errorV2 {
+        code
+        message
+      }
+      order {
+        number
+      }
+    }
+  }
+`);
+
 const CREATE_ADDRESS_DOCUMENT = graphql(`
   mutation CreateAccountAddress($input: CustomerAddressInput!) {
     createCustomerAddress(input: $input) {
@@ -543,7 +589,99 @@ export async function fetchOrder(
     { store: access.store, method: "POST", token },
   );
   const order = data.customer?.orders?.items?.[0];
-  return order && order.number === number ? toOrderDetail(order) : null;
+  if (!order || order.number !== number) return null;
+  const cancellable = order.available_actions.includes("CANCEL");
+  return toOrderDetail(order, cancellable ? await fetchCancellationReasons(access, token) : []);
+}
+
+/**
+ * The store's cancellation reasons, read only for an order Magento offers to cancel: its own
+ * request, so a shop without Magento's order cancellation modules (whose schema then lacks the
+ * field) still gets its order pages. A failure hides the button only (spec 00 rule 21).
+ */
+async function fetchCancellationReasons(access: CustomerAccess, token: string): Promise<string[]> {
+  try {
+    const { data } = await magento(
+      CANCELLATION_REASONS_DOCUMENT,
+      {},
+      { store: access.store, method: "POST", token },
+    );
+    return cancellationReasons(data.storeConfig);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    console.error("customer: the cancellation reasons could not be read", { error: String(error) });
+    return [];
+  }
+}
+
+/**
+ * The store's cancellation reasons, in Magento's order (`sales/cancellation/reasons`), each once;
+ * one longer than the action takes is left out.
+ */
+function cancellationReasons(
+  config: { order_cancellation_reasons: ({ description: string } | null)[] } | null | undefined,
+): string[] {
+  const reasons = (config?.order_cancellation_reasons ?? []).flatMap((reason) =>
+    reason?.description && reason.description.length <= CANCELLATION_REASON_LENGTH.max
+      ? [reason.description]
+      : [],
+  );
+  return [...new Set(reasons)];
+}
+
+/**
+ * What cancelling the customer's order with that number needs: Magento's ID of the order and the
+ * store's reasons; null when the customer has no order with that number.
+ */
+export async function fetchOrderCancellation(
+  access: CustomerAccess,
+  token: string,
+  number: string,
+): Promise<{ id: string; reasons: string[] } | null> {
+  const { data } = await magento(
+    ORDER_CANCELLATION_DOCUMENT,
+    { number },
+    { store: access.store, method: "POST", token },
+  );
+  const order = data.customer?.orders?.items?.[0];
+  return order && order.number === number
+    ? { id: order.id, reasons: cancellationReasons(data.storeConfig) }
+    : null;
+}
+
+/** How long `cancelOrder` may take: a refund through the payment provider (above). */
+const CANCEL_ORDER_TIMEOUT_MS = 30_000;
+
+/**
+ * Asks Magento to cancel the order (`cancelOrder`): null when it did, else its refusal's message
+ * (the order shipped, already canceled, cancellation off in the store). Magento decides.
+ */
+export async function fetchCancelOrder(
+  access: CustomerAccess,
+  token: string,
+  orderId: string,
+  reason: string,
+): Promise<{ refused: string | null }> {
+  const { data } = await magento(
+    CANCEL_ORDER_DOCUMENT,
+    { input: { order_id: orderId, reason } },
+    {
+      store: access.store,
+      method: "POST",
+      token,
+      browser: access.browser,
+      // A paid order is refunded, not just canceled: Magento refunds through the payment provider
+      // and sends its e-mail within this request, which can take longer than a read's 8 s. Never
+      // retried (a POST is sent once); an answer that does not come is an unknown outcome.
+      timeoutMs: CANCEL_ORDER_TIMEOUT_MS,
+    },
+  );
+  const output = data.cancelOrder;
+  if (!output) throw new Error("cancelOrder answered nothing");
+  const refused = output.errorV2?.message || output.error || null;
+  if (!refused && !output.order) throw new Error("cancelOrder answered no order and no error");
+  return { refused };
 }
 
 export type AddressInput = {
