@@ -174,3 +174,69 @@ export function compareImages(referenceBuffer, actualBuffer, options = {}) {
     diff: PNG.sync.write(diff),
   };
 }
+
+/**
+ * Where a visual comparison's differing pixels are, for a failure message a log can carry (a cloud
+ * session cannot download the diff image, #497): the box of all of them and of each cluster
+ * (pixels within `gap` px of each other), largest first, in the region's coordinates. Reads
+ * pixelmatch's diff image, whose differing pixels are pure red. A diagnostic only: it decides
+ * nothing.
+ */
+export function diffClusters(diffBuffer, { gap = 3, limit = 6 } = {}) {
+  const diff = PNG.sync.read(diffBuffer);
+  const { width, height, data } = diff;
+  const red = new Uint8Array(width * height);
+  let total = 0;
+  for (let index = 0; index < width * height; index++) {
+    const at = index * 4;
+    if (data[at] === 255 && data[at + 1] === 0 && data[at + 2] === 0) {
+      red[index] = 1;
+      total++;
+    }
+  }
+  const seen = new Uint8Array(width * height);
+  const clusters = [];
+  for (let start = 0; start < width * height; start++) {
+    if (!red[start] || seen[start]) continue;
+    seen[start] = 1;
+    const queue = [start];
+    let [left, top, right, bottom, count] = [width, height, -1, -1, 0];
+    while (queue.length > 0) {
+      const index = queue.pop();
+      const x = index % width;
+      const y = (index - x) / width;
+      count++;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+      for (let ny = Math.max(0, y - gap); ny <= Math.min(height - 1, y + gap); ny++) {
+        for (let nx = Math.max(0, x - gap); nx <= Math.min(width - 1, x + gap); nx++) {
+          const next = ny * width + nx;
+          if (red[next] && !seen[next]) {
+            seen[next] = 1;
+            queue.push(next);
+          }
+        }
+      }
+    }
+    clusters.push({ x: left, y: top, width: right - left + 1, height: bottom - top + 1, count });
+  }
+  clusters.sort((a, b) => b.count - a.count);
+  const all = clusters.length
+    ? {
+        x: Math.min(...clusters.map((c) => c.x)),
+        y: Math.min(...clusters.map((c) => c.y)),
+        width:
+          Math.max(...clusters.map((c) => c.x + c.width)) - Math.min(...clusters.map((c) => c.x)),
+        height:
+          Math.max(...clusters.map((c) => c.y + c.height)) - Math.min(...clusters.map((c) => c.y)),
+      }
+    : null;
+  return {
+    total,
+    all,
+    clusters: clusters.slice(0, limit),
+    more: Math.max(0, clusters.length - limit),
+  };
+}

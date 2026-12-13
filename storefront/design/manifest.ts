@@ -1165,13 +1165,6 @@ function accountAddressesBoard(empty: boolean): Partial<Board> {
 }
 
 /**
- * Built by P5-7 (#59); the boards wait for their region references (`design:export` in the pinned
- * Docker browser on ARM), then are enforced by #497.
- */
-const WISHLIST_PENDING =
-  "Built by P5-7 (#59); its region references are not exported yet: #497 exports them and makes the board active";
-
-/**
  * "Account · wishlist" (`Account-wishlist`, `Account-wishlist-empty-mobile`; P5-7, D-165): the kept
  * products as the listing's cards with their stock and actions, or the empty box. The cards' data is
  * the board's own (`account-states.ts`).
@@ -1179,51 +1172,89 @@ const WISHLIST_PENDING =
 function accountWishlistBoard(empty: boolean): Partial<Board> {
   return accountBoard(empty ? "wishlist-empty" : "wishlist", "/account/wishlist", empty, [
     { ...ACCOUNT_PAGE_HEADING, owner: P5_7 },
-    empty
-      ? {
-          name: "empty",
-          board: `${BOARD_CONTENT} > div`,
-          page: `${PAGE_CONTENT} [data-slot="wishlist-empty"]`,
-          owner: P5_7,
-          status: "enforced",
-        }
-      : {
-          name: "list",
-          board: `${BOARD_CONTENT} > div.nl-cards`,
-          page: `${PAGE_CONTENT} [data-slot="wishlist"]`,
-          owner: P5_7,
-          status: "enforced",
-          mask: {
-            board: [".nl-img", "div:nth-child(4) .nl-price"],
-            page: [
-              '[data-slot="product-card-image"]',
-              '[data-slot="wishlist-item"]:nth-child(4) [data-slot="tile-price"]',
-            ],
-            reason:
-              "the image is DS-4's; the reduced card's price: the shop's tiles draw no discount badge (spec 03 section 3.1), the board's '−40 %'",
+    ...(empty
+      ? [
+          {
+            name: "empty",
+            board: `${BOARD_CONTENT} > div`,
+            page: `${PAGE_CONTENT} [data-slot="wishlist-empty"]`,
+            owner: P5_7,
+            status: "enforced" as const,
           },
-          pairs: [
-            {
-              board: 'button "Choose options"',
-              page: 'link "Choose options"',
-              reason:
-                "it opens the product page to choose the options: a link drawn as the board's button",
-            },
-            {
-              board: 'button "View"',
-              page: 'link "View"',
-              reason: "it opens the sold-out product's page: a link drawn as the board's button",
-            },
-          ],
-          waived: [
-            {
-              element: 'status "−40 %"',
-              reason: "the tiles draw no discount badge: the regular price struck through says it",
-              decision: "spec 03 section 3.1: a tile's price is Magento's final and regular price",
-            },
-          ],
-        },
+        ]
+      : wishlistCards()),
   ]);
+}
+
+/**
+ * The wishlist's cards, one region each (#497): the board does not stretch a card to its row, so
+ * each card's buttons follow its own content. The fourth card is the reduced price, whose board
+ * draws a discount badge the shop's tiles do not draw yet (#285): the badge widens the
+ * price and wraps the stock badge onto a second row, 26 px the shop's card cannot match, so that
+ * card is expected-fail on #285. Each card masks its image (DS-4's), as every card region does.
+ */
+function wishlistCards(): Region[] {
+  const card = (index: number, extra: Partial<Region> = {}): Region => ({
+    name: `card-${index}`,
+    board: `${BOARD_CONTENT} > div.nl-cards > div:nth-child(${index})`,
+    page: `${PAGE_CONTENT} [data-slot="wishlist"] > [data-slot="wishlist-item"]:nth-child(${index})`,
+    owner: P5_7,
+    status: "enforced",
+    mask: {
+      board: [".nl-img"],
+      page: ['[data-slot="product-card-image"]'],
+      reason: "the image is DS-4's",
+    },
+    // A card is as tall as its row, and the board's row is card 4's: its discount badge wraps the
+    // stock badge onto a second row (#285), 4 px taller than the shop's tallest card. The cards are
+    // compared above that, without their last 5 px rows: the bottom edge, so the card's bottom
+    // hairline (`border-b` on `wishlist-item`) is compared by nothing on this board until #285.
+    crop: {
+      height: 479,
+      reason: "the row's height is card 4's, whose board draws the discount badge (#285)",
+    },
+    ...extra,
+  });
+  return [
+    card(1, {
+      pairs: [
+        {
+          board: 'button "Choose options"',
+          page: 'link "Choose options"',
+          reason:
+            "it opens the product page to choose the options: a link drawn as the board's button",
+        },
+      ],
+    }),
+    card(2),
+    card(3, {
+      pairs: [
+        {
+          board: 'button "View"',
+          page: 'link "View"',
+          reason: "it opens the sold-out product's page: a link drawn as the board's button",
+        },
+      ],
+    }),
+    card(4, {
+      crop: undefined,
+      status: "expected-fail",
+      issue: 285,
+      mask: {
+        board: [".nl-img", ".nl-price"],
+        page: ['[data-slot="product-card-image"]', '[data-slot="tile-price"]'],
+        reason:
+          "the image is DS-4's; the reduced price: the shop's tiles draw no discount badge yet (#285), the board's '−40 %'",
+      },
+      waived: [
+        {
+          element: 'status "−40 %"',
+          reason: "the tiles draw no discount badge: the regular price struck through says it",
+          decision: "#285: the tiles' discount badge is not built yet",
+        },
+      ],
+    }),
+  ];
 }
 
 /** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
@@ -2082,20 +2113,31 @@ const PRODUCT_SIZES: Region = {
 };
 
 /**
+ * The design system's Button renders an empty label beside its icon (only size `icon` leaves it
+ * out), so the boards' heart sits 4 px left of the 44 px button's centre; the shop centres it
+ * (D-175, #512). Masked on the phone boards only, where the offset (53 px) is over the region's
+ * budget; on desktop it stays within it and the heart is compared. Box and styles still compared.
+ */
+const WISHLIST_BUTTON_MASK: NonNullable<Region["mask"]> = {
+  board: ['button[aria-label="Add to wishlist"]'],
+  page: ['[data-slot="wishlist-button"]'],
+  reason:
+    "the design system's Button puts the heart 4 px off centre (an empty label beside it); centred in the shop",
+};
+
+/**
  * The buy box: the stock badge, then the quantity stepper (P5-1), Add to cart and the wishlist
  * button (P5-7) in one row. The board draws the delivery note (P3-9's block) inside the box, the
  * shop after it, where its own hole keeps it out of the buy box's states: the region is compared
- * down to the row's end. Its boxes and styles match (P5-7's design runs); the committed reference
- * image is the whole box, exported before the crop, so the region waits for #497's export. The
- * stepper is also enforced on its own (`PRODUCT_STEPPER`).
+ * down to the row's end, on references exported with that crop (#497). The stepper is also
+ * enforced on its own (`PRODUCT_STEPPER`).
  */
 const PRODUCT_BUY_BOX: Region = {
   name: "buy-box",
   board: `${BOARD_BUY} > div:last-child`,
   page: `${PAGE_BUY} [data-slot="buy-box"]`,
   owner: P5_7,
-  status: "expected-fail",
-  issue: 497,
+  status: "enforced",
   crop: {
     height: 93,
     reason:
@@ -2133,10 +2175,19 @@ const PHONE_QUANTITY: Pick<Region, "mask" | "waived"> = {
   ],
 };
 
-/** On phones the buy box's quantity field is 16 px, as in the stepper's own region (`PHONE_QUANTITY`). */
+/**
+ * On phones the buy box's quantity field is 16 px, as in the stepper's own region
+ * (`PHONE_QUANTITY`): its glyphs masked and its size waived. The wishlist button is masked too
+ * (`WISHLIST_BUTTON_MASK`, D-175).
+ */
 const PRODUCT_BUY_BOX_MOBILE: Region = {
   ...PRODUCT_BUY_BOX,
-  waived: PHONE_QUANTITY.waived!.map((waiver) => ({ ...waiver, element: 'textbox "Quantity"' })),
+  ...PHONE_QUANTITY,
+  mask: {
+    board: [...WISHLIST_BUTTON_MASK.board, ...PHONE_QUANTITY.mask!.board],
+    page: [...WISHLIST_BUTTON_MASK.page, ...PHONE_QUANTITY.mask!.page],
+    reason: `${WISHLIST_BUTTON_MASK.reason}; ${PHONE_QUANTITY.mask!.reason}`,
+  },
 };
 
 /** The buy box's quantity stepper (P5-1): "−" disabled at 1, the quantity, "+". */
@@ -3342,8 +3393,8 @@ export const BOARDS: Board[] = [
       {
         ...PRODUCT_BUY_BOX,
         ...NO_WISHLIST_BUTTON,
-        // The type board's stock line sits 2 px higher and it draws the virtual product's
-        // "No delivery" line below the row (P6-6).
+        // The type board's stock line sits 2 px higher, which still fails within the buy box's
+        // 93 px crop (#497's design run); its "No delivery" line below the row (P6-6) is cut off.
         owner: P6_6,
         status: "expected-fail",
         issue: 68,
@@ -3801,11 +3852,7 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
-    {
-      ...accountWishlistBoard(false),
-      status: "pending",
-      reason: WISHLIST_PENDING,
-    },
+    accountWishlistBoard(false),
   ),
   board(
     "Account-wishlist-empty-mobile.dc.html",
@@ -3816,11 +3863,7 @@ export const BOARDS: Board[] = [
     1500,
     "light",
     true,
-    {
-      ...accountWishlistBoard(true),
-      status: "pending",
-      reason: WISHLIST_PENDING,
-    },
+    accountWishlistBoard(true),
   ),
   board(
     "Account-lookup.dc.html",

@@ -45,6 +45,7 @@ Format: ID · date · status · who.
 | D-160 (a code owner's approval holds a change to the review workflow) | D-161, then D-173 |
 | D-164 (the guarded paths still wait for his Approve; a guarded pull request holds the queue) | D-173 |
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
+| D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2349,6 +2350,21 @@ Rejected:
 
 Known limits: the workflow ran from `main`, so its absence cannot show on #508's own pull request, whose run of it still fails at start-up; the first pull request after the merge is the first with no run. `tools/guarded_paths.sh` was run on real pull requests (session log, 2026-12-12, #508). `tools/enforce-guardrails.sh`'s write commands were not run (`bash -n`, shellcheck and `DRY_RUN=1 … status` from a cloud session).
 
+## D-175 · 2026-12-13 · Accepted · Claude (#497, pull request #511), for the owner's decision in #512
+
+**On the two phone Product boards (`Product-mobile`, `Product-mobile-dark`), the buy box's `buy-box` region masks the wishlist button (`WISHLIST_BUTTON_MASK` in `design/manifest.ts`), as `PALETTE_FIELD` masks the search palette's close button. The boards draw the heart 4 px left of the 44 px button's centre, and the shop centres it on purpose.**
+
+- **What the board does:** the design system's `Button` renders its empty label span (`nl-btn-label`) beside the icon for every size but `icon`, with the button's gap; the Product board draws the wishlist button at `size="lg"`, `width: 44px; padding: 0`, so the icon moves left by half the gap. It is a quirk of the design system's Button, not a drawn choice, so the shop keeps the icon centred, as it does the palette's X (spec 11 section 16, DS-9).
+- **What the mask stops comparing, on those two boards in both schemes:** the button's 44 × 44 px of pixels (the 16 px heart glyph, its edge and background as drawn), and, in the layout check, its role and accessible name (a masked element is keyed `slot`). Still compared there: its box and computed styles (edge width and colour, radius, background, text colour). The role and name are checked by `tests/e2e/fixture-origin/wishlist.spec.ts` (`getByRole("button", { name })`).
+- **Only on phones:** run 49039909480 measured 53 px there, all in the heart, over the phone region's budget (33 px of 33,294). On `Product` and `Product-dark` the same offset stays under the region's budget (61 px of 61,752), so the heart is pixel-compared there, and the buy box's heart stays enforced on two boards.
+- **The heart's shape:** the shop draws the design system's heart (`components/wishlist/heart-icon.tsx`, the older lucide path with the pointed tip); lucide 1.77's `HeartIcon` rounds the tip. Its filled state (kept) is drawn by no board, so no board compares it.
+
+Rejected:
+- **Moving the shop's heart 4 px left to match:** it reproduces a quirk of the design system in the product.
+- **The mask on every Product board:** the desktop boards pass with the heart compared, and masking there would leave no board comparing the buy box's heart.
+
+The owner decides in #512 whether the canvas changes (the design system leaves out the empty label, or the boards draw the button at an icon-only size), after which this mask and the palette's are dropped, or the offset is the design, after which the shop moves its icons.
+
 ## D-177 · 2026-12-13 · Accepted · Claude (#441; follows D-146), the coordinator (a POST with `Origin` checked, the count taken before the file, URL links off by default: review of #516)
 
 **A customer's purchased file is downloaded through a new module, `Shubo_Downloads`: a frontend controller, `POST /shubo-downloads/link/download` with the link's key (`link_hash`) and `Authorization: Bearer <customer token>`, which validates the token as Magento's web API does, serves only the token's customer's own link, takes the download atomically before sending the file, and streams it. The storefront's form on each row posts to the route handler `/account/downloads/file/<key>`, which checks `Origin`, reads the session, asks the endpoint with the session's token and streams its answer as a private attachment. `customerDownloadableProducts` gains `title`, `link_title` and `link_hash`.** Builds what D-146 deferred; spec 05 section 5 and spec 03 section 4.1.
@@ -2382,3 +2398,19 @@ Known limits: a download cut off mid-way is counted (above). A give-back reinsta
 - **Not built:** a link to the downloads from an order's page, and the overview's mention of them; neither is on a board.
 
 For the owner: the page and its menu entry need a board (or a decision to keep them as they are); until then this decision stands and the omit is the one difference from the boards.
+
+## D-179 · 2026-12-13 · Accepted · Owner (previews "deploy far less often and the limit is no longer hit", 2026-12-13, relayed by the coordinator), Claude (how; #520)
+
+**Only a push to `staging` deploys on Vercel by itself. `main` and the sessions' task branches (`claude/**`) do not; a preview of any branch is made on request.** Amends D-060's "pull-request previews build against staging Magento" and D-157's "Pull-request previews and `main` build on Vercel": a preview still builds against staging Magento, when one is made, and `main` no longer builds. Spec 09 section 7, `docs/COMMANDS.md` ("Staging").
+
+- **Why.** Vercel's Hobby plan allows 100 deployments a day (Vercel's documentation, "Limits": "Deployments Created per Day: 100"). On 2026-12-12 eleven pull requests with many pushes each used them up, and from the evening on new deployments were refused: the Vercel status on pull requests was red, and a staging release would not have built. Nobody looks at a task branch's preview by default: the checks that decide a merge run in CI against the fixture origin, and a batch is looked at on staging.
+- **How.** `storefront/vercel.ts` sets `git.deploymentEnabled` to `{ main: false, staging: true, "claude/**": false }`. Vercel matches the keys with minimatch ("Git Configuration": "Use minimatch syntax to define behavior for multiple branches"), where `*` stops at a slash and `**` does not, so `claude/**` matches `claude/497-wishlist-boards` and a deeper name too (checked with the installed `minimatch` 10.2.6 and `tests/unit/vercel-config.test.ts`). An unnamed branch deploys ("By default, any unspecified branch is set to `true`"), and a branch matching several rules deploys when one is true.
+- **`main` is off too,** because the production build it skipped still counted: "Canceled builds are counted as full deployments as they execute a build command in the build step. This means that any canceled builds initiated using the ignore build step will still count towards your deployment quotas" ("Project Settings", "Ignored Build Step"). The ignore command stays, so a production deployment made by hand is still skipped (D-060). P7-1 turns `main` on again when it removes the ignore command.
+- **A preview on request:** the Vercel dashboard's **Deployments**, **Create Deployment**, with a branch's name or a commit's SHA ("Git", "Creating a deployment from a Git reference"), or a session's Vercel connector. It counts against the 100.
+- **Releases are unchanged:** the push to `staging` deploys, and the release reads the Vercel status posted after that push (`docs/WORKFLOW.md` section 3). The commit no longer carries a status from `main`, which the release's filter already left out.
+
+Rejected:
+- **Turning off previews for every branch but `staging`** (`deploymentEnabled: false` plus `staging: true`): the same today, but a branch the owner pushes by hand under another name would no longer get a preview, which costs nothing while it is rare.
+- **The dashboard's own setting** in place of `vercel.ts`: it would not be in the repository, and a session could not see or change it.
+
+Known limits: Vercel's documentation does not say which commit's `vercel.ts` decides whether a push deploys; it is taken to be the pushed commit's own, so a branch cut before this change keeps deploying until it has merged `main`. What #521's own pushes showed is in its session log; the coordinator checks the next two pull requests after the merge and a `staging` push.

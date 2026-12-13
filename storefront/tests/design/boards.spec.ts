@@ -10,6 +10,7 @@ import {
   browserFor,
   compareImages,
   compareLayout,
+  diffClusters,
   expect,
   newContext,
   openRegionState,
@@ -52,6 +53,7 @@ async function visual(page: Page, entry: Board, scheme: Scheme, region: Region) 
   if (!result.sizeOk) {
     details.push(`size ${result.size.reference.join(" × ")} → ${result.size.actual.join(" × ")}`);
   }
+  if (!result.pass) details.push(...whereDifferent(result.diff, entry, scheme, region));
   // DESIGN_SAVE_ACTUAL=1 keeps the page's crop of a passing region too (for a pull request's
   // before-and-after pictures).
   const images: Record<string, string> | undefined = result.pass
@@ -63,6 +65,46 @@ async function visual(page: Page, entry: Board, scheme: Scheme, region: Region) 
         diff: saveImage(`${id}-diff.png`, result.diff),
       };
   return { pass: result.pass, details, images, ratio: result.ratio };
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Where a failing region's pixels differ, as text the job's log carries (#497: a cloud session
+ * cannot download the diff image): the box of them all and of each cluster, in the region's
+ * coordinates, each with the reference's layout elements it overlaps (smallest first). A
+ * diagnostic only: it changes no outcome.
+ */
+function whereDifferent(diff: Buffer, entry: Board, scheme: Scheme, region: Region): string[] {
+  const where = diffClusters(diff);
+  if (!where.all) return [];
+  const show = (box: Box) => `${box.x},${box.y} ${box.width}×${box.height}`;
+  let elements: { key: string; box: Box }[] = [];
+  try {
+    elements = referenceLayout(entry, scheme, region).elements;
+  } catch {
+    // No layout for this region: the boxes alone.
+  }
+  const overlapping = (box: Box) =>
+    elements
+      .filter(
+        (element) =>
+          element.box.x < box.x + box.width &&
+          box.x < element.box.x + element.box.width &&
+          element.box.y < box.y + box.height &&
+          box.y < element.box.y + element.box.height,
+      )
+      .toSorted((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)
+      .slice(0, 3)
+      .map((element) => element.key);
+  return [
+    `differing pixels at ${show(where.all)}, in ${where.clusters.length + where.more} cluster(s):`,
+    ...where.clusters.map(
+      (cluster: Box & { count: number }) =>
+        `  ${cluster.count} px at ${show(cluster)}${overlapping(cluster).length ? ` in ${overlapping(cluster).join(", ")}` : ""}`,
+    ),
+    ...(where.more ? [`  and ${where.more} smaller cluster(s)`] : []),
+  ];
 }
 
 /** A cropped region compares only the elements that start within its crop, on both sides. */

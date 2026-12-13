@@ -47,7 +47,7 @@ export function WishlistAddToCart({
           },
         );
       }}
-      className={buttonVariants({ variant: "secondary", size: "sm", className: "flex-1" })}
+      className={buttonVariants({ variant: "secondary", size: "sm" })}
     >
       {t("product.addToCart")}
     </button>
