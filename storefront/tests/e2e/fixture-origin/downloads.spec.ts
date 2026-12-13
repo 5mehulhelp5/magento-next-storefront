@@ -70,6 +70,14 @@ test("lists each purchased link with Magento's status and count; only an availab
     "/account/orders/000000041",
   );
 
+  // Through the proxy, with the key's case kept (D-177): never a 301 to a case-folded path. The
+  // fixture origin has no Shubo_Downloads, so the handler answers with the page's notice.
+  const followed = await page.request.get(`/account/downloads/file/${KEY}1`, { maxRedirects: 0 });
+  expect(followed.status()).toBe(303);
+  expect(followed.headers()["location"]).toMatch(
+    /^\/account\/downloads\?download=(missing|failed)$/,
+  );
+
   const wool = rows.filter({ hasText: "Wool pattern" });
   await expect(wool.locator('[data-slot="download-status"]')).toHaveText(
     pages.downloadStatusPending,

@@ -88,6 +88,27 @@ describe("before Magento", () => {
     expect(routes.paths).toEqual(["downloadable/download/link/id/abc123"]);
   });
 
+  it("passes a purchased file's path through with its key's case, after the session check (D-177)", async () => {
+    const key = "MC4xMjM0NTYgMTcwMDAwMDAwMDEyMzQ1Ng,,";
+    expect(await run(`/account/downloads/file/${key}`, { sf_session: "x" })).toMatchObject({
+      rewrite: `/default/account/downloads/file/${key}`,
+    });
+    expect(
+      await run("/account/downloads/file/MC4xMjM0NTYgMTcwMDAwMDAwMDEyMzQ1Ng%2C%2C", {
+        sf_session: "x",
+      }),
+    ).toMatchObject({ rewrite: `/default/account/downloads/file/${key}` });
+    expect(await run(`/account/downloads/file/${key}`)).toMatchObject({
+      status: 302,
+      redirect: "/sign-in?next=%2Faccount%2Fdownloads",
+    });
+    // Not a key: on like any path, case-folded.
+    expect(await run("/account/downloads/file/A/B", { sf_session: "x" })).toMatchObject({
+      status: 301,
+    });
+    expect(routes.paths).toEqual([]);
+  });
+
   it("rewrites the home page and code-owned paths without asking Magento", async () => {
     expect(await run("/")).toMatchObject({ rewrite: "/default" });
     expect(await run("/cart")).toMatchObject({ rewrite: "/default/cart" });

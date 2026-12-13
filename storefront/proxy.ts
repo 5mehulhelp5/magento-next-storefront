@@ -3,7 +3,12 @@ import type { NextRequest } from "next/server";
 
 import { categoryParam, hasListingParams, resolveRoute } from "@/lib/catalog/request";
 import { env } from "@/lib/config/env";
-import { DOWNLOAD_PREFIX, parseSamplePath } from "@/lib/downloads/request";
+import {
+  DOWNLOAD_PREFIX,
+  PURCHASED_FILE_PREFIX,
+  parseSamplePath,
+  purchasedFileKey,
+} from "@/lib/downloads/request";
 import {
   isSearchable,
   normaliseQuery,
@@ -187,6 +192,19 @@ export async function proxy(request: NextRequest) {
   // them. Any other path under it (a purchased link's, #262) goes on like any path, to a 404.
   if (pathname.startsWith(DOWNLOAD_PREFIX) && parseSamplePath(pathname)) {
     return rewrite(request, store, pathname);
+  }
+
+  // A purchased file (D-177): its key is case-sensitive, so the path goes on as it is, never
+  // case-folded below; without a session, sign-in, back to the downloads.
+  const purchased = purchasedFileKey(pathname);
+  if (purchased !== null) {
+    if (!hasSessionCookie(request)) {
+      return NextResponse.redirect(
+        new URL(`/sign-in?next=${encodeURIComponent("/account/downloads")}`, request.url),
+        302,
+      );
+    }
+    return rewrite(request, store, `${PURCHASED_FILE_PREFIX}${purchased}`);
   }
 
   if (hasFileExtension(pathname)) {
