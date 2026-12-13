@@ -21,6 +21,8 @@ export type CacheKind =
   | "no-store"
   /** The search suggestions' CDN rule (spec 03 section 4): `public, s-maxage=60`. */
   | "suggest"
+  /** A static metadata file (the favicon): `public, max-age=0, must-revalidate`. */
+  | "file"
   /** No `Cache-Control` at all (the proxy's redirects, `next start`'s metadata files). */
   | "none";
 
@@ -264,6 +266,7 @@ export const ROUTES: readonly LeakRoute[] = [
       },
     ],
   },
+  { file: "favicon.ico", probes: [{ url: "/favicon.ico", status: 200, cache: "file" }] },
   { file: "robots.txt/route.ts", probes: [{ url: "/robots.txt", status: 200, cache: "none" }] },
   { file: "sitemap.xml/route.ts", probes: [{ url: "/sitemap.xml", status: 200, cache: "none" }] },
   {
@@ -275,7 +278,12 @@ export const ROUTES: readonly LeakRoute[] = [
   },
 ];
 
-/** Every page and route handler under app/, relative to it. */
+// What Next.js serves from a file in app/: a page, a route handler, or a metadata file (its file
+// conventions: sitemap, robots, manifest, favicon and the icon and image files, static or generated).
+const ROUTE_FILE =
+  /^(?:(?:page|route)\.[jt]sx?|(?:sitemap|robots|manifest)\.(?:[jt]sx?|xml|txt|json|webmanifest)|favicon\.ico|(?:icon|apple-icon|opengraph-image|twitter-image)\d*\.(?:[jt]sx?|ico|jpe?g|png|gif|svg))$/;
+
+/** Every page, route handler and metadata file under app/, relative to it. */
 export function appRouteFiles(): string[] {
   const root = path.join(process.cwd(), "app");
   const found: string[] = [];
@@ -285,7 +293,7 @@ export function appRouteFiles(): string[] {
       // The test-only pages scripts/e2e.mjs copies in for a browser-test build (D-053).
       if (entry.isDirectory() && entry.name === "(e2e-fixture)") continue;
       if (entry.isDirectory()) walk(full);
-      else if (/^(page\.tsx|route\.ts)$/.test(entry.name)) {
+      else if (ROUTE_FILE.test(entry.name)) {
         found.push(path.relative(root, full).split(path.sep).join("/"));
       }
     }
@@ -313,6 +321,9 @@ export function expectCache(response: APIResponse | Response, kind: CacheKind, l
     case "suggest":
       expect(value, label).toBe("public, s-maxage=60");
       return;
+    case "file":
+      expect(value, label).toBe("public, max-age=0, must-revalidate");
+      return;
     case "none":
       expect(value, label).toBeUndefined();
   }
@@ -336,6 +347,8 @@ const TEXT_TYPES = /text\/html|text\/x-component|application\/json|text\/plain|x
 /** A browser context of the test, and what identifies its customer or guest session. */
 export class Visitor {
   readonly received: Received[] = [];
+  /** Every `Set-Cookie` this visitor's browser received, by URL and cookie name. */
+  readonly setCookies: string[] = [];
   private pending: Promise<void>[] = [];
   private visit = "";
 
@@ -376,7 +389,17 @@ export class Visitor {
 
   private async keep(response: Response) {
     const url = new URL(response.url());
-    if (url.origin !== this.origin || url.pathname.startsWith("/_next/static/")) return;
+    if (url.origin !== this.origin) return;
+    // `headers()` leaves out the cookie headers; `allHeaders()` has them.
+    const setCookie = (await response.allHeaders().catch(() => ({}) as Record<string, string>))[
+      "set-cookie"
+    ];
+    if (setCookie) {
+      for (const line of setCookie.split("\n")) {
+        this.setCookies.push(`${url.pathname}: ${line.split("=")[0]}`);
+      }
+    }
+    if (url.pathname.startsWith("/_next/static/")) return;
     const type = response.headers()["content-type"] ?? "";
     if (!TEXT_TYPES.test(type)) return;
     const text = await response.text().catch(() => "");

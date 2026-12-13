@@ -301,7 +301,8 @@ test("two customers and a guest never receive each other's data, on any page or 
     `/sign-in?next=${encodeURIComponent("/account/downloads")}`,
   );
 
-  // The guest's browser still holds no cookie (spec 05 check 1, across every page).
+  // The guest received no Set-Cookie and holds no cookie (spec 05 check 1, across every page).
+  expect(guest.setCookies).toEqual([]);
   expect(await gPage.context().cookies()).toEqual([]);
 
   for (const visitor of visitors) await visitor.page.context().close();

@@ -81,7 +81,7 @@ test("a request with no cookie gets the public answer and no cookie; one with co
     }
     // A client navigation's payload of the same page (Next.js redirects a bare RSC request to the
     // URL with its `_rsc` parameter).
-    if (probe.status === 200 && probe.cache !== "none" && probe.cache !== "suggest") {
+    if (probe.status === 200 && !["none", "suggest", "file"].includes(probe.cache)) {
       const rsc = await bare.get(probe.url, { headers: { RSC: "1" }, maxRedirects: 2 });
       expect(rsc.status(), `${label} RSC`).toBe(200);
       expectCache(rsc, probe.cache, `${label} RSC`);
@@ -112,10 +112,20 @@ test("spec 05 check 1: anonymous browsing of home, category, product, CMS and se
   test.setTimeout(120_000);
   const context = await browser.newContext({ baseURL });
   const page = await context.newPage();
+  // `headers()` leaves out the cookie headers; `allHeaders()` has them, a rejected cookie included.
   const setCookies: string[] = [];
+  const pending: Promise<void>[] = [];
   page.on("response", (response) => {
-    const header = response.headers()["set-cookie"];
-    if (header) setCookies.push(`${response.url()}: ${header.split("=")[0]}`);
+    pending.push(
+      response.allHeaders().then(
+        (headers) => {
+          if (headers["set-cookie"]) {
+            setCookies.push(`${response.url()}: ${headers["set-cookie"].split("=")[0]}`);
+          }
+        },
+        () => {},
+      ),
+    );
   });
   for (const url of [
     "/",
@@ -136,6 +146,7 @@ test("spec 05 check 1: anonymous browsing of home, category, product, CMS and se
   await page.waitForLoadState("networkidle");
   await page.goto("/search?q=downloadable");
   await page.waitForLoadState("networkidle");
+  await Promise.all(pending);
   expect(setCookies).toEqual([]);
   expect(await context.cookies()).toEqual([]);
   await context.close();
