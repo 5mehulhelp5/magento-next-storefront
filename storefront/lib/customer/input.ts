@@ -5,6 +5,7 @@ import { MAX_STREET_LINES } from "@/lib/store/types";
 
 import {
   ADDRESS_LINE_LENGTH,
+  CANCELLATION_REASON_LENGTH,
   EMAIL_LENGTH,
   HTML5_EMAIL,
   NAME_LENGTH,
@@ -138,3 +139,9 @@ export const changePasswordSchema = z.strictObject({
 export const newsletterSchema = z.strictObject({ subscribed: z.boolean() });
 
 export const orderNumberSchema = z.strictObject({ number: z.string().regex(ORDER_NUMBER) });
+
+/** An order's cancellation: the URL's number and one of the store's reasons (checked against Magento's). */
+export const cancelOrderSchema = z.strictObject({
+  number: z.string().regex(ORDER_NUMBER),
+  reason: z.string().min(CANCELLATION_REASON_LENGTH.min).max(CANCELLATION_REASON_LENGTH.max),
+});

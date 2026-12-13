@@ -370,6 +370,11 @@ const ORDERS_DOCUMENT = graphql(`
 
 const ORDER_DOCUMENT = graphql(`
   query AccountOrder($number: String!) {
+    storeConfig {
+      order_cancellation_reasons {
+        description
+      }
+    }
     customer {
       orders(filter: { number: { eq: $number } }, pageSize: 1) {
         items {
@@ -431,6 +436,39 @@ const ORDER_DOCUMENT = graphql(`
             }
           }
         }
+      }
+    }
+  }
+`);
+
+const ORDER_CANCELLATION_DOCUMENT = graphql(`
+  query AccountOrderCancellation($number: String!) {
+    storeConfig {
+      order_cancellation_reasons {
+        description
+      }
+    }
+    customer {
+      orders(filter: { number: { eq: $number } }, pageSize: 1) {
+        items {
+          id
+          number
+        }
+      }
+    }
+  }
+`);
+
+const CANCEL_ORDER_DOCUMENT = graphql(`
+  mutation CancelAccountOrder($input: CancelOrderInput!) {
+    cancelOrder(input: $input) {
+      error
+      errorV2 {
+        code
+        message
+      }
+      order {
+        number
       }
     }
   }
@@ -543,7 +581,60 @@ export async function fetchOrder(
     { store: access.store, method: "POST", token },
   );
   const order = data.customer?.orders?.items?.[0];
-  return order && order.number === number ? toOrderDetail(order) : null;
+  return order && order.number === number
+    ? toOrderDetail(order, cancellationReasons(data.storeConfig))
+    : null;
+}
+
+/** The store's cancellation reasons, in Magento's order (`sales/cancellation/reasons`). */
+function cancellationReasons(
+  config: { order_cancellation_reasons: ({ description: string } | null)[] } | null | undefined,
+): string[] {
+  return (config?.order_cancellation_reasons ?? []).flatMap((reason) =>
+    reason?.description ? [reason.description] : [],
+  );
+}
+
+/**
+ * What cancelling the customer's order with that number needs: Magento's ID of the order and the
+ * store's reasons; null when the customer has no order with that number.
+ */
+export async function fetchOrderCancellation(
+  access: CustomerAccess,
+  token: string,
+  number: string,
+): Promise<{ id: string; reasons: string[] } | null> {
+  const { data } = await magento(
+    ORDER_CANCELLATION_DOCUMENT,
+    { number },
+    { store: access.store, method: "POST", token },
+  );
+  const order = data.customer?.orders?.items?.[0];
+  return order && order.number === number
+    ? { id: order.id, reasons: cancellationReasons(data.storeConfig) }
+    : null;
+}
+
+/**
+ * Asks Magento to cancel the order (`cancelOrder`): null when it did, else its refusal's message
+ * (the order shipped, already canceled, cancellation off in the store). Magento decides.
+ */
+export async function fetchCancelOrder(
+  access: CustomerAccess,
+  token: string,
+  orderId: string,
+  reason: string,
+): Promise<{ refused: string | null }> {
+  const { data } = await magento(
+    CANCEL_ORDER_DOCUMENT,
+    { input: { order_id: orderId, reason } },
+    { store: access.store, method: "POST", token, browser: access.browser },
+  );
+  const output = data.cancelOrder;
+  if (!output) throw new Error("cancelOrder answered nothing");
+  const refused = output.errorV2?.message || output.error || null;
+  if (!refused && !output.order) throw new Error("cancelOrder answered no order and no error");
+  return { refused };
 }
 
 export type AddressInput = {

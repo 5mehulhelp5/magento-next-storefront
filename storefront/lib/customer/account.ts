@@ -128,15 +128,19 @@ type DetailOrder = NonNullable<
   NonNullable<NonNullable<AccountOrderQuery["customer"]>["orders"]>["items"][number]
 >;
 
-export function toOrderDetail(order: DetailOrder): OrderDetail {
+export function toOrderDetail(order: DetailOrder, cancellationReasons: string[]): OrderDetail {
   const address = order.shipping_address;
   const images = new Map(
     (order.items ?? []).flatMap((item) =>
       item ? [[item.id, image(item.product, item.product_name ?? "")] as const] : [],
     ),
   );
+  // A cancellation needs a reason (`cancelOrder`'s is required), so without one it is not offered.
+  const canCancel = order.available_actions.includes("CANCEL") && cancellationReasons.length > 0;
   return {
     ...toOrderSummary(order),
+    canCancel,
+    cancellationReasons: canCancel ? cancellationReasons : [],
     lines: (order.items ?? []).flatMap((item) =>
       item
         ? [

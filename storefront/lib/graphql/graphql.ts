@@ -47,6 +47,22 @@ export type AttributeValueInput = {
   value?: string | null | undefined;
 };
 
+export type CancelOrderErrorCode =
+  | 'INVALID_ORDER_STATUS'
+  | 'ORDER_CANCELLATION_DISABLED'
+  | 'ORDER_NOT_FOUND'
+  | 'PARTIAL_ORDER_ITEM_SHIPPED'
+  | 'UNAUTHORISED'
+  | 'UNDEFINED';
+
+/** Defines the order to cancel. */
+export type CancelOrderInput = {
+  /** The unique ID of an `Order` type. */
+  order_id: string | number;
+  /** Cancellation reason. */
+  reason: string;
+};
+
 /** Defines an item to be added to the cart. */
 export type CartItemInput = {
   /** An array of entered options for the base product, such as personalization text. */
@@ -2195,7 +2211,7 @@ export type AccountOrderQueryVariables = Exact<{
 }>;
 
 
-export type AccountOrderQuery = { customer: { orders: { items: Array<{ shipping_method: string | null, number: string, order_date: string, status: string, available_actions: Array<OrderActionType | null>, payment_methods: Array<{ name: string } | null> | null, shipping_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, items: Array<
+export type AccountOrderQuery = { storeConfig: { order_cancellation_reasons: Array<{ description: string } | null> } | null, customer: { orders: { items: Array<{ shipping_method: string | null, number: string, order_date: string, status: string, available_actions: Array<OrderActionType | null>, payment_methods: Array<{ name: string } | null> | null, shipping_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, items: Array<
           | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
               | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
               | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
@@ -2229,6 +2245,20 @@ export type AccountOrderQuery = { customer: { orders: { items: Array<{ shipping_
               | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
              | null }
          | null> | null, total: { subtotal_excl_tax: { value: number | null, currency: CurrencyEnum | null }, total_shipping: { value: number | null, currency: CurrencyEnum | null }, total_tax: { value: number | null, currency: CurrencyEnum | null }, discounts: Array<{ label: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, grand_total: { value: number | null, currency: CurrencyEnum | null } } | null, shipments: Array<{ number: string, tracking: Array<{ title: string, number: string | null } | null> | null } | null> | null, credit_memos: Array<{ number: string } | null> | null } | null> } | null } | null };
+
+export type AccountOrderCancellationQueryVariables = Exact<{
+  number: string;
+}>;
+
+
+export type AccountOrderCancellationQuery = { storeConfig: { order_cancellation_reasons: Array<{ description: string } | null> } | null, customer: { orders: { items: Array<{ id: string, number: string } | null> } | null } | null };
+
+export type CancelAccountOrderMutationVariables = Exact<{
+  input: CancelOrderInput;
+}>;
+
+
+export type CancelAccountOrderMutation = { cancelOrder: { error: string | null, errorV2: { code: CancelOrderErrorCode, message: string } | null, order: { number: string } | null } | null };
 
 export type CreateAccountAddressMutationVariables = Exact<{
   input: CustomerAddressInput;
@@ -5693,6 +5723,11 @@ export const AccountOrdersDocument = new TypedDocumentString(`
 }`) as unknown as TypedDocumentString<AccountOrdersQuery, AccountOrdersQueryVariables>;
 export const AccountOrderDocument = new TypedDocumentString(`
     query AccountOrder($number: String!) {
+  storeConfig {
+    order_cancellation_reasons {
+      description
+    }
+  }
   customer {
     orders(filter: { number: { eq: $number } }, pageSize: 1) {
       items {
@@ -5796,6 +5831,37 @@ export const AccountOrderDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<AccountOrderQuery, AccountOrderQueryVariables>;
+export const AccountOrderCancellationDocument = new TypedDocumentString(`
+    query AccountOrderCancellation($number: String!) {
+  storeConfig {
+    order_cancellation_reasons {
+      description
+    }
+  }
+  customer {
+    orders(filter: { number: { eq: $number } }, pageSize: 1) {
+      items {
+        id
+        number
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<AccountOrderCancellationQuery, AccountOrderCancellationQueryVariables>;
+export const CancelAccountOrderDocument = new TypedDocumentString(`
+    mutation CancelAccountOrder($input: CancelOrderInput!) {
+  cancelOrder(input: $input) {
+    error
+    errorV2 {
+      code
+      message
+    }
+    order {
+      number
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<CancelAccountOrderMutation, CancelAccountOrderMutationVariables>;
 export const CreateAccountAddressDocument = new TypedDocumentString(`
     mutation CreateAccountAddress($input: CustomerAddressInput!) {
   createCustomerAddress(input: $input) {

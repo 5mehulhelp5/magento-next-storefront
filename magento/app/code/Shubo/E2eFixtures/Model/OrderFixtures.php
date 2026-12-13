@@ -89,13 +89,15 @@ class OrderFixtures
     }
 
     /**
-     * Places, invoices and ships an order for a test customer (an address `e2e-…@example.com`). Answers its number.
+     * Places, invoices and ships an order for a test customer (an address `e2e-…@example.com`); with `$shipped` false,
+     * places it only (`pending`: not invoiced, not shipped), an order Magento can still cancel (#401). Answers its
+     * number.
      *
      * @throws NoSuchEntityException for an address that is not a test customer's, or has no account
      */
-    public function place(string $email): string
+    public function place(string $email, bool $shipped = true): string
     {
-        return $this->placeLines($email, self::LINES, true);
+        return $this->placeLines($email, self::LINES, $shipped);
     }
 
     /**

@@ -16,6 +16,7 @@
         "magento/module-downloadable": "*",
         "magento/module-grouped-product": "*",
         "magento/module-newsletter": "*",
+        "magento/module-order-cancellation": "*",
         "magento/module-store": "*",
         "magento/module-url-rewrite": "*",
         "magento/module-webapi": "*",

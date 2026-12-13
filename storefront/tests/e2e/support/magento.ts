@@ -98,9 +98,11 @@ export const fixtures = {
     control<boolean>("POST", "customers/token/expire", { email }),
   /**
    * P5-4: places, invoices and ships an order with a tracking number for a test customer
-   * (`e2e-…@example.com`); answers its number.
+   * (`e2e-…@example.com`); answers its number. `shipped` false (#401) places it only: pending, not
+   * invoiced, not shipped, an order Magento can still cancel.
    */
-  placeOrder: (email: string) => control<string>("POST", "orders/place", { email }),
+  placeOrder: (email: string, shipped = true) =>
+    control<string>("POST", "orders/place", { email, shipped }),
   /**
    * #441: places an order of E2E-DOWNLOAD for a test customer; `invoiced` makes its link available,
    * else it stays pending; `downloads` above 0 limits it to that many. Answers its number.
@@ -116,6 +118,12 @@ export const fixtures = {
   accountConfirmation: (enabled: boolean, expected: boolean) =>
     control<boolean>("PUT", "account-confirmation", { enabled, expected }),
   /**
+   * #401: customers may cancel their orders while on (ten minutes at most), as with
+   * `sales/cancellation/enabled` set. Compare-and-set as `accountConfirmation`. Not part of `reset`.
+   */
+  orderCancellation: (enabled: boolean, expected: boolean) =>
+    control<boolean>("PUT", "order-cancellation", { enabled, expected }),
+  /**
    * P5-5: a test address (`e2e-…@example.com`) is subscribed as a guest who has to confirm, and
    * Magento sends its confirmation request e-mail; answers the subscriber's ID. No setting changes.
    */
@@ -127,34 +135,49 @@ export const fixtures = {
 
 /** How long the account-confirmation switch holds at most (`ConfirmationSwitch::TTL`). */
 export const ACCOUNT_CONFIRMATION_TTL_MS = 600_000;
+/** How long the order-cancellation switch holds at most (`CancellationSwitch::TTL`). */
+export const ORDER_CANCELLATION_TTL_MS = 600_000;
 
 /**
- * Runs `during` with Magento asking new customers to confirm their address (#360), then switches it
- * off, also when `during` fails. Another run in a parallel worktree may hold the switch, or a run
- * that stopped halfway left it on: this waits for it to be switched off or to lapse (ten minutes at
- * most, so a caller's timeout allows for that), and never switches off another run's. A switch-off
- * that fails (it lapsed meanwhile) is logged, so `during`'s own error is the one reported.
+ * Runs `during` with one of the control routes' timed switches on, then switches it off, also when
+ * `during` fails. Another run in a parallel worktree may hold the switch, or a run that stopped
+ * halfway left it on: this waits for it to be switched off or to lapse (ten minutes at most, so a
+ * caller's timeout allows for that), and never switches off another run's. A switch-off that fails
+ * (it lapsed meanwhile) is logged, so `during`'s own error is the one reported.
  */
-export async function withAccountConfirmation(during: () => Promise<void>): Promise<void> {
-  const deadline = Date.now() + ACCOUNT_CONFIRMATION_TTL_MS + 30_000;
+async function withSwitch(
+  path: "account-confirmation" | "order-cancellation",
+  ttl: number,
+  during: () => Promise<void>,
+): Promise<void> {
+  const deadline = Date.now() + ttl + 30_000;
   for (;;) {
-    const response = await controlRequest("PUT", "account-confirmation", {
-      enabled: true,
-      expected: false,
-    });
+    const response = await controlRequest("PUT", path, { enabled: true, expected: false });
     if (response.ok) break;
     if (response.status !== 400 || Date.now() > deadline) {
-      throw new Error(`account-confirmation: ${response.status} ${await response.text()}`);
+      throw new Error(`${path}: ${response.status} ${await response.text()}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
   try {
     await during();
   } finally {
-    await fixtures.accountConfirmation(false, true).catch((error: unknown) => {
-      console.warn("account-confirmation: the switch-off failed", error);
-    });
+    await control<boolean>("PUT", path, { enabled: false, expected: true }).catch(
+      (error: unknown) => {
+        console.warn(`${path}: the switch-off failed`, error);
+      },
+    );
   }
+}
+
+/** Runs `during` with Magento asking new customers to confirm their address (#360). */
+export function withAccountConfirmation(during: () => Promise<void>): Promise<void> {
+  return withSwitch("account-confirmation", ACCOUNT_CONFIRMATION_TTL_MS, during);
+}
+
+/** Runs `during` with customers allowed to cancel their orders (#401). */
+export function withOrderCancellation(during: () => Promise<void>): Promise<void> {
+  return withSwitch("order-cancellation", ORDER_CANCELLATION_TTL_MS, during);
 }
 
 /**

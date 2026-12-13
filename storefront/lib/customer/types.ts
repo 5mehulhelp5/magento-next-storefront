@@ -163,6 +163,10 @@ export type OrderShipment = {
 
 /** One order with everything the order detail shows. */
 export type OrderDetail = OrderSummary & {
+  /** Magento offers the customer this order's cancellation (`available_actions` holds `CANCEL`). */
+  readonly canCancel: boolean;
+  /** The store's reasons for a cancellation, in Magento's order; empty when it is not offered. */
+  readonly cancellationReasons: readonly string[];
   readonly lines: readonly OrderLine[];
   readonly shipments: readonly OrderShipment[];
   readonly shippingAddress: OrderAddress | null;
@@ -201,3 +205,13 @@ export type ReorderResult =
   | { readonly ok: true; readonly next: string }
   | Failure
   | { readonly ok: false; readonly reason: "expired" };
+
+/**
+ * An order's cancellation: Magento canceled it, and the browser goes to the order's page again
+ * (`next`); or Magento refused it, with its own message (`refused`).
+ */
+export type CancelOrderResult =
+  | { readonly ok: true; readonly next: string }
+  | Failure
+  | { readonly ok: false; readonly reason: "expired" }
+  | { readonly ok: false; readonly reason: "refused"; readonly message: string };

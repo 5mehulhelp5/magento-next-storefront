@@ -18,6 +18,7 @@
             <module name="Magento_Quote"/>
             <module name="Magento_SalesRule"/>
             <module name="Magento_Newsletter"/>
+            <module name="Magento_OrderCancellation"/>
             <module name="Shubo_SampleCatalog"/>
             <module name="Shubo_NextCache"/>
             <module name="Shubo_Content"/>

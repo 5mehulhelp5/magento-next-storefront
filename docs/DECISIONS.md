@@ -2432,3 +2432,20 @@ Rejected:
 - **The account pages in the fixture-origin spec, from injected answers:** an injection is matched by operation and variables, not by token, so a parallel spec's injection (`account-cache.spec.ts`) could answer this one's reads; the account half needs real sessions anyway.
 
 Known limits: under `next start` a page with a request-time hole answers `private, no-store` as a whole document; on Vercel the static shell is served from the CDN and only the holes are per request, which this test cannot see (a deployed preview could). Markers are searched as plain text, so a leak in another encoding (a number formatted differently, an escaped name) would not be found; the names are plain letters for that reason.
+
+## D-182 · 2026-12-13 · Accepted · Claude (#401; no D-number was reserved in the brief, so the next free one)
+
+**An order's cancellation is Magento's `cancelOrder`, offered only where Magento's `available_actions` holds `CANCEL`, with one of the store's reasons, through a Server Action that reads the order again by its number; browser tests turn cancellation on with a timed switch in `Shubo_E2eFixtures` that writes no configuration.** Builds the AccountPages boards' Request cancellation (spec 05 section 5).
+
+- **Magento decides.** Whether an order can be canceled (the store's `sales/cancellation/enabled`, the order's state, its shipments) is read from `available_actions`, never inferred from the status label or the shipments the page shows; `cancelOrder` decides again and its refusal (`errorV2.message`, else `error`) is shown as Magento wrote it. The storefront checks only that the reason is one of the store's (`storeConfig.order_cancellation_reasons`), so no free text reaches the order's history from a crafted request.
+- **No order ID from the browser.** `cancelOrder({ number, reason })` takes the URL's number, as Reorder does, and reads Magento's `id` of the order with the session's token (`AccountOrderCancellation`), so another customer's number finds nothing and the browser never names an ID. One extra read per cancellation, a rare action.
+- **The dialog's code loads on the first press** (`React.lazy`): the order page carries the button alone, so the account route's bundle does not grow with Base UI's dialog for an action most orders never offer.
+- **After a cancellation the page loads again** (`?canceled=1`, a hard navigation as Reorder's), and shows Magento's status; the line "Your order was canceled" appears only when Magento's items say so, so the parameter alone shows nothing.
+- **The test switch** (`CancellationSwitch`, `PUT /V1/shubo-e2e/order-cancellation`): an after-plugin on `Magento\OrderCancellation\Model\Config\Config::isOrderCancellationEnabledForStore()`, which both the `CANCEL` action and `cancelOrder` ask, while a flag says so; ten minutes at most and compare-and-set, as #360's account confirmation (both now share `TimedSwitch`). A PHPUnit test asserts Magento has that method, since an after-plugin on a missing method is silently never called. `orders/place` takes `shipped: false` for an order placed only (pending), which Magento can still cancel.
+
+Rejected:
+- **Turning `sales/cancellation/enabled` on in the test setup:** a configuration write and a cache clean on the shared local Magento, left on if a run stops halfway.
+- **Showing the button from the order's status or shipments:** the storefront would decide what Magento decides (spec 00 rule 17's spirit), and a store with cancellation off would show a button Magento refuses.
+- **The reasons read when the dialog opens:** one more request after the press; the detail's read already goes to Magento and the reasons are a few short strings.
+
+Known limits: the board draws Request cancellation on its shipped order; the design state answers that order with `CANCEL` too, which Magento would not, so the board's check proves the drawing and `magento/order-cancel.spec.ts` proves Magento's rule. An invoiced order Magento cancels is refunded by Magento (offline for Check / Money order); that path is not tested here, as the fixture order cancelled is not invoiced.

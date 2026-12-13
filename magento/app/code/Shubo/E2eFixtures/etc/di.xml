@@ -15,6 +15,11 @@
         <plugin name="shubo_e2efixtures_forced_account_confirmation" type="Shubo\E2eFixtures\Plugin\ForcedAccountConfirmation"/>
     </type>
 
+    <!-- #401: the test-only order cancellation switch, in every area (cancelOrder runs in graphql). -->
+    <type name="Magento\OrderCancellation\Model\Config\Config">
+        <plugin name="shubo_e2efixtures_forced_order_cancellation" type="Shubo\E2eFixtures\Plugin\ForcedOrderCancellation"/>
+    </type>
+
     <!-- P5-4: the fixture order's own quote, saved from the control route (REST). -->
     <type name="Magento\Quote\Api\ChangeQuoteControlInterface">
         <plugin name="shubo_e2efixtures_fixture_order_quote_access" type="Shubo\E2eFixtures\Plugin\FixtureOrderQuoteAccess"/>

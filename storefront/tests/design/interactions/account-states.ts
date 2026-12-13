@@ -164,11 +164,21 @@ function orders(list: Order[], totalPages: number) {
 function detail() {
   const order = summary(SHIPPED);
   return {
+    // The board draws Request cancellation beside Reorder (#401): Magento's `CANCEL`, and the
+    // store's reasons, which Magento 2.4.9 has by default.
+    storeConfig: {
+      order_cancellation_reasons: [
+        { description: "The item(s) are no longer needed" },
+        { description: "The order was placed by mistake" },
+        { description: "Other" },
+      ],
+    },
     customer: {
       orders: {
         items: [
           {
             ...order,
+            available_actions: ["REORDER", "CANCEL"],
             shipping_method: "Flat rate",
             payment_methods: [{ name: "Bank transfer" }],
             shipping_address: {

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ReorderButton } from "@/components/account/account-actions";
+import { CancelOrderButton } from "@/components/account/cancel-order";
 import { orderAddressLines } from "@/components/account/address-text";
 import { money, OrderStatus, OrderThumb, orderDay } from "@/components/account/order-parts";
 import { TEXT_LINK } from "@/components/account/styles";
@@ -12,9 +13,10 @@ import type { Translate } from "@/lib/i18n/messages";
 
 // "Account · order detail" (the AccountPages boards; spec 05 section 5): Magento's status, Reorder,
 // each shipment with its tracking numbers, the lines, the address, the methods and Magento's totals
-// (spec 00 rule 17). A shipment's progress and a carrier's tracking link are P6-11's and P5-11's;
-// cancellation where Magento enables it is #401. `order` null draws the hole's placeholder: one
-// shipment and two lines, its fixed count (D-123).
+// (spec 00 rule 17). A shipment's progress and a carrier's tracking link are P6-11's and P5-11's.
+// Request cancellation only where Magento offers it (#401). `order` null draws the hole's
+// placeholder: one shipment and two lines, its fixed count (D-123). `canceled` is the page loaded
+// again after Magento canceled the order: it says so above the order's own status.
 
 const SMALL = "text-xs leading-4 text-muted-foreground";
 
@@ -103,10 +105,12 @@ export function OrderView({
   order,
   t,
   locale,
+  canceled = false,
 }: {
   order: OrderDetail | null;
   t: Translate;
   locale: string;
+  canceled?: boolean;
 }) {
   const shipments = order ? order.shipments : [null];
   const lines = order ? order.lines : [null, null];
@@ -128,15 +132,23 @@ export function OrderView({
           )}
         </span>
       </header>
+      {canceled && order?.tone === "canceled" && (
+        <p role="status" data-slot="order-canceled" className="m-0 text-sm">
+          {t("accountPages.orderCanceled")}
+        </p>
+      )}
       {/* Most orders can be reordered: the placeholder keeps the button's row. */}
-      {(!order || order.canReorder) && (
+      {(!order || order.canReorder || order.canCancel) && (
         <div data-slot="order-actions" className="flex flex-wrap gap-2">
-          {order ? (
-            <ReorderButton number={order.number} look="secondary" />
-          ) : (
+          {!order ? (
             <span aria-hidden="true" className={buttonVariants({ variant: "secondary" })}>
               <span className="invisible">{t("account.reorder")}</span>
             </span>
+          ) : (
+            order.canReorder && <ReorderButton number={order.number} look="secondary" />
+          )}
+          {order?.canCancel && (
+            <CancelOrderButton number={order.number} reasons={order.cancellationReasons} />
           )}
         </div>
       )}
