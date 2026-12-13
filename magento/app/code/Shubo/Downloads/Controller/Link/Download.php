@@ -96,6 +96,8 @@ class Download implements HttpPostActionInterface, CsrfAwareActionInterface
             // After, nothing more can be said, and the download stays counted.
             if (!headers_sent()) {
                 $this->download->release($item);
+                // send() may have set the file's headers (its length, its name) before it failed.
+                $this->response->clearHeaders();
                 return $this->answer(503);
             }
         }

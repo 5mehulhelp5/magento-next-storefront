@@ -346,6 +346,11 @@ class PurchasedDownloadsTest extends TestCase
     #[DataFixture(CustomerFixture::class, ['password' => self::PASSWORD], 'owner')]
     public function testAUrlLinkIsNotServedWhileUrlLinksAreOff(): void
     {
+        // The default, whatever ran before: no test leaves the setting changed.
+        $this->assertFalse(
+            Bootstrap::getObjectManager()->get(\Magento\Framework\App\Config\ScopeConfigInterface::class)
+                ->isSetFlag(LinkDownload::URL_LINKS_PATH, \Magento\Store\Model\ScopeInterface::SCOPE_STORE)
+        );
         $hash = $this->addLink($this->customerId('owner'), 'available', 0, 0, 'Pattern', 'https://example.com/a.pdf');
         $this->assertSame(
             [403, LinkAccess::UNAVAILABLE],
@@ -358,13 +363,18 @@ class PurchasedDownloadsTest extends TestCase
     public function testAUrlLinkOffTheDownloadableDomainsIsNotRead(): void
     {
         $config = Bootstrap::getObjectManager()->get(MutableScopeConfigInterface::class);
+        $before = [
+            'default' => $config->getValue(LinkDownload::URL_LINKS_PATH, 'default'),
+            'store' => $config->getValue(LinkDownload::URL_LINKS_PATH, 'store', 'default'),
+        ];
         $config->setValue(LinkDownload::URL_LINKS_PATH, 1, 'default');
         $config->setValue(LinkDownload::URL_LINKS_PATH, 1, 'store', 'default');
         try {
             $this->assertUrlLinkOffTheDomainsIsNotRead();
         } finally {
-            $config->setValue(LinkDownload::URL_LINKS_PATH, 0, 'default');
-            $config->setValue(LinkDownload::URL_LINKS_PATH, 0, 'store', 'default');
+            // Put back what was there, not a value of this test's choosing.
+            $config->setValue(LinkDownload::URL_LINKS_PATH, $before['default'], 'default');
+            $config->setValue(LinkDownload::URL_LINKS_PATH, $before['store'], 'store', 'default');
         }
     }
 
