@@ -51,6 +51,8 @@ class PurchasedLinkFieldsTest extends TestCase
         ]);
         $connection->insert($resource->getTableName('downloadable_link_purchased_item'), [
             'purchased_id' => (int) $connection->lastInsertId(),
+            // No order item (the column's default, 0, would fail its foreign key).
+            'order_item_id' => null,
             'link_hash' => $hash,
             'number_of_downloads_bought' => 3,
             'number_of_downloads_used' => 1,
