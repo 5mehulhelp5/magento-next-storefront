@@ -7,7 +7,6 @@ import type { MouseEvent } from "react";
 import { cn } from "cn";
 
 import { SignOutButton } from "@/components/account/sign-out-button";
-import { TEXT_LINK } from "@/components/account/styles";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Wordmark } from "@/components/shell/wordmark";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { DisclosureIcon, disclosureTriggerVariants } from "@/components/ui/disclosure";
 import { Link } from "@/components/ui/link";
 import { Sheet, SheetCloseButton, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import type { ResolvedAction } from "@/blocks/shared/action-link";
 import type { NavCategory } from "@/lib/catalog/types";
 import { loadAccountSummary } from "@/lib/customer/action";
@@ -141,16 +141,26 @@ function DrawerFoot({
         <>
           <span className="font-semibold wrap-label">{account.name}</span>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/account" prefetch="hover" onClick={close} className={TEXT_LINK}>
+            <Link href="/account" prefetch="hover" onClick={close} className={textLinkVariants()}>
               {t("account.menuAccount")}
             </Link>
-            <Link href="/account/orders" prefetch="hover" onClick={close} className={TEXT_LINK}>
+            <Link
+              href="/account/orders"
+              prefetch="hover"
+              onClick={close}
+              className={textLinkVariants()}
+            >
               {t("account.menuOrders")}
             </Link>
-            <Link href="/account/wishlist" prefetch="hover" onClick={close} className={TEXT_LINK}>
+            <Link
+              href="/account/wishlist"
+              prefetch="hover"
+              onClick={close}
+              className={textLinkVariants()}
+            >
               {t("account.menuWishlist")}
             </Link>
-            <SignOutButton className={`${TEXT_LINK} cursor-pointer`} />
+            <SignOutButton className={textLinkVariants()} />
           </div>
         </>
       ) : (
@@ -173,7 +183,12 @@ function DrawerFoot({
               {t("account.createAccount")}
             </Link>
           </div>
-          <Link href="/sales/guest/view" prefetch="hover" onClick={close} className={TEXT_LINK}>
+          <Link
+            href="/sales/guest/view"
+            prefetch="hover"
+            onClick={close}
+            className={textLinkVariants()}
+          >
             {t("account.findGuestOrder")}
           </Link>
         </div>

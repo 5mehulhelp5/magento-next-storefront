@@ -10,12 +10,12 @@ import {
   useQuery,
 } from "@/components/account/form-parts";
 import { CheckboxField, TextField, useAccountForm } from "@/components/account/rhf-fields";
-import { TEXT_LINK } from "@/components/account/styles";
 import { CheckEmailView } from "@/components/account/check-email-view";
 import { signedIn } from "@/components/wishlist/signed-in";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Link } from "@/components/ui/link";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { register, signIn } from "@/lib/customer/action";
 import { NEXT_MAX_LENGTH } from "@/lib/customer/limits";
 
@@ -128,7 +128,7 @@ function SignInCard() {
           required
           label={t("account.password")}
         />
-        <Link href="/forgot-password" prefetch="hover" className={`${TEXT_LINK} text-[13px]`}>
+        <Link href="/forgot-password" prefetch="hover" className={textLinkVariants({ size: "sm" })}>
           {t("account.forgotLink")}
         </Link>
         <button

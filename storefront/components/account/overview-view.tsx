@@ -3,10 +3,10 @@ import { ACCOUNT_ROW, AccountNav } from "@/components/account/account-nav";
 import { addressLines } from "@/components/account/address-text";
 import { money, OrderStatus, OrderThumb, orderDay } from "@/components/account/order-parts";
 import { SignOutButton } from "@/components/account/sign-out-button";
-import { TEXT_LINK } from "@/components/account/styles";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import type { AccountAddress, AccountCustomer, OrderSummary } from "@/lib/customer/types";
 import type { Translate } from "@/lib/i18n/messages";
 
@@ -22,7 +22,6 @@ const SECTION_HEAD = "flex flex-wrap items-baseline justify-between gap-x-4 gap-
 const SECTION_TITLE = "heading m-0 text-[24px] leading-[30px] wrap-label";
 const CARD = "flex flex-col gap-1.5 border p-4";
 const CARD_TITLE = "m-0 font-semibold";
-const SMALL_LINK = `${TEXT_LINK} text-[13px]`;
 const GREETING =
   "heading m-0 text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]";
 
@@ -47,7 +46,7 @@ function OrderRow({
           <Link
             href={`/account/orders/${order.number}`}
             prefetch="hover"
-            className={`${TEXT_LINK} figure font-medium`}
+            className={textLinkVariants({ className: "figure font-medium" })}
           >
             {order.number}
           </Link>
@@ -148,10 +147,13 @@ export function OverviewView({
           </div>
         )}
         {customer ? (
-          <SignOutButton className={`${TEXT_LINK} cursor-pointer`} />
+          <SignOutButton className={textLinkVariants()} />
         ) : (
           // Not a button while the overview is read: a click on it would be lost when it goes.
-          <span aria-hidden="true" className={TEXT_LINK}>
+          <span
+            aria-hidden="true"
+            className={textLinkVariants({ className: "pointer-events-none" })}
+          >
             {t("account.signOut")}
           </span>
         )}
@@ -168,7 +170,7 @@ export function OverviewView({
               <h2 id="account-orders" className={SECTION_TITLE}>
                 {t("accountPages.recentOrders")}
               </h2>
-              <Link href="/account/orders" prefetch="hover" className={TEXT_LINK}>
+              <Link href="/account/orders" prefetch="hover" className={textLinkVariants()}>
                 {t("accountPages.allOrders")}
               </Link>
             </div>
@@ -197,7 +199,7 @@ export function OverviewView({
               <h2 id="account-addresses" className={SECTION_TITLE}>
                 {t("accountPages.addresses")}
               </h2>
-              <Link href="/account/addresses" prefetch="hover" className={TEXT_LINK}>
+              <Link href="/account/addresses" prefetch="hover" className={textLinkVariants()}>
                 {t("accountPages.manageAddresses")}
               </Link>
             </div>
@@ -223,7 +225,7 @@ export function OverviewView({
                       <Link
                         href={`/account/addresses/${card.address.id}`}
                         prefetch="hover"
-                        className={SMALL_LINK}
+                        className={textLinkVariants({ size: "sm" })}
                       >
                         {t("accountPages.edit")}
                       </Link>
@@ -253,10 +255,18 @@ export function OverviewView({
                 </span>
               </p>
               <div className="flex flex-wrap gap-x-4">
-                <Link href="/account/profile" prefetch="hover" className={SMALL_LINK}>
+                <Link
+                  href="/account/profile"
+                  prefetch="hover"
+                  className={textLinkVariants({ size: "sm" })}
+                >
                   {t("accountPages.editProfile")}
                 </Link>
-                <Link href="/account/profile#password" prefetch="hover" className={SMALL_LINK}>
+                <Link
+                  href="/account/profile#password"
+                  prefetch="hover"
+                  className={textLinkVariants({ size: "sm" })}
+                >
                   {t("accountPages.changePassword")}
                 </Link>
               </div>

@@ -10,11 +10,11 @@ import {
 } from "@/components/account/form-parts";
 import { TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { FIELD_ERRORS } from "@/components/account/rules";
-import { TEXT_LINK } from "@/components/account/styles";
 import { signedIn } from "@/components/wishlist/signed-in";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { setNewPassword } from "@/lib/customer/action";
 
 type Failure = { kind: "expired" } | { kind: "message"; message: string };
@@ -102,7 +102,7 @@ export function NewPasswordView() {
       {failure?.kind === "expired" && (
         <Notice tone="error">
           {t("account.linkExpired")}{" "}
-          <Link href="/forgot-password" prefetch="hover" className={TEXT_LINK}>
+          <Link href="/forgot-password" prefetch="hover" className={textLinkVariants()}>
             {t("account.sendNewLink")}
           </Link>
           {t("account.linkExpiredAfter")}

@@ -87,6 +87,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { Toaster } from "@/components/ui/toast";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -143,6 +144,23 @@ function Specimens({ text, id }: { text: SpecimenText; id: string }) {
         </Button>
         <Button size="sm">{text.secondary}</Button>
         <Button size="lg">{text.action}</Button>
+      </Row>
+      <Row name="Text link">
+        <p className="m-0 max-w-120">
+          {text.body}{" "}
+          <a href="#text-link" className={textLinkVariants()}>
+            {text.ghost}
+          </a>
+        </p>
+        <a href="#text-link" className={textLinkVariants({ size: "sm" })}>
+          {text.secondary}
+        </a>
+        <button type="button" className={textLinkVariants({ size: "sm" })}>
+          {text.ghost}
+        </button>
+        <button type="button" disabled className={textLinkVariants({ size: "sm" })}>
+          {text.ghost}
+        </button>
       </Row>
       <Row name="Icon button · Tooltip">
         <Tooltip>
