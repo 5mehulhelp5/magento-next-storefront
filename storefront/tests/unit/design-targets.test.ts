@@ -10,6 +10,7 @@ import {
   mainBoards,
   manifestChanges,
   routeEntries,
+  routeHandlers,
   runnable,
 } from "../../scripts/design/targets.mjs";
 
@@ -153,6 +154,57 @@ describe("design targets", () => {
     // A route handler is named by its whole path: `/customer/account` (a redirect, P5-2) is not
     // named by the manifest's `/customer/account/createPassword/`.
     expect(select(["storefront/app/[store]/(shop)/customer/account/route.ts"]).pages).toEqual([]);
+  });
+
+  it("reads a module specifier as no naming of a route handler, and a URL path as one (#540)", () => {
+    const handler = "app/[store]/(shop)/customer/account/route.ts";
+    const namers = (texts: Record<string, string>) => {
+      const text = new Map<string, string>([[handler, ""], ...Object.entries(texts)]);
+      const imports = new Map([...text.keys()].map((file) => [file, new Set<string>()]));
+      const found = routeHandlers({ imports, typeOnly: new Map(), text }).find(
+        (entry: { file: string }) => entry.file === handler,
+      );
+      return [...(found?.namers ?? [])].sort();
+    };
+    expect(
+      namers({
+        "a.tsx": 'import { toOrderDetail } from "@/lib/customer/account";',
+        "b.tsx": "import { orderDate } from './customer/account';",
+        "c.tsx": 'export { orderDate } from "../lib/customer/account";',
+        "d.tsx": 'const account = await import("@/lib/customer/account");',
+        "e.ts": "// The mappers of `lib/customer/account.ts`.",
+        "f.ts": 'vi.mock("@/customer/account");',
+      }),
+    ).toEqual([]);
+    expect(
+      namers({
+        "a.tsx": 'await fetch("/customer/account");',
+        "b.tsx": '<Link href="/customer/account">',
+        "c.tsx": "redirect(`/customer/account?next=${next}`);",
+        "d.tsx": "new URL(`${origin}/customer/account`);",
+        "e.ts": 'const target = "http://shop.test:3000/customer/account";',
+        "f.ts": "// Magento's e-mails link to /customer/account/ and its pages.",
+        "g.tsx": 'import { x } from "@/lib/customer/account";\nredirect("/customer/account");',
+      }),
+    ).toEqual(["a.tsx", "b.tsx", "c.tsx", "d.tsx", "e.ts", "f.ts", "g.tsx"]);
+  });
+
+  it("selects a page for a route handler its file fetches, not one whose path its import holds (#540)", () => {
+    // #534: components/account/order-view.tsx imported @/lib/customer/account, and a change to the
+    // P5-2 redirect app/[store]/(shop)/customer/account/route.ts selected the account boards.
+    const view = "components/account/order-view.tsx";
+    const route = "storefront/app/[store]/(shop)/customer/account/route.ts";
+    const withText = (extra: string) => {
+      const text = new Map(graph.text);
+      text.set(view, `${extra}\n${text.get(view)}`);
+      return designTargets([route], {
+        manifest: MANIFEST,
+        manifestDiff: undefined,
+        graph: { ...graph, text },
+      }).pages.map((target: { page: string }) => target.page);
+    };
+    expect(withText('import { toOrderDetail } from "@/lib/customer/account";')).toEqual([]);
+    expect(withText('void fetch("/customer/account");')).toContain("account");
   });
 
   it("selects every lab check for the error and not-found boundaries, whose code ships with every route", () => {
