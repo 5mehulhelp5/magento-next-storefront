@@ -10,14 +10,8 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useInView } from "@/lib/hooks/in-view";
-import {
-  BREAKPOINTS,
-  MEDIA,
-  mediaMatches,
-  useMediaQuery,
-  usePageLoaded,
-  useSaveData,
-} from "@/lib/hooks/media";
+import { mediaMatches, useMediaQuery, usePageLoaded, useSaveData } from "@/lib/hooks/media";
+import { BREAKPOINTS, MEDIA } from "@/lib/hooks/queries";
 
 // The shared hooks of #346 (spec 00 section 3.1; D-122) in a browser, against stubbed browser APIs;
 // `hooks-server.test.tsx` renders them on the server. And the carousel's render count (#346).

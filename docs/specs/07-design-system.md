@@ -176,7 +176,7 @@ From Baymard, NN/g and performance studies cited in `research/08-design-ux.md`:
 - Delivery information (a short configurable note) and the price appear near the buy box. Exact courier prices need the address and are shown in checkout.
 - Guest checkout by default; as few fields as possible.
 - Filters as chips that can be removed individually; applied filters always visible.
-- No scroll-jacking, no auto-rotating carousels, no smooth-scroll library. **The owner's one exception is the BrandStrip** (D-087, #227; spec 04 section 4.4): the shop's brands loop slowly as type, by `transform` only (40 s per copy of its track), and stand still while hovered, while a brand holds keyboard focus, after its visible Pause button (WCAG 2.2.2), while off screen or the tab is hidden, and always under `prefers-reduced-motion`. Product carousels and everything else never move by themselves. The Hero's background video (D-097) is not a carousel: it plays only on wide screens after the page has loaded, with a Pause button, and never under reduced motion.
+- No scroll-jacking, no auto-rotating carousels, no smooth-scroll library. Product carousels and everything else never move by themselves; the BrandStrip, the owner's one exception until D-196, is a still grid of the brands since then (spec 04 section 4.4), so nothing on a page loops. The Hero's background video (D-097) is not a carousel: it plays only on wide screens after the page has loaded, with a Pause button, and never under reduced motion; the Hero's overlay layout (D-196) plays none.
 - Totals show "Updating…" while a cart change is pending; the checkout button is disabled until it settles.
 - **Form inputs are at least 16 px below `md`** (owner, 2026-11-23): iOS Safari zooms the page in on focus into a field under 16 px and leaves it zoomed. A board that draws a 14 px field keeps 14 px from `md`; below it the field is 16 px with a 24 px line, its padding adjusted so its box stays the board's (the 404 page's search field, DS-10: 5 px instead of 7 px, still 36 px), and the manifest waives that text style on the phone boards. The base `Input` (`text-base md:text-sm`) already follows it.
 
@@ -224,7 +224,7 @@ The owner approved the canvas on 2026-11-22 (D-087): <https://claude.ai/artifact
 
 | Page | Artboards |
 |---|---|
-| Home | The CMS home page: USP bar, hero with a background video, category tiles, brand strip, New in carousel, sale banner, media and text |
+| Home | The CMS home page (D-196): hero across the window with its words in a panel, USP bar, category tiles, New in carousel, a two-photo lookbook, sale banner in ink, the brands' grid, media and text |
 | Category | Default view with filters, sort and pagination; refine view; mobile filter drawer; no products match |
 | Product | Configurable product (low stock, a sold-out size, the content block area, related products); sold out; a long name; the full-screen gallery and 360° video; bundle, grouped, downloadable, virtual and not available online |
 | Cart | Drawer (filled, updating with a line error, empty); cart page (a line needing attention, coupon error, empty) |

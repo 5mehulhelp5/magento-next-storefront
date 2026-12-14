@@ -151,28 +151,35 @@ class Definition
     }
 
     /**
-     * The home page's tree (the "Main" board): the shop's promises, the Hero (its image the page's LCP), the category
-     * tiles, the brands (#227), New In, the sale banner and Studio with its two services and their prices (DS-11).
+     * The home page's tree (the "Main" board, D-196): the Hero across the window with its words in a panel (its image
+     * the page's LCP; an upright photo for phones), the shop's promises under it, the category tiles, New In, a
+     * lookbook of two photos (Columns with two Image blocks), the sale banner in ink, the brands as a still grid
+     * (#227) and Studio with its two services and their prices (DS-11).
      *
      * @return array<string, mixed>
      */
     public function home(): array
     {
+        $look = fn (string $id, string $slot, string $caption): array => ['type' => 'Image', 'props' => [
+            'id' => $id, 'image' => $this->image($slot, $caption), 'caption' => $caption, 'link' => $this->page('lookbook'),
+        ]];
         return $this->tree([
-            ['type' => 'UspBar', 'props' => ['id' => 'home-promises', 'items' => [
-                ['icon' => 'truck', 'text' => 'Free shipping on orders over $100'],
-                ['icon' => 'lock', 'text' => 'Pay by bank transfer, cash on delivery or card'],
-                ['icon' => 'return', 'text' => 'Free returns within 30 days'],
-            ]]],
             ['type' => 'Hero', 'props' => [
                 'id' => 'home-hero',
                 'eyebrow' => 'Collection',
                 'title' => 'The Linen Edit',
                 'subtitle' => 'Dresses, shirts and trousers in linen, cut for warm days.',
                 'image' => $this->image('cms-home-1', ''),
+                'phoneImage' => $this->image('cms-home-2', ''),
+                'layout' => 'overlay',
                 'primary' => $this->link('Shop the collection', $this->category('collections/the-linen-edit')),
                 'secondary' => $this->link('New In', $this->category('new-in')),
             ]],
+            ['type' => 'UspBar', 'props' => ['id' => 'home-promises', 'items' => [
+                ['icon' => 'truck', 'text' => 'Free shipping on orders over $100'],
+                ['icon' => 'lock', 'text' => 'Pay by bank transfer, cash on delivery or card'],
+                ['icon' => 'return', 'text' => 'Free returns within 30 days'],
+            ]]],
             ['type' => 'CategoryTiles', 'props' => [
                 'id' => 'home-categories',
                 'heading' => 'Shop by category',
@@ -181,7 +188,6 @@ class Definition
                     ['women', 'men', 'accessories', 'studio', 'new-in', 'sale']
                 ),
             ]],
-            ['type' => 'BrandStrip', 'props' => ['id' => 'home-brands', 'heading' => 'Our brands']],
             ['type' => 'ProductCarousel', 'props' => [
                 'id' => 'home-new-in',
                 'heading' => 'New in',
@@ -190,14 +196,25 @@ class Definition
                     ['W-OUT-07', 'W-SKT-04', 'W-SHO-04', 'W-DRS-08']
                 ),
                 'viewAll' => $this->link('View all', $this->category('new-in')),
+                // The tiles above end with a section's space; one between them, as the board draws it.
+                'spaceAbove' => 'none',
+            ]],
+            ['type' => 'Columns', 'props' => [
+                'id' => 'home-lookbook',
+                'layout' => 'halves',
+                'first' => [$look('home-lookbook-1', 'cms-lookbook-1', 'Wool wrap coat and fisherman jumper.')],
+                'second' => [$look('home-lookbook-2', 'cms-lookbook-2', 'Layers in camel and charcoal.')],
+                'third' => [],
+                'spaceAbove' => 'none',
             ]],
             ['type' => 'Banner', 'props' => [
                 'id' => 'home-sale',
                 'heading' => 'Sale',
                 'text' => 'Up to 40 % off selected styles, while stock lasts.',
                 'action' => $this->link('Shop the sale', $this->category('sale')),
-                'tone' => 'muted',
+                'tone' => 'inverse',
             ]],
+            ['type' => 'BrandStrip', 'props' => ['id' => 'home-brands', 'heading' => 'Our brands']],
             ['type' => 'MediaText', 'props' => [
                 'id' => 'home-studio',
                 'image' => $this->image('cms-home-3', ''),
@@ -211,6 +228,8 @@ class Definition
                     fn (string $sku): array => ['@product' => $sku],
                     ['STU-SRV-01', 'STU-SRV-02']
                 ),
+                // The brands above end with a section's space; one between them, as the board draws it.
+                'spaceAbove' => 'none',
             ]],
         ]);
     }

@@ -235,20 +235,6 @@
 }
 
 /*
- * The BrandStrip's loop (D-087, spec 11 section 1.1): one copy of its track every 40 s, by transform
- * only; the manifest names it as an exception to the token durations.
- */
-@theme {
-  --animate-brand-strip: brand-strip 40s linear infinite;
-
-  @keyframes brand-strip {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-}
-
-/*
  * The card-to-product image morph (spec 07 section 8, spec 11 section 1.1, D-134): `duration-slow`
  * and `ease-standard`, the group scaled from its top left corner (the card's `onShare` in
  * `components/listing/image-morph-source.tsx` gives it transform-only keyframes) and the two images

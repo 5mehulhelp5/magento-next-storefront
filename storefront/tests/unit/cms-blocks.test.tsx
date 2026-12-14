@@ -50,6 +50,7 @@ vi.mock("@/components/ui/image", () => ({
       data-alt={alt as string}
       data-sizes={props.sizes as string}
       data-preload={String(Boolean(_preload))}
+      data-art={props.art ? JSON.stringify(props.art) : undefined}
     />
   ),
 }));
@@ -99,7 +100,7 @@ const { VideoPlayer } = await import("@/blocks/Video/player");
 const { embedUrl } = await import("@/blocks/Video/schema");
 const { VideoServer } = await import("@/blocks/Video/server");
 const { ColumnsView } = await import("@/blocks/Columns/view");
-const { BrandStripView, stripEntries } = await import("@/blocks/BrandStrip/view");
+const { BrandStripView } = await import("@/blocks/BrandStrip/view");
 const { BrandStripServer, brandHref } = await import("@/blocks/BrandStrip/server");
 const { ImageView } = await import("@/blocks/Image/view");
 const { ImageServer } = await import("@/blocks/Image/server");
@@ -363,6 +364,86 @@ describe("Hero", () => {
   });
 });
 
+describe("Hero, layout overlay (D-196)", () => {
+  const image = { src: "https://media.example/media/wide.png", width: 2400, height: 1200, alt: "" };
+  const phone = {
+    src: "https://media.example/media/upright.png",
+    width: 1200,
+    height: 1500,
+    alt: "",
+  };
+  const video = { src: "https://media.example/media/loop.webm", pause: "Pause", play: "Play" };
+  const placement = { width: "full", above: "none", below: "none", className: "" } as const;
+
+  it("draws the image across the window in 21:9 from md, the words in a panel over it", () => {
+    const markup = html(
+      <HeroView
+        layout="overlay"
+        title="The Linen Edit"
+        subtitle="Cut for warm days."
+        image={image}
+        primary={{ label: "Shop", href: "/linen" }}
+        placement={placement}
+        level={1}
+      />,
+    );
+    expect(markup).toContain('data-layout="overlay"');
+    expect(markup).toMatch(/data-slot="hero-image" class="[^"]*md:aspect-\[21\/9\]/);
+    expect(markup).toMatch(/data-slot="hero-panel" class="[^"]*bg-background[^"]*md:border/);
+    expect(markup).toMatch(/<h1[^>]*>The Linen Edit<\/h1>/);
+    // 2:1 in a 21:9 frame crops top and bottom only: the window's width from md, and on phones.
+    expect(markup).toContain('data-sizes="(min-width: 768px) 100vw, 100vw"');
+    expect(text(markup)).toBe("The Linen Edit Cut for warm days. Shop");
+  });
+
+  it("takes the editor's 16:9 frame, and sizes for the column when it is not across the window", () => {
+    const markup = html(
+      <HeroView layout="overlay" title="T" subtitle="" image={{ ...image, aspect: "16:9" }} />,
+    );
+    expect(markup).toContain("md:aspect-video");
+    // 2:1 cropped to 16:9 is drawn 1.13 times wider from md (coverSizes rounds up); on phones it is not cropped.
+    expect(markup).toContain(
+      'data-sizes="(min-width: 1440px) 1555px, (min-width: 768px) 113vw, 100vw"',
+    );
+  });
+
+  it("gives phones the upright image when there is one, else the wide one at its own proportions", () => {
+    const withPhone = html(
+      <HeroView layout="overlay" title="T" subtitle="" image={image} phoneImage={phone} />,
+    );
+    const art = JSON.parse(
+      withPhone.match(/data-art="([^"]*)"/)![1]!.replaceAll("&quot;", '"'),
+    ) as Record<string, unknown>;
+    expect(art).toMatchObject({
+      media: "not all and (min-width: 48rem)",
+      otherwise: "(min-width: 48rem)",
+      src: phone.src,
+      width: 1200,
+      height: 1500,
+    });
+    expect(html(<HeroView layout="overlay" title="T" subtitle="" image={image} />)).not.toContain(
+      "data-art",
+    );
+  });
+
+  it("plays no background video, and without an image is the split Hero", () => {
+    expect(
+      html(<HeroView layout="overlay" title="T" subtitle="" image={image} video={video} />),
+    ).not.toContain("data-video-slot");
+    expect(html(<HeroView layout="overlay" title="T" subtitle="" />)).not.toContain(
+      'data-layout="overlay"',
+    );
+  });
+
+  it("stores split by default, so a tree saved before it validates and renders as before", () => {
+    const parsed = BLOCKS.Hero!.schema.parse({ id: "h", title: "T", subtitle: "" });
+    expect(parsed).toMatchObject({ layout: "split", phoneImage: null });
+    expect(
+      BLOCKS.Hero!.schema.safeParse({ id: "h", title: "T", subtitle: "", layout: "cover" }).success,
+    ).toBe(false);
+  });
+});
+
 describe("Hero video (#227)", () => {
   const video = {
     src: "https://media.example/media/loop.webm",
@@ -531,46 +612,36 @@ describe("Image (P3-12)", () => {
   });
 });
 
-describe("BrandStrip (#227)", () => {
-  const labels = {
-    list: "Brands",
-    pause: "Pause",
-    play: "Play",
-    pauseName: "Pause the brands",
-    playName: "Play the brands",
-  };
+describe("BrandStrip (D-196)", () => {
+  const labels = { list: "Brands" };
   const brands = [
     { label: "Northlane", href: "/n" },
     { label: "Atelier Vale", href: "/a" },
     { label: "Common Thread", href: "/c" },
   ];
 
-  it("repeats the brands until one copy holds twelve, at most 48 brands", () => {
-    expect(stripEntries(brands)).toHaveLength(12);
-    expect(stripEntries(brands.slice(0, 1))).toHaveLength(12);
-    const many = Array.from({ length: 60 }, (_, i) => ({ label: `B${i}`, href: `/${i}` }));
-    expect(stripEntries(many)).toHaveLength(48);
-    expect(stripEntries([])).toEqual([]);
-  });
-
-  it("loops the track twice; only the first of each brand is a link for the keyboard and assistive technology", () => {
+  it("draws each brand once in a still grid under its heading, with no motion and no Pause control", () => {
     const markup = html(<BrandStripView heading="Our brands" brands={brands} labels={labels} />);
     expect(markup).toContain('data-block="brand-strip"');
-    expect(markup).toMatch(/<h2 id="([^"]+)"[^>]*>Our brands<\/h2>/);
-    // The heading carries its anchor; the band is named by its text (D-108, #311's review).
+    // The heading carries its anchor; the section is named by its text (D-108, #311's review).
     expect(markup).toContain('<h2 id="our-brands"');
     expect(markup).toContain('aria-label="Our brands"');
     expect(markup).toContain('aria-label="Brands"');
-    expect(markup.match(/<li /g)).toHaveLength(24);
-    expect(markup.match(/<li [^>]*aria-hidden="true"/g)).toHaveLength(21);
-    expect(markup.match(/tabindex="-1"/gi)).toHaveLength(21);
-    expect(markup.match(/<li (?![^>]*aria-hidden)[^>]*>/g)).toHaveLength(3);
-    // Transform-only loop, paused on hover, the button and off screen; still under reduced motion.
-    expect(markup).toContain("animate-brand-strip");
-    expect(markup).toContain("group-hover/strip:[animation-play-state:paused]");
-    expect(markup).toContain("group-data-paused/strip:[animation-play-state:paused]");
-    expect(markup).toContain("motion-reduce:animate-none");
-    expect(markup).toMatch(/aria-label="Pause the brands"[^>]*>Pause</);
+    expect(markup.match(/<li /g)).toHaveLength(3);
+    expect(markup.match(/<a /g)).toHaveLength(3);
+    expect(markup).not.toContain("aria-hidden");
+    expect(markup).not.toContain("<button");
+    expect(markup).not.toMatch(/animate-/);
+    // Three brands fill their row from md; two to a row on phones.
+    expect(markup).toContain("md:grid-cols-3");
+    expect(markup).toContain("grid-cols-2");
+  });
+
+  it("shows at most 48 brands, six to a row from md", () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ label: `B${i}`, href: `/${i}` }));
+    const markup = html(<BrandStripView heading="" brands={many} labels={labels} />);
+    expect(markup.match(/<li /g)).toHaveLength(48);
+    expect(markup).toContain("md:grid-cols-6");
   });
 
   it("renders nothing without brands", () => {
@@ -594,12 +665,6 @@ describe("BrandStrip (#227)", () => {
     expect(markup).toContain('href="/n"');
   });
 
-  it("stops at its start while it holds keyboard focus", () => {
-    const markup = html(<BrandStripView heading="" brands={brands} labels={labels} />);
-    expect(markup).toContain("group-focus-within/strip:animate-none");
-    expect(markup).not.toContain("group-focus-within/strip:[animation-play-state:paused]");
-  });
-
   it("reads the store's brands on the live site", async () => {
     catalog.getBrands.mockResolvedValue([
       { label: "Northlane", value: "56" },
@@ -608,7 +673,7 @@ describe("BrandStrip (#227)", () => {
     const markup = html(await BrandStripServer({ ...example("acc-brand-strip"), puck }));
     expect(catalog.getBrands).toHaveBeenCalledWith(store);
     expect(markup).toContain('href="/search?q=Northlane&amp;brand=56"');
-    expect(text(markup)).toContain("Our brands Pause Northlane Atelier Vale");
+    expect(text(markup)).toContain("Our brands Northlane Atelier Vale");
   });
 });
 

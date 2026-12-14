@@ -98,11 +98,32 @@ class DefinitionTest extends TestCase
         }
     }
 
-    public function testTheHomePageLeadsWithTheHeroAfterThePromises(): void
+    /** D-196: the Hero leads, across the window with an upright photo for phones; the promises follow it. */
+    public function testTheHomePageLeadsWithTheOverlayHeroThenThePromises(): void
     {
         $content = (new Definition())->home()['content'];
-        $this->assertSame(['UspBar', 'Hero'], array_slice(array_column($content, 'type'), 0, 2));
-        $this->assertNotNull($content[1]['props']['image']);
+        $this->assertSame(
+            ['Hero', 'UspBar', 'CategoryTiles', 'ProductCarousel', 'Columns', 'Banner', 'BrandStrip', 'MediaText'],
+            array_column($content, 'type')
+        );
+        $hero = $content[0]['props'];
+        $this->assertSame('overlay', $hero['layout']);
+        $this->assertNotNull($hero['image']);
+        $this->assertGreaterThan($hero['phoneImage']['width'], $hero['phoneImage']['height'], 'the phone image is upright');
+        $this->assertSame('inverse', $content[5]['props']['tone']);
+    }
+
+    /** The lookbook's two images sit in the Columns block's slots, each with its own id and a link to the lookbook. */
+    public function testTheLookbookIsTwoLinkedImagesInColumns(): void
+    {
+        $columns = (new Definition())->home()['content'][4]['props'];
+        $this->assertSame('halves', $columns['layout']);
+        $this->assertSame([], $columns['third']);
+        foreach (['first', 'second'] as $slot) {
+            $this->assertCount(1, $columns[$slot]);
+            $this->assertSame('Image', $columns[$slot][0]['type']);
+            $this->assertSame(['kind' => 'cms', '@cms' => 'lookbook'], $columns[$slot][0]['props']['link']);
+        }
     }
 
     public function testStudioListsItsServicesWhosePricesMagentoGives(): void

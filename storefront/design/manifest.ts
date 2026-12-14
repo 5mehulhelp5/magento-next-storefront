@@ -139,6 +139,7 @@ const DS8: Owner = { task: "DS-8", issue: 250 };
 const DS9: Owner = { task: "DS-9", issue: 251 };
 const DS10: Owner = { task: "DS-10", issue: 252 };
 const DS11: Owner = { task: "DS-11", issue: 253 };
+const D196: Owner = { task: "#549 (D-196)", issue: 549 };
 const P5_1: Owner = { task: "P5-1", issue: 53 };
 const P5_8: Owner = { task: "P5-8", issue: 58 };
 const P5_2: Owner = { task: "P5-2", issue: 54 };
@@ -2539,14 +2540,6 @@ function homeRegions(mobile: boolean): Region[] {
     homeRegion("hero", "hero-title", "hero", {
       mask: imageMask('[data-slot="hero-image"]'),
       pairs: actionPairs(["Shop the collection", "New In"]),
-      waived: [
-        {
-          element: 'button "Pause background video"',
-          reason:
-            "the demo home has no background video (#227, D-106): the player and its button are checked by cms-motion.spec.ts",
-          decision: "#227 (D-106)",
-        },
-      ],
     }),
     homeRegion("categories", "cats-title", "category-tiles", {
       mask: imageMask('[data-slot="category-tile-image"]'),
@@ -2558,13 +2551,7 @@ function homeRegions(mobile: boolean): Region[] {
         })),
       ),
     }),
-    homeRegion("brands", "brands-title", "brand-strip", {
-      pairs: ["Pause", "Play"].map((label) => ({
-        board: `button "${label}"`,
-        page: `button "${label} the brands"`,
-        reason: "the button's name says what it pauses; its visible text is the board's (D-106)",
-      })),
-    }),
+    homeRegion("brands", "brands-title", "brand-strip"),
     homeRegion("new-in", "new-title", "product-carousel", {
       mask: CARD_MASK,
       pairs: SWATCH_PAIRS,
@@ -2582,6 +2569,14 @@ function homeRegions(mobile: boolean): Region[] {
       ],
       ...(mobile ? NEW_IN_MOBILE : NEW_IN_DESKTOP),
     }),
+    {
+      name: "lookbook",
+      board: 'main > section[aria-label="Lookbook"]',
+      page: `${HOME_PAGE} [data-block="columns"]`,
+      owner: D196,
+      status: "enforced",
+      mask: imageMask('[data-block="image"] img'),
+    },
     homeRegion("sale", "sale-title", "banner", { pairs: actionPairs(["Shop the sale"]) }),
     homeRegion("studio", "studio-title", "media-text", {
       mask: imageMask('[data-slot="media-text-image"]'),
@@ -3157,17 +3152,7 @@ const CART_PAGE_EMPTY: Partial<Board> = {
 };
 
 export const BOARDS: Board[] = [
-  board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 3280, "light", true, {
-    ...HOME,
-    interactions: [
-      {
-        name: "brand-strip",
-        status: "enforced",
-        route: "/",
-        viewport: { width: 1440, height: 900 },
-      },
-    ],
-  }),
+  board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 3280, "light", true, HOME),
   board("Home-dark.dc.html", "home", "Home · desktop · dark", DS11, 1440, 3280, "dark", true, HOME),
   board("Home-mobile.dc.html", "home", "Home · mobile", DS11, 390, 4260, "light", true, {
     ...HOME_MOBILE,

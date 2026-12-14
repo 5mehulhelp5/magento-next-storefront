@@ -36,6 +36,8 @@ const hero = (id: string, title: unknown = "Hello") => ({
     primary: { ...NO_ACTION, style: "primary" },
     secondary: { ...NO_ACTION, style: "secondary" },
     video: null,
+    layout: "split",
+    phoneImage: null,
     headingLevel: "h2",
     headingAlign: "start",
     width: "auto",

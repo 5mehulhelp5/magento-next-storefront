@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { CAROUSEL, FAQ, STRIP } from "./blocks";
+import { CAROUSEL, FAQ } from "./blocks";
 import { MORPH_PRODUCT, CARD_LINK, GALLERY } from "./morph";
 import { SETUP } from "./setup";
 
@@ -37,14 +37,6 @@ export const END_STATES: Record<string, EndState> = {
     await page.locator(GALLERY).first().waitFor({ state: "visible" });
     await page.mouse.move(0, 0);
     return ["body"];
-  },
-  /** The BrandStrip stopped by its Pause button, which then reads "Play". */
-  "brand-strip": async (page) => {
-    const strip = page.locator(STRIP);
-    await strip.scrollIntoViewIfNeeded();
-    await strip.locator('[data-slot="brand-strip-pause"]').click();
-    await page.mouse.move(0, 0);
-    return [STRIP];
   },
   /** The carousel moved on by its Next arrow, Previous now on. */
   carousel: async (page) => {

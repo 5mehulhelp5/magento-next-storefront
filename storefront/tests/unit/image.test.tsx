@@ -98,3 +98,54 @@ describe("Image's load handler and preload", () => {
     expect(link).toContain('referrerPolicy="no-referrer"');
   });
 });
+
+describe("Image's art direction (D-196)", () => {
+  const PHONE = "http://api.shop.test:8180/media/wysiwyg/storefront/demo/upright.png";
+  const art = {
+    media: "not all and (min-width: 48rem)",
+    otherwise: "(min-width: 48rem)",
+    src: PHONE,
+    width: 1200,
+    height: 1500,
+    sizes: "100vw",
+  };
+
+  it("draws the other file as a <picture> source for its media, with its own size", () => {
+    const html = renderToStaticMarkup(
+      <Image src={SRC} alt="Front" width={2400} height={1200} sizes="100vw" art={art} />,
+    );
+    expect(html).toMatch(/^<picture><source [^>]*\/?><img [^>]*\/?><\/picture>$/);
+    const source = html.match(/<source[^>]*>/)![0];
+    expect(attribute(source, "media")).toBe(art.media);
+    expect(attribute(source, "srcSet")).toContain(
+      "/img/640/wysiwyg/storefront/demo/upright.png 640w",
+    );
+    expect(attribute(source, "sizes")).toBe("100vw");
+    expect(attribute(source, "width")).toBe("1200");
+    expect(attribute(source, "height")).toBe("1500");
+    expect(attribute(html.match(/<img[^>]*>/)![0], "alt")).toBe("Front");
+  });
+
+  it("preloads each file for its own media only, so a window fetches one", async () => {
+    const { prelude } = await prerender(
+      <html lang="en">
+        {/* oxlint-disable-next-line nextjs/no-head-element -- a whole document, where React puts the preload link */}
+        <head />
+        <body>
+          <Image src={SRC} alt="Front" fill sizes="100vw" art={art} preload />
+        </body>
+      </html>,
+    );
+    const html = await new Response(prelude).text();
+    const links = html.match(/<link rel="preload"[^>]*as="image"[^>]*>/g) ?? [];
+    expect(links.map((link) => attribute(link, "media"))).toEqual([art.media, art.otherwise]);
+    expect(attribute(links[0]!, "imageSrcSet")).toContain("upright.png");
+    expect(attribute(links[1]!, "imageSrcSet")).toContain("front.png");
+  });
+
+  it("is a plain <img> without art", () => {
+    expect(renderToStaticMarkup(<Image src={SRC} alt="Front" fill sizes="100vw" />)).toMatch(
+      /^<img /,
+    );
+  });
+});

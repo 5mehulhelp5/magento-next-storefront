@@ -1,28 +1,12 @@
 import { useSyncExternalStore } from "react";
 
+import { MEDIA } from "@/lib/hooks/queries";
+import type { MediaName } from "@/lib/hooks/queries";
+
 // The browser conditions components read, each named once (spec 00 section 3.1, #346; D-122).
 // Read through `useSyncExternalStore`, whose server snapshot is false: the server and hydration
 // render as if none holds, and the browser's answer follows right after hydration. No state of its
 // own: each read asks the browser.
-
-/**
- * The design system's breakpoints (spec 07 section 3: mobile first, Tailwind's defaults), the ones a
- * hook needs. `tests/unit/hooks.test.tsx` checks them against Tailwind's theme.
- */
-export const BREAKPOINTS = { md: "48rem", lg: "64rem" } as const;
-
-export const MEDIA = {
-  /** From the desktop breakpoint (`lg`). */
-  desktop: `(min-width: ${BREAKPOINTS.lg})`,
-  reducedMotion: "(prefers-reduced-motion: reduce)",
-  /**
-   * Below Puck's own layout breakpoint (`PuckLayout`'s stylesheet, 0.24.1), not a design-system
-   * width: Puck stacks its panels over the canvas's foot (the editor header's toggles).
-   */
-  puckStacked: "(max-width: 637px)",
-} as const;
-
-export type MediaName = keyof typeof MEDIA;
 
 type Subscribe = (onChange: () => void) => () => void;
 

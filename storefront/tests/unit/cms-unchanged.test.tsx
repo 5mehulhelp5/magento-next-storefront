@@ -13,7 +13,8 @@ import { ACCEPTANCE_TREE } from "@/tests/fixtures/cms/acceptance-tree";
 // `__snapshots__/cms-unchanged.html`, which was written by this same test on `main` before #331's
 // options (D-137): a stored tree renders exactly as it did. One change since, on purpose: the Hero's
 // image box takes its column's width (`w-full`, #414, D-155), so words taller than its frame no
-// longer widen it past its column and the page.
+// longer widen it past its column and the page. And one more, on purpose: the BrandStrip is a still
+// grid of the brands under its heading, with its section's space, no longer the loop (D-196).
 
 vi.mock("next/link", () => ({
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
