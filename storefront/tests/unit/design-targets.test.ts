@@ -214,6 +214,7 @@ describe("design targets", () => {
       "app/[store]/(shop)/customer/account/[...path]/route.ts",
       "app/[store]/(shop)/customer/account/confirm/route.ts",
       "app/[store]/(shop)/customer/account/createPassword/page.tsx",
+      "app/[store]/(shop)/customer/account/deep/er/page.tsx",
       "app/[store]/(shop)/customer/account/route.ts",
       "app/[store]/(shop)/newsletter/subscriber/confirm/[[...link]]/route.ts",
     ];
@@ -229,7 +230,7 @@ describe("design targets", () => {
       return [...(found?.namers ?? [])].sort();
     };
     expect(
-      namers(routes[0], {
+      namers("app/[store]/(shop)/account/downloads/file/[key]/route.ts", {
         "a.tsx": "return `/account/downloads/file/${key}`;",
         "b.ts": 'export const PURCHASED_FILE_PREFIX = "/account/downloads/file/";',
         "c.ts": "// Downloaded from `/account/downloads/file/<key>`.",
@@ -244,18 +245,24 @@ describe("design targets", () => {
     ).toEqual(["a.tsx", "b.ts", "c.ts", "d.tsx"]);
     // A static route beside the catch-all answers its own name; any other segment is the catch-all's.
     expect(
-      namers(routes[2], {
+      namers("app/[store]/(shop)/customer/account/[...path]/route.ts", {
         "a.tsx": 'redirect("/customer/account/confirm?key=1");',
         "b.tsx": 'redirect("/customer/account/createPassword/");',
         "c.tsx": 'redirect("/customer/account");',
         "d.ts": "// Magento links to /customer/account/edit/ and /customer/account/index/.",
         "e.tsx": 'redirect("/customer/account/confirmed");',
         "f.tsx": "redirect(`/customer/account/${rest}`);",
+        // The static routes are leaves: a path going on past one is the catch-all's.
+        "g.tsx": 'redirect("/customer/account/confirm/extra");',
+        "h.tsx": 'redirect("/customer/account/confirm.html");',
+        "i.ts": "// See /customer/account/confirm, which signs in.",
+        // Only a route right beside the catch-all is excluded, not a folder of deeper routes.
+        "j.tsx": 'redirect("/customer/account/deep");',
       }),
-    ).toEqual(["d.ts", "e.tsx", "f.tsx"]);
+    ).toEqual(["d.ts", "e.tsx", "f.tsx", "g.tsx", "h.tsx", "j.tsx"]);
     // An optional catch-all is named by its static part alone too.
     expect(
-      namers(routes[6], {
+      namers("app/[store]/(shop)/newsletter/subscriber/confirm/[[...link]]/route.ts", {
         "a.ts": "`/newsletter/subscriber/confirm/id/${id}/code/${code}/`",
         "b.ts": 'const base = "/newsletter/subscriber/confirm";',
         "c.ts": 'const other = "/newsletter/subscriber/confirmation";',

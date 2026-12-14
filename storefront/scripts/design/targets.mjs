@@ -220,9 +220,11 @@ const urlParts = (file) =>
  * a run-time value (`/account/downloads/file/${key}`), a placeholder (`…/file/<key>`) or the end of
  * a prefix constant (`PURCHASED_FILE_PREFIX = "/account/downloads/file/"`, which the files using it
  * reach through their imports); an optional catch-all also by the static part alone. A static route
- * beside the dynamic segment wins in Next.js, so a path that continues with its name names that
- * route, not this one (`/customer/account/confirm` is not `/customer/account/[...path]`). Static
- * segments after the dynamic one are not checked: the selection is wider, never narrower.
+ * beside the dynamic segment wins in Next.js for its own path, so a path that ends with its name
+ * (a `/`, a query or a fragment may follow) names that route, not this one
+ * (`/customer/account/confirm?key=…` is not `/customer/account/[...path]`); a path that goes on
+ * (`…/confirm/extra`, `…/confirm.html`) is the dynamic route's. Static segments after the dynamic
+ * one are not checked: the selection is wider, never narrower.
  */
 function namedBy(parts, routes) {
   const at = parts.findIndex((part) => part.startsWith("["));
@@ -230,11 +232,15 @@ function namedBy(parts, routes) {
   const prefix = parts.slice(0, at);
   const siblings = new Set(
     routes
-      .filter((route) => prefix.every((part, index) => route[index] === part))
+      .filter(
+        (route) => route.length === at + 1 && prefix.every((part, index) => route[index] === part),
+      )
       .map((route) => route[at])
       .filter((part) => part && !part.startsWith("[")),
   );
-  const besides = siblings.size ? `(?!(?:${[...siblings].map(escape).join("|")})(?![\\w-]))` : "";
+  const besides = siblings.size
+    ? `(?!(?:${[...siblings].map(escape).join("|")})\\/?(?:$|[\\s"'\`?#),;<>]))`
+    : "";
   const own = `/${besides}(?!/)`;
   const optional = parts[at].startsWith("[[");
   return new RegExp(
