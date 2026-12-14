@@ -201,7 +201,47 @@ export async function openAcceptance(page: Page, id: number): Promise<FrameLocat
     "ready",
     { timeout: 15_000 },
   );
+  await canvasAtRest(page);
   return page.frameLocator('[data-slot="editor-canvas"] iframe');
+}
+
+/**
+ * Waits until Puck's canvas has its final size and zoom (#541). Puck lays out the field panel at its
+ * own default width (290 px) and applies the editor's (`SIDEBAR_WIDTH`, 256 px) in an effect, as the
+ * inline `--puck-user-sidebar-right-width`, which can come after the workspace is ready; the canvas's
+ * frame then widens by 34 px. Puck draws the page at a viewport's width (1280 px) scaled to fit that
+ * frame and sets the scale again from a ResizeObserver, so a box read before and one read after
+ * disagree (measured: 1126 px against 1133.3 px, the failure #541 saw). At rest the panel has its
+ * width and the scaled canvas is as wide as its frame's content box, or unscaled when it is wider.
+ */
+export async function canvasAtRest(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const root = document.getElementById("puck-canvas-root");
+          const frame = root?.parentElement;
+          const layout = document.querySelector<HTMLElement>('[class*="PuckLayout-inner"]');
+          if (!root || !frame || !layout) return false;
+          // The panel's width is applied, and laid out: the grid's last column has it (no transition
+          // or later frame still between the two).
+          const panel = layout.style.getPropertyValue("--puck-user-sidebar-right-width").trim();
+          if (panel === "") return false;
+          const columns = getComputedStyle(layout).gridTemplateColumns.trim().split(/\s+/);
+          if (parseFloat(columns[columns.length - 1]) !== parseFloat(panel)) return false;
+          if (layout.getAnimations({ subtree: false }).length > 0) return false;
+          const style = getComputedStyle(frame);
+          const content =
+            frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          const drawn = root.getBoundingClientRect().width;
+          return (
+            root.getAnimations().length === 0 &&
+            Math.abs(drawn - Math.min(content, root.offsetWidth)) < 0.5
+          );
+        }),
+      { timeout: 15_000, message: "Puck's canvas reached its final size and zoom (#541)" },
+    )
+    .toBe(true);
 }
 
 /**

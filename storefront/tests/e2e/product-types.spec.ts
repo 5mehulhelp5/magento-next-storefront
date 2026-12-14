@@ -37,6 +37,27 @@ const stepper = (scope: ReturnType<Page["locator"]>, name: string) =>
  */
 const CHOICE = { force: true } as const;
 
+/**
+ * The focus outline an element shows when the keyboard reaches it: focused, then Tab away and
+ * Shift+Tab back, so `:focus-visible` holds as it does for a keyboard user.
+ */
+async function keyboardRing(page: Page, target: ReturnType<Page["locator"]>) {
+  await target.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(target).toBeFocused();
+  return target.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      style: style.outlineStyle,
+      width: style.outlineWidth,
+      offset: style.outlineOffset,
+      colour: style.outlineColor,
+      shadow: style.boxShadow,
+    };
+  });
+}
+
 /** Retries an action until the page has hydrated and it takes effect. */
 async function once(action: () => Promise<void>, check: () => Promise<void>) {
   await expect(async () => {
@@ -176,6 +197,14 @@ test("a downloadable product with links bought separately asks for one", async (
     );
     await expect(sample).toHaveAttribute("download", "");
   }
+  // A sample's focus is the design system's ring, the one every other text link shows (#566): the
+  // breadcrumb's first link is the reference, so the two cannot drift apart.
+  const ring = await keyboardRing(
+    page,
+    page.locator('[data-slot="breadcrumb-item"] a:visible').first(),
+  );
+  expect(ring.style).toBe("solid");
+  expect(await keyboardRing(page, samples.first())).toEqual(ring);
   await expect(box(page).locator('[data-slot="quantity-stepper"]')).toHaveCount(0);
   await expect(note(page)).toHaveText(en.product.chooseLinks);
   await expect(button(page)).toBeDisabled();
