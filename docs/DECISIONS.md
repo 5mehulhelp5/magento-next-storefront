@@ -2466,3 +2466,12 @@ Rejected:
 - **A check for either rule:** a design change cannot be told from a fix by a diff, and a new `di.xml` plugin can be beside core or change it; the reviews and the session decide, with these definitions.
 
 Known limits: nothing but the sessions and the reviews holds these rules. Decisions accepted before 2026-12-13 that built something no board draws (D-178's Downloads page) are not reopened by this entry; they are already open items for the owner in the Owner inbox.
+
+## D-186 · 2026-12-14 · Accepted · Claude (#563; no D-number was reserved in the brief, and D-183 and D-184 are taken by open pull requests, so the next one clear of them)
+
+**A product's `Product` JSON-LD is a request-time hole whose availability is the stock entry's (`getProductStock`), the read the stock badge shows; its price is still the shell's `getProductPrices` entry, passed in as a prop.** Supersedes D-074's placement of the `Product` script in the static shell and spec 03's "availability uses `stock_status` from the product content document". The owner's requirement (#550): prices, stock and rules are correct for crawlers too. The content document is profile `catalog` (revalidate 1 h, expire 7 days), so without a webhook its `stock_status` could disagree with the badge (at most 2 min stale) for an hour, and on a quiet page up to seven days; a grouped child's or a bundle selection's stock save never reaches it at all. The `stock` profile expires in 2 min, under the 5 min a prerendered entry needs, so nothing built from it can be in the shell: the `Product` script moves into its own Suspense boundary (no fallback) inside `ProductStructuredData`, while the `BreadcrumbList` and the `og:type` / `product:price:*` tags stay in the shell. Next.js joins concurrent invocations of a cached function, so the second stock read in a request is not a second Magento call; the shell's reads, and so its cache tags, are unchanged. Crawlers get the script in the same response, streamed after the shell. A failed stock read leaves `availability` out (the offer stays valid); a failed price read still leaves the `Product` entry out.
+
+Rejected:
+- **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
+- **Leaving `availability` out:** Google's merchant listings recommend it.
+- **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.

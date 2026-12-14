@@ -96,7 +96,7 @@ The storefront's own copy: the bridge's `cat_c_p_<categoryId>` (section 5; tag t
 | `price` | 5 min | 5 min | 1 h | Guest price |
 | `cms` | 5 min | 1 day | 30 days | CMS pages and blocks, navigation |
 | `config` | 5 min | 1 h | 7 days | Store config, countries (the address form), product attribute metadata, brands; a city list with the Georgia pack (unscheduled, not built) |
-| `stock` | 30 s | 60 s | 2 min | Stock hole only. Deliberately too short to be prerendered. |
+| `stock` | 30 s | 60 s | 2 min | The stock hole, and the product's `Product` JSON-LD hole (D-186). Deliberately too short to be prerendered. |
 
 For content to be part of the static shell, both `stale` and `expire` must be at least 300 seconds. The time-based values are a backstop: when a webhook is lost, the entry is refetched after at most one `revalidate` period, and Magento has purged Varnish for that change on its own. A change that produces **no** Magento purge at all stays in Varnish for `system/full_page_cache/ttl` (default 24 hours); lower that setting if such changes matter.
 

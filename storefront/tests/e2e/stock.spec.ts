@@ -59,6 +59,15 @@ function soldOutItem() {
   return { uid: "OTAw", sku: SKU, stock_status: "OUT_OF_STOCK", only_x_left_in_stock: null };
 }
 
+/** The availability the page's `Product` JSON-LD gives (#563), or null without one. */
+async function structuredAvailability(page: Page): Promise<string | null> {
+  const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const product = scripts
+    .map((text) => JSON.parse(text) as { "@type"?: string; offers?: { availability?: string } })
+    .find((item) => item["@type"] === "Product");
+  return product?.offers?.availability ?? null;
+}
+
 // The fallback's box and the streamed one are both in the document until React swaps them.
 const BUY_BOX = '[data-slot="buy-box"]:visible:not([data-stock="unknown"])';
 
@@ -89,6 +98,7 @@ test("a sold-out product's buy button is disabled within the stock lifetime", as
     await expect(box).toHaveAttribute("data-stock", "in-stock");
     await expect(box.locator('[data-slot="stock-status"]')).toHaveText(en.product.inStock);
     await expect(button).toBeEnabled();
+    await expect.poll(() => structuredAvailability(page)).toBe("https://schema.org/InStock");
 
     await control.soldOut();
     const changed = Date.now();
@@ -111,6 +121,8 @@ test("a sold-out product's buy button is disabled within the stock lifetime", as
     await expect(button).toBeDisabled();
     await expect(button).toHaveText(en.product.soldOut);
     await expect(box.locator('[data-slot="stock-status"]')).toHaveText(en.product.soldOut);
+    // The structured data follows the same entry, without a webhook either (#563).
+    await expect.poll(() => structuredAvailability(page)).toBe("https://schema.org/OutOfStock");
   } finally {
     await control.restore();
   }

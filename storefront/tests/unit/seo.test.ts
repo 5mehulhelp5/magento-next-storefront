@@ -54,6 +54,8 @@ const product: Product = {
   contentBlock: null,
 };
 
+const stock = { inStock: true };
+
 const prices = (minimum: number, maximum = minimum): ProductPrices => ({
   uid: "MQ==",
   minimum,
@@ -161,7 +163,13 @@ describe("page metadata", () => {
 
 describe("structured data", () => {
   it("is a product with an offer at Magento's price, valid for the schema validator", async () => {
-    const data = productJsonLd({ origin: ORIGIN, product, prices: prices(89), currency: "USD" });
+    const data = productJsonLd({
+      origin: ORIGIN,
+      product,
+      prices: prices(89),
+      currency: "USD",
+      stock,
+    });
     expect(data.offers).toEqual({
       "@type": "Offer",
       price: 89,
@@ -175,9 +183,10 @@ describe("structured data", () => {
   it("is an aggregate offer for a price range, sold out", async () => {
     const data = productJsonLd({
       origin: ORIGIN,
-      product: { ...product, stockStatus: "out-of-stock" },
+      product,
       prices: prices(59, 79),
       currency: "EUR",
+      stock: { inStock: false },
     });
     expect(data.offers).toMatchObject({
       "@type": "AggregateOffer",
@@ -185,6 +194,38 @@ describe("structured data", () => {
       highPrice: 79,
       availability: "https://schema.org/OutOfStock",
     });
+    expect(invalid(await validateJsonLd([data]))).toEqual([]);
+  });
+
+  it("takes its availability from the stock entry, not the product document (#563)", async () => {
+    const stale = { ...product, stockStatus: "out-of-stock" } as const;
+    const data = productJsonLd({
+      origin: ORIGIN,
+      product: stale,
+      prices: prices(89),
+      currency: "USD",
+      stock,
+    });
+    expect(data.offers).toMatchObject({ availability: "https://schema.org/InStock" });
+    const soldOut = productJsonLd({
+      origin: ORIGIN,
+      product,
+      prices: prices(89),
+      currency: "USD",
+      stock: { inStock: false },
+    });
+    expect(soldOut.offers).toMatchObject({ availability: "https://schema.org/OutOfStock" });
+  });
+
+  it("has no availability when the stock read failed, and stays valid", async () => {
+    const data = productJsonLd({
+      origin: ORIGIN,
+      product,
+      prices: prices(89),
+      currency: "USD",
+      stock: null,
+    });
+    expect(data.offers).not.toHaveProperty("availability");
     expect(invalid(await validateJsonLd([data]))).toEqual([]);
   });
 
@@ -223,7 +264,13 @@ describe("structured data", () => {
   });
 
   it("is caught by the validator when it is invalid", async () => {
-    const data = productJsonLd({ origin: ORIGIN, product, prices: prices(89), currency: "USD" });
+    const data = productJsonLd({
+      origin: ORIGIN,
+      product,
+      prices: prices(89),
+      currency: "USD",
+      stock,
+    });
     const { offers: _offers, ...withoutOffer } = data;
     expect(invalid(await validateJsonLd([withoutOffer]))).not.toEqual([]);
     expect(invalid(await validateJsonLd([{ ...data, colour: "red" }]))).not.toEqual([]);
@@ -231,7 +278,7 @@ describe("structured data", () => {
 
   it("serialises so no value can end the script element", () => {
     const text = serializeJsonLd(
-      productJsonLd({ origin: ORIGIN, product, prices: prices(89), currency: "USD" }),
+      productJsonLd({ origin: ORIGIN, product, prices: prices(89), currency: "USD", stock }),
     );
     expect(text).not.toContain("<");
     expect(jsonLdScripts(`<script type="application/ld+json">${text}</script>`)[0]).toMatchObject({
