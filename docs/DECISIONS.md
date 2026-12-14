@@ -2535,7 +2535,8 @@ Rejected:
 - **What changes:**
   - **Full loads:** a page built in advance is served whole, with its frame, at once, as before.
   - **A URL not built in advance** (an unlisted category or product, until the warm-up builds every one, #553's follow-up) has its first request wait for its render, then is stored for the next visitor. The shopper sees the previous page, or the browser's own loading state on a full load, for that render: about Magento's read time, roughly 0.3–1 s on staging (estimated from its API, not measured there). Before, they saw the frame placeholder at once and the content later.
-  - **Client navigations** measured no different (#553): in no case, on `main` or here, did they show the frame placeholder. The current page stays until the next is ready.
+  - **Client navigations** measured no different (#553): in no case, on `main` or here, did they show the frame placeholder, even with the destination held back 1.5 s. The current page stays until the next is ready.
+  - **What is given up:** Instant Navigation for these two routes. Under Next.js's testing lock (`instant()`), a click whose link had only the route's App Shell prefetched no longer commits from it, because the App Shell holds no frame. #296's test of that is replaced by one of what a shopper sees: no frame without a heading between the two pages.
 - **What does not change:**
   - the reads, their caching and tags (the cache bridge still refreshes a published block);
   - the published-tree rule;

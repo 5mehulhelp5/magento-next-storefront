@@ -10,43 +10,37 @@ import { RESUME_MARKER } from "../support/static-shell-html";
 // one before (#553), so the boundary's fallback paints first, and without JavaScript the segment
 // stays hidden. These tests read neither helper: the prelude as served, and the page as it paints.
 //
-// The category's frame and the product's section are written out of place today, which is the bug
-// #553 describes; whether it changes is the owner's decision there (option 1). So each test is marked
-// as failing, with the measurements, right before its one assertion: a broken setup still fails
-// the run, and the day the region is in the first paint the test passes and Playwright reports it,
-// so the mark is removed. The home and CMS pages hold their content inline (#334) and need no case.
+// The category's frame and the product's section are written in place since #553 (D-193): React no
+// longer holds them for a batched reveal.
 //
 // The first-paint case is a returning shopper on a slow connection: the page's stylesheets and
-// scripts are cached (a first load), then the document comes at 400 kbit/s with 100 ms latency. Its
-// bytes then decide the race, not the CPU: React's first reveal batch (the header's menus) is shown
-// on the first frame, and the frame's `$RC` arrives a segment's worth of bytes later, into the hold.
-// Measured on the fixture-origin build, four workers, 15 runs a page: /e2e first paint 160–224 ms,
-// header and block shown 496–550 ms; /e2e-virtual 172–232 ms and 506–546 ms. With CPU throttling
-// instead (Lighthouse's mobile profile, as #553 measured), the inline scripts wait for the
-// stylesheets and then run in one burst, and a reveal called before the burst's first animation
-// frame joins the first batch: the product won that race in 2 of 20 runs and the category in 2 of
-// 15 on four workers, which would make an expected failure flaky.
+// scripts are cached (a first load), then the document comes at 400 kbit/s with 100 ms latency. At
+// that rate the header paints before the bytes of the main column have arrived, so content further
+// down shows shortly after the first contentful paint, as its bytes arrive. What the test holds is
+// that nothing waits beyond that: each region is shown within HOLD_MS of the first contentful paint.
+// Measured on the fixture-origin build, 15 runs over /e2e, /sale and /e2e-virtual: shown 9–58 ms
+// after it. Before #553, written out of place, they were shown about 300–370 ms after it (here, 6 runs
+// on main's code: 326–368 ms; #564 measured /e2e and /e2e-virtual at 496–550 ms against first paints
+// of 160–232 ms), React's 300 ms hold between reveal batches.
+
+/** How long after the first contentful paint a region may be shown: its bytes, not a reveal's hold. */
+const HOLD_MS = 150;
 
 const PAGES = [
   {
     name: "a category's header and CMS block",
     path: "/e2e",
     regions: ['[data-slot="category-header"]', '[data-slot="category-block"]'],
-    hidden: "#553: written out of place, so hidden without JavaScript (both, every run)",
-    late:
-      "#553: the frame placeholder paints first. 15 runs on four workers: first paint " +
-      "160–224 ms, header and block shown 496–550 ms; #553, mobile throttling: 1776 ms against " +
-      "2081 ms, 0 of 5 in time",
+  },
+  {
+    name: "a category's header and a block that leads with an image",
+    path: "/sale",
+    regions: ['[data-slot="category-header"]', '[data-slot="category-block"]'],
   },
   {
     name: "a product's section and content block",
     path: "/e2e-virtual",
     regions: ['[data-slot="product-summary"]', '[data-slot="product-content-block"]'],
-    hidden: "#553: written out of place, so hidden without JavaScript (both, every run)",
-    late:
-      "#553: the product placeholder paints first. 15 runs on four workers: first paint " +
-      "172–232 ms, section and block shown 506–546 ms; #553, mobile throttling: 1748 ms against " +
-      "2077 ms, 0 of 5 in time",
   },
 ] as const;
 
@@ -88,7 +82,7 @@ for (const target of PAGES) {
           await expect(page.locator(region)).toHaveCount(1);
           visible[region] = await page.locator(region).isVisible();
         }
-        test.fail(true, target.hidden);
+
         expect(visible, `the regions of ${target.path} without JavaScript`).toEqual(
           Object.fromEntries(target.regions.map((region) => [region, true])),
         );
@@ -97,7 +91,7 @@ for (const target of PAGES) {
       }
     });
 
-    test("is shown at or before the first contentful paint", async ({ page, request }) => {
+    test("is shown as its bytes arrive, with no reveal's hold", async ({ page, request }) => {
       await warm(request, target.path);
       // Cached stylesheets and scripts, then a slow document (see above).
       await page.goto(target.path, { waitUntil: "load" });
@@ -159,12 +153,12 @@ for (const target of PAGES) {
 
       const fcp = Math.round(record.fcp!);
       const late = target.regions
-        .filter((region) => record.shown[region]! > record.fcp!)
+        .filter((region) => record.shown[region]! > record.fcp! + HOLD_MS)
         .map((region) => `${region} at ${Math.round(record.shown[region]!)} ms`);
-      test.fail(true, target.late);
-      expect(late, `shown after the first contentful paint, ${fcp} ms, on ${target.path}`).toEqual(
-        [],
-      );
+      expect(
+        late,
+        `shown over ${HOLD_MS} ms after the first contentful paint, ${fcp} ms, on ${target.path}`,
+      ).toEqual([]);
     });
   });
 }
