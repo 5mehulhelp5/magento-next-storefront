@@ -5,11 +5,11 @@
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797287290-a03f",
+    "version": "1797289091-aba8",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-14T22:29:35.335Z",
+  "pulledAt": "2026-12-14T22:58:46.878Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -31,7 +31,7 @@
     "canvas/Account-wishlist.dc.html": "b54e206b331a06de12e2da6e900cdc0029a623b4d220c52270e07e8efccdf653",
     "canvas/Account.dc.html": "d67b9b1cab158cf3477ca866f65425a456cae16abba9c01240628c2ced91ee45",
     "canvas/AccountPages.dc.html": "727c6af835c76cd119134dc95475ec557287ab1b38ef9da8c7873f193c7b908a",
-    "canvas/AuthCard.dc.html": "075c86e8073ac671004a914c8df4d70cb1633408870055f8207a9f193d1445ed",
+    "canvas/AuthCard.dc.html": "aa8de34badc6b4973cb3b5cc054304cd437dd44613796b5b0d5c87d244b7141d",
     "canvas/AuthForm.dc.html": "0886b102b98c955b4df4b5d15efb4cc1f0e84b5d84088e350791abfe33f1f0c2",
     "canvas/CartDrawer-empty-mobile.dc.html": "02b837b606ed1100639217cf149b65a80be7d9cb45e1c26280b037770d47ae4b",
     "canvas/CartDrawer-mobile.dc.html": "719716a3b79b60e8a3feaab5a76abca024d9657a28faa4e3d97472a7c7d691af",
@@ -109,7 +109,7 @@
     "canvas/SignIn.dc.html": "22f95c10eea231560722eaf6a8a2d6c835a4ac84df202fc54a27566913908492",
     "canvas/StatusPage.dc.html": "2d5a94c55de60c92b071ea2c900c0d60d563995186c4573607998f48c945f054",
     "canvas/Unavailable-mobile.dc.html": "4295155c8167c5da2f4e3dc7f07f4e3d4a7862afffc508fa1b8a2428de101237",
-    "canvas/canvas.json": "6a2c919ab9fd8021abe477ab0d3daa3efa2935b1c683d58b7a8234a3daa6fd15",
+    "canvas/canvas.json": "876dd21eabf3a7ec43e1caf5ccfc0487653f20871dc29e1cf08b0c5dc8f1135b",
     "canvas/ds/northloom/README.md": "a92c1437b78e0a5a5355f1f18b208daf549de0c634347dec826db6ec6072fbd3",
     "canvas/ds/northloom/components/bundle.css": "96b6d85c75f1393c40fbd3c12b39a54a0dd1c1d9cffa78f74eb8a8bbf8a01f9d",
     "canvas/ds/northloom/components/bundle.js": "8ee06d67044738fbeb1871da2ee8ffad42787d4de6cf2e6a36bb635ea8429bc9",

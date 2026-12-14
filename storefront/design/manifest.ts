@@ -4073,7 +4073,7 @@ export const BOARDS: Board[] = [
     "Template · account forms (sign in, register, password)",
     P7_8,
     1440,
-    1100,
+    1200,
     "light",
     true,
   ),

@@ -34,7 +34,7 @@
 <dc-import name="Footer" notes="{{notes}}" hint-size="100%,400px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"page":{"editor":"enum","options":["signin","register","forgot","newpassword","checkemail"],"default":"signin"},"state":{"editor":"enum","options":["default","error","submitting","sent"],"default":"default"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1100}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"page":{"editor":"enum","options":["signin","register","forgot","newpassword","checkemail"],"default":"signin"},"state":{"editor":"enum","options":["default","error","submitting","sent"],"default":"default"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1200}}'>
 class Component extends DCLogic {
   renderVals() {
     const notes = this.props.notes ?? true;
