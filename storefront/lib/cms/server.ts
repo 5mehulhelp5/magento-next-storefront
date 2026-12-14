@@ -62,7 +62,7 @@ export async function getCategoryBlock(
 
 /**
  * A global slot that its page renders inline, with no hole of its own (the delivery note, the
- * contact details; #577): read as a category's block is, so it is in the static shell where the
+ * contact details, #577; the footer's columns, #571): read as a category's block is, so it is in the static shell where the
  * page's text is, and a failed read is no block.
  */
 export async function getSlotBlock(

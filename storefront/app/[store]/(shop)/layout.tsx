@@ -14,8 +14,8 @@ import { storeChrome, storeFromRootParams } from "@/lib/store/root";
 // fully static: the badge's cart summary is read by the browser once the page shows (D-112). The
 // cart provider holds the cart's client state for the buy box, the drawer and the cart page
 // (spec 05, section 4); prices show in the deployment's currency, the one sent to Magento as
-// Content-Currency (D-045). The frame reads the menu once, for the header and the footer, and the
-// global CMS slots. The morph provider carries the card-to-product image morph from the card's
+// Content-Currency (D-045). The frame reads the menu for the header (and, in place, for the
+// footer's category column, #571) and the global CMS slots. The morph provider carries the card-to-product image morph from the card's
 // click to the product page's gallery (spec 07 section 8).
 /** The menu's top categories for the empty cart's links; none when the menu cannot be read. */
 async function topCategories(store: StoreContext): Promise<CategoryLink[]> {

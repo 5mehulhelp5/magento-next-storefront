@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 
-import { orThrow, settle, settleBriefly } from "@/lib/cache/failure";
+import { orThrow, settle, settleBriefly, settleOr } from "@/lib/cache/failure";
 import type { Settled } from "@/lib/cache/failure";
 
 import {
@@ -52,6 +52,20 @@ async function cachedNavigation(store: StoreContext): Promise<Settled<NavCategor
   cacheLife("cms");
   tagNav(store);
   return settle(fetchNavigation(store));
+}
+
+/**
+ * The menu as `getNavigation` reads it, for a region rendered in place with no boundary of its own
+ * (the footer's category column, #571): null when Magento cannot be read, kept briefly (`settleOr`),
+ * so a failure during a prerender leaves the region in the shell, where it falls back to its hole.
+ * A zero lifetime (`settle`) would make the read a dynamic hole and take the region out of the shell
+ * (cacheLife, "Prerendering behavior").
+ */
+export async function getInlineNavigation(store: StoreContext): Promise<NavCategory[] | null> {
+  "use cache: remote";
+  cacheLife("cms");
+  tagNav(store);
+  return settleOr(fetchNavigation(store), null);
 }
 
 /**

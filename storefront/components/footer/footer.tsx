@@ -4,10 +4,8 @@ import { Wordmark } from "@/components/shell/wordmark";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import type { NavCategory } from "@/lib/catalog/types";
-import { footerColumns } from "@/lib/cms/slots";
-import type { CmsBlock } from "@/lib/cms/types";
+import type { FooterColumn } from "@/lib/cms/slots";
 import { translator } from "@/lib/i18n/messages";
-import type { StoreContext } from "@/lib/store/request";
 import type { StoreChrome } from "@/lib/store/root";
 
 async function FooterCategories({ navigation }: { navigation: Promise<NavCategory[]> }) {
@@ -44,17 +42,11 @@ export function FooterCategoryList({ categories }: { categories: readonly NavCat
 
 /**
  * The columns of the CMS block `storefront-footer` (spec 04, section 2): one per link list, as grid
- * items beside the shop's own column.
+ * items beside the shop's own column. Rendered in place, with no boundary: the read is cached and
+ * never rejects, so the columns are part of the static shell and their arrival moves nothing (#571).
  */
-async function FooterCmsColumns({
-  store,
-  block,
-}: {
-  store: StoreContext;
-  block: Promise<CmsBlock | null>;
-}) {
-  const columns = await footerColumns(store, await block);
-  return columns.map((column, index) => (
+async function FooterCmsColumns({ columns }: { columns: Promise<FooterColumn[]> }) {
+  return (await columns).map((column, index) => (
     <LinkListView key={index} heading={column.heading} links={column.links} />
   ));
 }
@@ -63,21 +55,26 @@ async function FooterCmsColumns({
  * The shop's footer ("Shell · footer", spec 11, DS-6): the page frame's gutter, 48 px above and
  * 32 px below, the link columns on four columns (two on phones), a hairline and the shop's name as
  * the wordmark (spec 07, section 3.1). The first column is the menu's top categories; the others are
- * the CMS block `storefront-footer` (spec 04, section 2). A failed read of the block leaves out its
- * columns, with no error box, and keeps the shop's own (rule 21; spec 04 section 4.6).
+ * the CMS block `storefront-footer` (spec 04, section 2). Both are rendered in place, so the static
+ * shell paints the footer the page settles on (#571). A failed read of the menu shows the column's
+ * error box, as the hole it falls back to does. A failed read of the block leaves out its
+ * columns, with no error box, and keeps the shop's own (rule 21; spec 04 section 4.6): `columns`
+ * never rejects.
  */
-export function Footer({
-  store,
+export async function Footer({
   navigation,
+  categories,
   columns,
   chrome,
 }: {
-  store: StoreContext;
   navigation: Promise<NavCategory[]>;
-  columns: Promise<CmsBlock | null>;
+  /** The menu read in place (`getInlineNavigation`); null when that read failed. Never rejects. */
+  categories: Promise<NavCategory[] | null>;
+  columns: Promise<FooterColumn[]>;
   chrome: StoreChrome;
 }) {
   const t = translator(chrome.locale);
+  const known = await categories;
   return (
     <footer className="mt-auto border-t bg-background" data-slot="footer">
       <div className="mx-auto flex max-w-360 flex-col gap-8 px-4 pt-12 pb-8 md:px-8">
@@ -87,15 +84,17 @@ export function Footer({
         >
           <nav aria-label={t("footer.categories")} className="flex flex-col gap-3">
             <h2 className="heading text-base">{t("footer.categories")}</h2>
-            <Hole fallback={<FooterCategoryList categories={null} />}>
-              <FooterCategories navigation={navigation} />
-            </Hole>
+            {/* In place, so the shell paints the list it settles on (#571); after a failed read, the
+                hole, whose error box replaces the list (rule 21). */}
+            {known ? (
+              <FooterCategoryList categories={known} />
+            ) : (
+              <Hole fallback={<FooterCategoryList categories={null} />}>
+                <FooterCategories navigation={navigation} />
+              </Hole>
+            )}
           </nav>
-          {/* An optional slot: a failed read leaves its columns out, with no error box (spec 04,
-              section 4.6). */}
-          <Hole fallback={null} errorClassName="hidden">
-            <FooterCmsColumns store={store} block={columns} />
-          </Hole>
+          <FooterCmsColumns columns={columns} />
         </div>
         <hr />
         {chrome.name && (
