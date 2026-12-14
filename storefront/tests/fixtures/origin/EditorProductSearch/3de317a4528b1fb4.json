@@ -11,10 +11,10 @@
   "response": {
     "data": {
       "products": {
-        "total_count": 60,
+        "total_count": 61,
         "page_info": {
           "current_page": 1,
-          "total_pages": 3
+          "total_pages": 4
         },
         "items": [
           {
@@ -61,6 +61,14 @@
             "uid": "OTI4",
             "sku": "E2E-VIRTUAL",
             "name": "E2E Virtual",
+            "small_image": {
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg"
+            }
+          },
+          {
+            "uid": "OTkx",
+            "sku": "E2E-BACKORDER",
+            "name": "E2E Backorder",
             "small_image": {
               "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg"
             }
@@ -165,14 +173,6 @@
             "uid": "OTgx",
             "sku": "E2E-PAGE-41",
             "name": "E2E Paging 41",
-            "small_image": {
-              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg"
-            }
-          },
-          {
-            "uid": "OTgw",
-            "sku": "E2E-PAGE-40",
-            "name": "E2E Paging 40",
             "small_image": {
               "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg"
             }

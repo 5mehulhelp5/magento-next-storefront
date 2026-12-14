@@ -1035,7 +1035,7 @@ export type WishlistItemInput = {
 };
 
 export type CartFieldsFragment = { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-      | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+      | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1043,7 +1043,7 @@ export type CartFieldsFragment = { total_quantity: number, applied_coupons: Arra
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
         , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-      | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+      | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
           | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1058,7 +1058,7 @@ export type CartFieldsFragment = { total_quantity: number, applied_coupons: Arra
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
         , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-      | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+      | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1066,7 +1066,7 @@ export type CartFieldsFragment = { total_quantity: number, applied_coupons: Arra
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
         , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-      | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+      | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1074,7 +1074,7 @@ export type CartFieldsFragment = { total_quantity: number, applied_coupons: Arra
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
         , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-      | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+      | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1090,7 +1090,7 @@ export type CartQueryVariables = Exact<{
 
 
 export type CartQuery = { cart: { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-        | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+        | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1098,7 +1098,7 @@ export type CartQuery = { cart: { total_quantity: number, applied_coupons: Array
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-        | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+        | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
             | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1113,7 +1113,7 @@ export type CartQuery = { cart: { total_quantity: number, applied_coupons: Array
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-        | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+        | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1121,7 +1121,7 @@ export type CartQuery = { cart: { total_quantity: number, applied_coupons: Array
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-        | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+        | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1129,7 +1129,7 @@ export type CartQuery = { cart: { total_quantity: number, applied_coupons: Array
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
           , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-        | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+        | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1174,7 +1174,7 @@ export type AddToCartMutation = { addProductsToCart: { user_errors: Array<
       | { message: string }
       | { message: string }
      | null>, cart: { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-          | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1182,7 +1182,7 @@ export type AddToCartMutation = { addProductsToCart: { user_errors: Array<
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+          | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1197,7 +1197,7 @@ export type AddToCartMutation = { addProductsToCart: { user_errors: Array<
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1205,7 +1205,7 @@ export type AddToCartMutation = { addProductsToCart: { user_errors: Array<
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1213,7 +1213,7 @@ export type AddToCartMutation = { addProductsToCart: { user_errors: Array<
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1231,7 +1231,7 @@ export type UpdateCartLineMutationVariables = Exact<{
 
 
 export type UpdateCartLineMutation = { updateCartItems: { cart: { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-          | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1239,7 +1239,7 @@ export type UpdateCartLineMutation = { updateCartItems: { cart: { total_quantity
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+          | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1254,7 +1254,7 @@ export type UpdateCartLineMutation = { updateCartItems: { cart: { total_quantity
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1262,7 +1262,7 @@ export type UpdateCartLineMutation = { updateCartItems: { cart: { total_quantity
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1270,7 +1270,7 @@ export type UpdateCartLineMutation = { updateCartItems: { cart: { total_quantity
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1287,7 +1287,7 @@ export type RemoveCartLineMutationVariables = Exact<{
 
 
 export type RemoveCartLineMutation = { removeItemFromCart: { cart: { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-          | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1295,7 +1295,7 @@ export type RemoveCartLineMutation = { removeItemFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+          | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1310,7 +1310,7 @@ export type RemoveCartLineMutation = { removeItemFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1318,7 +1318,7 @@ export type RemoveCartLineMutation = { removeItemFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1326,7 +1326,7 @@ export type RemoveCartLineMutation = { removeItemFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1343,7 +1343,7 @@ export type ApplyCouponMutationVariables = Exact<{
 
 
 export type ApplyCouponMutation = { applyCouponToCart: { cart: { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-          | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1351,7 +1351,7 @@ export type ApplyCouponMutation = { applyCouponToCart: { cart: { total_quantity:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+          | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1366,7 +1366,7 @@ export type ApplyCouponMutation = { applyCouponToCart: { cart: { total_quantity:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1374,7 +1374,7 @@ export type ApplyCouponMutation = { applyCouponToCart: { cart: { total_quantity:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1382,7 +1382,7 @@ export type ApplyCouponMutation = { applyCouponToCart: { cart: { total_quantity:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1398,7 +1398,7 @@ export type RemoveCouponMutationVariables = Exact<{
 
 
 export type RemoveCouponMutation = { removeCouponFromCart: { cart: { total_quantity: number, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
-          | { uid: string, quantity: number, not_available_message: string | null, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, bundle_options: Array<{ label: string, values: Array<{ label: string, quantity: number } | null> } | null>, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1406,7 +1406,7 @@ export type RemoveCouponMutation = { removeCouponFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
+          | { uid: string, quantity: number, configurable_options: Array<{ option_label: string, value_label: string } | null>, configured_variant:
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1421,7 +1421,7 @@ export type RemoveCouponMutation = { removeCouponFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, links: Array<{ title: string | null } | null> | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1429,7 +1429,7 @@ export type RemoveCouponMutation = { removeCouponFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -1437,7 +1437,7 @@ export type RemoveCouponMutation = { removeCouponFromCart: { cart: { total_quant
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
-          | { uid: string, quantity: number, not_available_message: string | null, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+          | { uid: string, quantity: number, customizable_options: Array<{ label: string, values: Array<{ label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
               | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -3355,7 +3355,6 @@ export const CartFieldsFragmentDoc = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name
@@ -3760,7 +3759,6 @@ export const CartDocument = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name
@@ -3917,7 +3915,6 @@ export const AddToCartDocument = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name
@@ -4040,7 +4037,6 @@ export const UpdateCartLineDocument = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name
@@ -4161,7 +4157,6 @@ export const RemoveCartLineDocument = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name
@@ -4282,7 +4277,6 @@ export const ApplyCouponDocument = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name
@@ -4403,7 +4397,6 @@ export const RemoveCouponDocument = new TypedDocumentString(`
       errors {
         message
       }
-      not_available_message
       product {
         sku
         name

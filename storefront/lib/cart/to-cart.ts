@@ -11,10 +11,11 @@ export function toCart(cart: CartFieldsFragment): Cart {
     // The type's own options first, then the product's custom options (D-150), as Magento lists
     // each.
     const options = [...typeOptions(item), ...customOptions(item)];
+    // Only the quote's own validation, which `placeOrder` enforces (spec 05, section 4.1; D-183).
+    // Not `not_available_message` or `is_available`: Magento 2.4.9 computes those from the legacy
+    // stock quantity alone, so a product on backorder is "Not enough items for sale" there while
+    // Magento sells it (#550).
     const errors = (item.errors ?? []).flatMap((error) => (error?.message ? [error.message] : []));
-    if (item.not_available_message && !errors.includes(item.not_available_message)) {
-      errors.push(item.not_available_message);
-    }
     return [
       {
         uid: item.uid,
