@@ -81,7 +81,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 ### A3. Saving a custom URL rewrite that loops
 
 - **Stock 2.4.9:** `UrlRewrite::cleanEntitiesCache()` runs after a rewrite is saved or deleted. For a custom rewrite it follows the redirect chain from the target with no limit, so saving the second rewrite of a loop never returns (measured in P1-6; `HeadlessGraphQl/README.md`, "Saving a custom rewrite").
-- **Ours:** `Plugin/UrlRewriteCacheClean.php`, an **around** plugin on `Magento\UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` in every area (`HeadlessGraphQl/etc/di.xml:5`). It calls core unchanged for every non-custom rewrite and for a chain within the limit (`:36-37`, `:58-59`). Only when the walk from the new or the former target exceeds `MAX_HOPS` does it skip core. Then it cleans the entity the other walk ends on, with core's entity-to-tag map (`etc/di.xml:7-15`), (`:61-69`), and logs the loop (`:47-54`).
+- **Ours:** `Plugin/UrlRewriteCacheClean.php`, an **around** plugin on `Magento\UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` in every area (`HeadlessGraphQl/etc/di.xml:5`). It calls core unchanged for every non-custom rewrite and for a chain within the limit (`:36-37`, `:58-59`). Only when the walk from the new or the former target exceeds `MAX_HOPS` does it skip core. Then it cleans the entity the other walk ends on, with core's entity-to-tag map (`etc/di.xml:7-15`; cleaning at `:61-69`), and logs the loop (`:47-54`).
 - **Why:** P1-6. The E2E fixtures save a loop on purpose, and an admin can too.
 - **Runs on:** every shop, every area (admin, import, CLI).
 - **Upgrade risk:** medium. The plugin depends on the method's name, on its being public, and on core's tag map.
