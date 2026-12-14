@@ -63,3 +63,12 @@ export function imageUrl(src: string, width: number): string {
   if (resizable === null) return src;
   return `${resizable.origin}/img/${ladderWidth(width)}/${resizable.path}`;
 }
+
+/**
+ * Whether two Magento image URLs name the same file: the same original under `/media/`, whatever
+ * copy in Magento's image cache each points at (a product's image roles can carry different cache
+ * hashes for one file). Any other URL is compared as it is.
+ */
+export function sameImageFile(a: string, b: string): boolean {
+  return imageUrl(a, LARGEST) === imageUrl(b, LARGEST);
+}
