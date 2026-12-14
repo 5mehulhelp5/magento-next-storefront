@@ -652,10 +652,25 @@ function accountCardBoard(
   fields: number,
   options: {
     pairs?: Pair[];
+    /** The card region's own pairs (the switch's is added for sign-in and registration). */
+    cardPairs?: Pair[];
+    /** The card's fields refused by the form's rules: the design system's invalid edge. */
+    refused?: string[];
     mask?: { board: string[]; page: string[]; reason: string };
   } = {},
 ) {
   const phone = fields > 0 ? phoneFields(fields) : {};
+  // Sign-in and registration link to each other: a link styled as the board's outline button.
+  const other = { "sign-in": "Create an account", register: "Sign in" }[slot];
+  const switchPair: Pair[] = other
+    ? [
+        {
+          board: `button "${other}"`,
+          page: `link "${other}"`,
+          reason: "it goes to the other page (D-195): a link styled as the board's outline button",
+        },
+      ]
+    : [];
   const mask =
     options.mask &&
     (phone.mask
@@ -675,12 +690,32 @@ function accountCardBoard(
       ...shellRegions(),
       {
         name: "card",
+        ...((options.cardPairs ?? switchPair.length)
+          ? { pairs: [...switchPair, ...(options.cardPairs ?? [])] }
+          : {}),
         board: `${BOARD_ACCOUNT_MAIN} > section`,
         page: `main [data-slot="${slot}"]`,
         owner: P5_2,
         status: "enforced",
         ...phone,
         ...(mask && { mask }),
+        ...(options.refused && {
+          waived: [
+            ...(phone.waived ?? []),
+            ...options.refused.flatMap((element) =>
+              ["Top", "Right", "Bottom", "Left"]
+                .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
+                .map((property) => ({
+                  element,
+                  property,
+                  reason:
+                    "a refused field: the design system's invalid state (`nl-input[aria-invalid]`), which the canvas does not apply to a nested input",
+                  decision:
+                    "spec 11 §1 item 6: states a board does not draw come from the design system",
+                })),
+            ),
+          ],
+        }),
       },
       {
         name: "guest-order",
@@ -3751,7 +3786,17 @@ export const BOARDS: Board[] = [
     1341,
     "light",
     true,
-    accountCardBoard("/register", ["register-refused-fields"], "register", 4),
+    accountCardBoard("/register", ["register-refused-fields"], "register", 4, {
+      refused: ["slot #2", "slot #3"],
+      cardPairs: ["Enter your last name.", "Enter an email address, such as name@example.com."].map(
+        (message, index) => ({
+          board: `paragraph "${message}"`,
+          page: index ? `alert #${index + 1}` : "alert",
+          reason:
+            "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+        }),
+      ),
+    }),
   ),
   board(
     "Account-forgot.dc.html",

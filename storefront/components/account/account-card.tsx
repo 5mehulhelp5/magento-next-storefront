@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
+import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 
 // The account forms' frame (the AuthCard boards; #555, D-195): one card, 442 px wide, holding the
@@ -66,5 +67,18 @@ export function AccountSwitch({
         {label}
       </Link>
     </div>
+  );
+}
+
+/**
+ * A submit's words, and while it sends its spinner before them: inline, on the text's baseline and
+ * a space apart, as the AuthForm board draws the icon inside the button's label.
+ */
+export function SubmitLabel({ pending, label }: { pending: boolean; label: string }) {
+  if (!pending) return label;
+  return (
+    <span>
+      <Spinner className="inline align-baseline" /> {label}
+    </span>
   );
 }

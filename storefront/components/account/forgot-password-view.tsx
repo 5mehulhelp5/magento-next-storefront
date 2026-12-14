@@ -3,7 +3,7 @@
 import { ChevronLeftIcon } from "lucide-react";
 import { useState } from "react";
 
-import { AccountCard, AccountHeading } from "@/components/account/account-card";
+import { AccountCard, AccountHeading, SubmitLabel } from "@/components/account/account-card";
 import {
   FieldView,
   Notice,
@@ -15,7 +15,6 @@ import { useFieldForm } from "@/components/forms/field-form";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
-import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { requestPasswordReset } from "@/lib/customer/action";
 
@@ -77,8 +76,10 @@ export function ForgotPasswordView() {
           aria-busy={field.pending || undefined}
           className={buttonVariants({ size: "lg", busy: field.pending, className: "w-full" })}
         >
-          {field.pending && <Spinner />}
-          {t(field.pending ? "account.sendingLink" : "account.sendLink")}
+          <SubmitLabel
+            pending={field.pending}
+            label={t(field.pending ? "account.sendingLink" : "account.sendLink")}
+          />
         </button>
         {sentTo !== null && !field.formError && (
           <Notice tone="success" compact>

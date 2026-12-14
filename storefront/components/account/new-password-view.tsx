@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { AccountCard, AccountHeading } from "@/components/account/account-card";
+import { AccountCard, AccountHeading, SubmitLabel } from "@/components/account/account-card";
 import {
   Notice,
   useFailureMessage,
@@ -15,7 +15,6 @@ import { signedIn } from "@/components/wishlist/signed-in";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
-import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { setNewPassword } from "@/lib/customer/action";
 
@@ -111,8 +110,10 @@ export function NewPasswordView() {
           aria-busy={pending || undefined}
           className={buttonVariants({ size: "lg", busy: pending, className: "w-full" })}
         >
-          {pending && <Spinner />}
-          {t(pending ? "account.saving" : "account.saveAndSignIn")}
+          <SubmitLabel
+            pending={pending}
+            label={t(pending ? "account.saving" : "account.saveAndSignIn")}
+          />
         </button>
       </form>
     </AccountCard>

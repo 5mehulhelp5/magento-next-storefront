@@ -8,14 +8,18 @@ import {
   useProtectedAction,
   useQuery,
 } from "@/components/account/form-parts";
-import { AccountCard, AccountHeading, AccountSwitch } from "@/components/account/account-card";
+import {
+  AccountCard,
+  AccountHeading,
+  AccountSwitch,
+  SubmitLabel,
+} from "@/components/account/account-card";
 import { CheckboxField, TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { CheckEmailView } from "@/components/account/check-email-view";
 import { signedIn } from "@/components/wishlist/signed-in";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Link } from "@/components/ui/link";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { register, signIn } from "@/lib/customer/action";
 import { NEXT_MAX_LENGTH } from "@/lib/customer/limits";
@@ -145,8 +149,10 @@ export function SignInView() {
           aria-busy={pending || undefined}
           className={buttonVariants({ size: "lg", busy: pending, className: "w-full" })}
         >
-          {pending && <Spinner />}
-          {t(pending ? "account.signingIn" : "account.signIn")}
+          <SubmitLabel
+            pending={pending}
+            label={t(pending ? "account.signingIn" : "account.signIn")}
+          />
         </button>
       </form>
       <AccountSwitch
@@ -252,8 +258,10 @@ function RegisterForm({ onCheckEmail }: { onCheckEmail: (email: string) => void 
           aria-busy={pending || undefined}
           className={buttonVariants({ size: "lg", busy: pending, className: "w-full" })}
         >
-          {pending && <Spinner />}
-          {t(pending ? "account.creatingAccount" : "account.createAccount")}
+          <SubmitLabel
+            pending={pending}
+            label={t(pending ? "account.creatingAccount" : "account.createAccount")}
+          />
         </button>
       </form>
       <AccountSwitch
