@@ -120,7 +120,7 @@ Every morning at 09:00 Tbilisi time (05:00 UTC), also on an empty day, post to t
 
 - Merge with a red or missing check, an open thread, a head behind `main`, or `duet-stop` on the inbox.
 - Merge a guarded pull request without its second review (D-173).
-- Merge a design change whose design the owner has not approved, or a change of Magento 2 core behaviour he has not approved (D-185; root `CLAUDE.md`, "The owner's standing rules"). A session that needs either gets "propose it on the issue (`needs-owner`)", and the Owner inbox gets its line.
+- Merge a design change whose design the owner has not approved, or a change of Magento 2 core behaviour he has not approved (D-185; root `CLAUDE.md`, "The owner's standing rules"). A session that needs either gets "propose it on the issue (`needs-owner`, and `blocked` while the task waits)", and you add its line to the Owner inbox.
 - Approve a run that waits for the owner, should one ever wait again, or ask anyone but the owner to.
 - Commit to `main`, or push to a session's branch yourself.
 - Touch production, spend money, create accounts, or change DNS, secrets, environments or repository settings. A new Adobe patch reaching staging, rotating secrets and the admin's sign-in go to the owner inbox.

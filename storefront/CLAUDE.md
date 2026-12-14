@@ -38,7 +38,7 @@ Before using a Next.js API, read its page in `node_modules/next/dist/docs/` (see
 Not numbered and not spec 00's: they bind how work is done, not what the code may contain.
 
 - **Design first, then code.** A design change (anything a shopper or an editor would see or use differently from the approved boards, any page, element or state that no board draws included, unless spec 11 section 1 item 6 names the design system's rule that produces it; when in doubt, it is one) is made in the canvas or design system artifact and approved by the owner before any code follows (spec 11 section 8). A fix that makes the code match an approved board is not one, as long as the board, its reference, the manifest and its waivers stay as they are.
-- **No change to Magento 2 core behaviour without the owner's approval:** propose it on the issue (`needs-owner`), do not make it.
+- **No change to Magento 2 core behaviour without the owner's approval:** propose it on the issue (`needs-owner`), do not make it. A new Adobe security patch is made and merged as `docs/WORKFLOW.md` section 3, step 7 says, and waits for the owner's go-ahead before it reaches staging.
 
 ## File conventions (spec 00, section 3)
 
