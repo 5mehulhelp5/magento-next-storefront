@@ -2,6 +2,8 @@
 
 The order of work. Every task names the spec that defines it and a **done when** check. A task is finished only when its check passes and its GitHub issue says how it was checked.
 
+Since 2026-12-14 the work is bounded by v1 (D-191, `docs/V1.md`). A task here that is not in v1 is on the later list, and it is not worked on until v1 is closed.
+
 ## Overview
 
 On 2026-11-22 every phase got its own number: Design became Phase 4, and Cart and account, Checkout and Hardening moved to Phases 5, 6 and 7, with their task IDs (P4-n became P5-n, P5-n became P6-n, P6-n became P7-n). The old → new table is in `DECISIONS.md`, D-093.
