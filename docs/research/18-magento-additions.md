@@ -51,7 +51,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 | C3 | The demo catalogue | `Shubo_SampleCatalog` (Composer package, **not read**) | local, staging, the demo's production | unknown: not read | Demo only (D-044, D-047) |
 | C4 | Demo and test configuration: `shubo_headless/listing/attributes = material,fit`, the E2E control token | `cli/setup:351,356` | every stack `cli/setup` runs on | none | Demo/test only |
 
-**Findings for the owner** (details at the end): **F1.** The test-fixture module and both demo modules are enabled in the committed module list, and `cli/setup` installs all three on every stack. The "disabled in production" step that spec 08 promises exists nowhere yet, and P7-1 does not name it. **F2.** `cli/setup` points mail at Mailpit on every stack. **F3.** The sample catalogue was not read.
+**Findings for the owner** (details at the end): **F1.** The test-fixture module and both demo modules are enabled in the committed module list, and `cli/setup` installs all three on every stack. The "disabled in production" step that spec 08 promises exists nowhere yet, and P7-1 does not name it. **F2.** `cli/setup` points mail at Mailpit on every stack, and writes it again on every run (filed with F1 in #557). **F3.** The sample catalogue was not read.
 
 ---
 
@@ -278,7 +278,7 @@ From spec 08 (table in section 3, section 7) only: the demo shop's fashion catal
 
 **F1 — The test and demo modules have no off switch yet.** `app/etc/config.php:372,376,377` enables `Shubo_DemoContent`, `Shubo_SampleCatalog` and `Shubo_E2eFixtures`. `cli/setup` installs all three on every stack it builds (`:326-364`), with no `STACK` condition. Spec 08 section 3 says "the production deploy leaves the module disabled (it is enabled in the committed `app/etc/config.php`, so that deploy disables it)". There is no production deploy yet, and P7-1's roadmap text (`docs/ROADMAP.md:212`) does not name this step. A real shop set up with today's `cli/setup` would get test routes, plugins on core and demo content. The routes would answer 404 without a token, but `cli/setup:356` writes one. This was read, not run. Filed as #557 so it is not lost. No change is proposed here beyond naming the step.
 
-**F2 — Mail goes to Mailpit on every stack.** `cli/setup:306-309` sets SMTP to `mail:1025` unconditionally, on staging too (intended, `magento/README.md`, "Staging server": Mailpit is installed there). P7-1 names "an SMTP provider" for production, so it is covered there. It is noted here because it is a core configuration value a real shop must not keep.
+**F2 — Mail goes to Mailpit on every stack.** `cli/setup:306-309` sets SMTP to `mail:1025` unconditionally, on staging too (intended, `magento/README.md`, "Staging server": Mailpit is installed there). It does this on every run, with no `STACK` condition. A production deploy that runs `cli/setup`, as staging's deploy does, would therefore put mail back on Mailpit each time, whatever SMTP provider P7-1 set up. P7-1's "an SMTP provider" does not cover this, because it names no change to `cli/setup`. Filed with F1 in #557, whose wanted state includes "writes no … Mailpit SMTP settings".
 
 **F3 — The sample catalogue was not audited.** See C3.
 
