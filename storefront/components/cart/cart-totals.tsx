@@ -26,6 +26,7 @@ export function CartTotals({
   const t = useTranslator();
   const rule = page ? "border-t pt-2" : "border-t pt-1.5";
   return (
+    // gap-x-4 is the Total amount's -ms-4 ps-4: the two change together, or the rule splits (#545).
     <dl data-slot="cart-totals" className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
       <dt>{t("cart.subtotal")}</dt>
       <dd className="figure m-0 text-right">
@@ -47,7 +48,7 @@ export function CartTotals({
       <dt className={`font-semibold ${rule}`}>{t("cart.total")}</dt>
       <dd
         data-slot="cart-total"
-        className={`figure m-0 -ml-4 pl-4 text-right text-lg leading-6 font-medium ${rule}`}
+        className={`figure m-0 -ms-4 ps-4 text-right text-lg leading-6 font-medium ${rule}`}
       >
         {cart ? (
           <Figure value={cart.total} updating={updating} money={money} t={t} />
