@@ -162,7 +162,8 @@ async function readCart(cartId: string) {
     },
     body: JSON.stringify({
       query: `query($id: String!) { cart(cart_id: $id) { total_quantity
-        prices { grand_total { value } } itemsV2 { items { ${LINE_FIELDS} } } } }`,
+        prices { grand_total { value } }
+        itemsV2(sort: { field: ITEM_ID, order: DESC }, pageSize: 100) { items { ${LINE_FIELDS} } } } }`,
       variables: { id: cartId },
     }),
   });
@@ -256,20 +257,25 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
       description: `total_quantity ${cart.total_quantity}, grand_total ${cart.prices?.grand_total?.value}; ${cart.itemsV2.items.filter((line) => line === null).length} null lines; errors ${JSON.stringify(errors.map((e) => e.message))}`,
     });
 
-    // Magento: every unbuyable line carries `errors` (with the inventory check on cart load on).
+    // Every line's three fields, in the failure message of any assertion below: the job's log shows
+    // them when the step's artifact cannot be opened.
+    const fields = JSON.stringify([...bySku.entries()]);
+    // Magento: every unbuyable line carries `errors` with a message the storefront can show (with
+    // the inventory check on cart load on). The read uses the storefront's own `itemsV2` arguments.
     for (const sku of Object.values(UNBUYABLE)) {
+      const messages = (bySku.get(sku)?.errors ?? []).map((e) => e.message).filter(Boolean);
       expect(
-        bySku.get(sku)?.errors?.length ?? 0,
-        `${sku} carries Magento's errors`,
+        messages.length,
+        `${sku} carries a message of Magento's; lines: ${fields}`,
       ).toBeGreaterThan(0);
     }
     // The backorder line is there, at its quantity, with no error.
-    expect(bySku.get("E2E-BACKORDER")?.quantity).toBe(3);
-    expect(bySku.get("E2E-BACKORDER")?.errors ?? []).toEqual([]);
+    expect(bySku.get("E2E-BACKORDER")?.quantity, fields).toBe(3);
+    expect(bySku.get("E2E-BACKORDER")?.errors ?? [], fields).toEqual([]);
     // Magento 2.4.9 drops a disabled product's line from the cart it answers (its quote item
     // collection marks the item deleted: `Quote\Model\ResourceModel\Quote\Item\Collection::
     // _assignProducts`, the same path as a deleted product), with no error of its own.
-    expect(bySku.has(DISABLED)).toBe(false);
+    expect(bySku.has(DISABLED), fields).toBe(false);
 
     // The shopper's view of the same cart.
     await setCartCookie(page.context(), cartId);
@@ -279,7 +285,10 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
       lines(page).filter({ has: page.locator('[data-slot="cart-line-name"]', { hasText: name }) });
     for (const name of ["E2E Paging 48", "E2E Paging 49", "E2E Configurable", "E2E Bundle"]) {
       await expect(line(name), `${name} is one line`).toHaveCount(1);
-      await expect(line(name).getByRole("alert"), `${name} is marked`).toBeVisible();
+      await expect(
+        line(name).getByRole("alert"),
+        `${name} is marked; lines: ${fields}`,
+      ).toBeVisible();
     }
     await expect(line("E2E Backorder")).toHaveCount(1);
     await expect(line("E2E Backorder").getByRole("alert")).toHaveCount(0);
