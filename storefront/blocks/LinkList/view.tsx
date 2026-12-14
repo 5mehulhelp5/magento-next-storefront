@@ -6,18 +6,11 @@ import { surface } from "@/blocks/shared/options";
 import type { Background } from "@/blocks/shared/options";
 import type { BlockPlacement } from "@/blocks/shared/placement";
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 
 /** A link of a list, as the footer draws it: muted, ink and underlined on hover. */
 export const LIST_LINK =
   "wrap-label text-muted-foreground transition-colors outline-none hover:text-foreground hover:underline focus-visible:focus-ring";
-
-/**
- * A link of the box: underlined, in the text colour (the boards' `wf-link`). Not
- * `textLinkVariants()`: it has no 2 px hover line; that line is the primitive's own, and no board
- * draws it (#537).
- */
-const BOX_LINK =
-  "wrap-label text-foreground underline underline-offset-3 outline-none focus-visible:focus-ring";
 
 /**
  * A list's links as a named navigation region. `column`: its heading over the links, as the footer
@@ -57,7 +50,11 @@ export function LinkListView({
         <ul role="list" className="contents">
           {links.map((link, index) => (
             <li key={index} className="contents">
-              <Link href={link.href} className={BOX_LINK}>
+              {/* The boards' text link (`wf-link`, #537), in the text colour. */}
+              <Link
+                href={link.href}
+                className={textLinkVariants({ className: "wrap-label text-foreground" })}
+              >
                 {link.label}
               </Link>
             </li>
