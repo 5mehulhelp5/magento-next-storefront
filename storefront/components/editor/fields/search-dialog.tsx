@@ -186,6 +186,7 @@ export function SearchDialog<T>({
               <li key={view.key}>
                 <button
                   // primitive-exception: a result row of the editor's picker list (image, name, SKU), not a button's look
+                  // The ring is drawn 2 px inside the row: the list scrolls, so it clips anything outside (#568).
                   type="button"
                   data-result={view.key}
                   aria-pressed={multiple ? isSelected : undefined}
@@ -202,7 +203,7 @@ export function SearchDialog<T>({
                       );
                     }
                   }}
-                  className="flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left hover:bg-muted disabled:opacity-50 aria-pressed:border-foreground aria-pressed:bg-muted"
+                  className="flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:focus-ring focus-visible:-outline-offset-2 disabled:opacity-50 aria-pressed:border-foreground aria-pressed:bg-muted"
                 >
                   {view.imageUrl ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- an editor-only thumbnail of Magento's own URL

@@ -3,6 +3,7 @@ import { XIcon } from "lucide-react";
 import { filterLabel } from "@/components/listing/facet-label";
 import { ListingLink } from "@/components/listing/listing-link";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { buildListingUrl, clearFilters, removeFilter } from "@/lib/catalog/listing-url";
 import type { Facet, ListingParams } from "@/lib/catalog/types";
 import type { MoneyFormat } from "@/lib/format/money";
@@ -65,12 +66,10 @@ export function ActiveFilters({
           </ListingLink>
         );
       })}
-      {/* Not `textLinkVariants({ size: "sm" })`: the boards' 13 px text link with no
-          2 px hover line: that line is the primitive's own, and no board draws it (#537). */}
       <ListingLink
         href={buildListingUrl(path, clearFilters(params), query)}
         data-slot="filter-chips-clear"
-        className="text-[13px] leading-5 underline underline-offset-3 outline-none focus-visible:focus-ring"
+        className={textLinkVariants({ size: "sm", className: "leading-5" })}
       >
         {t("listing.clearFilters")}
       </ListingLink>

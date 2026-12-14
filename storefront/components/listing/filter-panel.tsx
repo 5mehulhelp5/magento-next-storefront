@@ -11,6 +11,7 @@ import { ListingLink } from "@/components/listing/listing-link";
 import { useListingState } from "@/components/listing/listing-store";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
 import { Placeholder } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import {
   Disclosure,
   DisclosureIcon,
@@ -202,10 +203,10 @@ function FacetSection({
           closed="hidden"
           className="mt-2.5"
           summary={
-            // Not `textLinkVariants({ size: "sm" })`: the disclosure's own trigger (its cursor and
-            // focus ring), drawn as the boards' 13 px text link with no 2 px hover line: that line is the
-            // primitive's own, and no board draws it (#537).
-            <DisclosureTrigger className="text-[13px] underline underline-offset-3">
+            // The disclosure's own trigger, drawn as the boards' 13 px text link (#537). Both set the
+            // pointer, `outline-none` and the focus ring, to the same values: the classes repeat, and
+            // neither may change one of them without the other.
+            <DisclosureTrigger className={textLinkVariants({ size: "sm" })}>
               <DisclosureState when="closed">
                 {t("listing.facetMore", { count: formatNumber(rest.length, locale) })}
               </DisclosureState>
