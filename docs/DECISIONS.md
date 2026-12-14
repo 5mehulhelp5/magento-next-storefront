@@ -2522,7 +2522,7 @@ Rejected:
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
 
-## D-190 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; no D-number was reserved in the brief, so the next free one)
+## D-190 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; the number assigned by the coordinator, D-187 to D-189 being taken by other pull requests)
 
 **After the card-to-product morph, the product page's main image shows the card's own picture (its `currentSrc`, already in the browser's cache) until the gallery's own file has loaded, then that file alone.** Amends D-134 (the gallery's image while its file loads); the morph's conditions are unchanged.
 
