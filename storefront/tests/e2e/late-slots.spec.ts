@@ -22,10 +22,9 @@ type Viewport = (typeof VIEWPORTS)[keyof typeof VIEWPORTS];
 type Selectors = { slot: string; follower: string; after?: string };
 
 /**
- * The category's frame once revealed (its heading; the frame's own placeholder has none). Before
- * that, the layout's `CategoryFramePlaceholder` draws the grid for every view of the category, a
- * filtered one too, since the layout cannot see the URL: that placeholder is #553's, so the chips'
- * cases are checked from the frame's reveal on.
+ * The category's frame, by its heading. Since #553 (D-193) the frame is written in place, with no
+ * placeholder of its own, so its heading is there from the first paint; the chips' cases are
+ * checked from it on.
  */
 const CATEGORY_FRAME = 'main[data-template="category"] h1';
 

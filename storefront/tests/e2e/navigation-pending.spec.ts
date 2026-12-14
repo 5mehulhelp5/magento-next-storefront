@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { setCartCookie } from "./support/cart";
+
 // The navigation progress line (#553, D-193; approved by the owner in words, no board): a 2 px line
 // along the top of the window, shown only while a click waits for its page and only after 200 ms of
 // waiting, gone when the page commits, standing still under reduced motion. Against
@@ -13,7 +15,14 @@ const PARENT = "/e2e";
 const HOLD_MS = 1500;
 const LINE = '[data-slot="navigation-pending"]';
 
-type Frame = { at: number; line: boolean; transform: string; width: number; heading: string };
+type Frame = {
+  at: number;
+  line: boolean;
+  transform: string;
+  width: number;
+  heading: string;
+  path: string;
+};
 
 // Records every frame from the click on: whether the line is shown (opacity included), its
 // transform and width, and which page heading is shown (the previous page stays in the DOM, hidden
@@ -36,6 +45,7 @@ async function recordFrames(page: Page) {
           transform: line ? getComputedStyle(line).transform : "",
           width: line ? Math.round(line.getBoundingClientRect().width) : 0,
           heading: heading?.textContent?.trim() ?? "",
+          path: location.pathname,
         });
       }
       requestAnimationFrame(tick);
@@ -171,4 +181,88 @@ test("under reduced motion the line stands still across the window", async ({ pa
     expect(frame.transform).toBe("none");
     expect(frame.width).toBe(viewport);
   }
+});
+
+// A link inside an overlay that closes on its click: the overlay, and the link with it, are gone
+// while the page is still on its way, and the line must stay until the page commits (#603).
+async function expectLineUntilCommit(page: Page, path: string) {
+  await page.waitForURL((url) => url.pathname === path);
+  await page.waitForTimeout(200);
+  const seen = await frames(page);
+  const committed = seen.findIndex((frame) => frame.path === path);
+  expect(committed, "the page committed").toBeGreaterThan(0);
+  const firstLine = seen.findIndex((frame) => frame.line);
+  expect(firstLine, "the line is shown while the page is held").toBeGreaterThanOrEqual(0);
+  expect(seen[firstLine]!.at).toBeGreaterThanOrEqual(195);
+  expect(seen[firstLine]!.at).toBeLessThan(400);
+  // Shown on every frame from its first until the address changes, though the link is gone.
+  expect(seen.slice(firstLine, committed).every((frame) => frame.line)).toBe(true);
+  expect(seen[committed - 1]!.at).toBeGreaterThan(HOLD_MS - 100);
+  expect(seen.slice(committed + 1).filter((frame) => frame.line)).toEqual([]);
+  await expect(page.locator(LINE)).toHaveCount(0);
+}
+
+test.describe("a link in an overlay that closes on its click", () => {
+  test("the menu drawer on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(CATEGORY);
+    await page.locator('[data-slot="mobile-nav-trigger"]').click();
+    const drawer = page.getByRole("dialog", { name: en.header.menu });
+    await expect(drawer).toBeVisible();
+    // "New In" is also listed under a closed category; the top-level row is the shown one.
+    const link = drawer.locator('a[href="/new-in"]').filter({ visible: true }).first();
+    await expect(link).toBeVisible();
+    await holdNavigation(page, "/new-in");
+    await recordFrames(page);
+    // Dispatched: no hover or touch, so the drawer's links (prefetch on hover) are not prefetched.
+    await link.dispatchEvent("click");
+    await expect(drawer).toBeHidden();
+    await expectLineUntilCommit(page, "/new-in");
+  });
+
+  test("the cart drawer", async ({ page, context }) => {
+    // A board cart, whose add and cart page the fixture origin has recorded (cart.spec.ts).
+    await setCartCookie(context, "e2e-board-drawer");
+    await page.goto("/linen-wrap-dress?color=10&size=31");
+    const add = page.locator('[data-slot="add-to-cart"]:visible');
+    await expect(add).toBeEnabled();
+    await add.click();
+    const drawer = page.locator('[data-slot="cart-drawer"]');
+    await expect(drawer.locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
+    const view = drawer.getByRole("link", { name: en.cart.viewCart });
+    await expect(view).toBeVisible();
+    await holdNavigation(page, "/cart");
+    await recordFrames(page);
+    await view.dispatchEvent("click");
+    await expect(drawer).toBeHidden();
+    await expectLineUntilCommit(page, "/cart");
+  });
+});
+
+// A site path that answers with a file to save: the browser downloads it and the page stays, while
+// Next.js keeps the link pending for good. The line stops at its limit (`NAVIGATION_PENDING_LIMIT_MS`,
+// 15 s; the clock is run forward here) instead of staying at nine tenths (#603).
+test("a link whose page is a download stops showing the line at its limit", async ({ page }) => {
+  await page.clock.install();
+  await page.route(
+    (url) => url.pathname === "/media/e2e-attachment.pdf",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": 'attachment; filename="care-guide.pdf"',
+        },
+        body: "%PDF-1.4\n%%EOF\n",
+      }),
+  );
+  await page.goto("/default/e2e/attachment-link.test");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "The care guide" }).dispatchEvent("click");
+  await download;
+  await page.clock.runFor(1_000);
+  await expect(page.locator(LINE)).toHaveCount(1);
+  await expect(page).toHaveURL(/\/e2e\/attachment-link\.test$/);
+  await page.clock.runFor(15_000);
+  await expect(page.locator(LINE)).toHaveCount(0);
 });

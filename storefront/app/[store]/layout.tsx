@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import { fontVariables } from "@/app/styles/fonts";
 import { LocaleProvider } from "@/components/shell/locale-provider";
+import { NavigationPendingLine } from "@/components/ui/link";
 import { clientMessages } from "@/lib/i18n/messages";
 import { siteMetadata } from "@/lib/seo/metadata";
 import { siteSeo } from "@/lib/seo/site";
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[store]">) 
             {children}
           </LocaleProvider>
         </div>
+        <NavigationPendingLine />
       </body>
     </html>
   );

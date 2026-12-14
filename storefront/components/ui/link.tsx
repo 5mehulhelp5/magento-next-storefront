@@ -1,8 +1,15 @@
 "use client";
 
 import NextLink, { useLinkStatus } from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ComponentProps, Ref } from "react";
 
 // The only importer of next/link (spec 00, rule 6). Prefetching (spec 02, section 7), with
@@ -234,27 +241,96 @@ function SiteLink({
       }}
     >
       {props.children}
-      <PendingLine />
+      <PendingReporter />
     </NextLink>
   );
 }
 
+// The navigation progress line (#553, D-193): which link's navigation waits for its page, if any.
+// Browser-only, written only in effects (spec 00 rule 14). The line is drawn once, by
+// `NavigationPendingLine` in the store's layout, so it outlives the link that started it: a drawer
+// closes on its link's click, and the link with it, while the page is still on its way.
+type Waiting = { readonly id: string; readonly from: string };
+let waiting: Waiting | null = null;
+let orphanFrame = 0;
+let limitTimer: ReturnType<typeof setTimeout> | undefined;
+const waitingListeners = new Set<() => void>();
+// The line's longest showing. A site path that answers with a file to save (`Content-Disposition:
+// attachment`) leaves the page where it is, and Next.js keeps its link pending for good (#603).
+const NAVIGATION_PENDING_LIMIT_MS = 15_000;
+
+function setWaiting(next: Waiting | null) {
+  cancelAnimationFrame(orphanFrame);
+  orphanFrame = 0;
+  clearTimeout(limitTimer);
+  waiting = next;
+  if (next) {
+    limitTimer = setTimeout(() => {
+      if (waiting === next) setWaiting(null);
+    }, NAVIGATION_PENDING_LIMIT_MS);
+  }
+  for (const listener of waitingListeners) listener();
+}
+
+/** The waiting link is gone: keep the line until the address changes (the page has committed). */
+function orphan(id: string) {
+  if (waiting?.id !== id) return;
+  const { from } = waiting;
+  const watch = () => {
+    if (waiting?.id !== id) return;
+    if (location.href !== from) {
+      setWaiting(null);
+      return;
+    }
+    orphanFrame = requestAnimationFrame(watch);
+  };
+  orphanFrame = requestAnimationFrame(watch);
+}
+
+function subscribeWaiting(listener: () => void) {
+  waitingListeners.add(listener);
+  return () => {
+    waitingListeners.delete(listener);
+  };
+}
+
+/**
+ * Reports this link's navigation to the line while Next.js says it is pending: only when its
+ * prefetch had not answered, and only for the last link clicked.
+ */
+function PendingReporter() {
+  const { pending } = useLinkStatus();
+  const id = useId();
+  const stillPending = useEffectEvent(() => pending);
+  useEffect(() => {
+    if (!pending) return;
+    setWaiting({ id, from: location.href });
+    return () => {
+      // Unmounted while pending (its drawer closed): the navigation goes on without the link.
+      if (stillPending()) orphan(id);
+      else if (waiting?.id === id) setWaiting(null);
+    };
+  }, [pending, id]);
+  return null;
+}
+
 /**
  * The navigation progress line (#553, D-193): a 2 px line in the shop's primary colour along the top
- * of the window while this link's navigation waits for its page. Next.js reports a link as pending
- * only when its prefetch had not answered, and only the last link clicked, so at most one shows. It
- * is drawn into `<body>`, so a transformed ancestor (a drawer) cannot move it, and appears only after
- * 200 ms (`animate-navigation-pending`), so a quick navigation shows nothing.
+ * of the window while a link's navigation waits for its page, rendered once by the store's layout.
+ * It appears only after 200 ms (`animate-navigation-pending`), so a quick navigation shows nothing.
  */
-function PendingLine() {
-  const { pending } = useLinkStatus();
-  if (!pending) return null;
-  return createPortal(
+export function NavigationPendingLine() {
+  const shown = useSyncExternalStore(
+    subscribeWaiting,
+    () => waiting !== null,
+    () => false,
+  );
+  if (!shown) return null;
+  return (
     <span
       aria-hidden
       data-slot="navigation-pending"
       className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 origin-left animate-navigation-pending bg-primary motion-reduce:animate-navigation-pending-static"
-    />,
-    document.body,
+    />
   );
 }

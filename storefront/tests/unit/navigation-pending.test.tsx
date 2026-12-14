@@ -4,11 +4,12 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Link } from "@/components/ui/link";
+import { Link, NavigationPendingLine } from "@/components/ui/link";
 
-// The navigation progress line (#553, D-193): the Link wrapper draws it into <body> while next/link
-// reports the link as pending. Its timing (200 ms), motion and reduced motion are the browser
-// test's (tests/e2e/navigation-pending.spec.ts); this checks where it goes and when it is there.
+// The navigation progress line (#553, D-193): links report while next/link says they are pending,
+// and the store's layout draws one line (`NavigationPendingLine`), which outlives a link removed
+// while its navigation waits (a drawer that closes on the click). Its timing (200 ms), motion and
+// reduced motion are the browser test's (tests/e2e/navigation-pending.spec.ts).
 const status = vi.hoisted(() => ({ pending: false }));
 vi.mock("next/link", () => ({
   useLinkStatus: () => ({ pending: status.pending }),
@@ -18,12 +19,23 @@ vi.mock("next/link", () => ({
 let container: HTMLDivElement;
 let root: Root;
 
-const render = () => act(() => root.render(<Link href="/women">Women</Link>));
-const line = () => document.body.querySelector('[data-slot="navigation-pending"]');
+const render = (withLink = true, href = "/women") =>
+  act(() =>
+    root.render(
+      <>
+        <div data-slot="page">{withLink ? <Link href={href}>Women</Link> : null}</div>
+        <NavigationPendingLine />
+      </>,
+    ),
+  );
+const line = () => container.querySelector('[data-slot="navigation-pending"]');
+const frame = () =>
+  act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   status.pending = false;
+  history.replaceState(null, "", "/start");
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -35,19 +47,22 @@ afterEach(() => {
 });
 
 describe("the navigation progress line", () => {
-  it("is absent while the link is not pending, and the link holds only its own content", () => {
+  it("is absent while no link is pending, and the link holds only its own content", () => {
     render();
     expect(line()).toBeNull();
-    expect(container.innerHTML).toBe('<a href="/women">Women</a>');
+    expect(container.querySelector('[data-slot="page"]')?.innerHTML).toBe(
+      '<a href="/women">Women</a>',
+    );
   });
 
-  it("is drawn into <body>, outside the link, while the link is pending, and removed after", () => {
+  it("is drawn once, outside the link, while a link is pending, and removed after", () => {
     status.pending = true;
     render();
     const shown = line();
     expect(shown).not.toBeNull();
-    expect(shown?.parentElement).toBe(document.body);
-    expect(container.querySelector('[data-slot="navigation-pending"]')).toBeNull();
+    expect(
+      container.querySelector("a")?.querySelector('[data-slot="navigation-pending"]'),
+    ).toBeNull();
     expect(shown?.getAttribute("aria-hidden")).toBe("true");
     for (const name of [
       "fixed",
@@ -67,9 +82,24 @@ describe("the navigation progress line", () => {
     expect(line()).toBeNull();
   });
 
+  it("outlives a link removed while pending, until the address changes", async () => {
+    status.pending = true;
+    render();
+    expect(line()).not.toBeNull();
+    // The drawer closes on the click: the link goes while its navigation waits.
+    render(false);
+    await frame();
+    expect(line()).not.toBeNull();
+    // The page commits: Next.js updates the address.
+    history.pushState(null, "", "/women");
+    await frame();
+    await frame();
+    expect(line()).toBeNull();
+  });
+
   it("is not drawn for a plain anchor, which navigates the browser itself", () => {
     status.pending = true;
-    act(() => root.render(<Link href="https://example.com/">Elsewhere</Link>));
+    render(true, "https://example.com/");
     expect(line()).toBeNull();
   });
 });

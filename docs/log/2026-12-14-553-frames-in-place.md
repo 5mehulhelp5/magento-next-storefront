@@ -56,7 +56,7 @@
 
 **The navigation progress line (2026-12-14).** The owner approved it in words, with no board, after reading the correction ("Okay got it. lets try ur suggested approach and I will see how it goes"): D-193, spec 07 section 4.2.
 - **Built:** `PendingLine` in `components/ui/link.tsx`, Next.js's `useLinkStatus`, drawn into `<body>`. Its animations are in `tokens.css`: shown after 200 ms, grows while it waits, stands still at full width under reduced motion. The colour is `primary`, the brand colour; `accent` is the grey hover surface.
-- **Where it shows:** every navigation through the Link wrapper to a site path. Not `router.push`, back and forward, or hard navigations.
+- **Where it shows:** a navigation by a link through the Link wrapper to a site path, in the page or in a drawer. Not the listing's filter, sort and page links (they go through the listing's router; the grid dims), `router.push`, back and forward, or hard navigations.
 - **Verified** (fixture origin, local Chromium through an uncommitted config change):
   - `tests/e2e/navigation-pending.spec.ts`: 20/20 (4 cases × 5 runs, fresh server).
     - It does not show on a click whose page segments (the listing's and the count's) were prefetched.
@@ -71,13 +71,25 @@
 
 **The listing's controls built twice (design job, `/cart` 283.6 KB > 280).**
 - **Cause:** taking the frame's placeholder out of the category layout dropped the layout's import of `FiltersSpace`. Turbopack then built the layout its own copy of the listing's controls: chunk `2kufnnyvxrdq3`, the same module ids as `3bgqv79j3qs6z` minus that one module, which went into a 772 B chunk of its own.
-- **Cost:** about 6.2 KB on every category page and on any page whose links fully prefetch a category.
+- **Cost:** a cold load downloaded about 6.2–6.3 KB more script on a category page and on any page whose links fully prefetch a category. The bundle stats list one copy per route, a different one for search.
 - **Measured** (fixture-origin build, the design test's own method: script `encodedDataLength`, one cold load at 390 × 844; it reproduces CI's 283.6 exactly):
   - branch against `main` 4735da5: `/cart` 283.6 against 277.4; home 258.4 against 252.9; category 274.8 against 268.5;
   - with the fix: 277.5, 253.0 and 268.6.
 - **Fix:** a commented import of `filters-space` in the layout (the coordinator's choice; the empty cart's links were left as they are).
 - **Guard:** `check:bundles` now fails when the category, refine and search routes do not share one chunk for the controls. It fails the build without the import and passes `main`'s; 3 new unit cases.
 - **Headroom and pages:** D-193. The 404 page is already over 280 KB on `main` (289.2) and is not budget-checked.
+
+**The line in a closing drawer (#603's second review).** On a phone, the menu drawer closes on its link's click. The line was a child of that link, so it went with it about 20 ms after it appeared, the review measured. The cart drawer's links did the same.
+- **Fix:** each link now only reports while `useLinkStatus` says it is pending. The store's layout draws the one line (`NavigationPendingLine`). A link removed while pending leaves the line until the address changes.
+- **Limit:** a site path that answers with a download leaves the page where it is, and Next.js keeps the link pending for good. Measured: the line stayed past 6 s. It now stops after 15 s.
+- **Docs:** the listing's filter, sort and page links never showed the line (they go through the listing's router), and the docs now say so. The stale `CategoryFramePlaceholder` names are fixed. The duplicate's cost is stated as measured.
+- **Verified** (fixture origin, local Chromium through an uncommitted config change):
+  - `navigation-pending.spec.ts`: 7 cases, each passing in 2 or 3 runs.
+    - The two drawer cases are new, plus the download case (clock run forward).
+    - With the fix undone (a removed link drops the line at once), both drawer cases fail.
+  - The unit test has 4 cases.
+  - The whole suite and the byte measurements are in the pull request.
+- **Rule 14:** its example in spec 00 and in `storefront/CLAUDE.md`, a guarded path, now names the line's waiting link beside the scroll-settle listeners.
 
 ## Later
 

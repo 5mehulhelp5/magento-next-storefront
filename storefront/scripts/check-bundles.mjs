@@ -33,8 +33,9 @@
 
 // And it fails when the listing's controls are built twice (#553, D-193). Turbopack builds one chunk
 // per set of client modules an entry needs, so the category layout, whose set differed from the
-// listing views' by one module, got its own copy of all the shared ones: about 6 KB more on every
-// category page, which then loaded both copies, and on every page that fully prefetches a category.
+// listing views' by one module, got its own copy of all the shared ones, apart from search's. A cold
+// load of a category page, or of a page that fully prefetches one, then downloaded about 6.3 KB more
+// script (measured on #603; the bundle stats list one copy per route, a different one for search).
 // So the listing routes (`LISTING_ROUTES`) must each load the module that exports `FilterDrawer`
 // from exactly one chunk, the same one for all, by their first-load chunks in
 // `diagnostics/route-bundle-stats.json`. None found fails too, so a change in Turbopack's output

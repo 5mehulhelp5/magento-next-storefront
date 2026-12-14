@@ -6,10 +6,10 @@ import { CategoryHeader } from "@/components/category/category-header";
 import { FilterDrawer } from "@/components/listing/filter-drawer";
 import { FilterPanel } from "@/components/listing/filter-panel";
 // Not rendered here: imported so that this layout's browser modules are the same set as the views'
-// (the grid's placeholder holds it), and Turbopack puts the listing's controls in one shared chunk.
-// Without it the layout gets a second copy of them, about 6 KB more on every category page and on
-// every page that fully prefetches a category (#553, D-193). `check:bundles` names a duplicate; the
-// pages' byte budgets catch its cost.
+// (the grid's placeholder holds it), and Turbopack builds the listing's controls into one chunk.
+// Without it the category routes got their own copy of them, apart from search's: measured, a cold
+// load of a category page, or of a page that fully prefetches one, downloaded about 6.3 KB more
+// script (#553, D-193). `check:bundles` names the split; the pages' byte budgets catch its cost.
 import "@/components/listing/filters-space";
 import { ListingCountAnnouncer, ListingStoreProvider } from "@/components/listing/listing-store";
 import { SortControl } from "@/components/listing/sort-control";
