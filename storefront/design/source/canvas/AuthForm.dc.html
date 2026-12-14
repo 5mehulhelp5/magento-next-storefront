@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account form (proposal #555)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="nl-tokens.css">
+<link rel="stylesheet" href="ds/northloom/components/bundle.css">
+<script src="ds/northloom/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap">
+<style>body{margin:0} .auth-form .nl-btn { width: 100%; justify-content: center; } .auth-form .nl-field { max-width: none; }</style>
+</helmet>
+<div class="wf auth-form {{notesClass}}" data-theme="{{theme}}" style="width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 20px; background: transparent;">
+
+<sc-if value="{{pForgot}}" hint-placeholder-val="{{ false }}">
+<a href="#" class="wf-link" style="display: inline-flex; gap: 4px; align-items: center; font-size: 13px; line-height: 18px; width: fit-content;"><x-import component-from-global-scope="NorthLoom.Icon" name="chevron-left"></x-import>Back to sign in</a>
+</sc-if>
+
+<sc-if value="{{pCheck}}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="NorthLoom.Icon" name="info" size="{{s24}}"></x-import>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<h1 class="heading" style="margin: 0; font-size: 32px; line-height: 38px;">{{title}}</h1>
+<p class="wf-muted" style="margin: 0;">{{intro}}</p>
+</div>
+
+<sc-if value="{{alert}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--destructive) 10%, var(--background)); color: var(--destructive); font-size: 13px; line-height: 18px;">
+<x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert"></x-import><span>{{alert}}<sc-if value="{{alertLink}}" hint-placeholder-val="{{ false }}"> <a href="#" class="wf-link" style="color: inherit;">{{alertLink}}</a>.</sc-if></span>
+</div>
+</sc-if>
+
+<sc-if value="{{pCheck}}" hint-placeholder-val="{{ false }}">
+<p class="wf-muted" style="margin: 0;">Nothing arrived? Check your spam folder, or <a href="#" class="wf-link" style="color: var(--foreground);">send the link again</a>.</p>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--success) 10%, var(--background)); color: var(--success); font-size: 13px; line-height: 18px;"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-check"></x-import><span>{{sentText}}</span></div>
+</sc-if>
+<span class="wf-tag">After registering when Magento's account confirmation is on (spec 05 §3); the link opens /customer/account/confirm, then sign-in</span>
+</sc-if>
+<sc-if value="{{hasForm}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px;">
+<sc-if value="{{pRegister}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start;">
+<x-import component-from-global-scope="NorthLoom.Field" id="a-fn" label="First name" error="{{fnError}}"><x-import component-from-global-scope="NorthLoom.Input" default-value="{{fn}}" autocomplete="given-name"></x-import></x-import>
+<x-import component-from-global-scope="NorthLoom.Field" id="a-ln" label="Last name" error="{{lnError}}"><x-import component-from-global-scope="NorthLoom.Input" default-value="{{ln}}" autocomplete="family-name"></x-import></x-import>
+</div>
+</sc-if>
+<x-import component-from-global-scope="NorthLoom.Field" id="a-em" label="Email" description="{{emailHelp}}" error="{{emailError}}"><x-import component-from-global-scope="NorthLoom.Input" type="email" default-value="{{email}}" style="max-width: none;"></x-import></x-import>
+<sc-if value="{{hasPassword}}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="NorthLoom.Field" id="a-pw" label="{{pwLabel}}" description="{{pwRule}}" error="{{pwError}}"><x-import component-from-global-scope="NorthLoom.Input" type="password" default-value="{{pw}}" style="max-width: none;"></x-import></x-import>
+</sc-if>
+<sc-if value="{{pSignIn}}" hint-placeholder-val="{{ true }}">
+<a href="#" class="wf-link" style="font-size: 13px; line-height: 18px; width: fit-content;">Forgot your password?</a>
+</sc-if>
+<sc-if value="{{pRegister}}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="NorthLoom.Checkbox" label="Email me about new arrivals and offers"></x-import>
+</sc-if>
+<sc-if value="{{pending}}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="NorthLoom.Button" size="lg" aria-disabled="true" ><x-import component-from-global-scope="NorthLoom.Icon" name="loader-circle" class-name="nl-spin"></x-import> {{pendingLabel}}</x-import>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="NorthLoom.Button" size="lg" >{{action}}</x-import>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--success) 10%, var(--background)); color: var(--success); font-size: 13px; line-height: 18px;"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-check"></x-import><span>{{sentText}}</span></div>
+</sc-if>
+<span class="wf-tag">{{note}}</span>
+</div>
+</sc-if>
+
+<sc-if value="{{hasSwitch}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border);">
+<p style="margin: 0; font-weight: 500;">{{switchText}}</p>
+<x-import component-from-global-scope="NorthLoom.Button" variant="outline" size="lg" >{{switchAction}}</x-import>
+<span class="wf-tag">A link to {{switchHref}}, which keeps ?next=</span>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"page":{"editor":"enum","options":["signin","register","forgot","newpassword","checkemail"],"default":"signin"},"state":{"editor":"enum","options":["default","error","submitting","sent"],"default":"default"},"notes":{"editor":"boolean","default":true},"$preview":{"width":360,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const notes = this.props.notes ?? true;
+    const page = this.props.page ?? 'signin';
+    const state = this.props.state ?? 'default';
+    const err = state === 'error', pending = state === 'submitting';
+    const rule = 'At least 8 characters, with three of: lower case, upper case, digits, symbols.';
+    const pages = {
+      signin: {
+        title: 'Sign in', intro: 'Welcome back. Sign in to see your orders and check out faster.',
+        action: 'Sign in', pendingLabel: 'Signing in…',
+        switchText: 'New here?', switchAction: 'Create an account', switchHref: '/register',
+        alert: err ? 'The email or password is not correct. Check them and try again.' : undefined,
+        email: state === 'default' ? undefined : 'anna.berg@example.com', pw: state === 'default' ? undefined : 'xxxxxxxxxx',
+        note: 'Bot check runs in the action (spec 05 §3). The same refusal whether the address or the password is wrong'
+      },
+      register: {
+        title: 'Create an account', intro: 'Follow your orders, save addresses and check out faster.',
+        action: 'Create account', pendingLabel: 'Creating your account…',
+        switchText: 'Already have an account?', switchAction: 'Sign in', switchHref: '/sign-in',
+        fn: state === 'default' ? undefined : 'Anna', ln: state === 'default' ? undefined : (err ? undefined : 'Berg'),
+        email: state === 'default' ? undefined : (err ? 'anna.berg@' : 'anna.berg@example.com'),
+        pw: state === 'default' ? undefined : 'xxxxxxxxxx',
+        lnError: err ? 'Enter your last name.' : undefined,
+        emailError: err ? 'Enter an email address, such as name@example.com.' : undefined,
+        pwRule: rule,
+        note: "Password rule text from Magento's configuration; with confirmation on, \"Check your email\" replaces the form"
+      },
+      forgot: {
+        title: 'Reset your password', intro: "Enter your account's email. We send a link to set a new password.",
+        action: 'Send the link', pendingLabel: 'Sending the link…',
+        email: state === 'default' ? undefined : (err ? 'anna.berg@' : 'anna.berg@example.com'),
+        emailError: err ? 'Enter an email address, such as name@example.com.' : undefined,
+        note: 'The same answer whether or not the account exists. Bot check in the action (spec 05 §3)'
+      },
+      newpassword: {
+        title: 'Set a new password', intro: 'Choose a new password for your account. We sign you in with it.',
+        action: 'Save and sign in', pendingLabel: 'Saving…',
+        emailHelp: "The link from the welcome email doesn't carry it, so we ask.",
+        email: state === 'default' ? undefined : 'anna.berg@example.com', pw: state === 'default' ? undefined : 'xxxxxxxxxx',
+        pwLabel: 'New password', pwRule: rule,
+        alert: err ? 'This link has expired.' : undefined, alertLink: err ? 'Send a new one' : undefined,
+        note: '/customer/account/createPassword, the e-mail link\'s path (spec 05 §3). A token Magento refuses reads as an expired link'
+      },
+      checkemail: {
+        title: 'Check your email', intro: 'We sent a confirmation link to anna.berg@example.com. Open it to finish creating your account.',
+        note: ''
+      }
+    };
+    const p = pages[page];
+    return Object.assign({
+      theme: this.props.theme, notesClass: notes ? '' : 'wf-hide-notes',
+      pSignIn: page === 'signin', pRegister: page === 'register', pForgot: page === 'forgot', pCheck: page === 'checkemail', hasForm: page !== 'checkemail', s24: 24, pwLabel: 'Password',
+      hasPassword: page !== 'forgot', hasSwitch: page === 'signin' || page === 'register',
+      pending, idle: !pending, sent: state === 'sent', sentText: page === 'checkemail' ? 'We sent the link again to anna.berg@example.com.' : 'If an account exists for anna.berg@example.com, the link is on its way. It is valid for [1 day].'
+    }, p);
+  }
+}
+</script>
+</body>
+</html>
