@@ -1,15 +1,15 @@
 {
   "designSystem": {
     "url": "https://claude.ai/artifact/3zwEq3x3M5E1gn4BaJ4LRf",
-    "version": "1795325154-53df"
+    "version": "1797284963-53d3"
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797269832-a2f9",
+    "version": "1797284963-57d7",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-14T17:38:25.238Z",
+  "pulledAt": "2026-12-14T21:50:10.822Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -104,13 +104,13 @@
     "canvas/StatusPage.dc.html": "2d5a94c55de60c92b071ea2c900c0d60d563995186c4573607998f48c945f054",
     "canvas/Unavailable-mobile.dc.html": "4295155c8167c5da2f4e3dc7f07f4e3d4a7862afffc508fa1b8a2428de101237",
     "canvas/canvas.json": "8c824422938b19358da3ea7fb4677d0dd940ce441719744eb47d70b7a2b03689",
-    "canvas/ds/northloom/README.md": "b0e2312cfde68c8450d5134e151340c945a250280c690a58c26c749b466fe7a9",
-    "canvas/ds/northloom/components/bundle.css": "749f90893fc3d28ff928f50d94bf3941782168cebf839cd96b6dfc4b817ad3a1",
-    "canvas/ds/northloom/components/bundle.js": "bbceb0fdf46a5ce358cf93d9fb06fb63a4003f1849019dc8546e7cb7c7152779",
-    "canvas/ds/northloom/components/index.d.ts": "3c6245ccd974638300edb7dd5bcdaeb884d9afb0099c9076b17470516addf076",
-    "canvas/ds/northloom/tokens.json": "95284db1a6a3bf8cd137508365bcdeb04cc7392a83668ecdfa49cff714ed922e",
+    "canvas/ds/northloom/README.md": "a92c1437b78e0a5a5355f1f18b208daf549de0c634347dec826db6ec6072fbd3",
+    "canvas/ds/northloom/components/bundle.css": "96b6d85c75f1393c40fbd3c12b39a54a0dd1c1d9cffa78f74eb8a8bbf8a01f9d",
+    "canvas/ds/northloom/components/bundle.js": "8ee06d67044738fbeb1871da2ee8ffad42787d4de6cf2e6a36bb635ea8429bc9",
+    "canvas/ds/northloom/components/index.d.ts": "36af4c112cc4de020250f477e4459e18a771721dd47397fb0ac1c9e183d86a22",
+    "canvas/ds/northloom/tokens.json": "a3453dd1ed2ef0f2e714761e32cbcf8c8d97cbeb1c3638bc618b50949c8b7c4b",
     "canvas/nl-tokens.css": "768b1cbaef3f43c60aa6ad834e57737dbbb9c5f8ab648cc9f4dfa74ae805f9b2",
-    "design-system/README.md": "b0e2312cfde68c8450d5134e151340c945a250280c690a58c26c749b466fe7a9",
+    "design-system/README.md": "a92c1437b78e0a5a5355f1f18b208daf549de0c634347dec826db6ec6072fbd3",
     "design-system/components/Accordion/README.md": "5ab67c7aeca780b558a52decd69ed0826942ea0f28069ac31df2610cd79bd5de",
     "design-system/components/Badge/README.md": "482161fcab05afb801be20b20e94c065ceedaf15290257c37189b7274583a438",
     "design-system/components/Breadcrumbs/README.md": "be32694c4e926f2e6118a490801e236c1d8d0d722f6fb9671163c73d1fb333d7",
@@ -127,7 +127,7 @@
     "design-system/components/QuantityStepper/README.md": "4a61e3b3513cb46db4b462ef926ace7e0f32040306449ac13f5d6033f6a2b4c2",
     "design-system/components/RadioGroup/README.md": "26f624bbb511ab8797f1385b38717ac0f8b690ade71c118497cdd7b7be04d835",
     "design-system/components/Select/README.md": "c5eb6439fa985a7ba10403971c50e6bd443965f43bbe9b6881b46af9459f2f2a",
-    "design-system/components/Skeleton/README.md": "ac820c7aad9eead76cae7ae47b988171021a5a698b68e1d1c6397920a5cacfbe",
+    "design-system/components/Skeleton/README.md": "3349ba479dcdb4d91b5145f524d717442a8b66b5a2de62ffd5fbd93eca646735",
     "design-system/components/SpecTable/README.md": "c11699be98ae40593c1640ca42b661f302094c82fe4c66048fc5ad5409da7d5b",
     "design-system/components/Spinner/README.md": "07003ccf0d8392678c9081adedfcab0c4974de9c7c1f4c9efd8825dee6944373",
     "design-system/components/StockBadge/README.md": "035de9d252da0591296c79c16ef0751ba9043d2d5a92bf53da0e64b7b149d794",
@@ -136,10 +136,10 @@
     "design-system/components/Toast/README.md": "cff092c46ab868e875febcd78be32a9fdc2c98ebad2c63df017d0ea8d06ca59f",
     "design-system/components/Tooltip/README.md": "7a60d1b07874fca48a6b392aee83cd861cfa68f4315693efad1060b3b7e0bc03",
     "design-system/components/Wordmark/README.md": "45ea794e66b5a74ba9c5eb968861815ab288e2e52bbb57e803d94983219fe9cb",
-    "design-system/components/bundle.css": "749f90893fc3d28ff928f50d94bf3941782168cebf839cd96b6dfc4b817ad3a1",
-    "design-system/components/bundle.js": "bbceb0fdf46a5ce358cf93d9fb06fb63a4003f1849019dc8546e7cb7c7152779",
-    "design-system/components/index.d.ts": "3c6245ccd974638300edb7dd5bcdaeb884d9afb0099c9076b17470516addf076",
-    "design-system/tokens.json": "95284db1a6a3bf8cd137508365bcdeb04cc7392a83668ecdfa49cff714ed922e",
+    "design-system/components/bundle.css": "96b6d85c75f1393c40fbd3c12b39a54a0dd1c1d9cffa78f74eb8a8bbf8a01f9d",
+    "design-system/components/bundle.js": "8ee06d67044738fbeb1871da2ee8ffad42787d4de6cf2e6a36bb635ea8429bc9",
+    "design-system/components/index.d.ts": "36af4c112cc4de020250f477e4459e18a771721dd47397fb0ac1c9e183d86a22",
+    "design-system/tokens.json": "a3453dd1ed2ef0f2e714761e32cbcf8c8d97cbeb1c3638bc618b50949c8b7c4b",
     "runtime/dc-runtime.js": "c4929939a4fa0ff409afd395a75cd87a7a7412d26bf4cf34d7292a94c05ea482"
   }
 }
