@@ -1,4 +1,4 @@
-import { PRICE_CODE, filterValue, priceRange } from "@/lib/catalog/listing-url";
+import { filterValue } from "@/lib/catalog/listing-url";
 import type {
   CategoryLink,
   Facet,
@@ -81,15 +81,20 @@ export async function readFacetCounts(
 
 /**
  * The facets the panel shows for a listing, in the default listing's order (spec 03, section 3.2,
- * D-184). A facet without an active filter shows the listing's own answer: each option's count is
- * what choosing it as well gives, and an option that would give nothing is not in it. A facet with
- * an active filter shows the answer read without its own filter (`counts`, the default listing's
- * when no other filter is active): each option's count is what the listing gives with that option
- * as the facet's only value and the other filters kept, so a second value or another price range
- * can still be chosen. An active value missing from that answer stays listed, so it can be cleared
- * from the panel (a price range no answer lists is built from its value): as its facet's only value
- * it counts the listing's own total (a price range the answer buckets differently, Magento's step
- * following the results), else 0 (Magento lists every option a product has). Every count is Magento's (spec 00, rule 17).
+ * D-184). Every count is Magento's (spec 00, rule 17).
+ *
+ * - A facet without an active filter shows the listing's own answer: each option's count is what
+ *   choosing it as well gives, and an option that would give nothing is not in it.
+ * - A facet with an active filter offers the default listing's options, in their order, that the
+ *   answer read without its own filter counts (`counts`; the default listing's when no other filter
+ *   is active). Each count is what the listing gives with that option as the facet's only value and
+ *   the other filters kept: for price and a subcategory what choosing it gives, and beside a value
+ *   already chosen in a multiselect facet the value alone (choosing it adds it, and the page shows
+ *   the union). An active value that answer leaves out stays where the default panel has it, so it
+ *   can be cleared, counting the listing's own total when it is the facet's only value (a price
+ *   range the answer buckets differently: Magento's step follows the results) and 0 beside others.
+ * - A listing that matches nothing (Magento answers no facets) keeps the default panel's options for
+ *   a facet without an active filter, each counting 0, as choosing any of them gives.
  */
 export function panelFacets(
   defaults: readonly Facet[],
@@ -98,28 +103,25 @@ export function panelFacets(
   counts: Readonly<Record<string, readonly Facet[]>> = {},
   total = 0,
 ): readonly Facet[] {
+  const nothing = total === 0 && refined.length === 0;
   return defaults.flatMap((facet) => {
     const active = params.filters[facet.code] ?? [];
     if (active.length === 0) {
       const narrowed = refined.find((entry) => entry.code === facet.code);
-      return narrowed ? [narrowed] : [];
+      if (narrowed) return [narrowed];
+      return nothing
+        ? [{ ...facet, options: facet.options.map((option) => ({ ...option, count: 0 })) }]
+        : [];
     }
     const answer = (counts[facet.code] ?? defaults).find((entry) => entry.code === facet.code);
-    const options = [...(answer?.options ?? [])];
-    for (const value of active) {
-      if (options.some((option) => filterValue(facet.code, option) === value)) continue;
-      const count = active.length === 1 ? total : 0;
-      const known = [facet, ...refined, ...Object.values(counts).flat()]
-        .filter((entry) => entry.code === facet.code)
-        .flatMap((entry) => entry.options)
-        .find((option) => filterValue(facet.code, option) === value);
-      if (known) options.push({ ...known, count });
-      // A price range no answer buckets: the panel labels it from its value.
-      else if (facet.code === PRICE_CODE && priceRange(value)) {
-        options.push({ label: value, value: value.replace("-", "_"), count, swatch: null });
-      }
-    }
-    return options.length > 0 ? [{ ...(answer ?? facet), options }] : [];
+    const options = facet.options.flatMap((option) => {
+      const value = filterValue(facet.code, option);
+      const counted = answer?.options.find((entry) => filterValue(facet.code, entry) === value);
+      if (counted) return [{ ...option, count: counted.count }];
+      if (active.includes(value)) return [{ ...option, count: active.length === 1 ? total : 0 }];
+      return [];
+    });
+    return options.length > 0 ? [{ ...facet, options }] : [];
   });
 }
 

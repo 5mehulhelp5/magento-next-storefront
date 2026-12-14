@@ -237,9 +237,49 @@ describe("panelFacets", () => {
     expect(panelFacets(defaults, refined, params)).toEqual([defaults[0], refined[1]]);
   });
 
-  it("shows no facet without an active filter when nothing matches: every option would give 0", () => {
+  it("keeps the default panel when nothing matches, each option of a facet without a filter counting 0", () => {
     const params = { page: 1, sort: null, filters: { color: ["4"] } };
-    expect(panelFacets(defaults, [], params)).toEqual([defaults[0]]);
+    expect(panelFacets(defaults, [], params)).toEqual([defaults[0], size(0)]);
+  });
+
+  it("lists two chosen values in their default order, each counting itself with the other filters", () => {
+    const params = { page: 1, sort: null, filters: { color: ["4", "5"], size: ["32"] } };
+    const withSize = [
+      colour([
+        ["5", 8],
+        ["4", 10],
+      ]),
+      size(18),
+    ];
+    expect(
+      panelFacets(
+        defaults,
+        [
+          colour([
+            ["4", 10],
+            ["5", 8],
+          ]),
+          size(18),
+        ],
+        params,
+        {
+          color: withSize,
+          size: [
+            colour([
+              ["4", 25],
+              ["5", 25],
+            ]),
+            size(50),
+          ],
+        },
+      ),
+    ).toEqual([
+      colour([
+        ["4", 10],
+        ["5", 8],
+      ]),
+      size(50),
+    ]);
   });
 
   it("shows the default facets for the default listing", () => {
@@ -343,7 +383,8 @@ describe("panelFacets with two active filter codes (#552)", () => {
   });
 
   it("counts an active price range the answer buckets differently with the listing's own total", () => {
-    // Staging's Belts at price=0-100: without the price filter Magento buckets them by 10.
+    // Staging's Belts at price=0-100: without the price filter Magento buckets them by 10, so the
+    // default panel's 100-200 cannot be counted and is not offered; its 0-100 counts the page.
     const params = { page: 1, sort: null, filters: { category_uid: ["MjQ="], price: ["0-100"] } };
     const belts = [
       facet("price", [
@@ -351,54 +392,32 @@ describe("panelFacets with two active filter codes (#552)", () => {
         ["40-50", "40_50", 3],
       ]),
     ];
-    const panel = panelFacets(
-      [facet("price", [["0-100", "0_100", 16]])],
-      [facet("price", [["0-100", "0_100", 4]])],
-      params,
-      { price: belts },
-      4,
-    );
-    expect(panel).toEqual([
+    const accessories = [
       facet("price", [
-        ["30-40", "30_40", 1],
-        ["40-50", "40_50", 3],
-        ["0-100", "0_100", 4],
+        ["0-100", "0_100", 13],
+        ["100-200", "100_200", 3],
       ]),
-    ]);
-  });
-
-  it("keeps an active price range that no answer buckets, built from its value (review of #560)", () => {
-    // Belts' 30-40 chosen, then the category chip removed: `price=30-40` alone, Studio-wide buckets.
-    const params = { page: 1, sort: null, filters: { price: ["30-40"] } };
-    const panel = panelFacets(
-      [facet("price", [["0-100", "0_100", 16]])],
-      [facet("price", [["30-40", "30_40", 1]])],
-      { ...params, filters: { price: ["35-45"] } },
-      {},
-      1,
-    );
-    expect(panel).toEqual([
-      {
-        ...facet("price", [["0-100", "0_100", 16]]),
-        options: [
-          { label: "0-100", value: "0_100", count: 16 },
-          { label: "35-45", value: "35_45", count: 1, swatch: null },
-        ],
-      },
-    ]);
-    // A range the refined answer lists keeps that option.
+    ];
     expect(
       panelFacets(
-        [facet("price", [["0-100", "0_100", 16]])],
-        [facet("price", [["30-40", "30_40", 1]])],
+        accessories,
+        [facet("price", [["0-100", "0_100", 4]])],
         params,
-        {},
-        1,
-      )[0]?.options.at(-1),
-    ).toEqual({ label: "30-40", value: "30_40", count: 1 });
+        { price: belts },
+        4,
+      ),
+    ).toEqual([facet("price", [["0-100", "0_100", 4]])]);
   });
 
-  it("keeps an active value the other filters leave nothing for, with 0, so it can be cleared", () => {
+  it("does not offer a range the URL names that the default panel does not list, as before", () => {
+    const params = { page: 1, sort: null, filters: { price: ["35-45"] } };
+    const accessories = [facet("price", [["0-100", "0_100", 16]])];
+    expect(
+      panelFacets(accessories, [facet("price", [["30-40", "30_40", 1]])], params, {}, 1),
+    ).toEqual(accessories);
+  });
+
+  it("keeps an active value the other filters leave nothing for, with 0, where the default panel has it", () => {
     const params = { page: 1, sort: null, filters: { category_uid: ["Mjg="], price: ["30-40"] } };
     const sewingPatterns = [facet("price", [["10-20", "10_20", 2]])];
     const panel = panelFacets(studio, [], params, {
@@ -411,9 +430,10 @@ describe("panelFacets with two active filter codes (#552)", () => {
         ["30-40", "30_40", 0],
       ]),
       facet("category_uid", [
-        ["Services", "Mjk=", 1],
         ["Sewing patterns", "Mjg=", 0],
+        ["Services", "Mjk=", 1],
       ]),
+      facet("brand", [["Atelier Vale", "57", 0]]),
     ]);
   });
 });
