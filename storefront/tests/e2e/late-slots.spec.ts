@@ -29,6 +29,12 @@ type Selectors = { slot: string; follower: string; after?: string };
  */
 const CATEGORY_FRAME = 'main[data-template="category"] h1';
 
+/**
+ * A search's frame once revealed (its results heading). Before that, the query layout's
+ * `SearchFramePlaceholder` draws the grid for every search of the query, a filtered one too.
+ */
+const SEARCH_FRAME = '[data-slot="search-results"] > h2';
+
 const CASES = [
   {
     name: "the product's delivery note",
@@ -57,6 +63,22 @@ const CASES = [
     slot: 'ul[data-slot="product-grid"]',
     follower: '[data-slot="product-grid"]',
     after: CATEGORY_FRAME,
+  },
+  {
+    // A filtered search's page placeholder reserves the chips' row too (#592, D-188).
+    name: "a filtered search's chips",
+    path: "/search?q=paging&color=4",
+    slot: '[data-slot="active-filters"]',
+    follower: '[data-slot="product-grid"]',
+    after: SEARCH_FRAME,
+  },
+  {
+    // The query (`q`) is no filter: an unfiltered search reserves no row.
+    name: "a search without chips",
+    path: "/search?q=paging&p=2",
+    slot: 'ul[data-slot="product-grid"]',
+    follower: '[data-slot="product-grid"]',
+    after: SEARCH_FRAME,
   },
 ] as const;
 
