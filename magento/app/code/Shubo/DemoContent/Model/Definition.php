@@ -213,6 +213,7 @@ class Definition
                 'text' => 'Up to 40 % off selected styles, while stock lasts.',
                 'action' => $this->link('Shop the sale', $this->category('sale')),
                 'tone' => 'inverse',
+                'size' => 'large',
             ]],
             ['type' => 'BrandStrip', 'props' => ['id' => 'home-brands', 'heading' => 'Our brands']],
             ['type' => 'MediaText', 'props' => [

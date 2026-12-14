@@ -93,6 +93,7 @@ const { CategoryTilesView } = await import("@/blocks/CategoryTiles/view");
 const { CategoryTilesServer } = await import("@/blocks/CategoryTiles/server");
 const { SpecTableView } = await import("@/blocks/SpecTable/view");
 const { BannerView } = await import("@/blocks/Banner/view");
+const { bannerSchema } = await import("@/blocks/Banner/schema");
 const { UspBarView } = await import("@/blocks/UspBar/view");
 const { FaqView } = await import("@/blocks/Faq/view");
 const { FaqFrame } = await import("@/blocks/Faq/frame");
@@ -441,6 +442,44 @@ describe("Hero, layout overlay (D-196)", () => {
     expect(
       BLOCKS.Hero!.schema.safeParse({ id: "h", title: "T", subtitle: "", layout: "cover" }).success,
     ).toBe(false);
+  });
+});
+
+describe("Banner, size large (D-196)", () => {
+  const action = { label: "Shop the sale", href: "/sale" };
+
+  it("is a campaign band from md: a 44 px heading, 64 px above and below, the words at the foot", () => {
+    const markup = html(
+      <BannerView
+        heading="Sale"
+        text="Up to 40 % off."
+        action={action}
+        tone="inverse"
+        size="large"
+      />,
+    );
+    expect(markup).toContain('data-size="large"');
+    expect(markup).toMatch(/<h2[^>]*class="heading text-2xl md:text-3xl"/);
+    expect(markup).toContain("md:items-end");
+    expect(markup).toContain("md:py-16");
+    expect(markup).not.toContain("md:items-center");
+  });
+
+  it("stores the standard size by default, so a saved banner looks as before", () => {
+    const markup = html(<BannerView heading="Sale" text="" action={action} tone="inverse" />);
+    expect(markup).not.toContain("data-size");
+    expect(markup).toMatch(/<h2[^>]*class="heading text-2xl"/);
+    expect(markup).toContain("md:items-center");
+    expect(markup).not.toContain("md:py-16");
+    const parsed = bannerSchema.parse({
+      id: "b",
+      heading: "Sale",
+      text: "",
+      action: { label: "", link: null },
+      tone: "muted",
+    });
+    expect(parsed).toMatchObject({ size: "default" });
+    expect(bannerSchema.safeParse({ ...parsed, size: "huge" }).success).toBe(false);
   });
 });
 

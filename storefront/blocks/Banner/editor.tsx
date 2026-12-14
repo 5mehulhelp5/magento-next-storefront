@@ -2,6 +2,7 @@
 
 import type { ComponentConfig, ObjectField } from "@puckeditor/core";
 
+import { BANNER_SIZES } from "@/blocks/Banner/schema";
 import type { BannerProps } from "@/blocks/Banner/schema";
 import { BannerView } from "@/blocks/Banner/view";
 import { buttonField, buttonStyleField } from "@/blocks/shared/action.editor";
@@ -30,12 +31,18 @@ export const bannerEditor: ComponentConfig<Placed<Omit<BannerProps, "id">>> = {
         { label: m.toneInverse, value: "inverse" },
       ],
     },
+    size: {
+      type: "radio",
+      label: m.size,
+      options: BANNER_SIZES.map((value) => ({ value, label: m.sizes[value] })),
+    },
   },
   defaultProps: {
     heading: m.defaultHeading,
     text: "",
     action: noButton("secondary"),
     tone: "muted",
+    size: "default",
     ...HEADING_DEFAULTS,
   },
   // The signal band is the signal colour: its button is the outline one or a link (D-137).
@@ -53,12 +60,13 @@ export const bannerEditor: ComponentConfig<Placed<Omit<BannerProps, "id">>> = {
       },
     } as typeof fields;
   },
-  render: ({ heading, text, action, tone, placement, ...props }) => (
+  render: ({ heading, text, action, tone, size, placement, ...props }) => (
     <BannerView
       heading={heading}
       text={text}
       action={previewAction(action)}
       tone={tone}
+      size={size}
       headingStyle={headingOptions(props)}
       placement={placement}
     />

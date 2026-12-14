@@ -4,8 +4,8 @@
 - The copy was started from the owner's live canvas (version `1797269832-a2f9`). Its Home boards were byte for byte the pinned ones; only #545's five files differed.
 - The owner took every recommendation: hero A (a photo with the words in a panel), the upright phone photo, the brands as a still grid with no loop option, and the new order. He then asked for a bolder second round, and dropped it again. Its unfinished concepts stay on the copy's own page, "Home concepts (round 2, not approved)", drawn from their own component.
 - Two corrections to the approved boards, made after the approval and reported to the coordinator for the owner:
-  - The lookbook and the Sale band are redrawn as the existing Columns, Image and Banner blocks render them: a 32 px gap, small captions, a 32 px heading and 40 px padding.
-  - The hero title is drawn at 64/64 px (40/44 on phones). Neither size is a design-system token, so the code uses `text-3xl` / `text-2xl` until the owner decides: a new display token, or the existing sizes.
+  - The lookbook is redrawn as the existing Columns and Image blocks render it: a 32 px gap and small captions. The owner accepted it. He kept the bolder Sale band he first approved, so the Banner gained `size: "large"`, and the band is drawn as first approved, with the design system's outline button.
+  - The hero title is drawn at 64/64 px (40/44 on phones). Neither size was a design-system token. The owner left the choice to the coordinator, who chose a display step. It is prepared on a design-system copy built on #580's: https://claude.ai/artifact/RgGubKwmQMSPhDAKTtqjra (`text-display`, `text-display-sm`, `heading-display`). Until the coordinator publishes it and it is pinned, the code uses `text-3xl` / `text-2xl`.
 
 **The code.**
 - **Hero, `layout: "overlay"`, and `phoneImage`.** The image runs across the block's box from md in a 21:9 frame (or the editor's 16:9), with the words in a panel over its lower start corner. On phones the image keeps its own proportions and the words sit under it.
@@ -14,13 +14,14 @@
   - `split` stays the stored default.
   - The media queries moved to `lib/hooks/queries.ts`, a module without hooks, because a server view cannot import `lib/hooks/media.ts`.
 - **BrandStrip, a still grid.** Its heading sits above the grid, with one column per brand up to six. The loop, its Pause button, `motion.tsx`, its keyframes, its browser tests and its design interaction are removed. On the home page it now takes a section's space.
+- **Banner, `size: "large"`** (the owner kept the bolder Sale band he first approved): from md, a 44 px heading, 64 px above and below, and the words at the foot. `default` keeps every saved banner byte for byte, as the unchanged-tree snapshot shows.
 - **`Shubo_DemoContent`'s home tree**, in the new order:
   - the Hero as overlay, with `cms-home-1` and, for phones, `cms-home-2`;
   - the promises;
   - the tiles;
   - New In;
   - the lookbook: Columns with two linked Image blocks;
-  - the Banner, `tone: "inverse"`;
+  - the Banner, `tone: "inverse"`, `size: "large"`;
   - the brands;
   - Studio.
   

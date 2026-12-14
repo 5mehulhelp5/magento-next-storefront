@@ -733,6 +733,8 @@ export const en = {
       toneMuted: "Muted",
       toneSignal: "Signal colour",
       toneInverse: "Dark",
+      size: "Size",
+      sizes: { default: "Standard", large: "Large (campaign)" },
       defaultHeading: "A message for this page",
     },
     uspBar: {

@@ -111,6 +111,7 @@ class DefinitionTest extends TestCase
         $this->assertNotNull($hero['image']);
         $this->assertGreaterThan($hero['phoneImage']['width'], $hero['phoneImage']['height'], 'the phone image is upright');
         $this->assertSame('inverse', $content[5]['props']['tone']);
+        $this->assertSame('large', $content[5]['props']['size']);
     }
 
     /** The lookbook's two images sit in the Columns block's slots, each with its own id and a link to the lookbook. */
