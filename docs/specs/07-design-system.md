@@ -160,6 +160,17 @@ Research and the options compared: `research/loading-skeletons.md`.
   - the rails (`ProductRailsPlaceholder`).
   The editor's workspace and preview draw their header or bar and a page's heading and lines. The search page's prompt is no longer a hole (it waited only for the locale the page has).
 
+### 4.2 The navigation progress line (#553, D-193)
+
+Approved by the owner in words on #553 (2026-12-14), with no board: "lets try ur suggested approach and I will see how it goes".
+
+- **What it is:** a 2 px line along the top edge of the window, in the shop's primary colour (`bg-primary`, the brand colour; the design system's `accent` is the grey hover surface). Nothing else on the page changes.
+- **When it shows:** a click on a site link whose page is not ready yet, after 200 ms of waiting, until the new page commits. A link whose prefetch has answered commits at once and shows nothing; Next.js reports only the last link clicked as pending, so at most one line shows.
+- **Motion:** it grows from a tenth to nine tenths of the width over 8 s (`ease-standard`) while it waits. Under reduced motion it appears after the same 200 ms at full width and stands still.
+- **Built in** the Link wrapper (`components/ui/link.tsx`, `PendingLine`: `useLinkStatus`, drawn into `<body>` so a transformed ancestor such as a drawer cannot move it), with its animations in `tokens.css` (`animate-navigation-pending`, `animate-navigation-pending-static`). `aria-hidden`: it repeats nothing a screen reader needs.
+- **Where:** every navigation through the Link wrapper to a site path: categories, products, CMS pages, search, the account area, and the listing's filter, sort and page links (which also dim their grid). Not a navigation the code starts itself (`router.push`, the search box), the browser's back and forward, or a hard navigation (`leave(next)`, a plain anchor), where the browser shows its own.
+- **Checked by** `tests/e2e/navigation-pending.spec.ts` (not on a prefetched click; after 200 ms on a held one, for a category and a product; gone when the page commits; still under reduced motion) and `tests/unit/navigation-pending.test.tsx`.
+
 ## 5. Page templates
 
 Home, category (default and refine), product, search results, cart, checkout (address, delivery, payment), order confirmation, sign-in, register, password reset, account (dashboard, orders, order detail, addresses, profile, saved cards), CMS page, 404, error, maintenance.

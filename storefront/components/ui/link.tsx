@@ -1,7 +1,8 @@
 "use client";
 
-import NextLink from "next/link";
+import NextLink, { useLinkStatus } from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ComponentProps, Ref } from "react";
 
 // The only importer of next/link (spec 00, rule 6). Prefetching (spec 02, section 7), with
@@ -231,6 +232,29 @@ function SiteLink({
         });
         if (!prevented && answered.current) onPrefetchedNavigate?.();
       }}
-    />
+    >
+      {props.children}
+      <PendingLine />
+    </NextLink>
+  );
+}
+
+/**
+ * The navigation progress line (#553, D-193): a 2 px line in the shop's primary colour along the top
+ * of the window while this link's navigation waits for its page. Next.js reports a link as pending
+ * only when its prefetch had not answered, and only the last link clicked, so at most one shows. It
+ * is drawn into `<body>`, so a transformed ancestor (a drawer) cannot move it, and appears only after
+ * 200 ms (`animate-navigation-pending`), so a quick navigation shows nothing.
+ */
+function PendingLine() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return createPortal(
+    <span
+      aria-hidden
+      data-slot="navigation-pending"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 origin-left animate-navigation-pending bg-primary motion-reduce:animate-navigation-pending-static"
+    />,
+    document.body,
   );
 }

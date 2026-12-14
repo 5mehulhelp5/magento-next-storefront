@@ -329,6 +329,26 @@
 }
 
 /*
+ * The navigation progress line (#553, D-193; the owner's approval in words, no board): shown 200 ms
+ * after a click whose page is not ready, then grows across the top of the window while the page
+ * loads. Under reduced motion it appears after the same 200 ms at full width and stands still.
+ */
+@theme {
+  --animate-navigation-pending:
+    loader-appear 1ms linear 200ms both, navigation-pending-grow 8s var(--ease-standard) 200ms both;
+  --animate-navigation-pending-static: loader-appear 1ms linear 200ms both;
+
+  @keyframes navigation-pending-grow {
+    from {
+      transform: scaleX(0.1);
+    }
+    to {
+      transform: scaleX(0.9);
+    }
+  }
+}
+
+/*
  * A block on a full-width page (the home page and CMS pages, `data-bleed` on the element that holds
  * the page's blocks; DS-11, D-108, D-133). Each top-level block's root carries its width as drawn
  * (`data-width`: `contained`, `full`, `bleed`, resolved by `resolvePlacement` in

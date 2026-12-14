@@ -49,7 +49,22 @@
   - categories: `main` 4/4 placeholder at 38–54 ms; the branch 4/4 the old page for 1.66–1.69 s;
   - products, a card past the first row: `main` 4/4 placeholder at 32–49 ms; the branch 4/4 the old page for 1.59–1.61 s.
   - The fixed #296 test fails on `main` (`"none"` recorded) and passes on the branch.
-- **What a shopper loses:** the placeholder that shows at once. Nothing else shows a pending navigation. The owner's choice of feedback is asked on #553.
+- **What a shopper loses:** the placeholder that shows at once. Nothing else showed a pending navigation. The owner chose the progress line below.
 - **Rule 8's build half:** `instant = false` turns `next build`'s static-shell check off for the two routes. Measured: with `await connection()` outside a boundary in the category layout, `next build` passed (230/230). `check:shell-tags` now fails a concrete category or product shell whose heading is not written in place. It failed on all 29 category shells of that build, and on 102 of `main`'s, where the frame is written out of place. It passes on the branch's build. Unit cases are in `tests/unit/shell-tags.test.ts`.
 - **After `expire`** (a built product's is 1 h): the next full load waits for a fresh render on `main` too. Next.js 16.4 treats an expired entry as an on-demand revalidation and renders blocking, whatever the fallback. Measured with a product's stored files backdated 2 h: first byte 179–299 ms on `main`, 170–342 ms on the branch, against 82–87 ms fresh.
 - **Stale text fixed:** spec 03's placeholder bullet, and the count page's comment.
+
+**The navigation progress line (2026-12-14).** The owner approved it in words, with no board, after reading the correction ("Okay got it. lets try ur suggested approach and I will see how it goes"): D-193, spec 07 section 4.2.
+- **Built:** `PendingLine` in `components/ui/link.tsx`, Next.js's `useLinkStatus`, drawn into `<body>`. Its animations are in `tokens.css`: shown after 200 ms, grows while it waits, stands still at full width under reduced motion. The colour is `primary`, the brand colour; `accent` is the grey hover surface.
+- **Where it shows:** every navigation through the Link wrapper to a site path. Not `router.push`, back and forward, or hard navigations.
+- **Verified** (fixture origin, local Chromium through an uncommitted config change):
+  - `tests/e2e/navigation-pending.spec.ts`: 20/20 (4 cases × 5 runs, fresh server).
+    - It does not show on a click whose page segments (the listing's and the count's) were prefetched.
+    - On a held click it shows from 200 ms until the page commits, for a category and a product, and moves.
+    - Under reduced motion it stands still at full width.
+  - The whole fixture-origin suite: 320 passed.
+  - `tests/unit/navigation-pending.test.tsx`: 3 cases.
+  - The `next/link` mocks of nine unit test files gained `useLinkStatus`.
+  - `check:local --commit` passed (1804 tests).
+- **Bytes:** the Link wrapper's chunk is +147 gzipped (9,460 → 9,607). The stylesheet is about +128 gzipped (its rules stripped from the built stylesheet and recompressed). The bundle budgets run in CI's `design` job: no Docker browser here.
+- **Found on the way:** a hover's full prefetch on a server that has not rendered the URL carries only the route's App Shell (#153), and the count's page segment can answer after the listing's. Either way the click waits and the line rightly shows; the test waits for both segments.

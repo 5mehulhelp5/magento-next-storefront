@@ -10,6 +10,7 @@ import { storeFromCode } from "@/lib/store/request";
 // the delivery note, read from a block's published tree with Magento's reads mocked.
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 vi.mock("@/components/ui/image", () => ({
