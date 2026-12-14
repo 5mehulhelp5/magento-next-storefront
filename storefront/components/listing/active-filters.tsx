@@ -65,6 +65,8 @@ export function ActiveFilters({
           </ListingLink>
         );
       })}
+      {/* Not `textLinkVariants({ size: "sm" })`: the boards' 13 px text link with no
+          2 px hover line: that line is the primitive's own, and no board draws it (#537). */}
       <ListingLink
         href={buildListingUrl(path, clearFilters(params), query)}
         data-slot="filter-chips-clear"
