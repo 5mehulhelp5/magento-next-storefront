@@ -193,7 +193,18 @@ export function GalleryView({
             loading={!preloadFirst && current === 0 ? "eager" : undefined}
             fetchPriority={preloadFirst && current === 0 ? "high" : undefined}
             // Only the first image's file ends the stand-in: a thumbnail chosen meanwhile is not it.
-            onLoad={current === 0 ? () => setLoaded(true) : undefined}
+            // Its `load` comes before its decode (the image decodes off the main thread), so the
+            // stand-in goes only once it has decoded: removed at `load`, the box showed one frame
+            // with neither picture (#606). A rejected decode() ends it too: the file has loaded, and
+            // a browser also rejects for an image that still paints (its request changed, say).
+            onLoad={
+              current === 0
+                ? (event) => {
+                    const end = () => setLoaded(true);
+                    event.currentTarget.decode().then(end, end);
+                  }
+                : undefined
+            }
             className={interim ? "object-cover opacity-0" : "object-cover"}
           />
         </picture>

@@ -388,6 +388,22 @@
     return h("div", { className: cx("nl-skeleton", p.className), style: p.style, "aria-hidden": "true" });
   }
 
+  // The widths repeated skeleton items take in turn, in characters.
+  var SKELETON_WIDTHS = [9, 7, 11, 6, 8];
+
+  function SkeletonText(p) {
+    var lines = p.lines || 1;
+    var width = p.index != null ? SKELETON_WIDTHS[p.index % SKELETON_WIDTHS.length] : p.width == null ? 10 : p.width;
+    var last = typeof width === "number" ? width + "ch" : width;
+    var bars = [];
+    for (var i = 0; i < lines; i++) bars.push(h("span", { key: i, className: "nl-sk-line", style: { width: i === lines - 1 ? last : "100%" } }));
+    return lines > 1 ? h("span", { className: "nl-sk-lines", "aria-hidden": "true" }, bars) : h("span", { className: "nl-sk-line", style: { width: last }, "aria-hidden": "true" });
+  }
+
+  function SkeletonCount() {
+    return h("span", { className: "nl-sk-count", "aria-hidden": "true" });
+  }
+
   function Spinner(p) {
     return h(
       "span",
@@ -593,6 +609,8 @@
     Dialog: Dialog,
     Toast: Toast,
     Skeleton: Skeleton,
+    SkeletonText: SkeletonText,
+    SkeletonCount: SkeletonCount,
     Spinner: Spinner,
     Breadcrumbs: Breadcrumbs,
     Pagination: Pagination,

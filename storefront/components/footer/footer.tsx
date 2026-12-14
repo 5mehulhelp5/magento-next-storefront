@@ -2,7 +2,7 @@ import { LinkListView } from "@/blocks/LinkList/view";
 import { Hole } from "@/components/shell/hole";
 import { Wordmark } from "@/components/shell/wordmark";
 import { Link } from "@/components/ui/link";
-import { Placeholder } from "@/components/ui/placeholder";
+import { Placeholder, placeholderWidth } from "@/components/ui/placeholder";
 import type { NavCategory } from "@/lib/catalog/types";
 import type { FooterColumn } from "@/lib/cms/slots";
 import { translator } from "@/lib/i18n/messages";
@@ -33,7 +33,7 @@ export function FooterCategoryList({ categories }: { categories: readonly NavCat
           ))
         : Array.from({ length: FOOTER_CATEGORY_PLACEHOLDERS }, (_, index) => (
             <li key={index} className="min-w-0">
-              <Placeholder chars={10} />
+              <Placeholder chars={placeholderWidth(index)} />
             </li>
           ))}
     </ul>
