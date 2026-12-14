@@ -40,6 +40,15 @@ Every issue is in the user-owned GitHub Project **M2 Storefront**, <https://gith
 
 The full rule list, with what enforces each rule, is in `docs/specs/00-conventions.md`, section 4. `storefront/CLAUDE.md` repeats it with the same numbers for sessions and reviews working in `storefront/`; change both together.
 
+## The owner's standing rules
+
+Set by the owner on 2026-12-13 (D-185). They bind every session, and the coordinator puts them into every brief. They are not numbered, so they are not read as rules of the list above, which is spec 00's.
+
+- **Design first, then code.** A design change goes into the design first: the canvas and design system artifacts (spec 11 section 8). Code follows only after the owner has approved the changed design. A design change is anything a shopper or an editor would see or use differently from the approved boards: layout, type, colour, copy, states, motion, actions, and a page or element that no board draws. A fix that makes the code match an approved board is not a design change, and neither is what a board leaves undrawn and spec 11 section 1 item 6 takes from the design system.
+- **Magento 2 core behaviour is not changed without the owner's approval.** Propose it; do not make it. Core behaviour is what stock Magento does for a real shop; a plugin, preference, observer, patch or configuration value that changes it is a change of core behaviour. An addition beside core that leaves stock behaviour as it was (a new GraphQL field, REST route, table or module of our own), and the test fixtures and demo content, are not; #551's audit lists which of our additions is which. An Adobe security patch (`magento/patches/`) is asked for as before: the owner's go-ahead before it reaches staging is his approval (`docs/WORKFLOW.md`, section 3, step 7).
+
+**How approval is asked for:** the session writes the proposal on the task's issue (for a design change, with the link of the artifact that shows it, or the change in words) and labels the issue `needs-owner`; a line in the Owner inbox (#490) points to it. The session does not make the change meanwhile, and carries on with the work that does not depend on the answer.
+
 ## Next.js 16.4 is newer than your training data
 
 Before using `ensureStatic`, `'use cache: remote'`, `cacheLife`, `cacheTag`, `revalidateTag(tag, profile)`, `updateTag`, `refresh`, `next/root-params`, `proxy.ts`, `partialPrefetching` or `unstable_rethrow`, read the installed documentation in `storefront/node_modules/next/dist/docs/`. Do not write these APIs from memory. That folder exists only after task P0-1 has installed Next.js; P0-1 itself scaffolds first, then reads it. The same applies to Puck (`@puckeditor/core`): read its installed README and docs first. Puck is pinned exactly in `storefront/package.json`, and its dependency `@puckeditor/cli` (which core asks for as `latest`, a canary tag) through `overrides` in `storefront/pnpm-workspace.yaml`; upgrade one minor at a time, with the editor browser tests (spec 04 section 6).

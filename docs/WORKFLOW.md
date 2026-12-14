@@ -12,7 +12,11 @@ Since 2026-12-12 the work runs in claude.ai/code cloud sessions, unattended (D-1
   - changes DNS, a repository's settings, its secrets, environments or Actions policies;
   - touches production;
   - releases to staging outside a batch's own release: the release after a passing batch check needs no go-ahead (D-157), any other does;
-  - rotates staging's secrets or its admin's sign-in, or repairs the staging server by hand.
+  - rotates staging's secrets or its admin's sign-in, or repairs the staging server by hand;
+  - changes the design: the code of a design change waits until the owner has approved the changed canvas or design system artifact (spec 11 section 8; D-185);
+  - changes Magento 2 core behaviour: a plugin, preference, observer, patch or configuration value that changes what stock Magento does for a real shop (D-185).
+
+  Those last two are the owner's standing rules of 2026-12-13; root `CLAUDE.md`, "The owner's standing rules", defines both. A session that needs one writes the proposal on the task's issue (for a design change, with the link of the artifact that shows it, or the change in words), labels the issue `needs-owner`, and a line in the Owner inbox (#490) points to it (section 10). It does not make the change meanwhile, and carries on with the work that does not depend on the answer.
 
   A change to a guarded path (`.github/`, `.claude/`, the secret scan's allowlists, every `CLAUDE.md`, `.mcp.json`, `tools/enforce-guardrails.sh` and `docs/GUARDRAILS.md`) is no longer on this list: since the owner's decision of 2026-12-12 it merges without his Approve (D-173, superseding D-159 and D-161 in that point). It says so in its pull request, gets a second fresh reviewer and its own line in the digest (`docs/GUARDRAILS.md`, section 1, which also says what is given up).
 - **Duet** is any Claude session in this project acting under the owner's delegation. In the coordinator role it writes no feature code: it chooses the work (section 9), starts the task sessions, gets every pull request reviewed independently, merges, runs the batch check, releases staging, keeps `STATUS.md`, the state issue and the owner inbox current, and sends the daily digest. It releases staging only as section 3, step 7 says: the commit a batch check passed on. It takes the role with the `/coordinate` skill (`.claude/skills/coordinate/SKILL.md`).
@@ -172,6 +176,7 @@ Every task session starts from a brief, which the coordinator writes into the se
    - Every GitHub step goes through `gh api` (REST): a cloud session's `gh` refuses `gh pr`, `gh issue`, `gh run`, `gh workflow` and GraphQL (section 8).
    - No Claude attribution: no `Co-Authored-By` trailer in commits, and no "Generated with Claude Code" or "Requested by" line in pull requests (the owner's instructions; `.claude/settings.json` turns the first two off for Claude Code).
    - A change to a guarded path (`docs/GUARDRAILS.md`, section 1) says so in the pull request, with the paths; it gets a second reviewer and merges without the owner's Approve (D-173). Never approve a run that waits for the owner, should one ever wait.
+   - The owner's standing rules (root `CLAUDE.md`; D-185): a design change goes into the design first (the canvas and design system artifacts, spec 11 section 8), and code only after the owner approves the design; a fix that makes the code match an approved board is not a design change. Magento 2 core behaviour is not changed without the owner's approval: propose it on the issue (label `needs-owner`), do not make it.
    - Magento lane only: you alone change `magento/`, `Shubo_E2eFixtures`, `Shubo_Content` and the recordings. Start the recording run when a Magento request changed, then the Magento check once your changes are pushed, and link its run in the pull request with what it ran and what it deferred (section 2). On the Mac you also hold local Magento: after every run, put the stack back on `main`'s code (section 2).
 
 ## 7. The batch workflow
