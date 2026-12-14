@@ -47,6 +47,14 @@
 //                                                  by an outage or a mutation. A recording with data
 //                                                  whose refresh answers no-such-entity is kept as it
 //                                                  was (the entity may be gone only for now).
+//                                                  With a JSON body {"cartsReset": [masked IDs]} (the
+//                                                  board carts scripts/e2e.mjs has just written again
+//                                                  in Magento, #589), every recording of a query on
+//                                                  one of those carts is asked again too, also one
+//                                                  this run wrote: a read recorded after a test's add
+//                                                  holds the cart as that test left it, and the replay
+//                                                  serves one answer for every read, so a board cart's
+//                                                  reads hold the state its reset writes.
 //                                                  Answers {"written", "refreshed", "kept", "removed"}
 //                                                  with the files' paths.
 //   POST /__fixtures/editor-code                   body {"type": "cms-page", "id": 2}: a one-time editor
@@ -348,8 +356,30 @@ function recordingFiles() {
   );
 }
 
-/** Refreshes (or, with prune, removes) every recording this run did not write; see the header. */
-async function finish(prune) {
+/** The masked cart ID a recording's variables name, or null. */
+function cartIdOf(variables) {
+  const cartId = variables?.cartId;
+  return typeof cartId === "string" ? cartId : null;
+}
+
+/**
+ * Whether a recording is a query on one of the carts just reset (#589). Only a query: a mutation is
+ * never sent again, and its answer is the change it made to the cart as its spec's reset left it.
+ */
+function readsResetCart(relative, cartsReset) {
+  if (cartsReset.size === 0) return false;
+  const recording = parsedOrNull(readFileSync(path.join(DIR, relative), "utf8"));
+  const sent = documents.get(recording?.operationName);
+  return (
+    cartsReset.has(cartIdOf(recording?.variables)) && sent !== undefined && !isMutation(sent.query)
+  );
+}
+
+/**
+ * Refreshes (or, with prune, removes) every recording this run did not write, and asks again those
+ * of queries on the carts in `cartsReset`, written or not; see the header.
+ */
+async function finish(prune, cartsReset = new Set()) {
   const refreshed = [];
   const kept = [];
   const removed = [];
@@ -361,7 +391,9 @@ async function finish(prune) {
       removed.push({ file: relative, reason });
     } else kept.push({ file: relative, reason });
   };
-  const pending = recordingFiles().filter((relative) => !written.has(relative));
+  const pending = recordingFiles().filter(
+    (relative) => !written.has(relative) || readsResetCart(relative, cartsReset),
+  );
   const refresh = async (relative) => {
     let recording;
     try {
@@ -756,7 +788,18 @@ async function control(request, response, url) {
       send(response, 400, { error: "finish is for record mode" });
       return;
     }
-    send(response, 200, await finish(url.searchParams.get("prune") === "1"));
+    const body = await readBody(request);
+    let cartsReset = [];
+    try {
+      if (body) cartsReset = JSON.parse(body)?.cartsReset ?? [];
+    } catch {
+      cartsReset = null;
+    }
+    if (!Array.isArray(cartsReset) || !cartsReset.every((id) => typeof id === "string")) {
+      send(response, 400, { error: "cartsReset must be an array of masked cart IDs" });
+      return;
+    }
+    send(response, 200, await finish(url.searchParams.get("prune") === "1", new Set(cartsReset)));
   } else if (url.pathname === "/__fixtures/reset" && request.method === "POST") {
     counts.clear();
     requests.clear();

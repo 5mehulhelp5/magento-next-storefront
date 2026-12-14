@@ -25,6 +25,9 @@
 //   stale (operation not sent, or Magento answers with errors), never one an outage kept from being
 //   refreshed, and only after a passing run of the whole suite (no arguments besides --workers).
 //   Before anything is built or recorded, local Magento rebuilds its catalogue-rule prices (#446).
+//   After the tests, Magento writes every board cart again (Shubo_E2eFixtures' carts/reset), and
+//   every recording of a query on one is asked again, so a board cart's reads hold the state its
+//   reset writes, never the cart as a test's add left it (#589).
 //
 // The test pages in tests/e2e/pages/ are copied into app/[store]/(shop)/(e2e-fixture)/e2e/, and those
 // in tests/e2e/editor-pages/ (editor code: Puck and the editor's fields, P3-7) into
@@ -264,6 +267,25 @@ async function refreshCatalogRulePrices() {
   console.log("recording: catalogue-rule prices rebuilt");
 }
 
+/** Record mode, after the tests: Magento writes every board cart again; answers their masked IDs. */
+async function resetBoardCarts() {
+  const origin = localEnv("MAGENTO_ORIGIN").replace(/\/$/, "");
+  const response = await fetch(`${origin}/rest/V1/shubo-e2e/carts/reset`, {
+    method: "POST",
+    headers: {
+      "X-Origin-Secret": localEnv("ORIGIN_SECRET"),
+      "X-E2E-Token": localEnv("E2E_CONTROL_TOKEN"),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ cartIds: [] }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw new Error(`carts/reset: ${response.status}`);
+  const cartIds = await response.json();
+  if (!Array.isArray(cartIds)) throw new Error("carts/reset answered no list of carts");
+  return cartIds;
+}
+
 async function startFixtureServer(listenPort) {
   const env = { ...process.env, EDITOR_HMAC_SECRET: fixtureEditorSecret };
   if (record) {
@@ -337,8 +359,12 @@ function assertFixtureServerRunning() {
 /** Record mode: refreshes what the run did not ask for (and prunes); returns false on failure. */
 async function finishRecording(pruneNow) {
   assertFixtureServerRunning();
+  const cartsReset = await resetBoardCarts();
+  console.log(`recordings: the board carts written again (${cartsReset.join(", ")})`);
   const response = await fetch(`${fixtureOrigin}/__fixtures/finish${pruneNow ? "?prune=1" : ""}`, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cartsReset }),
   });
   if (!response.ok) {
     console.error(`the fixture origin could not finish the recording (${response.status})`);
@@ -347,7 +373,7 @@ async function finishRecording(pruneNow) {
   const { written, refreshed, kept, removed } = await response.json();
   console.log(
     `recordings: ${written.length} written by this run, ${refreshed.length} not asked for ` +
-      `and refreshed from Magento, ${kept.length} kept as they were, ${removed.length} removed`,
+      `or on a board cart and refreshed from Magento, ${kept.length} kept as they were, ${removed.length} removed`,
   );
   for (const { file, reason } of kept) console.log(`  kept ${file} (${reason})`);
   for (const { file, reason } of removed) console.log(`  removed ${file} (${reason})`);

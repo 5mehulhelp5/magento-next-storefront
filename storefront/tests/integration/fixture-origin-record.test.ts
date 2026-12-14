@@ -62,6 +62,8 @@ let missing: Set<string>;
 /** SKUs the fake upstream answers with a no-such-entity error and another one. */
 let mixed: Set<string>;
 const seen: { method: string; query: string; sku: string }[] = [];
+/** Each cart's quantity in the fake upstream, by masked ID: AddToCart raises it, CartQuantity reads it. */
+let carts: Map<string, number>;
 
 function writeOld(operationName: string, variables: { sku: string }, query: string) {
   const file = path.join(dir, recordingPath(operationName, variables));
@@ -96,6 +98,23 @@ async function startOrigin() {
   originUrl = `http://127.0.0.1:${port}`;
 }
 
+const CART_QUANTITY = "query CartQuantity($cartId: String!) { cart(cart_id: $cartId) { q } }";
+const ADD_TO_CART = "mutation AddToCart($cartId: String!) { addProductsToCart { q } }";
+
+async function cartRequest(query: string, cartId: string) {
+  const response = await fetch(`${originUrl}/graphql`, {
+    method: "POST",
+    headers: { "content-type": "application/json", Store: "default", "Content-Currency": "USD" },
+    body: JSON.stringify({ query, variables: { cartId } }),
+  });
+  expect(response.status).toBe(200);
+  return (await response.json()).data.cart.total_quantity as number;
+}
+
+function cartRecording(operationName: string, cartId: string) {
+  return path.join(dir, recordingPath(operationName, { cartId }));
+}
+
 async function ask(sku: string) {
   const url = new URL(`${originUrl}/graphql`);
   url.searchParams.set("query", PRODUCT);
@@ -105,9 +124,10 @@ async function ask(sku: string) {
   expect(response.status).toBe(200);
 }
 
-async function finish(prune = false) {
+async function finish(prune = false, cartsReset?: string[]) {
   const response = await fetch(`${originUrl}/__fixtures/finish${prune ? "?prune=1" : ""}`, {
     method: "POST",
+    ...(cartsReset ? { body: JSON.stringify({ cartsReset }) } : {}),
   });
   expect(response.status).toBe(200);
   return response.json();
@@ -120,6 +140,7 @@ beforeEach(async () => {
   missing = new Set();
   mixed = new Set();
   seen.length = 0;
+  carts = new Map();
   upstream = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://upstream");
     let body = "";
@@ -132,8 +153,15 @@ beforeEach(async () => {
             variables: JSON.parse(url.searchParams.get("variables") ?? "{}"),
           };
     const query = sent.query ?? "";
-    const sku = sent.variables?.sku ?? "";
+    const cartId = (sent.variables as { cartId?: string } | undefined)?.cartId;
+    const sku = sent.variables?.sku ?? cartId ?? "";
     seen.push({ method: request.method ?? "", query, sku });
+    if (cartId !== undefined) {
+      if (query.startsWith("mutation")) carts.set(cartId, (carts.get(cartId) ?? 0) + 1);
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ data: { cart: { total_quantity: carts.get(cartId) ?? 0 } } }));
+      return;
+    }
     if (down.has(sku)) {
       response.writeHead(503);
       response.end("unavailable");
@@ -344,5 +372,54 @@ describe("fixture origin, record mode", () => {
     expect(summary.kept).toEqual([
       { file: recordingPath("anonymous", { sku: "X" }), reason: "a mutation is never sent again" },
     ]);
+  });
+
+  // #589: the replay has one answer per read, so a board cart's reads must hold the state its reset
+  // writes; a read recorded after a test's add held the cart as that add left it.
+  it("asks a board cart's reads again after the final reset, also those the run wrote after an add", async () => {
+    carts.set("e2e-board", 3);
+    expect(await cartRequest(CART_QUANTITY, "e2e-board")).toBe(3);
+    expect(await cartRequest(ADD_TO_CART, "e2e-board")).toBe(4);
+    // A later read (another spec's, on the same cart) is answered live while recording.
+    expect(await cartRequest(CART_QUANTITY, "e2e-board")).toBe(4);
+    expect(readRecording(cartRecording("CartQuantity", "e2e-board")).response.data.cart).toEqual({
+      total_quantity: 4,
+    });
+    const mutations = () => seen.filter((entry) => entry.query.startsWith("mutation")).length;
+    const sentMutations = mutations();
+
+    // scripts/e2e.mjs has Magento write the board carts again, then finishes with their IDs.
+    carts.set("e2e-board", 3);
+    const summary = await finish(false, ["e2e-board"]);
+
+    expect(summary.refreshed).toEqual([recordingPath("CartQuantity", { cartId: "e2e-board" })]);
+    expect(readRecording(cartRecording("CartQuantity", "e2e-board")).response.data.cart).toEqual({
+      total_quantity: 3,
+    });
+    // The add's own recording is its answer to the reset cart, and a mutation is never sent again.
+    expect(mutations()).toBe(sentMutations);
+    expect(readRecording(cartRecording("AddToCart", "e2e-board")).response.data.cart).toEqual({
+      total_quantity: 4,
+    });
+  });
+
+  it("leaves the reads of a cart that was not reset as the run recorded them", async () => {
+    expect(await cartRequest(ADD_TO_CART, "a-new-guest-cart")).toBe(1);
+    expect(await cartRequest(CART_QUANTITY, "a-new-guest-cart")).toBe(1);
+    carts.set("a-new-guest-cart", 5);
+
+    const summary = await finish(false, ["e2e-board"]);
+
+    expect(summary.refreshed).toEqual([]);
+    expect(
+      readRecording(cartRecording("CartQuantity", "a-new-guest-cart")).response.data.cart,
+    ).toEqual({ total_quantity: 1 });
+  });
+
+  it("refuses a finish whose cartsReset is not a list of cart IDs", async () => {
+    for (const body of ["{", JSON.stringify({ cartsReset: "e2e-board" }), '{"cartsReset":[1]}']) {
+      const response = await fetch(`${originUrl}/__fixtures/finish`, { method: "POST", body });
+      expect(response.status).toBe(400);
+    }
   });
 });
