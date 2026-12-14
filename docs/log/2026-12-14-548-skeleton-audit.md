@@ -25,7 +25,7 @@ No code, board, reference or manifest changed (design first, D-185).
 - The run itself ended "failed" only because the 404 page and other URLs asked for routes without a recording, which the fixture origin reports at the end. Every page's measurements were written.
 - `corepack pnpm check:local --commit` passed (docs only).
 
-The review on open found one wrong proposal and six inconsistencies, all fixed in one push:
+The review on open found one wrong proposal and six inconsistencies, all fixed in two pushes:
 - search's minimum height now reaches the first viewport's bottom on every state (an empty-state minimum would change nothing);
 - the heading sizes are 32/44 px fonts on 38/48 px lines, not 40 px;
 - the `fallback={null}` holes' shifts are separated from their content heights;
