@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
@@ -200,20 +200,33 @@ test("removing the last line leaves the empty drawer", async ({ page }) => {
 const SHIFT_BUDGET = 0.01;
 /** How long the add's answer is held: Magento's add took 370–498 ms on staging (#546). */
 const ANSWER_HELD_MS = 800;
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const DESKTOP = { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false };
 
-for (const profile of [
-  { name: "a phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-  { name: "the desktop", viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
-] as const) {
-  test(`Magento's answer to the drawer's first add brings the cart without moving it, on ${profile.name} (#584)`, async ({
-    browser,
-  }) => {
-    const { name: _, ...options } = profile;
-    const context = await browser.newContext(options);
+type Shift = { value: number; sources: string[] };
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * The drawer's first add on a page that has not read the cart (#584), its answer held: the coupon's
+ * and the first line's boxes while it waits and once it has answered, the height of a held line,
+ * and the layout shifts. `before` is the line count the page's summary gives.
+ */
+async function firstAdd(
+  browser: Browser,
+  options: typeof PHONE,
+  before: number,
+): Promise<{
+  coupon: [Box | null, Box | null];
+  first: [Box | null, Box | null];
+  held: Box | null;
+  shifts: Shift[];
+}> {
+  const context = await browser.newContext(options);
+  try {
     await setCartCookie(context, "e2e-board-drawer");
     const page = await context.newPage();
-    // The recording of the board cart's summary was refreshed after the add, so it counts the
-    // dress already (#589); the cart had two lines and three items before it (`fixtures.resetCarts`).
+    // The recording of the board cart's summary counts three lines and four items (#589): the
+    // cart after the dress was added. `before` 2 answers with the cart before it.
     await page.route("**/*", async (route) => {
       const request = route.request();
       if (request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
@@ -221,9 +234,12 @@ for (const profile of [
       const body = await response.text();
       await route.fulfill({
         response,
-        body: body.includes('"lineCount":3')
-          ? body.replace('"itemCount":4', '"itemCount":3').replace('"lineCount":3', '"lineCount":2')
-          : body,
+        body:
+          before === 2 && body.includes('"lineCount":3')
+            ? body
+                .replace('"itemCount":4', '"itemCount":3')
+                .replace('"lineCount":3', '"lineCount":2')
+            : body,
       });
     });
     // The "Added to cart" notice's own push is #546's (a toast takes it out of the flow): it is
@@ -247,7 +263,7 @@ for (const profile of [
       await route.fallback();
     });
     await page.evaluate(() => {
-      const shifts: { value: number; sources: string[] }[] = [];
+      const shifts: Shift[] = [];
       Object.assign(window, { __shifts: shifts });
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries() as unknown as {
@@ -266,23 +282,65 @@ for (const profile of [
       }).observe({ type: "layout-shift" });
     });
     const coupon = drawer(page).locator('[data-slot="coupon"]');
+    const first = lines(page).first();
+    const held = drawer(page).locator('[data-slot="cart-line-placeholder"]');
     await page.locator('[data-slot="add-to-cart"]:visible').click();
-    await expect(lines(page).first()).toHaveAttribute("data-pending", "true");
-    const before = await coupon.boundingBox();
+    await expect(first).toHaveAttribute("data-pending", "true");
+    await expect(held).toHaveCount(before);
+    const couponWaiting = await coupon.boundingBox();
+    const firstWaiting = await first.boundingBox();
+    const heldBox = await held.first().boundingBox();
     await expect(drawer(page).locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
     await expect(lines(page)).toHaveCount(3);
-    await expect(drawer(page).locator('[data-slot="cart-line-placeholder"]')).toHaveCount(0);
-    const after = await coupon.boundingBox();
+    await expect(held).toHaveCount(0);
     // Two frames, so a shift of the answer's frame has been reported.
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
-    const shifts = await page.evaluate(
-      () => (window as unknown as { __shifts: { value: number; sources: string[] }[] }).__shifts,
-    );
-    const total = shifts.reduce((sum, entry) => sum + entry.value, 0);
-    expect.soft(after?.y, "the coupon under the lines stays where it was").toBe(before?.y);
-    expect(total, `layout shifts: ${JSON.stringify(shifts)}`).toBeLessThanOrEqual(SHIFT_BUDGET);
+    const couponAnswered = await coupon.boundingBox();
+    const firstAnswered = await first.boundingBox();
+    const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts);
+    return {
+      coupon: [couponWaiting, couponAnswered],
+      first: [firstWaiting, firstAnswered],
+      held: heldBox,
+      shifts,
+    };
+  } finally {
     await context.close();
+  }
+}
+
+for (const [name, options] of [
+  ["a phone", PHONE],
+  ["the desktop", DESKTOP],
+] as const) {
+  test(`Magento's answer to the drawer's first add brings the cart without moving it, on ${name} (#584)`, async ({
+    browser,
+  }) => {
+    const { coupon, shifts } = await firstAdd(browser, options, 2);
+    expect(coupon[0], "the coupon has a box while the add waits").not.toBeNull();
+    expect(coupon[1], "the coupon has a box once it has answered").not.toBeNull();
+    expect.soft(coupon[1]?.y, "the coupon under the lines stays where it was").toBe(coupon[0]?.y);
+    const total = shifts.reduce((sum, entry) => sum + entry.value, 0);
+    expect(total, `layout shifts: ${JSON.stringify(shifts)}`).toBeLessThanOrEqual(SHIFT_BUDGET);
   });
 }
+
+test("an add into a line the cart has leaves one held line too many, and only the gap closes (#584)", async ({
+  browser,
+}) => {
+  // The summary counts the line the add goes to (the recording as it is, #589), so the page holds
+  // as many boxes as the cart has, the answer brings one line fewer than the drawer drew: before
+  // the cart is read, nothing tells an add into a line from a new one. What is below the lines
+  // moves up by one held line, and nothing above them moves.
+  const { coupon, first, held } = await firstAdd(browser, PHONE, 3);
+  expect(held, "a held line has a box").not.toBeNull();
+  expect(coupon[0] && coupon[1], "the coupon has its boxes").toBeTruthy();
+  expect(first[0] && first[1], "the first line has its boxes").toBeTruthy();
+  expect(first[1]!.y, "the line being added stays where it was").toBe(first[0]!.y);
+  expect(coupon[0]!.y - coupon[1]!.y, "the coupon moves up by one held line").toBeCloseTo(
+    held!.height,
+    0,
+  );
+});

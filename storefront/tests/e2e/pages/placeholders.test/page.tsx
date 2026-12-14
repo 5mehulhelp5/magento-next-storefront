@@ -633,6 +633,36 @@ async function RecordedPairs({
         }
       />
       <Pair
+        name="cart-drawer-lines"
+        // The drawer's lines and the boxes it holds for them while the first add's answer is on its
+        // way (#584), in the drawer's own width: the list's box, which the lines' images set, is
+        // checked; each line's own slot differs while it waits (`cart-line-placeholder`), and its
+        // name, details, total, stepper and Remove are leaves in its column.
+        loose={[
+          "cart-line",
+          "cart-line-placeholder",
+          "cart-line-name",
+          "cart-line-details",
+          "cart-line-total",
+          "quantity-stepper",
+          "quantity-value",
+        ]}
+        content={
+          <ul className="m-0 max-w-110 list-none px-4 py-0">
+            {LINES.map((line) => (
+              <CartLineItem key={line.uid} line={line} compact />
+            ))}
+          </ul>
+        }
+        placeholder={
+          <ul className="m-0 max-w-110 list-none px-4 py-0">
+            {LINES.map((line) => (
+              <CartLinePlaceholder key={line.uid} compact />
+            ))}
+          </ul>
+        }
+      />
+      <Pair
         name="account-overview"
         fallbacks={["OverviewView"]}
         // Sign out, the order rows' leaves and the cards' text are leaves of their rows and cards.
