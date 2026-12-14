@@ -92,7 +92,7 @@ export function ProductGridView({
                     ? "eager"
                     : "lazy"
             }
-            prefetch={index < FIRST_ROW ? "full" : "ahead"}
+            prefetch={index < FIRST_ROW ? "full" : "intent"}
           />
         </li>
       ))}

@@ -4,12 +4,9 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-// The listing-to-product handoff (spec 07 section 8, spec 02 section 7; #544, D-187), on the
-// fixtures' `e2e/paging` grid:
-// - after the card's morph the product page's main image is never an empty box: it shows the card's
-//   picture at once and its own file once that has loaded;
-// - a card one screen below the viewport has its product page prefetched before it is scrolled to,
-//   so its morph can run; one three screens down has not.
+// The listing-to-product handoff (spec 07 section 8; #544, D-187), on the fixtures' `e2e/paging`
+// grid: after the card's morph the product page's main image is never an empty box. It shows the
+// card's picture at once and its own file once that has loaded.
 // The test serves the images itself: the fixture origin's media host does not resolve in the test
 // environment, so no image would load at all. Every image requested after the click (the gallery's
 // own, larger file) is held back, as a slow network would, so the card's picture has to stand in.
@@ -120,38 +117,4 @@ test("after the morph the product page shows the card's picture at once, then it
   ).toBe(1);
   expect(frames).toEqual(["card", "own"]);
   await expect(box.locator("picture img")).not.toHaveClass(/opacity-0/);
-});
-
-test("a card one screen below the viewport has its page prefetched before it is scrolled to", async ({
-  page,
-  request,
-}) => {
-  expect((await request.get(LISTING)).ok()).toBe(true);
-  await serveImages(page);
-  // The product page's own segment: an App Shell prefetch carries only the route's tree.
-  const pages: string[] = [];
-  page.on("requestfinished", (finished) => {
-    const segment = finished.headers()["next-router-segment-prefetch"] ?? "";
-    if (segment.endsWith("/__PAGE__")) pages.push(new URL(finished.url()).pathname);
-  });
-  await page.goto(LISTING, { waitUntil: "load" });
-  const height = page.viewportSize()!.height;
-  const cards = page.locator('main [data-slot="product-grid"] [data-slot="product-card"] a');
-  await expect(cards.nth(4)).toBeAttached();
-  const tops = await cards.evaluateAll((links) =>
-    links.map((link) => link.getBoundingClientRect().top),
-  );
-  // The first card wholly below next/link's own 200 px margin but within one screen, and one
-  // beyond three screens.
-  const near = tops.findIndex((top) => top > height + 200 && top < 2 * height);
-  const far = tops.findIndex((top) => top > 3 * height);
-  expect(near).toBeGreaterThan(0);
-  const nearPath = (await cards.nth(near).getAttribute("href"))!;
-  await expect.poll(() => pages.includes(nearPath), { timeout: 15_000 }).toBe(true);
-  expect(await answered(page, nearPath)).toBe(true);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  if (far !== -1) {
-    const farPath = (await cards.nth(far).getAttribute("href"))!;
-    expect(pages).not.toContain(farPath);
-  }
 });

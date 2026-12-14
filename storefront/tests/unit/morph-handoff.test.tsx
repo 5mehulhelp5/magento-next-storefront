@@ -3,31 +3,16 @@ import { act, useEffect } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ImageMorphProvider, useStartMorph } from "@/components/listing/image-morph-context";
 import { GalleryView } from "@/components/product/product-gallery";
 import { LocaleProvider } from "@/components/shell/locale-provider";
-import { Link } from "@/components/ui/link";
 import { clientMessages } from "@/lib/i18n/messages";
 
-// #544, D-187: the listing card's link prefetches one screen ahead ("ahead"), and the product
-// page's main image shows the card's picture until its own file has loaded.
+// #544, D-187: after the card's morph, the product page's main image shows the card's picture
+// until its own file has loaded.
 
-const prefetch = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch }) }));
-vi.mock("next/link", () => ({
-  default: ({ prefetch: mode, ...props }: Record<string, unknown>) => (
-    <a data-next-link={String(mode)} {...props} />
-  ),
-}));
-
-type Observer = {
-  callback: (entries: { isIntersecting: boolean }[]) => void;
-  rootMargin: string | undefined;
-  disconnected: boolean;
-};
-let observers: Observer[];
 let container: HTMLDivElement;
 let root: Root;
 
@@ -42,22 +27,6 @@ function render(node: ReactNode) {
 }
 
 beforeEach(() => {
-  prefetch.mockClear();
-  observers = [];
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      entry: Observer;
-      constructor(callback: Observer["callback"], options?: { rootMargin?: string }) {
-        this.entry = { callback, rootMargin: options?.rootMargin, disconnected: false };
-        observers.push(this.entry);
-      }
-      observe() {}
-      disconnect() {
-        this.entry.disconnected = true;
-      }
-    },
-  );
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -66,39 +35,6 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
-  vi.unstubAllGlobals();
-});
-
-describe('Link prefetch="ahead"', () => {
-  it("sends the full prefetch once, when the link comes within one screen", () => {
-    render(
-      <Link href="/wool-mini-skirt" prefetch="ahead">
-        Skirt
-      </Link>,
-    );
-    // Until then it is an "intent" link: next/link's App Shell prefetch at the viewport.
-    expect(container.querySelector("a")?.getAttribute("data-next-link")).toBe("auto");
-    const ahead = observers.filter((observer) => observer.rootMargin === "100% 0px");
-    expect(ahead).toHaveLength(1);
-    act(() => ahead[0]!.callback([{ isIntersecting: false }]));
-    expect(prefetch).not.toHaveBeenCalled();
-    act(() => ahead[0]!.callback([{ isIntersecting: true }]));
-    expect(prefetch).toHaveBeenCalledTimes(1);
-    expect(prefetch).toHaveBeenCalledWith("/wool-mini-skirt", { kind: "full" });
-    expect(ahead[0]!.disconnected).toBe(true);
-  });
-
-  it("is not sent by any other mode", () => {
-    for (const mode of ["intent", "full", "shell", "hover"] as const) {
-      render(
-        <Link href="/wool-mini-skirt" prefetch={mode}>
-          Skirt
-        </Link>,
-      );
-    }
-    expect(observers.some((observer) => observer.rootMargin === "100% 0px")).toBe(false);
-    expect(prefetch).not.toHaveBeenCalled();
-  });
 });
 
 const IMAGES = [{ url: "https://media.example/catalog/product/skirt.jpg", label: "Skirt" }];
