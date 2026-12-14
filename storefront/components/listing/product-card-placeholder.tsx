@@ -8,7 +8,8 @@ export const PRODUCT_CARDS = "border-t border-l *:min-w-0";
 
 /**
  * A card whose product is not known (the editor's stand-in for a category's products): the card's
- * frame, its image's place and one placeholder line for each of its lines.
+ * frame, its image's place and one placeholder line for each of its lines, in the earlier full-size
+ * bars (`block`): the owner kept this card as it is (#580, D-192).
  */
 export function ProductCardPlaceholder() {
   return (

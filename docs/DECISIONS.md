@@ -2520,3 +2520,15 @@ Rejected:
 - **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
+
+## D-192 · 2026-12-14 · Accepted · Owner (the look, 2026-12-14, on #580: "1, 2 approved" for the preview of real pages), Claude (where and how it is written; #580; no D-number was reserved, and D-187 to D-191 are taken by #545's procedure and unmerged branches, so the next one clear of them)
+
+**Text placeholders are thin bars with round ends; the cart count's placeholder is a pill; the product card keeps its bars.** Builds on D-113 and D-123; the rules are research 19's (`research/19-skeletons.md`, section 6.2), accepted by the owner on 2026-12-14.
+
+- **The text line:** `Placeholder` keeps its box (one line of the element's own type, `1lh`, and `ch` wide), and paints a bar `0.6em` tall, about x-height to cap height, with round ends (9999px, the switch's and swatches' radius), centred in the line. Before, the bar was the type's full `1em` with `radius-sm` corners, so a heading drew a block the size of its font and a menu five identical slabs (research 19, section 4). Nothing moves: only the painted shape changed.
+- **Varied widths:** repeated placeholder items take their widths in turn from 9, 7, 11, 6 and 8 characters (`placeholderWidth`): the desktop menu's five entries and the footer's category column first.
+- **The cart count:** until the browser has read the cart, the count is a `muted` pill in its own box, pulsing after 300 ms like every placeholder. Before, it was `invisible`, so the bag stood alone for up to 4 s on the mobile profile (research 19, section 3.1).
+- **The product card's placeholder stays as it was:** the owner said the grid's placeholder "looked pretty good previously" and did not choose the new bars for it, so `ProductCardPlaceholder` draws its three lines with `Placeholder block`, the earlier full-size bar.
+- **Why:** the owner's review of staging (#548): text placeholders that do not read as text, unrounded boxes in the menu, and no placeholder for the cart count. He approved the look from real before/after screenshots of the category, product, cart and account pages on phone and desktop (https://claude.ai/artifact/6qwVT24D3geTf1UCKPLsTq).
+- **The design system:** its corners rule ("Only the switch, radio and colour swatches are round"), the `radius` notes and the `Skeleton` README describe the earlier bars. The matching edits are prepared on a copy of the design system artifact for the owner (the procedure on #545); until he approves and they are pulled, the pinned design system says the earlier look, and this entry is what the code follows. No board draws a loading state of these components, so no reference changes.
+

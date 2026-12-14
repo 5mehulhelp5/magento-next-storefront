@@ -21,8 +21,8 @@ export function CartBadge({ count }: { count: number | null }) {
   return (
     <>
       {count === null ? (
-        // The count's placeholder (research 19, primitive 7; #580 preview): a `muted` pill in the
-        // count's own box (the same padding and line, a character's width), so nothing shifts.
+        // The count's placeholder (D-192): a `muted` pill in the count's own box (the same padding,
+        // line and one figure's width, its text transparent), so nothing shifts when it resolves.
         <span
           aria-hidden="true"
           data-slot="cart-count"

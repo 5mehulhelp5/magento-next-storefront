@@ -20,7 +20,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { LoadingRegion } from "@/components/ui/loading-region";
-import { Placeholder } from "@/components/ui/placeholder";
+import { Placeholder, placeholderWidth } from "@/components/ui/placeholder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -89,6 +89,23 @@ describe("Placeholder (D-113)", () => {
     const html = renderToStaticMarkup(<Placeholder chars={20} lines={3} />);
     expect(html.match(/width:100%/g)).toHaveLength(2);
     expect(html.match(/width:20ch/g)).toHaveLength(1);
+  });
+
+  it("paints a thin bar with round ends, or the earlier full-size bar for the product card (D-192)", () => {
+    const line = renderToStaticMarkup(<Placeholder chars={9} />);
+    expect(line).toContain("before:h-[0.6em]");
+    expect(line).toContain("before:rounded-[9999px]");
+    expect(line).not.toContain("before:h-[1em]");
+    const block = renderToStaticMarkup(<Placeholder chars={9} block />);
+    expect(block).toContain("before:h-[1em]");
+    expect(block).toContain("before:rounded-sm");
+    expect(block).not.toContain("before:h-[0.6em]");
+  });
+
+  it("gives repeated items the widths 9, 7, 11, 6, 8 in turn (D-192)", () => {
+    expect(Array.from({ length: 7 }, (_, index) => placeholderWidth(index))).toEqual([
+      9, 7, 11, 6, 8, 9, 7,
+    ]);
   });
 });
 

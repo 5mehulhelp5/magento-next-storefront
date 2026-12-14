@@ -4,12 +4,12 @@ import { cn } from "cn";
  * One line of text that has not arrived (D-113, spec 07 section 4.1): an inline block one line of
  * the surrounding element's own type tall (`1lh`) and `chars` characters wide (`ch`, at most the
  * line), so the element keeps its own box while its text is unknown. The painted bar is thinner than
- * the type (`0.6em`, about x-height to cap height) with round ends, centred in the line as the text
- * would be, so it reads as a line of text (research 19, section 6.1; #580, a preview awaiting the
- * owner's approval). `block` keeps the earlier bar, the type's full size with 2 px corners, for the
- * product card's placeholder, which the owner asked to keep as it is. The line box around it is what
- * counts for layout. `lines` draws a paragraph: that many full lines, the last one `chars` wide. The bars pulse
- * after 300 ms and stand still under reduced motion. Hidden from assistive technology: the region
+ * the type (`0.6em`, about x-height to cap height) and has round ends, centred in the line as the
+ * text would be, so it reads as a line of text (D-192). `block` keeps the earlier bar, the type's
+ * full size (`1em`) with 2 px corners, for the product card's placeholder, which the owner kept as
+ * it is (#580). The line box around the bar is what counts for layout. `lines` draws a paragraph:
+ * that many full lines, the last one `chars` wide. The bars pulse after 300 ms and stand still
+ * under reduced motion. Hidden from assistive technology: the region
  * that waits says so (`aria-busy` on it, never on a bar).
  */
 function Placeholder({
