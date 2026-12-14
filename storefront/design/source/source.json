@@ -5,11 +5,11 @@
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797289091-aba8",
+    "version": "1797289763-f520",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-14T22:58:46.878Z",
+  "pulledAt": "2026-12-14T23:10:53.174Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -32,7 +32,7 @@
     "canvas/Account.dc.html": "d67b9b1cab158cf3477ca866f65425a456cae16abba9c01240628c2ced91ee45",
     "canvas/AccountPages.dc.html": "727c6af835c76cd119134dc95475ec557287ab1b38ef9da8c7873f193c7b908a",
     "canvas/AuthCard.dc.html": "aa8de34badc6b4973cb3b5cc054304cd437dd44613796b5b0d5c87d244b7141d",
-    "canvas/AuthForm.dc.html": "0886b102b98c955b4df4b5d15efb4cc1f0e84b5d84088e350791abfe33f1f0c2",
+    "canvas/AuthForm.dc.html": "0ec2bb65813af1f4dbec76a774c2b743b12a55b303328222a823ac2484639f41",
     "canvas/CartDrawer-empty-mobile.dc.html": "02b837b606ed1100639217cf149b65a80be7d9cb45e1c26280b037770d47ae4b",
     "canvas/CartDrawer-mobile.dc.html": "719716a3b79b60e8a3feaab5a76abca024d9657a28faa4e3d97472a7c7d691af",
     "canvas/CartDrawer-updating-mobile.dc.html": "8e4a9a0ba42eab7432bbaef8fe4a67edddb27b0e5e8df255c0c4d8df3c436511",

@@ -630,7 +630,10 @@ function namedFields(names: string[]): Pair[] {
   }));
 }
 
-/** The submit's spinner turns while the form sends, on the board as in the shop. */
+/**
+ * The shop's sending spinner turns, under reduced motion too; the board's stands still there
+ * (AuthForm's own rule), so the region masks it on both sides.
+ */
 const SPINNER_MASK = {
   board: [".nl-spin"],
   page: ['[data-slot="spinner"]'],
@@ -3724,11 +3727,7 @@ export const BOARDS: Board[] = [
     1199,
     "light",
     true,
-    {
-      ...accountCardBoard("/sign-in", ["sign-in-sending"], "sign-in", 2, { mask: SPINNER_MASK }),
-      // The whole board's picture takes only the board's own masks, not a region's.
-      mask: SPINNER_MASK,
-    },
+    accountCardBoard("/sign-in", ["sign-in-sending"], "sign-in", 2, { mask: SPINNER_MASK }),
   ),
   board(
     "Register.dc.html",
