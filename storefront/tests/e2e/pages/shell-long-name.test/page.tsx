@@ -1,9 +1,6 @@
 import { Footer } from "@/components/footer/footer";
 import { Header } from "@/components/header/header";
 import type { NavCategory } from "@/lib/catalog/types";
-import { storeFromHost } from "@/lib/store/request";
-
-const STORE = storeFromHost(null);
 
 // The shop header and footer with a very long shop name (#270's review; spec 07 check 1), for
 // tests/e2e/shell-variants.spec.ts. The menu links to test pages, so nothing asks Magento.
@@ -31,9 +28,9 @@ export default function LongNameFixture() {
     <div data-testid="long-name">
       <Header navigation={navigation} extras={Promise.resolve([])} chrome={chrome} />
       <Footer
-        store={STORE}
         navigation={navigation}
-        columns={Promise.resolve(null)}
+        categories={navigation}
+        columns={Promise.resolve([])}
         chrome={chrome}
       />
     </div>

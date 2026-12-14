@@ -47,13 +47,14 @@ async function cachedCmsBlock(
 }
 
 /**
- * A category's CMS block, read with the category so it arrives with the header (D-123): null when
- * the store has none, and also when Magento cannot be read, kept briefly (`settleOr`), so a failure
- * during a prerender leaves the category's frame in the shell without its block. A zero lifetime
- * (`settle`) would make the read a dynamic hole there and take the whole frame out of the shell
- * (cacheLife, "Prerendering behavior"). Tagged like `getCmsBlock`.
+ * A CMS block rendered in place with no boundary of its own: a category's, read with the category so
+ * it arrives with the header (D-123), and the footer's columns, so they are part of the static shell
+ * rather than revealed after it (#571). Null when the store has none, and also when Magento cannot be
+ * read, kept briefly (`settleOr`), so a failure during a prerender leaves the region in the shell
+ * without the block. A zero lifetime (`settle`) would make the read a dynamic hole there and take the
+ * whole region out of the shell (cacheLife, "Prerendering behavior"). Tagged like `getCmsBlock`.
  */
-export async function getCategoryBlock(
+export async function getInlineCmsBlock(
   store: StoreContext,
   identifier: string,
 ): Promise<CmsBlock | null> {
