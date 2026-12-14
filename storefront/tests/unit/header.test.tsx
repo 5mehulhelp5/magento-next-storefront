@@ -99,7 +99,7 @@ describe("the drawer's links under a top category", () => {
 });
 
 describe("CartLink", () => {
-  it("renders the labelled cart icon and an invisible placeholder badge while the summary is pending", () => {
+  it("renders the labelled cart icon and the muted placeholder pill while the summary is pending", () => {
     const pending = new Promise<never>(() => {});
     const html = renderToStaticMarkup(
       <CartProvider
@@ -113,10 +113,12 @@ describe("CartLink", () => {
     );
     expect(html).toContain('href="/cart"');
     expect(html).toContain(`<span class="sr-only">${en.header.cart}</span>`);
-    expect(html).toMatch(/data-slot="cart-count"[^>]*class="[^"]*invisible/);
+    expect(html).toMatch(/data-slot="cart-count"[^>]*class="[^"]*bg-muted/);
+    // No figure in the placeholder, so nothing reads it as a count of 0 (D-192).
+    expect(html).toMatch(/data-slot="cart-count"[^>]*>\u00a0<\/span>/);
   });
 
-  it("on a static page reads nothing while rendering: the badge is the invisible placeholder", () => {
+  it("on a static page reads nothing while rendering: the badge is the muted placeholder pill", () => {
     const load = vi.fn(async () => ({ itemCount: 2, lineCount: 1 }));
     const html = renderToStaticMarkup(
       <CartProvider summary={load} money={MONEY} botCheck={false} categories={Promise.resolve([])}>
@@ -124,7 +126,7 @@ describe("CartLink", () => {
       </CartProvider>,
     );
     expect(load).not.toHaveBeenCalled();
-    expect(html).toMatch(/data-slot="cart-count"[^>]*class="[^"]*invisible/);
+    expect(html).toMatch(/data-slot="cart-count"[^>]*class="[^"]*bg-muted/);
   });
 
   it("shows the count, 0 for an empty cart, and names it", () => {

@@ -9,7 +9,7 @@ import { cn } from "cn";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { MENU_PLACEHOLDERS } from "@/components/header/menu-placeholders";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Placeholder } from "@/components/ui/placeholder";
+import { Placeholder, placeholderWidth } from "@/components/ui/placeholder";
 import { Link } from "@/components/ui/link";
 import {
   NavigationMenu,
@@ -137,7 +137,7 @@ export function MegaMenu({
           {Array.from({ length: MENU_PLACEHOLDERS }, (_, index) => (
             <li key={index} className="min-w-0">
               <span className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                <Placeholder chars={7} />
+                <Placeholder chars={placeholderWidth(index)} />
               </span>
             </li>
           ))}
