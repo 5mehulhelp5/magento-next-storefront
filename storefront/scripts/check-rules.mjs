@@ -2367,7 +2367,11 @@ function classTokens(opening, constants) {
   return strings.flatMap((s) => s.trim().split(/\s+/).filter(Boolean));
 }
 
-const bare = (token) => token.replace(VARIANT_PREFIX, "");
+const bare = (token) => token.replace(VARIANT_PREFIX, "").replace(/!$/, "");
+// A fill that shows only on interaction (`hover:bg-muted`) is a state of a control, not a shape.
+const INTERACTION =
+  /(?:^|:)(?:[a-z-]*hover|[a-z-]*focus(?:-[a-z]+)?|active|visited|disabled|aria-[^:]*|data-[^:]*):/;
+const isMutedFill = (token) => bare(token) === "bg-muted" && !INTERACTION.test(token);
 
 function isImageSlot(tokens) {
   const bases = tokens.map(bare);
@@ -2377,20 +2381,59 @@ function isImageSlot(tokens) {
   );
 }
 
+// No content: only whitespace and JSX comments as children, and no `children` or
+// `dangerouslySetInnerHTML` attribute that gives it content another way.
 function isEmptyElement(element) {
-  return element.children.every((c) => c.type === "JSXText" && c.value.trim() === "");
+  const opening = element.openingElement;
+  if (jsxAttribute(opening, "children") || jsxAttribute(opening, "dangerouslySetInnerHTML"))
+    return false;
+  return element.children.every(
+    (c) =>
+      (c.type === "JSXText" && c.value.trim() === "") ||
+      (c.type === "JSXExpressionContainer" && c.expression.type === "JSXEmptyExpression"),
+  );
+}
+
+const SKELETON_MODULE = "components/ui/skeleton";
+
+// The local names this file gives `components/ui/skeleton`'s `Skeleton` (`import { Skeleton as Bar }`)
+// and the namespaces it imports that module as (`import * as ui`), however the path is spelled.
+function skeletonNames(mod) {
+  const names = new Set();
+  const namespaces = new Set();
+  for (const s of mod.program.body) {
+    if (s.type !== "ImportDeclaration" || s.importKind === "type") continue;
+    const target = resolveSpecifier(mod.rel, s.source.value);
+    if (target === null || stripExt(target) !== SKELETON_MODULE) continue;
+    for (const spec of s.specifiers) {
+      if (spec.type === "ImportNamespaceSpecifier") namespaces.add(spec.local.name);
+      else if (spec.type === "ImportSpecifier" && propName(spec.imported, false) === "Skeleton") {
+        names.add(spec.local.name);
+      }
+    }
+  }
+  return { names, namespaces };
+}
+
+function isSkeletonTag(name, skeleton) {
+  if (name.type === "JSXIdentifier") return skeleton.names.has(name.name);
+  return (
+    name.type === "JSXMemberExpression" &&
+    name.object.type === "JSXIdentifier" &&
+    skeleton.namespaces.has(name.object.name) &&
+    name.property.name === "Skeleton"
+  );
 }
 
 function checkPlaceholderShapes(mod) {
   if (mod.rel.startsWith(PRIMITIVES_DIR) || mod.rel.startsWith(DESIGN_PREVIEW_DIR)) return;
   if (!/\.(tsx|jsx)$/.test(mod.rel)) return;
   const constants = stringConstants(mod);
+  const skeleton = skeletonNames(mod);
   walk(mod.program, (node) => {
     if (node.type !== "JSXElement") return;
     const opening = node.openingElement;
-    if (opening.name.type !== "JSXIdentifier") return;
-    const tag = opening.name.name;
-    if (tag === "Skeleton") {
+    if (isSkeletonTag(opening.name, skeleton)) {
       const sized =
         classTokens(opening, constants).some((t) => SKELETON_SIZE.test(bare(t))) ||
         jsxAttribute(opening, "style");
@@ -2405,9 +2448,11 @@ function checkPlaceholderShapes(mod) {
       }
       return;
     }
+    if (opening.name.type !== "JSXIdentifier") return;
+    const tag = opening.name.name;
     if (!/^[a-z]/.test(tag) || MEDIA_TAGS.has(tag) || !isEmptyElement(node)) return;
     const tokens = classTokens(opening, constants);
-    if (!tokens.includes("bg-muted") || isImageSlot(tokens)) return;
+    if (!tokens.some(isMutedFill) || isImageSlot(tokens)) return;
     if (hasException(mod, opening, opening, isPlaceholderException)) return;
     report(
       27,
