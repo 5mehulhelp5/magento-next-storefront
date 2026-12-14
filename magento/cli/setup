@@ -263,6 +263,9 @@ config sitemap/generate/enabled 0
 # Sold-out products keep their page, tile and stock_status (D-039, #114); "only N left" below this quantity.
 config cataloginventory/options/show_out_of_stock 1
 config cataloginventory/options/stock_threshold_qty 5
+# A cart read marks a line Magento can no longer sell only with this on (Magento's default, 1): the
+# storefront shows the quote's errors alone (D-183, #550), so it is pinned rather than left to the admin.
+config cataloginventory/options/enable_inventory_check 1
 
 info "Applying the store settings from .env"
 config general/locale/code "$(env_value STORE_LOCALE)"

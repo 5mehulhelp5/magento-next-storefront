@@ -4,8 +4,9 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 import config from "@/next.config";
 
+import { cartCount, readCartCookieOf, setCartCookie } from "../support/cart";
 import { requiredTestEnv } from "../support/env";
-import { fixtures, graphqlPost } from "../support/magento";
+import { fixtures, graphqlGet, graphqlPost } from "../support/magento";
 
 // #550 (D-183): the product page's stock badge and the cart line agree, against local Magento.
 // - A product on backorder (E2E-BACKORDER: quantity 0, backorders allowed) is "In stock" on its page,
@@ -32,6 +33,12 @@ test.beforeAll(async () => {
 const buyBox = (page: Page) =>
   page.locator('[data-slot="buy-box"]:visible:not([data-stock="unknown"])');
 const lines = (page: Page) => page.locator('[data-slot="cart-line"]');
+
+/** Deletes the cart the browser's cookie names, so the test leaves no guest cart behind. */
+async function deleteBrowserCart(page: Page) {
+  const cookie = await readCartCookieOf(page.context());
+  if (cookie) await fixtures.deleteCart(cookie.cartId);
+}
 
 /** Adds the product at `path` from its buy box, once stock is read, and waits for Magento's answer. */
 async function addFromProductPage(page: Page, path: string) {
@@ -69,7 +76,13 @@ test("a product on backorder is in stock on its page and in the cart", async ({ 
   await expect(page.locator('[data-slot="cart-attention"]')).toHaveCount(0);
   await page.reload();
   await expect(lines(page)).toHaveCount(1);
+  await expect(lines(page).first().locator('[data-slot="cart-line-name"]')).toHaveText(
+    "E2E Backorder",
+  );
   await expect(lines(page).first().getByRole("alert")).toHaveCount(0);
+  // Checkout is a link, not the disabled button a marked line leaves.
+  await expect(page.getByRole("link", { name: en.cart.checkout })).toBeVisible();
+  await deleteBrowserCart(page);
 });
 
 test("a product sold out after it was added: the cart says so at once, its page within the stock lifetime", async ({
@@ -106,14 +119,19 @@ test("a product sold out after it was added: the cart says so at once, its page 
     await expect(buyBox(page).locator('[data-slot="stock-status"]')).toHaveText(en.product.soldOut);
   } finally {
     await fixtures.setStock(SOLD_LATER.sku, 100);
+    await deleteBrowserCart(page);
   }
 });
 
-// The coordinator's check on #550: every line that truly cannot be bought still reaches the shopper
-// through `errors`, the only field the cart reads now. Straight against Magento's GraphQL, a guest
-// cart of the test's own: each case is put into the cart while it can be bought, then made
-// unbuyable through the control routes, and the cart is read as the storefront reads it. Each
-// line's `errors`, `is_available` and `not_available_message` go into the test's annotations.
+// The coordinator's check on #550 (and its independent review): every line that truly cannot be
+// bought still reaches the shopper through `errors`, the only field the cart reads now. One guest
+// cart of the test's own, straight through Magento's GraphQL: each line goes in while it can be
+// bought, then is made unbuyable through the control routes. The cart is read as the storefront
+// reads it, each line's `errors`, `is_available` and `not_available_message` go into the test's
+// annotations, and then the browser opens `/cart` with that cart, to check what the shopper sees.
+// `errors` on a cart read exist only while Magento's "Enable Inventory Check On Cart Load"
+// (`cataloginventory/options/enable_inventory_check`) is on, which `cli/setup` pins to 1: with it
+// off, the four `errors` assertions below fail (D-183).
 
 const LINE_FIELDS = `uid quantity is_available not_available_message errors { code message }
   product { sku } ... on ConfigurableCartItem { configured_variant { sku } }`;
@@ -127,7 +145,13 @@ type Line = {
   configured_variant?: { sku: string } | null;
 };
 
-/** The cart as Magento answers it, partial data and errors included (a disabled product's line). */
+type CartRead = {
+  total_quantity: number;
+  prices: { grand_total: { value: number } | null } | null;
+  itemsV2: { items: (Line | null)[] };
+};
+
+/** The cart as Magento answers it, partial data and errors included. */
 async function readCart(cartId: string) {
   const response = await fetch(requiredTestEnv("MAGENTO_GRAPHQL_URL"), {
     method: "POST",
@@ -137,16 +161,18 @@ async function readCart(cartId: string) {
       "X-Origin-Secret": requiredTestEnv("ORIGIN_SECRET"),
     },
     body: JSON.stringify({
-      query: `query($id: String!) { cart(cart_id: $id) { itemsV2 { items { ${LINE_FIELDS} } } } }`,
+      query: `query($id: String!) { cart(cart_id: $id) { total_quantity
+        prices { grand_total { value } } itemsV2 { items { ${LINE_FIELDS} } } } }`,
       variables: { id: cartId },
     }),
   });
   if (!response.ok) throw new Error(`cart read: ${response.status} ${await response.text()}`);
   const body = (await response.json()) as {
-    data?: { cart: { itemsV2: { items: (Line | null)[] } } | null };
+    data?: { cart: CartRead | null };
     errors?: { message: string }[];
   };
-  return { lines: body.data?.cart?.itemsV2.items ?? [], errors: body.errors ?? [] };
+  if (!body.data?.cart) throw new Error(`cart read: ${JSON.stringify(body.errors ?? body)}`);
+  return { cart: body.data.cart, errors: body.errors ?? [] };
 }
 
 async function addLines(cartId: string, items: Record<string, unknown>[]) {
@@ -161,7 +187,27 @@ async function addLines(cartId: string, items: Record<string, unknown>[]) {
   expect(data.addProductsToCart.user_errors).toEqual([]);
 }
 
-test("every line that cannot be bought carries Magento's errors; a backorder line carries none", async () => {
+/** Whether Magento's catalogue answer (its search index) lists the SKU, as listings read it. */
+async function listed(sku: string): Promise<boolean> {
+  const { products } = await graphqlGet<{ products: { items: { sku: string }[] } }>(
+    "query ($sku: String!) { products(filter: { sku: { in: [$sku] } }) { items { sku } } }",
+    { sku },
+  );
+  return products.items.some((item) => item.sku === sku);
+}
+
+const UNBUYABLE = {
+  soldOut: "E2E-PAGE-48", // sold out after it was added
+  short: "E2E-PAGE-49", // 3 in the cart, 1 left
+  variant: "E2E-CONFIG-BLACK-M", // a configurable's variant sold out
+  bundle: "E2E-BUNDLE", // its selection E2E-PART-A sold out
+} as const;
+const DISABLED = "E2E-PAGE-44";
+
+test("every line that cannot be bought is marked with Magento's errors, a backorder line is not, and a disabled product's line is gone", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
   const testInfo = test.info();
   const { createGuestCart } = await graphqlPost<{ createGuestCart: { cart: { id: string } } }>(
     "mutation { createGuestCart { cart { id } } }",
@@ -179,55 +225,84 @@ test("every line that cannot be bought carries Magento's errors; a backorder lin
   if (!partA) throw new Error("E2E-BUNDLE has no E2E-PART-A selection");
 
   await addLines(cartId, [
-    { sku: "E2E-PAGE-48", quantity: 1 }, // sold out after it was added
-    { sku: "E2E-PAGE-49", quantity: 3 }, // more than will be left
-    { sku: "E2E-PAGE-44", quantity: 1 }, // disabled after it was added
-    { sku: "E2E-CONFIG-BLACK-M", parent_sku: "E2E-CONFIG", quantity: 1 }, // a variant sold out
-    { sku: "E2E-BUNDLE", quantity: 1, selected_options: [partA.uid] }, // a selection sold out
-    { sku: "E2E-BACKORDER", quantity: 3 }, // Magento sells it: no error
+    { sku: UNBUYABLE.soldOut, quantity: 1 },
+    { sku: UNBUYABLE.short, quantity: 3 },
+    { sku: DISABLED, quantity: 1 },
+    { sku: UNBUYABLE.variant, parent_sku: "E2E-CONFIG", quantity: 1 },
+    { sku: UNBUYABLE.bundle, quantity: 1, selected_options: [partA.uid] },
+    { sku: "E2E-BACKORDER", quantity: 3 },
   ]);
   try {
-    await fixtures.setStock("E2E-PAGE-48", 0);
-    await fixtures.setStock("E2E-PAGE-49", 1);
-    await fixtures.setStatus("E2E-PAGE-44", false);
-    await fixtures.setStock("E2E-CONFIG-BLACK-M", 0);
+    await fixtures.setStock(UNBUYABLE.soldOut, 0);
+    await fixtures.setStock(UNBUYABLE.short, 1);
+    await fixtures.setStatus(DISABLED, false);
+    await fixtures.setStock(UNBUYABLE.variant, 0);
     await fixtures.setStock("E2E-PART-A", 0);
 
-    const { lines, errors } = await readCart(cartId);
+    const { cart, errors } = await readCart(cartId);
     const bySku = new Map(
-      lines.flatMap((line) =>
+      cart.itemsV2.items.flatMap((line) =>
         line?.product ? [[line.configured_variant?.sku ?? line.product.sku, line] as const] : [],
       ),
     );
     for (const [sku, line] of bySku) {
       testInfo.annotations.push({
         type: "cart line",
-        description: `${sku}: errors ${JSON.stringify(line.errors)}, is_available ${line.is_available}, not_available_message ${JSON.stringify(line.not_available_message)}`,
+        description: `${sku} ×${line.quantity}: errors ${JSON.stringify(line.errors)}, is_available ${line.is_available}, not_available_message ${JSON.stringify(line.not_available_message)}`,
       });
     }
     testInfo.annotations.push({
-      type: "cart errors",
-      description: `${lines.filter((line) => line === null).length} null lines; ${JSON.stringify(errors.map((e) => e.message))}`,
+      type: "cart",
+      description: `total_quantity ${cart.total_quantity}, grand_total ${cart.prices?.grand_total?.value}; ${cart.itemsV2.items.filter((line) => line === null).length} null lines; errors ${JSON.stringify(errors.map((e) => e.message))}`,
     });
 
-    for (const sku of ["E2E-PAGE-48", "E2E-PAGE-49", "E2E-CONFIG-BLACK-M", "E2E-BUNDLE"]) {
+    // Magento: every unbuyable line carries `errors` (with the inventory check on cart load on).
+    for (const sku of Object.values(UNBUYABLE)) {
       expect(
         bySku.get(sku)?.errors?.length ?? 0,
         `${sku} carries Magento's errors`,
       ).toBeGreaterThan(0);
     }
-    // A disabled product: Magento's own answer only (an error and a null line, or no line); what
-    // the cart page then shows is outside #550 and not checked here. Its line is never one that
-    // looks buyable with no error.
-    expect(bySku.has("E2E-PAGE-44") && (bySku.get("E2E-PAGE-44")?.errors?.length ?? 0) === 0).toBe(
-      false,
-    );
+    // The backorder line is there, at its quantity, with no error.
+    expect(bySku.get("E2E-BACKORDER")?.quantity).toBe(3);
     expect(bySku.get("E2E-BACKORDER")?.errors ?? []).toEqual([]);
+    // Magento 2.4.9 drops a disabled product's line from the cart it answers (its quote item
+    // collection marks the item deleted: `Quote\Model\ResourceModel\Quote\Item\Collection::
+    // _assignProducts`, the same path as a deleted product), with no error of its own.
+    expect(bySku.has(DISABLED)).toBe(false);
+
+    // The shopper's view of the same cart.
+    await setCartCookie(page.context(), cartId);
+    await page.goto("/cart");
+    await expect(lines(page)).toHaveCount(bySku.size);
+    const line = (name: string) =>
+      lines(page).filter({ has: page.locator('[data-slot="cart-line-name"]', { hasText: name }) });
+    for (const name of ["E2E Paging 48", "E2E Paging 49", "E2E Configurable", "E2E Bundle"]) {
+      await expect(line(name), `${name} is one line`).toHaveCount(1);
+      await expect(line(name).getByRole("alert"), `${name} is marked`).toBeVisible();
+    }
+    await expect(line("E2E Backorder")).toHaveCount(1);
+    await expect(line("E2E Backorder").getByRole("alert")).toHaveCount(0);
+    // The disabled product's line is gone without a word (#562); the count and total are Magento's.
+    await expect(line("E2E Paging 44")).toHaveCount(0);
+    await expect(cartCount(page)).toHaveText(String(cart.total_quantity));
+    const total = cart.prices?.grand_total?.value;
+    if (total == null) throw new Error("Magento answered no grand total");
+    await expect(page.locator('[data-slot="cart-total"]')).toContainText(total.toFixed(2));
+    // The notice above the lines, and Checkout held.
+    await expect(page.locator('[data-slot="cart-attention"]')).toHaveText(en.cart.attention);
+    await expect(page.getByRole("button", { name: en.cart.checkout })).toBeDisabled();
+    await expect(page.getByRole("link", { name: en.cart.checkout })).toHaveCount(0);
   } finally {
-    await fixtures.setStock("E2E-PAGE-48", 100);
-    await fixtures.setStock("E2E-PAGE-49", 100);
-    await fixtures.setStatus("E2E-PAGE-44", true);
-    await fixtures.setStock("E2E-CONFIG-BLACK-M", 100);
+    await fixtures.setStock(UNBUYABLE.soldOut, 100);
+    await fixtures.setStock(UNBUYABLE.short, 100);
+    await fixtures.setStatus(DISABLED, true);
+    await fixtures.setStock(UNBUYABLE.variant, 100);
     await fixtures.setStock("E2E-PART-A", 100);
+    await fixtures.deleteCart(cartId);
+    // The scheduled indexer may have dropped the disabled product from listing answers meanwhile
+    // (`cms-live-content.spec.ts`): wait until it is listed again, so `e2e/paging` holds its 50
+    // products for the tests after this one.
+    await expect.poll(() => listed(DISABLED), { timeout: 180_000, intervals: [5_000] }).toBe(true);
   }
 });
