@@ -3,6 +3,7 @@
 import { PlusIcon } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { lazy, Suspense, useId, useRef, useState, ViewTransition } from "react";
+import type { SyntheticEvent } from "react";
 
 import { IMAGE_MORPH } from "@/components/listing/image-morph";
 import { useMorphTarget } from "@/components/listing/image-morph-context";
@@ -12,12 +13,16 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import type { CatalogImage, ConfigurableOptions } from "@/lib/catalog/types";
 import { selectionImage } from "@/lib/catalog/variant-selection";
 import { IMAGE_SIZES } from "@/lib/image/sizes";
+import { sameImageFile } from "@/lib/image/url";
 
 // The full-screen view's code loads on its first open (spec 11 section 1.1), never with the page:
 // React.lazy, not next/dynamic, as nothing of it is in the server's HTML (spec 00 section 3.1).
 const FullScreenGallery = lazy(() => import("@/components/product/full-screen-gallery"));
 
 const SLOT = "relative block aspect-[4/5] bg-muted";
+
+/** The stand-in's load handler: only so that React does not hold a commit for it. */
+function interimLoaded(_event: SyntheticEvent<HTMLImageElement>) {}
 
 /**
  * The product gallery as the Product boards draw it: the main image, which opens the full-screen
@@ -128,7 +133,11 @@ export function GalleryView({
   const [current, setCurrent] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
-  const joins = useMorphTarget(pending ? undefined : morph);
+  const target = useMorphTarget(pending ? undefined : morph);
+  const joins = target !== null;
+  // Whether the main image's own file has loaded: until then, after the card's morph, the card's
+  // picture stands in for it (#544, D-190).
+  const [loaded, setLoaded] = useState(false);
   const image = images[current] ?? images[0];
   if (!image) {
     // No image at all: the main image's place, empty.
@@ -146,8 +155,30 @@ export function GalleryView({
     opener.current = button;
     setViewer(current);
   };
+  // The card's picture, already in the browser's cache, shown at once in place of the main image
+  // while its own (larger) file loads, so the box is never empty after the morph; it goes once that
+  // file has loaded. First in the box, so the morph sees a decoded image.
+  // Only when the card's picture is the gallery's first image: a product's `small_image` (the card's)
+  // can be another picture than its base image (the gallery's first), and then the gallery shows its
+  // own as before rather than swap pictures.
+  const sameFile =
+    target?.image != null && images[0] !== undefined && sameImageFile(target.image, images[0].url);
+  const interim = !pending && current === 0 && !loaded && sameFile ? (target?.from ?? null) : null;
   const main = (
     <span data-slot="gallery-image" className={SLOT}>
+      {interim && (
+        // oxlint-disable-next-line nextjs/no-img-element -- the card's exact URL as the browser chose it from its srcset, not an image to build a srcset for (#544, D-190)
+        <img
+          src={interim}
+          alt=""
+          aria-hidden="true"
+          data-slot="gallery-interim"
+          className="absolute inset-0 size-full object-cover"
+          // A load handler, as every shop image has (`components/ui/image.tsx`): React DOM holds a
+          // navigation's commit until an eager <img> without one decodes.
+          onLoad={interimLoaded}
+        />
+      )}
       {!pending && (
         // React's server renderer adds a preload hint for every eager <img> outside a <picture>:
         // a chosen variant's image, rendered for the request, would be a second preload (spec 03
@@ -161,7 +192,9 @@ export function GalleryView({
             preload={preloadFirst && current === 0}
             loading={!preloadFirst && current === 0 ? "eager" : undefined}
             fetchPriority={preloadFirst && current === 0 ? "high" : undefined}
-            className="object-cover"
+            // Only the first image's file ends the stand-in: a thumbnail chosen meanwhile is not it.
+            onLoad={current === 0 ? () => setLoaded(true) : undefined}
+            className={interim ? "object-cover opacity-0" : "object-cover"}
           />
         </picture>
       )}
