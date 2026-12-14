@@ -60,6 +60,7 @@ test("a product on backorder is in stock on its page and in the cart", async ({ 
   await expect(drawer.locator('[data-slot="cart-announcement"]')).toHaveText(
     en.cart.added.replace("{product}", "E2E Backorder"),
   );
+  await expect(drawer.locator('[data-slot="cart-line"]')).toHaveCount(1);
   await expect(drawer.locator('[data-slot="cart-line"]').getByRole("alert")).toHaveCount(0);
 
   await page.goto("/cart");
@@ -140,6 +141,7 @@ async function readCart(cartId: string) {
       variables: { id: cartId },
     }),
   });
+  if (!response.ok) throw new Error(`cart read: ${response.status} ${await response.text()}`);
   const body = (await response.json()) as {
     data?: { cart: { itemsV2: { items: (Line | null)[] } } | null };
     errors?: { message: string }[];
@@ -214,8 +216,9 @@ test("every line that cannot be bought carries Magento's errors; a backorder lin
         `${sku} carries Magento's errors`,
       ).toBeGreaterThan(0);
     }
-    // A disabled product is no line Magento can show: it answers the cart with an error and a null
-    // line, or without the line. Either way the storefront shows no line that looks buyable.
+    // A disabled product: Magento's own answer only (an error and a null line, or no line); what
+    // the cart page then shows is outside #550 and not checked here. Its line is never one that
+    // looks buyable with no error.
     expect(bySku.has("E2E-PAGE-44") && (bySku.get("E2E-PAGE-44")?.errors?.length ?? 0) === 0).toBe(
       false,
     );
