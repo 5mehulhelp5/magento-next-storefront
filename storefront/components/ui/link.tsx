@@ -2,6 +2,7 @@
 
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
+import type { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps, Ref } from "react";
 
@@ -18,9 +19,9 @@ import type { ComponentProps, Ref } from "react";
  * - `"hover"`: nothing until the link is hovered, focused or touched, then a full prefetch. For
  *   links that appear on demand (the menus' panels and drawer), so opening one sends no request
  *   (spec 11, section 1.1).
- * - `"ahead"`: as `"intent"`, and the destination's App Shell already when the link comes within one
- *   screen of the viewport, so it has answered by the time the shopper reaches it (a listing's
- *   cards below the first row: the card-to-product morph needs an answered prefetch; #544, D-187).
+ * - `"ahead"`: as `"intent"`, and the full prefetch already when the link comes within one screen of
+ *   the viewport, so it has answered by the time the shopper reaches it (a listing's cards below the
+ *   first row: the card-to-product morph needs the product page's prefetch; #544, D-187).
  */
 export type LinkPrefetch = "intent" | "full" | "shell" | "hover" | "ahead";
 
@@ -37,6 +38,9 @@ export type LinkProps = Omit<ComponentProps<typeof NextLink>, "prefetch" | "ref"
 };
 
 const SCROLL_SETTLE_MS = 150;
+
+/** next/link's `prefetch={true}` as `router.prefetch` takes it (`PrefetchKind.FULL`). */
+const FULL_PREFETCH = { kind: "full" as PrefetchKind };
 
 /** How far beyond the viewport an `"ahead"` link prefetches: one screen above and below. */
 const AHEAD_MARGIN = "100% 0px";
@@ -248,9 +252,11 @@ function SiteLink({
 }
 
 /**
- * Sends the App Shell prefetch of `href` (`router.prefetch`, the request next/link's `"auto"` sends
- * at 200 px from the viewport) once `anchor` comes within one screen of it and is rendered. Its own
- * component, so only an `"ahead"` link reads the router.
+ * Sends the full prefetch of `href` once `anchor` comes within one screen of the viewport and is
+ * rendered: `router.prefetch` with the kind `"full"`, the fetch strategy next/link's
+ * `prefetch={true}` uses (its own viewport margin is only 200 px). A product card's App Shell
+ * prefetch (`"auto"`) carries only the route tree, never the page, so it would answer without making
+ * the page ready (measured, #544). Its own component, so only an `"ahead"` link reads the router.
  */
 function PrefetchAhead({ anchor, href }: { anchor: HTMLAnchorElement; href: string }) {
   const router = useRouter();
@@ -259,7 +265,7 @@ function PrefetchAhead({ anchor, href }: { anchor: HTMLAnchorElement; href: stri
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting) || !rendered(anchor)) return;
         observer.disconnect();
-        router.prefetch(href);
+        router.prefetch(href, FULL_PREFETCH);
       },
       { rootMargin: AHEAD_MARGIN },
     );

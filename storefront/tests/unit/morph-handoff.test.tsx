@@ -70,7 +70,7 @@ afterEach(() => {
 });
 
 describe('Link prefetch="ahead"', () => {
-  it("sends the App Shell prefetch once, when the link comes within one screen", () => {
+  it("sends the full prefetch once, when the link comes within one screen", () => {
     render(
       <Link href="/wool-mini-skirt" prefetch="ahead">
         Skirt
@@ -84,7 +84,7 @@ describe('Link prefetch="ahead"', () => {
     expect(prefetch).not.toHaveBeenCalled();
     act(() => ahead[0]!.callback([{ isIntersecting: true }]));
     expect(prefetch).toHaveBeenCalledTimes(1);
-    expect(prefetch).toHaveBeenCalledWith("/wool-mini-skirt");
+    expect(prefetch).toHaveBeenCalledWith("/wool-mini-skirt", { kind: "full" });
     expect(ahead[0]!.disconnected).toBe(true);
   });
 

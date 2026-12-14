@@ -63,7 +63,11 @@ test("after the morph the product page shows the card's picture at once, then it
   await page.goto(LISTING, { waitUntil: "load" });
   const link = page.locator('main [data-slot="product-grid"] [data-slot="product-card"] a').first();
   const path = (await link.getAttribute("href"))!;
+  // Warm, as instant navigation assumes (link-prefetch.spec.ts): a product page never rendered
+  // answers its first prefetch with the route's shell only while it renders.
   expect((await request.get(path)).ok()).toBe(true);
+  expect((await request.get(path)).ok()).toBe(true);
+  await page.reload({ waitUntil: "load" });
   await link.hover();
   await expect.poll(() => answered(page, path)).toBe(true);
   await expect(page.locator('main [data-slot="product-grid"] img').first()).toHaveJSProperty(
@@ -118,12 +122,18 @@ test("after the morph the product page shows the card's picture at once, then it
   await expect(box.locator("picture img")).not.toHaveClass(/opacity-0/);
 });
 
-test("a card one screen below the viewport is prefetched before it is scrolled to", async ({
+test("a card one screen below the viewport has its page prefetched before it is scrolled to", async ({
   page,
   request,
 }) => {
   expect((await request.get(LISTING)).ok()).toBe(true);
   await serveImages(page);
+  // The product page's own segment: an App Shell prefetch carries only the route's tree.
+  const pages: string[] = [];
+  page.on("requestfinished", (finished) => {
+    const segment = finished.headers()["next-router-segment-prefetch"] ?? "";
+    if (segment.endsWith("/__PAGE__")) pages.push(new URL(finished.url()).pathname);
+  });
   await page.goto(LISTING, { waitUntil: "load" });
   const height = page.viewportSize()!.height;
   const cards = page.locator('main [data-slot="product-grid"] [data-slot="product-card"] a');
@@ -131,15 +141,17 @@ test("a card one screen below the viewport is prefetched before it is scrolled t
   const tops = await cards.evaluateAll((links) =>
     links.map((link) => link.getBoundingClientRect().top),
   );
-  // The first card wholly below the viewport but within one screen of it, and one beyond three.
+  // The first card wholly below next/link's own 200 px margin but within one screen, and one
+  // beyond three screens.
   const near = tops.findIndex((top) => top > height + 200 && top < 2 * height);
   const far = tops.findIndex((top) => top > 3 * height);
   expect(near).toBeGreaterThan(0);
   const nearPath = (await cards.nth(near).getAttribute("href"))!;
-  await expect.poll(() => answered(page, nearPath), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => pages.includes(nearPath), { timeout: 15_000 }).toBe(true);
+  expect(await answered(page, nearPath)).toBe(true);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   if (far !== -1) {
     const farPath = (await cards.nth(far).getAttribute("href"))!;
-    expect(await answered(page, farPath)).toBe(false);
+    expect(pages).not.toContain(farPath);
   }
 });
