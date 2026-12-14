@@ -1,10 +1,35 @@
-import { Hole } from "@/components/shell/hole";
-import { contactDetails } from "@/lib/cms/slots";
-import type { CmsBlock } from "@/lib/cms/types";
-import { SanitizedHtml } from "@/lib/html/sanitized-html";
+import { unstable_rethrow } from "next/navigation";
 
-async function Details({ block, title }: { block: Promise<CmsBlock | null>; title: string }) {
-  const details = contactDetails(await block);
+import { getSlotBlock } from "@/lib/cms/server";
+import { contactDetails, SLOTS } from "@/lib/cms/slots";
+import type { SafeHtml } from "@/lib/html/sanitize";
+import { SanitizedHtml } from "@/lib/html/sanitized-html";
+import type { StoreContext } from "@/lib/store/request";
+
+/**
+ * The details' sanitised paragraphs. Never rejects: a read or a sanitising that fails shows no box,
+ * and the contact form is never lost to it (spec 00 rule 21), as when the details had a hole of
+ * their own.
+ */
+export async function readContactDetails(store: StoreContext): Promise<SafeHtml[]> {
+  try {
+    return contactDetails(await getSlotBlock(store, SLOTS.contact));
+  } catch (error) {
+    // Next.js's own signals (a read that must leave the static shell) are not failures.
+    unstable_rethrow(error);
+    console.error("The contact details could not be read", { error });
+    return [];
+  }
+}
+
+/**
+ * "Other ways to reach us" beside the contact form (the Contact board; spec 05 section 7, D-139):
+ * the shop's own words from the global slot `storefront-contact`, its RichText blocks, in the static
+ * shell. The page reads them with `readContactDetails` and renders this inline, with no hole, so the
+ * box is in place at first paint and the footer below it does not move (#577). No block, or an empty
+ * one, shows no box; a failed read shows none either, as for every global slot (spec 04 section 4.6).
+ */
+export function ContactDetails({ details, title }: { details: SafeHtml[]; title: string }) {
   if (details.length === 0) return null;
   return (
     <aside
@@ -22,25 +47,5 @@ async function Details({ block, title }: { block: Promise<CmsBlock | null>; titl
         />
       ))}
     </aside>
-  );
-}
-
-/**
- * "Other ways to reach us" beside the contact form (the Contact board; spec 05 section 7, D-139):
- * the shop's own words from the global slot `storefront-contact`, its RichText blocks, in the static
- * shell. No block, or an empty one, shows no box; a failed read shows nothing either, as every global
- * slot (spec 04 section 4.6), so the form is never lost to it (spec 00 rule 21).
- */
-export function ContactDetails({
-  block,
-  title,
-}: {
-  block: Promise<CmsBlock | null>;
-  title: string;
-}) {
-  return (
-    <Hole fallback={null} errorClassName="hidden">
-      <Details block={block} title={title} />
-    </Hole>
   );
 }

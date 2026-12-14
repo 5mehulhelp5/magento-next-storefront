@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { readDeliveryNote } from "@/components/product/delivery-note";
 import { ProductView, ProductViewPlaceholder } from "@/components/product/product-view";
 import { ProductStructuredData } from "@/components/seo/product-structured-data";
 import {
@@ -49,13 +50,15 @@ export async function generateMetadata({ params }: ProductProps): Promise<Metada
 async function Product({ params }: Pick<PageProps<"/[store]/x-product/[urlKey]">, "params">) {
   const urlKey = decodeURIComponent((await params).urlKey);
   const store = await storeFromRootParams();
+  // Started with the product's read: the note is rendered with the product (#577).
+  const deliveryNote = readDeliveryNote(store);
   const [product, locale] = await Promise.all([
     orNotFound(urlKey, () => getProduct(store, urlKey)),
     storeLocale(store),
   ]);
   return (
     <>
-      <ProductView store={store} product={product} locale={locale} />
+      <ProductView store={store} product={product} locale={locale} deliveryNote={deliveryNote} />
       {/* Its own boundary: its price read never holds back the product's content. */}
       <Suspense fallback={null}>
         <ProductStructuredData store={store} product={product} />

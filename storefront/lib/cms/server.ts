@@ -57,6 +57,22 @@ export async function getCategoryBlock(
   store: StoreContext,
   identifier: string,
 ): Promise<CmsBlock | null> {
+  return optionalCmsBlock(store, identifier);
+}
+
+/**
+ * A global slot that its page renders inline, with no hole of its own (the delivery note, the
+ * contact details; #577): read as a category's block is, so it is in the static shell where the
+ * page's text is, and a failed read is no block.
+ */
+export async function getSlotBlock(
+  store: StoreContext,
+  identifier: string,
+): Promise<CmsBlock | null> {
+  return optionalCmsBlock(store, identifier);
+}
+
+async function optionalCmsBlock(store: StoreContext, identifier: string): Promise<CmsBlock | null> {
   "use cache: remote";
   cacheLife("cms");
   const block = await settleOr(fetchCmsBlock(store, identifier), null);
