@@ -1,0 +1,17 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+
+import { ActiveFiltersSpace } from "@/components/listing/active-filters-space";
+import { hasFilterParams } from "@/lib/catalog/listing-url";
+
+/**
+ * The active filters' row kept free in the refine view's placeholder when the URL asks for a filter,
+ * and nothing otherwise (#577, D-188). The refine view's shell is prerendered for every URL, so it
+ * cannot tell; this reads the URL where it is rendered: in the browser on a navigation, and on the
+ * server at request time on a full load (the route reads request data, so its `Suspense` is not
+ * left to the browser).
+ */
+export function FiltersSpace() {
+  return hasFilterParams(useSearchParams()) ? <ActiveFiltersSpace /> : null;
+}
