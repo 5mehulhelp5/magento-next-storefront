@@ -359,8 +359,18 @@ function assertFixtureServerRunning() {
 /** Record mode: refreshes what the run did not ask for (and prunes); returns false on failure. */
 async function finishRecording(pruneNow) {
   assertFixtureServerRunning();
-  const cartsReset = await resetBoardCarts();
-  console.log(`recordings: the board carts written again (${cartsReset.join(", ")})`);
+  // A failed reset still lets the other recordings be refreshed (D-076); the run fails after them.
+  let cartsReset = [];
+  let resetFailed = false;
+  try {
+    cartsReset = await resetBoardCarts();
+    console.log(`recordings: the board carts written again (${cartsReset.join(", ")})`);
+  } catch (error) {
+    resetFailed = true;
+    console.error(
+      `recordings: the board carts could not be written again (${error.message}); their reads keep what the run recorded (#589)`,
+    );
+  }
   const response = await fetch(`${fixtureOrigin}/__fixtures/finish${pruneNow ? "?prune=1" : ""}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -370,15 +380,22 @@ async function finishRecording(pruneNow) {
     console.error(`the fixture origin could not finish the recording (${response.status})`);
     return false;
   }
-  const { written, refreshed, kept, removed } = await response.json();
+  const { written, refreshed, cartReads, kept, removed, failed } = await response.json();
   console.log(
     `recordings: ${written.length} written by this run, ${refreshed.length} not asked for ` +
-      `or on a board cart and refreshed from Magento, ${kept.length} kept as they were, ${removed.length} removed`,
+      `and refreshed from Magento, ${cartReads.length} board-cart reads asked again after the ` +
+      `reset, ${kept.length} kept as they were, ${removed.length} removed`,
   );
   for (const { file, reason } of kept) console.log(`  kept ${file} (${reason})`);
   for (const { file, reason } of removed) console.log(`  removed ${file} (${reason})`);
   if (kept.length) console.log("  `pnpm fixtures:record --prune` removes the kept ones");
-  return true;
+  for (const { file, reason } of failed) {
+    console.error(`  not asked again after the board carts' reset: ${file} (${reason})`);
+  }
+  if (failed.length) {
+    console.error("  those may hold a board cart as a test left it (#589); record again");
+  }
+  return !resetFailed && failed.length === 0;
 }
 
 async function unrecordedRequests() {

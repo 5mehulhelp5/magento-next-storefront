@@ -157,6 +157,11 @@ beforeEach(async () => {
     const sku = sent.variables?.sku ?? cartId ?? "";
     seen.push({ method: request.method ?? "", query, sku });
     if (cartId !== undefined) {
+      if (down.has(cartId)) {
+        response.writeHead(503);
+        response.end("unavailable");
+        return;
+      }
       if (query.startsWith("mutation")) carts.set(cartId, (carts.get(cartId) ?? 0) + 1);
       response.writeHead(200, { "content-type": "application/json" });
       response.end(JSON.stringify({ data: { cart: { total_quantity: carts.get(cartId) ?? 0 } } }));
@@ -392,7 +397,9 @@ describe("fixture origin, record mode", () => {
     carts.set("e2e-board", 3);
     const summary = await finish(false, ["e2e-board"]);
 
-    expect(summary.refreshed).toEqual([recordingPath("CartQuantity", { cartId: "e2e-board" })]);
+    expect(summary.refreshed).toEqual([]);
+    expect(summary.cartReads).toEqual([recordingPath("CartQuantity", { cartId: "e2e-board" })]);
+    expect(summary.failed).toEqual([]);
     expect(readRecording(cartRecording("CartQuantity", "e2e-board")).response.data.cart).toEqual({
       total_quantity: 3,
     });
@@ -411,9 +418,25 @@ describe("fixture origin, record mode", () => {
     const summary = await finish(false, ["e2e-board"]);
 
     expect(summary.refreshed).toEqual([]);
+    expect(summary.cartReads).toEqual([]);
     expect(
       readRecording(cartRecording("CartQuantity", "a-new-guest-cart")).response.data.cart,
     ).toEqual({ total_quantity: 1 });
+  });
+
+  it("lists a board cart's read it cannot ask again as failed and never removes it, even with prune", async () => {
+    carts.set("e2e-board", 3);
+    expect(await cartRequest(ADD_TO_CART, "e2e-board")).toBe(4);
+    expect(await cartRequest(CART_QUANTITY, "e2e-board")).toBe(4);
+    down.add("e2e-board");
+
+    const summary = await finish(true, ["e2e-board"]);
+
+    const file = recordingPath("CartQuantity", { cartId: "e2e-board" });
+    expect(summary.failed).toEqual([{ file, reason: "upstream answered 503" }]);
+    expect(summary.kept).toEqual([]);
+    expect(summary.removed).toEqual([]);
+    expect(existsSync(path.join(dir, file))).toBe(true);
   });
 
   it("refuses a finish whose cartsReset is not a list of cart IDs", async () => {
