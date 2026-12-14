@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { CategoryBlock } from "@/components/category/category-block";
-import { CategoryFramePlaceholder, CategoryHeader } from "@/components/category/category-header";
+import { CategoryHeader } from "@/components/category/category-header";
 import { FilterDrawer } from "@/components/listing/filter-drawer";
 import { FilterPanel } from "@/components/listing/filter-panel";
 import { ListingCountAnnouncer, ListingStoreProvider } from "@/components/listing/listing-store";
@@ -23,6 +22,13 @@ import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
 import type { StoreContext } from "@/lib/store/request";
 import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 import { getStoreConfig } from "@/lib/store/server";
+
+// The frame (trail, header, CMS block, toolbar) is written in place in the static shell, with no
+// Suspense boundary around it: React writes a completed boundary over 500 bytes out of place, and
+// shows it only after its batched reveal, never without JavaScript (#553, D-191). Reading `params`
+// outside a boundary makes this a blocking route: a category not built in advance waits for its
+// render on its first request instead of showing a fallback; the warm-up builds every category.
+export const instant = false;
 
 // The layout the default and refine views share (spec 02, section 4): the category header, the
 // filter panel and the toolbar, from the cached default listing, so a filter change never remounts
@@ -151,18 +157,14 @@ export default async function CategoryLayout({
   count,
   children,
 }: LayoutProps<"/[store]/x-category/[uid]">) {
-  const t = translator(await storeLocale(await storeFromRootParams()));
   return (
     <main
       data-template="category"
       className="mx-auto flex w-full max-w-360 flex-col gap-5 px-4 pt-5 pb-16 md:px-8"
     >
-      {/* An unrendered category's whole page: its frame without the listing (D-123). */}
-      <Suspense fallback={<CategoryFramePlaceholder t={t} />}>
-        <CategoryFrame params={params} count={count}>
-          {children}
-        </CategoryFrame>
-      </Suspense>
+      <CategoryFrame params={params} count={count}>
+        {children}
+      </CategoryFrame>
     </main>
   );
 }

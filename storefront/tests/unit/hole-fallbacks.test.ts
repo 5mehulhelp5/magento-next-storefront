@@ -36,8 +36,6 @@ const SHAPED = new Set([
   "FilterPanelPlaceholder",
   "FilterPanel",
   "SearchFramePlaceholder",
-  "CategoryFramePlaceholder",
-  "ProductViewPlaceholder",
   "ProductRailsPlaceholder",
 ]);
 
