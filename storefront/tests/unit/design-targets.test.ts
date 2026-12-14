@@ -207,6 +207,90 @@ describe("design targets", () => {
     ]);
   });
 
+  it("reads a path with a dynamic segment as naming its handler, not a static route beside it (#543)", () => {
+    const routes = [
+      "app/[store]/(shop)/account/downloads/file/[key]/route.ts",
+      "app/[store]/(shop)/account/downloads/page.tsx",
+      "app/[store]/(shop)/customer/account/[...path]/route.ts",
+      "app/[store]/(shop)/customer/account/confirm/route.ts",
+      "app/[store]/(shop)/customer/account/createPassword/page.tsx",
+      "app/[store]/(shop)/customer/account/route.ts",
+      "app/[store]/(shop)/newsletter/subscriber/confirm/[[...link]]/route.ts",
+    ];
+    const namers = (handler: string, texts: Record<string, string>) => {
+      const text = new Map<string, string>([
+        ...routes.map((file): [string, string] => [file, ""]),
+        ...Object.entries(texts),
+      ]);
+      const imports = new Map([...text.keys()].map((file) => [file, new Set<string>()]));
+      const found = routeHandlers({ imports, typeOnly: new Map(), text }).find(
+        (entry: { file: string }) => entry.file === handler,
+      );
+      return [...(found?.namers ?? [])].sort();
+    };
+    expect(
+      namers(routes[0], {
+        "a.tsx": "return `/account/downloads/file/${key}`;",
+        "b.ts": 'export const PURCHASED_FILE_PREFIX = "/account/downloads/file/";',
+        "c.ts": "// Downloaded from `/account/downloads/file/<key>`.",
+        "d.tsx": 'redirect("/default/account/downloads/file/abc");',
+        "e.tsx": 'await fetch("/account/downloads");',
+        "f.tsx": 'await fetch("/account/downloads/file");',
+        "g.tsx": 'await fetch("/account/downloads/files/abc");',
+        "h.ts": "// app/[store]/(shop)/account/downloads/file/[key]/route.ts",
+        "i.ts": 'import { x } from "@/lib/account/downloads/file/key";',
+        "j.tsx": 'await fetch("/account/downloads/file//abc");',
+      }),
+    ).toEqual(["a.tsx", "b.ts", "c.ts", "d.tsx"]);
+    // A static route beside the catch-all answers its own name; any other segment is the catch-all's.
+    expect(
+      namers(routes[2], {
+        "a.tsx": 'redirect("/customer/account/confirm?key=1");',
+        "b.tsx": 'redirect("/customer/account/createPassword/");',
+        "c.tsx": 'redirect("/customer/account");',
+        "d.ts": "// Magento links to /customer/account/edit/ and /customer/account/index/.",
+        "e.tsx": 'redirect("/customer/account/confirmed");',
+        "f.tsx": "redirect(`/customer/account/${rest}`);",
+      }),
+    ).toEqual(["d.ts", "e.tsx", "f.tsx"]);
+    // An optional catch-all is named by its static part alone too.
+    expect(
+      namers(routes[6], {
+        "a.ts": "`/newsletter/subscriber/confirm/id/${id}/code/${code}/`",
+        "b.ts": 'const base = "/newsletter/subscriber/confirm";',
+        "c.ts": 'const other = "/newsletter/subscriber/confirmation";',
+        "d.ts": 'const unsubscribe = "/newsletter/subscriber/unsubscribe/";',
+      }),
+    ).toEqual(["a.ts", "b.ts"]);
+  });
+
+  it("gives every route handler with a dynamic segment a namer, and keeps static routes out (#543)", () => {
+    const handlers = routeHandlers(graph) as { file: string; url: string; namers: string[] }[];
+    const dynamic = handlers.filter((handler) => handler.url.includes("["));
+    expect(dynamic.map((handler) => handler.url).sort()).toEqual([
+      "/account/downloads/file/[key]",
+      "/customer/account/[...path]",
+      "/downloadable/download/[...link]",
+      "/newsletter/subscriber/confirm/[[...link]]",
+      "/newsletter/subscriber/unsubscribe/[[...link]]",
+      "/sitemap/[...shard]",
+    ]);
+    // Before #543 none had one. Only Magento's e-mails link to the unsubscribe path, so only the
+    // browser tests name it.
+    for (const handler of dynamic) expect(handler.namers, handler.url).not.toEqual([]);
+    const catchAll = dynamic.find((handler) => handler.url === "/customer/account/[...path]");
+    // They name /customer/account/confirm and /customer/account/createPassword, routes of their own.
+    expect(catchAll?.namers).not.toContain("components/account/check-email-view.tsx");
+    expect(catchAll?.namers).not.toContain("components/account/new-password-view.tsx");
+    // A change to the purchased-file handler, or to a file only it imports, selects the account page
+    // through the path's prefix constant in lib/downloads/request.ts.
+    for (const file of [
+      "storefront/app/[store]/(shop)/account/downloads/file/[key]/route.ts",
+      "storefront/lib/downloads/file.ts",
+    ])
+      expect(select([file]).pages, file).toContain("account");
+  });
+
   it("selects a page for a route handler its file fetches, not one whose path its import holds (#540)", () => {
     // #534: components/account/order-view.tsx imported @/lib/customer/account, and a change to the
     // P5-2 redirect app/[store]/(shop)/customer/account/route.ts selected the account boards.

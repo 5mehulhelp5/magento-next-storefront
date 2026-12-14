@@ -204,22 +204,60 @@ function names(text, named) {
   return false;
 }
 
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A route file's URL segments, without route groups and the store segment. */
+const urlParts = (file) =>
+  file
+    .slice(4, file.lastIndexOf("/"))
+    .split("/")
+    .filter((part) => part && !/^\(.*\)$/.test(part) && part !== "[store]");
+
+/**
+ * What names a handler's path. A static path is named whole: `/customer/account` is not named by
+ * `/customer/account/createPassword/`. A path with a dynamic segment (`[key]`, `[...path]`,
+ * `[[...link]]`) is named by its static part up to that segment followed by `/` and anything,
+ * a run-time value (`/account/downloads/file/${key}`), a placeholder (`…/file/<key>`) or the end of
+ * a prefix constant (`PURCHASED_FILE_PREFIX = "/account/downloads/file/"`, which the files using it
+ * reach through their imports); an optional catch-all also by the static part alone. A static route
+ * beside the dynamic segment wins in Next.js, so a path that continues with its name names that
+ * route, not this one (`/customer/account/confirm` is not `/customer/account/[...path]`). Static
+ * segments after the dynamic one are not checked: the selection is wider, never narrower.
+ */
+function namedBy(parts, routes) {
+  const at = parts.findIndex((part) => part.startsWith("["));
+  if (at === -1) return new RegExp(`${escape(`/${parts.join("/")}`)}(?!/?[\\w[-])`, "g");
+  const prefix = parts.slice(0, at);
+  const siblings = new Set(
+    routes
+      .filter((route) => prefix.every((part, index) => route[index] === part))
+      .map((route) => route[at])
+      .filter((part) => part && !part.startsWith("[")),
+  );
+  const besides = siblings.size ? `(?!(?:${[...siblings].map(escape).join("|")})(?![\\w-]))` : "";
+  const own = `/${besides}(?!/)`;
+  const optional = parts[at].startsWith("[[");
+  return new RegExp(
+    `${escape(`/${prefix.join("/")}`)}${optional ? `(?:${own}|(?!/?[\\w[-]))` : own}`,
+    "g",
+  );
+}
+
 /**
  * The route handlers (app/**\/route.ts): each one's URL path (`url`, `[param]` segments as
  * written; `pattern`, with `*` for them), its closure, and the files that name its path (`namers`:
- * a fetch from the browser, a rewrite in the proxy).
+ * a fetch from the browser, a rewrite in the proxy; namedBy() says what names a path).
  */
 export function routeHandlers(graph) {
+  const routes = [...graph.imports.keys()]
+    .filter((file) => /^app\/.*\/(route\.ts|page\.tsx)$/.test(file))
+    .map(urlParts);
   return [...graph.imports.keys()]
     .filter((file) => /^app\/.*\/route\.ts$/.test(file))
     .map((file) => {
-      const parts = file
-        .slice(4, -"/route.ts".length)
-        .split("/")
-        .filter((part) => !/^\(.*\)$/.test(part) && part !== "[store]");
+      const parts = urlParts(file);
       const url = `/${parts.join("/")}`;
-      // The whole path: `/customer/account` is not named by `/customer/account/createPassword/`.
-      const named = new RegExp(`${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!/?[\\w[-])`, "g");
+      const named = namedBy(parts, routes);
       return {
         file,
         url,
