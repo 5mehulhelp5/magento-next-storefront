@@ -1,0 +1,522 @@
+{
+  "operationName": "CategoryProducts",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "filter": {
+      "category_uid": {
+        "eq": "NA=="
+      },
+      "color": {
+        "eq": "22"
+      }
+    },
+    "sort": {
+      "position": "ASC"
+    },
+    "pageSize": 24,
+    "currentPage": 1
+  },
+  "documentHash": "ccce7a0e1572e6e4",
+  "response": {
+    "data": {
+      "products": {
+        "total_count": 2,
+        "page_info": {
+          "current_page": 1,
+          "page_size": 24,
+          "total_pages": 1
+        },
+        "sort_fields": {
+          "default": "position",
+          "options": [
+            {
+              "label": "Position",
+              "value": "position"
+            },
+            {
+              "label": "Product Name",
+              "value": "name"
+            },
+            {
+              "label": "Price",
+              "value": "price"
+            },
+            {
+              "label": "Brand",
+              "value": "brand"
+            }
+          ]
+        },
+        "aggregations": [
+          {
+            "attribute_code": "price",
+            "label": "Price",
+            "options": [
+              {
+                "label": "0-100",
+                "value": "0_100",
+                "count": 1,
+                "swatch_data": null
+              },
+              {
+                "label": "100-200",
+                "value": "100_200",
+                "count": 1,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "category_uid",
+            "label": "Category",
+            "options": [
+              {
+                "label": "Knitwear",
+                "value": "Nw==",
+                "count": 2,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "color",
+            "label": "Colour",
+            "options": [
+              {
+                "label": "Sand",
+                "value": "7",
+                "count": 1,
+                "swatch_data": {
+                  "__typename": "ColorSwatchData",
+                  "value": "#D8C3A0"
+                }
+              },
+              {
+                "label": "Blush",
+                "value": "21",
+                "count": 1,
+                "swatch_data": {
+                  "__typename": "ColorSwatchData",
+                  "value": "#E8C4C0"
+                }
+              },
+              {
+                "label": "Lilac",
+                "value": "22",
+                "count": 2,
+                "swatch_data": {
+                  "__typename": "ColorSwatchData",
+                  "value": "#B9A6D3"
+                }
+              }
+            ]
+          },
+          {
+            "attribute_code": "size",
+            "label": "Size",
+            "options": [
+              {
+                "label": "XS",
+                "value": "30",
+                "count": 2,
+                "swatch_data": {
+                  "__typename": "TextSwatchData",
+                  "value": "XS"
+                }
+              },
+              {
+                "label": "S",
+                "value": "31",
+                "count": 2,
+                "swatch_data": {
+                  "__typename": "TextSwatchData",
+                  "value": "S"
+                }
+              },
+              {
+                "label": "M",
+                "value": "32",
+                "count": 2,
+                "swatch_data": {
+                  "__typename": "TextSwatchData",
+                  "value": "M"
+                }
+              },
+              {
+                "label": "L",
+                "value": "33",
+                "count": 2,
+                "swatch_data": {
+                  "__typename": "TextSwatchData",
+                  "value": "L"
+                }
+              },
+              {
+                "label": "XL",
+                "value": "34",
+                "count": 2,
+                "swatch_data": {
+                  "__typename": "TextSwatchData",
+                  "value": "XL"
+                }
+              }
+            ]
+          },
+          {
+            "attribute_code": "brand",
+            "label": "Brand",
+            "options": [
+              {
+                "label": "Atelier Vale",
+                "value": "57",
+                "count": 1,
+                "swatch_data": null
+              },
+              {
+                "label": "Common Thread",
+                "value": "58",
+                "count": 1,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "material",
+            "label": "Material",
+            "options": [
+              {
+                "label": "Cotton",
+                "value": "59",
+                "count": 1,
+                "swatch_data": null
+              },
+              {
+                "label": "Wool",
+                "value": "62",
+                "count": 1,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "season",
+            "label": "Season",
+            "options": [
+              {
+                "label": "Spring",
+                "value": "70",
+                "count": 1,
+                "swatch_data": null
+              },
+              {
+                "label": "Autumn",
+                "value": "72",
+                "count": 2,
+                "swatch_data": null
+              },
+              {
+                "label": "Winter",
+                "value": "73",
+                "count": 1,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "fit",
+            "label": "Fit",
+            "options": [
+              {
+                "label": "Relaxed",
+                "value": "76",
+                "count": 1,
+                "swatch_data": null
+              },
+              {
+                "label": "Oversized",
+                "value": "77",
+                "count": 1,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "pattern",
+            "label": "Pattern",
+            "options": [
+              {
+                "label": "Plain",
+                "value": "78",
+                "count": 2,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "sleeve_length",
+            "label": "Sleeve length",
+            "options": [
+              {
+                "label": "Sleeveless",
+                "value": "83",
+                "count": 1,
+                "swatch_data": null
+              },
+              {
+                "label": "Long",
+                "value": "86",
+                "count": 1,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "neckline",
+            "label": "Neckline",
+            "options": [
+              {
+                "label": "V-neck",
+                "value": "88",
+                "count": 2,
+                "swatch_data": null
+              }
+            ]
+          },
+          {
+            "attribute_code": "sustainable",
+            "label": "Sustainable",
+            "options": [
+              {
+                "label": "No",
+                "value": "0",
+                "count": 2,
+                "swatch_data": null
+              }
+            ]
+          }
+        ],
+        "items": [
+          {
+            "uid": "NjQ4",
+            "sku": "W-KNT-07",
+            "name": "Mohair-blend Cardigan",
+            "url_key": "mohair-blend-cardigan",
+            "listing_attributes": [
+              {
+                "code": "material",
+                "label": "Material",
+                "value": "Wool"
+              },
+              {
+                "code": "fit",
+                "label": "Fit",
+                "value": "Oversized"
+              }
+            ],
+            "small_image": {
+              "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-07-lilac-front-367a29be_5.jpg",
+              "label": "Mohair-blend Cardigan"
+            },
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 179
+                },
+                "final_price": {
+                  "value": 179
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 189
+                }
+              }
+            },
+            "configurable_options": [
+              {
+                "attribute_code": "color",
+                "label": "Colour",
+                "position": 1,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzIx",
+                    "label": "Blush",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#E8C4C0"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzIy",
+                    "label": "Lilac",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#B9A6D3"
+                    }
+                  }
+                ]
+              },
+              {
+                "attribute_code": "size",
+                "label": "Size",
+                "position": 0,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "label": "XS",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XS"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "label": "S",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "S"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "label": "M",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "M"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "label": "L",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "L"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "label": "XL",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XL"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "uid": "NjE1",
+            "sku": "W-KNT-04",
+            "name": "Cotton Knit Vest",
+            "url_key": "cotton-knit-vest",
+            "listing_attributes": [
+              {
+                "code": "material",
+                "label": "Material",
+                "value": "Cotton"
+              },
+              {
+                "code": "fit",
+                "label": "Fit",
+                "value": "Relaxed"
+              }
+            ],
+            "small_image": {
+              "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-04-sand-front-cfa4efb1_5.jpg",
+              "label": "Cotton Knit Vest"
+            },
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 59
+                },
+                "final_price": {
+                  "value": 47.2
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 47.2
+                }
+              }
+            },
+            "configurable_options": [
+              {
+                "attribute_code": "color",
+                "label": "Colour",
+                "position": 1,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzc=",
+                    "label": "Sand",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#D8C3A0"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzIy",
+                    "label": "Lilac",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#B9A6D3"
+                    }
+                  }
+                ]
+              },
+              {
+                "attribute_code": "size",
+                "label": "Size",
+                "position": 0,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "label": "XS",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XS"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "label": "S",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "S"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "label": "M",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "M"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "label": "L",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "L"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "label": "XL",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XL"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
