@@ -275,7 +275,7 @@ This is why F1 matters. Filed with it in #557.
   - **before** `Magento\CatalogGraphQl\Model\Resolver\Products::resolve`, graphql area (`etc/graphql/di.xml:5`)
   - **after** our own `Shubo\NextCache\Model\Config::targets`, every area (`etc/di.xml:10`)
 
-  Each changes nothing unless a flag set by a control route is on (`FixtureOrderQuoteAccess`: an in-request marker). With the module enabled and no switch on, three of them still read a flag on core's path. That is a small cost, not a change of behaviour. The account-confirmation, order-cancellation and bridge-port flags lapse after ten minutes. The GraphQL fault does not (C0).
+  Each changes nothing unless a flag set by a control route is on (`FixtureOrderQuoteAccess`: an in-request marker). With the module enabled and no switch on, two of them (account confirmation, order cancellation) read a flag on core's path, and the bridge-port plugin reads one on our own config. That is a small cost, not a change of behaviour. The account-confirmation, order-cancellation and bridge-port flags lapse after ten minutes. The GraphQL fault does not (C0).
 - **Runs on:** local and staging today, through `cli/setup:355-364`. `app/etc/config.php:377` enables it. See F1.
 - **Upgrade risk:** medium. The plugins sit on core interfaces.
 - **Drop?** It must never be enabled on a real shop. It is needed by the local-Magento browser tests.
