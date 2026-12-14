@@ -203,7 +203,9 @@ function FacetSection({
           closed="hidden"
           className="mt-2.5"
           summary={
-            // The disclosure's own trigger, drawn as the boards' 13 px text link (#537).
+            // The disclosure's own trigger, drawn as the boards' 13 px text link (#537). Both set the
+            // pointer, `outline-none` and the focus ring, to the same values: the classes repeat, and
+            // neither may change one of them without the other.
             <DisclosureTrigger className={textLinkVariants({ size: "sm" })}>
               <DisclosureState when="closed">
                 {t("listing.facetMore", { count: formatNumber(rest.length, locale) })}

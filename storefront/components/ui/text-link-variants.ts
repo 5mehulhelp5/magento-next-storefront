@@ -6,8 +6,9 @@ import { cva } from "class-variance-authority";
 // text take it: the account views' links, the menu drawer's account links, the full cart line's
 // Remove and "change options", the product page's "Contact us", the cart drawer's "View cart", the
 // empty cart's "Sign in", the listing's "Clear all" and "Show N more", the product blocks' "View
-// all" and the link list's box links (#537). The one underlined link with another look is the
-// downloadable product's sample link (muted, `foreground` on hover), which says so beside it.
+// all" and the link list's box links (#537). The downloadable product's sample link is another look
+// (muted, `foreground` on hover) and says so beside it; the menu's and the Promo block's promotion
+// links are not on it yet (#600).
 //
 // Its own `cva`, not a Button variant: Button's base sets a box (`inline-flex`, a minimum height, a
 // 1 px edge, `radius-md`), weight 500 and centred text, which the text link has none of, and a
