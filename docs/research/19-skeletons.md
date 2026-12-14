@@ -307,7 +307,7 @@ Every primitive uses existing tokens:
 > Placeholders for content that has not arrived. Each has the exact box of what it replaces, so nothing shifts when a hole resolves.
 >
 > - **SkeletonText** (`lines`, `width`): one line of the surrounding type (`1lh`) per line; the bar is `0.6em` tall, centred, with round ends. The last line is `width` wide (characters or %).
-> - **SkeletonHeading**: the same in a heading's type; `lines={2}` where names often wrap.
+> - **SkeletonHeading**: the same in a heading's type; one line by default (a long name grows below it), with `lines` available.
 > - **SkeletonFigure** (`width` in characters): prices, counts, dates, numbers, in `.figure` type.
 > - **SkeletonImage** (`ratio`): the image slot, `muted`, no pulse (an LCP slot is static).
 > - **SkeletonButton** (`size`): a button-sized box at `radius-md`, used only when the button's label is unknown. A known label is the real button, disabled.
@@ -402,11 +402,11 @@ The pattern is `CartDrawer`'s `state` enum (`filled`, `updating`, `empty`), with
 | `Category-filters-mobile` | price labels as figures | |
 | `Search`, `Search-mobile` | the frame and 24 cards; and on the loading, results and no-results states alike, **the results region at least as tall as the rest of the first viewport**, so a short answer leaves space and the footer stays below the fold | #570 |
 | `Search-noresults-mobile`, `NotFound`, `NotFound-mobile` | the four category chips as chip placeholders | |
-| `Product`, `Product-mobile` | the stock line (text line), the buy box disabled, the delivery note as content (rendered with the product, 6.4), the spec values (figures); the whole product view (name heading on two lines) only if the owner keeps option 2 | |
+| `Product`, `Product-mobile` | the stock line (text line), the buy box disabled, the delivery note as content (rendered with the product, 6.4), the spec values (figures); the whole product view (name heading on one line) only if the owner keeps option 2 | |
 | `CartPage`, `CartPage-filled`, `CartPage-empty`, `CartPage-empty-mobile` | the hinted rows; the summary's figures; the coupon field as its box, label and value line; Checkout disabled | |
 | `Account`, `Account-mobile` (overview) | the greeting's name (heading), the order rows, the address cards, the newsletter switch placeholder | #554 |
 | `Account-orders`, `Account-orders-empty-mobile` | hinted rows; empty: the one-row box with its action (option C) | #554 |
-| `Account-order`, `Account-order-mobile` | the order's figures and lines; line names on two lines | #554 |
+| `Account-order`, `Account-order-mobile` | the order's figures and lines; line names as one text line each (the order's +29 px is traced in step 3, 5.2) | #554 |
 | `Account-addresses`, `Account-addresses-empty-mobile` | hinted cards; empty: one card's box with "Add an address" | #554 |
 | `Account-addressform-mobile`, `Account-profile` | the fields with label and value line | #554 |
 | `Account-wishlist`, `Account-wishlist-empty-mobile` | hinted rows; empty: one row's box | #554 |
