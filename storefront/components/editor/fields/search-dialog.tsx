@@ -202,7 +202,7 @@ export function SearchDialog<T>({
                       );
                     }
                   }}
-                  className="flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left hover:bg-muted disabled:opacity-50 aria-pressed:border-foreground aria-pressed:bg-muted"
+                  className="flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:focus-ring disabled:opacity-50 aria-pressed:border-foreground aria-pressed:bg-muted"
                 >
                   {view.imageUrl ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- an editor-only thumbnail of Magento's own URL

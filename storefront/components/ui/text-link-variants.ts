@@ -1,10 +1,13 @@
 import { cva } from "class-variance-authority";
 
 // The boards' text link (`wf-link`, #397): an underlined text action, 3 px below the text, in the
-// text's own colour. The line thickening to 2 px on hover is this primitive's own: no board draws a
-// hover (#537). Links, buttons and inline actions that read as a word in the text take it: the account views' links, the menu drawer's account links, the full
-// cart line's Remove and "change options", the product page's "Contact us" (#537). The links that
-// draw `wf-link` with no hover line keep their own classes and say so beside them (#537).
+// text's own colour, its line thickening to 2 px on hover. No board draws a hover; the owner chose
+// this one for every text link (#537). Links, buttons and inline actions that read as a word in the
+// text take it: the account views' links, the menu drawer's account links, the full cart line's
+// Remove and "change options", the product page's "Contact us", the cart drawer's "View cart", the
+// empty cart's "Sign in", the listing's "Clear all" and "Show N more", the product blocks' "View
+// all" and the link list's box links (#537). The one underlined link with another look is the
+// downloadable product's sample link (muted, `foreground` on hover), which says so beside it.
 //
 // Its own `cva`, not a Button variant: Button's base sets a box (`inline-flex`, a minimum height, a
 // 1 px edge, `radius-md`), weight 500 and centred text, which the text link has none of, and a
