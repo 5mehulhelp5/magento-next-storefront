@@ -7,3 +7,5 @@ Not in spec 00 section 4's numbered list: that list is the code's rules with wha
 D-185 because no number was reserved and D-183 is used by both open pull requests #558 and #560 (one of them will move to D-184); D-180 is absent from `main` and was left alone.
 
 Verified: `corepack pnpm check:local --commit` in this cloud session (static checks and unit tests; docs only, no code changed). Not verified otherwise: nothing here runs.
+
+The second review (on the pull request) found nothing weaker and four wording gaps, closed in one push at the coordinator's request: an undrawn element, page or state is a design change unless spec 11 section 1 item 6 names the design system's rule for it, and when in doubt it is asked; a fix that matches a board leaves the board, its reference, the manifest and its waivers as they are; fixtures and demo content are exempt only where their code cannot run for a real shop, and the rule, not #551's audit, decides; the Adobe security patch is named as the one change of core behaviour built before approval, waiting for the owner's go-ahead before staging. `check:local --commit` passed again.
