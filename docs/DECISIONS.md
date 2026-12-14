@@ -50,8 +50,9 @@ Format: ID · date · status · who.
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 | D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
 | D-134 (the gallery's image while its own file loads, after the morph) | D-190 |
+| D-185 and spec 11 section 8 step 1 (the owner edits the artifact) | D-187 |
 
-D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
+D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first. D-187 stands after D-192: it was reserved for #545's session and merged last.
 
 ---
 
@@ -2602,3 +2603,22 @@ Known limits: the description is free text. A coordinator that edits it outside 
 - **Why:** the owner's review of staging (#548): text placeholders that do not read as text, unrounded boxes in the menu, and no placeholder for the cart count. He approved the look from real before/after screenshots of the category, product, cart and account pages on phone and desktop (https://claude.ai/artifact/6qwVT24D3geTf1UCKPLsTq).
 - **The design system:** the owner approved the matching edits (#580, 2026-12-14 16:42 UTC; before and after https://claude.ai/artifact/McFc5y7ctgB3qPtXUZQ2wW): the corners rule ("Only the switch, radio, colour swatches, the cart count (and its placeholder) and the bars of skeleton text are round"), the Loading state, the `radius` notes, the `Skeleton` README and preview, and `SkeletonText` and `SkeletonCount` in the bundle. The coordinator published them into the design system (version `1797284963-53d3`) and the canvas's own copy of it (`project/ds/northloom/`, canvas version `1797284963-57d7`), and this change pins both (`design:source --record`). Token values are unchanged, so `tokens.css` is too. No board draws a loading state of these components, so no reference changes.
 
+## D-187 · 2026-12-14 · Accepted · Owner (2026-12-14, the coordinator's decision 16 on #545: "sessions apply the prepared edits to a copy of the canvas, and he approves the picture"), Claude (the procedure, and how an approved copy reaches his artifact; spec 11 section 8.1)
+
+**A design change the owner wants is prepared by a session in a copy of the artifact, and the owner approves the picture; only after his yes does the change reach his artifact, the pinned source and the code.** Amends D-185 and spec 11 section 8 step 1, which had the owner edit the artifact himself, and spec 11 section 1 item 4 ("the board is not edited by a session"). The steps are in spec 11 section 8.1:
+1. Compare his live artifact's files with the pinned copy (an edit since the pin is said and kept).
+2. Copy every `project/` file into a new artifact of the same type, with only the prepared edit.
+3. Render before and after for each board the edit can change, measured, on one comparison page.
+4. Ask on the issue (`needs-owner`) and in the Owner inbox.
+5. After his yes, the task session hands the coordinator the list of changed files with their hashes (in the copy and in his artifact before). The coordinator checks them and publishes them to his artifact byte for byte, in its chat, with the owner's approval of the write given there. The task session then checks every other file is unchanged, pulls, pins and checks the pinned files against the copy. The publishes merge in the order they were made: the branch whose change went in pulls next and merges before any other design pull, and a pull brings in only the approved files (a newer runtime goes to its own issue, #595).
+
+The first case is #545: the line above the order total, on five components of the canvas, copy <https://claude.ai/artifact/Kmx22STvYUUFYYMgRmg6uy>, pictures <https://claude.ai/artifact/2dZEhB13a25Y6cypqLoqAR>.
+
+- **The pictures are not references.** They come from Chromium wherever the session runs, for his eye; the references still come only from `design:export` in the pinned image (spec 11 section 3), after the pull.
+- **Who publishes (the owner's choice, 2026-12-14: "u do it"):** sessions, not the owner. In #545 the task session's own publish to his canvas was refused by its permission check ("Destructive or Unwanted Actions"); the coordinator, with the owner allowing the write in its chat, published the five files (canvas version `1795718655-368d` → `1797269832-a2f9`, `canvas.json` not sent). So step 5 is the coordinator's, and the task session verifies it. The same day the #580 session's design-system edits (D-192) went in the same way: the coordinator published them into the design system (`1797284963-53d3`) and the canvas's own copy of it (canvas `1797284963-57d7`), and the #580 session verified them.
+- **His artifact stays the one of record.** `source.json` keeps naming the canvas and the design system the owner works in. A session writes to them only the files he approved, and the artifact service refuses a publish over a file he saved since the session read it, so his own edits are never overwritten.
+
+Rejected:
+- **The copy becomes the canvas** (`source.json` moves to each approved copy): every approved change would leave the owner a new canvas to work in, and the one he works in would go stale.
+- **The owner copies the change into his canvas by hand:** it costs him the work it was meant to save, and the result can differ from the picture he approved. He chose against it ("u do it").
+- **Editing his artifact first and asking afterwards:** his artifact is the approved design, and D-185 has the code wait for his approval of a change, not of a change already made.
