@@ -27,7 +27,7 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
      On short pages, where the footer is in view at first paint, the mobile profile measures CLS 0.05–0.10 (0.095 on the 404 page). This is filed as #571.
   3. Holes with no placeholder at all (`fallback={null}`) open up on a phone. The product's delivery note arrives 67 px tall and moves the spec table 87 px. The contact details arrive 138 px tall and move the footer 170 px. On a desktop both sit in a column where nothing measured moved (shift 0; content height +47 and +138 px).
   4. The account pages' placeholders are drawn for one state and shift for the other (#554). The empty wishlist measures CLS 0.281 and the empty addresses 0.171 on the mobile profile.
-- **#553's option 1, if the owner takes it, retires two placeholders from full loads:** `CategoryFramePlaceholder` and `ProductViewPlaceholder`. These are the two with the largest measured shifts here: +414 / +621 px when a category has a CMS block, and +147 to +442 px on a product. Both would stay only for an unprefetched client navigation, which #553 measured showing the old page anyway.
+- **#553's option 1, if the owner takes it, retires two placeholders from full loads:** `CategoryFramePlaceholder` and `ProductViewPlaceholder`. These are the two with the largest shifts among the frame placeholders, and the largest above the fold (the search grid's, the empty cart's and the empty wishlist's are larger, but below or around their own region): +414 / +621 px when a category has a CMS block, and +147 to +442 px on a product. Both would stay only for an unprefetched client navigation, which #553 measured showing the old page anyway.
 - **The proposal (section 6):** eight primitives, all built from existing tokens: text line, heading, figure, image, button, icon and badge, and row. Seven rules go with them. Section 6.4 gives the composition that replaces each audited placeholder.
 
   One design-system rule changes: text bars become round-ended, like the switch and the swatches. No new token is needed.
@@ -53,9 +53,9 @@ Three passes per page:
    - **Warm:** three runs at desktop width, unthrottled, and two on the mobile profile, each in a fresh browser context. The mobile profile is Lighthouse's throttling through CDP: 562.5 ms latency, 1474.56 Kbit/s down, 675 Kbit/s up, CPU ×4, 390 × 844.
    - "Visible" is the time from max(first visible, FCP) to replaced. 0 means it was replaced before or at first paint.
 
-**What the timing shows, for every out-of-place placeholder on every page.** It is visible either for **0 ms** (its reveal ran before first paint) or for **260–291 ms** (its reveal batch missed first paint and waited for React 19.3's 300 ms batch timer, as #553 found). On the mobile profile it was **275–330 ms in every run**. Static boundaries (the menus, the frames) behave like request-time ones here, because the fixture origin is instant. With Magento behind them, request-time holes stay up for their read too.
+**What the timing shows, for every out-of-place placeholder on every page.** It is visible either for **0–10 ms** (its reveal ran at or just after first paint; the cart page measured up to 10 ms) or for **260–291 ms** (its reveal batch missed first paint and waited for React 19.3's 300 ms batch timer, as #553 found). On the mobile profile it was **275–330 ms in every run**. Static boundaries (the menus, the frames) behave like request-time ones here, because the fixture origin is instant. With Magento behind them, request-time holes stay up for their read too.
 
-**Not measured:** the editor (`EditorSkeleton`, `PreviewSkeleton`; outside the shop's rules, spec 07 section 4.1); the cart drawer (it opens on Add to cart with the cart action's own answer and draws no placeholder; its "updating" state is a board, `CartDrawer-updating-mobile`); boundaries that render only after a failed read (D-077: the 404 page's and search's category chips were measured; the header's failed menu was not); and dark mode (the placeholder colour is `muted` in both schemes).
+**Not measured:** the editor (`EditorSkeleton`, `PreviewSkeleton`). D-123 puts the editor under the same content-shaped placeholders, so they are in scope for step 3: `EditorSkeleton` already uses `Placeholder`, and `PreviewSkeleton` draws a `bg-muted` bar that step 3 moves onto the primitives; the cart drawer (it opens on Add to cart with the cart action's own answer and draws no placeholder; its "updating" state is a board, `CartDrawer-updating-mobile`); boundaries that render only after a failed read (D-077: the 404 page's and search's category chips were measured; the header's failed menu was not); and dark mode (the placeholder colour is `muted` in both schemes).
 
 ## 3. The audit
 
@@ -223,7 +223,7 @@ Every primitive uses existing tokens:
 | 3 | **Figure** (prices, counts, dates, order numbers) | one line of `.figure` type, `width` in characters (tabular figures, so `ch` is exact) | `0.6em` bar | round ends | yes | price, total, count, date and number bars |
 | 4 | **Image** (`ratio`) | the content's own ratio box (4:5 cards and gallery, the cart line's thumbnail) | the box filled `muted`, as the design system's image slot | the content's own (0 in the hairline grid) | **no**: the LCP slot is static (spec 03) | image slots (unchanged) |
 | 5 | **Button**: label known | the real `Button`, disabled | the button itself | the button's | no | unchanged (buy box, Apply) |
-| 5′ | **Button**: label unknown | the button's size (32/36/40/44 px tall) | a `muted` box of that size, no label | `radius-md` (3 px), the button's | yes | the order row's action, a card's unknown action |
+| 5′ | **Button**: label unknown | the button's size (28/32/36/44 px tall: icon-sm, sm, default and icon, lg) | a `muted` box of that size, no label | `radius-md` (3 px), the button's | yes | the order row's action, a card's unknown action |
 | 6 | **Icon**: icon unknown | the icon's size (12/16/20 px) | a `muted` square | `radius-sm` | yes | rare; a status whose icon depends on data (order status) |
 | 7 | **Badge and count** | the badge's own box (cart count 20 × 18 min; status badges) | a `muted` pill or badge | the badge's (9999px for the count, `radius-sm` for a status badge) | yes | **the invisible cart count**; the order status badge; the default-address badge |
 | 8 | **Row** (composition) | the row's own layout: optional leading image (4) or icon (6), a title line (1), a meta line (1, `muted-foreground` size), a trailing figure (3) or button (5′) | its parts | its parts | its parts | cart lines, order rows, download rows, wishlist rows, footer link lists, menu entries (a row of one text line) |
@@ -237,10 +237,10 @@ Every primitive uses existing tokens:
 1. **A placeholder has the loaded content's box.** Every element's box is within ±1 px of the content's where the content's shape is known (D-113). Where only the count is unknown, the placeholder draws a fixed count of the content's own items (D-123), and nothing above or beside the region moves.
 2. **Text is text-shaped.** An unknown text is a text-line, heading or figure primitive in the element's own type, never a block of the line's full height. Static text (headings, labels, column titles, button labels) stays real text.
 3. **Nothing shifts above the fold.**
-   - A slot that may hold content (the delivery note, contact details, active filter chips, a category's block) reserves the content's box whenever the shell knows the content exists. Its presence is known from the cached read, or from the URL for the chips.
+   - A slot that may hold content (the delivery note, contact details, active filter chips, a category's block) reserves the content's box whenever the shell knows the content exists: from the URL for the chips, or from a cached read the fallback can see for the category's block (read with the category, D-123). The delivery note, the contact details and the footer's CMS columns are read **inside** their holes today, so the shell knows nothing of them. Reserving their box needs that read moved out of the hole, into a cached read the shell renders, as D-123 did for the category's block. The cost is their cache tags in the shell (counted by `check:shell-tags`) and a failure handled as rule 21 wants, with no block on a failed read (`settleOr`, null) so the page keeps its shell. The alternative is a placement where their arrival moves nothing.
    - A slot that is empty in the shell renders nothing, and is only placed where its arrival moves nothing in view: the end of the page, beside a column, or a fixed-height row.
 4. **No empty claim.** A placeholder never shows a value: no "0", no "off", no empty cart for an unknown cart (D-181 already holds the last one). A count or a toggle that is not known yet is a badge or switch placeholder.
-5. **Every placeholder is built from the primitives.** No raw `bg-muted` block, and no `Skeleton` with a height, outside `components/ui/`, the editor included (D-123: content-shaped placeholders everywhere, the editor too; its placeholders already use `Placeholder`). `Skeleton` stays in the design preview only, as spec 07 section 4.1 has it.
+5. **Every placeholder is built from the primitives.** A placeholder's markup (a component passed as a `Hole` or `Suspense` fallback, or a view's `null` branch) has no raw `bg-muted` shape and no `Skeleton` with a height, outside `components/ui/`, the editor included. `bg-muted` stays allowed where it is not a placeholder: the image slots, the announcement bar, the blocks' backgrounds, the cart line's thumbnail (D-123: content-shaped placeholders everywhere, the editor too; its placeholders already use `Placeholder`). `Skeleton` stays in the design preview only, as spec 07 section 4.1 has it.
 6. **Repeated items vary.** Lists take their widths from the sequence in 6.1, so a list never reads as identical boxes.
 7. **One announcement per region:** `aria-busy` on the region, every shape `aria-hidden`, as now.
 
@@ -260,18 +260,18 @@ Every primitive uses existing tokens:
 | Mobile menu trigger | unchanged (the real icon, disabled) | — |
 | Cart count | badge placeholder (7) in the pill's box | missing |
 | Footer categories | rows of one text line (widths from the sequence) in the list's own type, **as many as the menu's top categories**. It is the same navigation read as the menu, so the count is not in the shell either, and a fixed count stays a guess. Options: a count the shell knows (the number of top categories, if it is cached apart from their names), or accepting the growth, which sits at the page's end below every other region (D-123 allows a shaped placeholder's count to differ there). Recommended: accept it, and keep 5 as the default | the +28 px is a count difference, so this fixes the look; the count only with the first option |
-| Footer CMS columns | the block's column titles are not known before the block is read (it is read inside the hole), so each title is a heading-sized text line (2), drawn outside any heading element (D-123), with 5 × row per column. That is for the column count of the block as the shell's cached read knows it; nothing when the store has no `storefront-footer` block | the 116 px shift on a phone (content +312 px; +196 px on a desktop, beside, no shift); with #571 |
+| Footer CMS columns | the block is read inside its hole today, so the shell knows neither its titles nor its column count. If the read moves into a cached read the shell renders (rule 3's cost), the titles are known too, and the columns render with the page, with no placeholder at all. If it stays in the hole, the columns go where their arrival moves nothing in view: after the footer's other rows, at the page's very end | the 116 px shift on a phone (content +312 px; +196 px on a desktop, beside, no shift); with #571 |
 | Category frame (option 2 only) | trail (text line), name (heading, 1 line), **the block's box when the category has one** (its image ratio and text lines; known in the cached read), toolbar, facets, grid | +414 / +621 px, look |
 | Toolbar count, card prices, filter price labels, spec values, stock line | figure (3) or text line (1) in place | look |
 | Active filter chips | the chips themselves from the URL's filters, labels as text lines; the row reserved only when the URL has filters | +52 px |
-| Search frame and grid | the frame, then 24 cards (D-123). The results region keeps a **minimum height that reaches the bottom of the first viewport**, on the placeholder **and on the loaded results and the no-results state alike**, so the footer stays below the fold whatever the answer's size. It is expressed from parts the shell knows, never measured in script: `min-height: calc(100svh - var(--sf-header-h) - <the frame's offset above the results>)`, with `svh` (the small viewport, which does not change as a phone's toolbar collapses and expands, unlike `dvh`). The header's height and the frame's offset (trail, heading, toolbar) are fixed in the design at each breakpoint: the header row is 60 px plus the announcement bar. Where the toolbar wraps, the offset is an estimate, and a few pixels of error move only the footer at the fold's edge. A minimum equal to the empty state's box would change nothing, because the placeholder (2711 px at desktop width) is already taller. The expected result is that the footer starts below the fold; **not measured**, so step 3 measures it before any CLS figure is claimed. The cost is empty space under a short answer, a design change on the Search boards | CLS 0.07–0.37 (#570; see there for the other options) |
+| Search frame and grid | the frame, then 24 cards (D-123). The results region keeps a **minimum height that reaches the bottom of the first viewport**, on the placeholder **and on the loaded results and the no-results state alike**, so the footer stays below the fold whatever the answer's size. It is expressed from parts the shell knows, never measured in script: `min-height: calc(100svh - var(--sf-header-row) - <the frame's offset above the results>)`. It uses `svh`, the small viewport, which does not change as a phone's toolbar collapses and expands, unlike `dvh`. `--sf-header-row` is a **new** variable (nothing defines one today) for the header row's design height, 60 px (`min-h-15`). The announcement bar is left out on purpose: its height is the shop's CMS copy and wraps on phones, so it is not a design value. Leaving it out errs on the safe side, because with a bar the region is taller than needed and the footer stays further below the fold. Where the header row or the toolbar wraps taller than designed, the region likewise ends lower. A minimum equal to the empty state's box would change nothing, because the placeholder (2711 px at desktop width) is already taller. The expected result is that the footer starts below the fold; **not measured**, so step 3 measures it before any CLS figure is claimed. The cost is empty space under a short answer, a design change on the Search boards | CLS 0.07–0.37 (#570; see there for the other options) |
 | Category chips (no results, 404) | 4 × chip placeholder, a badge (7) of the chip's box, widths from the sequence, wrapping as the chips do | +40 px on phones, look |
 | Product view (option 2 only) | gallery image (4), trail, name (heading, **2 lines**), SKU, price (figure), description (2 text lines), options (one swatch row, when the shell knows the product is configurable: it does not today, D-123), buy box (5, disabled) | +147 to +442 px, look |
-| Delivery note | the note's box (text lines) when the store has a `storefront-delivery-note` block (known in the cached read) | the +87 px shift on a phone (content +67 / +47 px) |
+| Delivery note | the note's box (text lines) when the store has a `storefront-delivery-note` block. This needs the block read moved out of its hole into a cached read the shell renders (rule 3's cost); otherwise the note goes where its arrival moves nothing, such as after the spec table on a phone | the +87 px shift on a phone (content +67 / +47 px) |
 | Cart page lines | the hinted rows (8): image (4), title and options (1), figure (3), stepper (5, disabled) | look |
 | Cart summary | Subtotal and Total as figures (3); the coupon field as its box and label with a value line, not a grey disabled input; Checkout as the real button, disabled | the "broken" look |
 | Empty cart, no hint | unchanged under D-181 (one line); see #570's note on full-load CLS for the cart too | — |
-| Contact details | the block's box (heading and text lines) when the store has one | +170 px (phone) |
+| Contact details | the block's box (heading and text lines) when the store has one. This needs the block read moved out of its hole, as for the delivery note; otherwise it goes after the form on a phone, where nothing follows but the footer | +170 px (phone) |
 | Account pages | section 5.2 | #554 |
 | Order number crumb | figure (3) | look |
 
@@ -302,7 +302,7 @@ Every primitive uses existing tokens:
 > - **SkeletonImage** (`ratio`): the image slot, `muted`, no pulse (an LCP slot is static).
 > - **SkeletonButton** (`size`): a button-sized box at `radius-md`, used only when the button's label is unknown. A known label is the real button, disabled.
 > - **SkeletonIcon** (`size`): a `muted` square at `radius-sm`.
-> - **SkeletonBadge** (`shape: pill | badge`): a badge's own box, such as the cart count's pill.
+> - **SkeletonBadge** (`shape: pill | badge | swatch`): a badge's own box, such as the cart count's pill (20 × 18), a status badge (18 px tall) or a colour swatch (12 × 12, round).
 > - **SkeletonRow**: an optional image or icon, a title line, a meta line, and a trailing figure or button: list rows, cart lines, footer links, menu entries.
 > - `muted` fill; `nl-pulse` after a 300 ms delay; still under reduced motion.
 > - Hidden from assistive tech; the waiting region carries `aria-busy` and announces once.
@@ -326,6 +326,7 @@ Every primitive uses existing tokens:
 
 /* Badges: the cart count's pill, and a status badge's box (Badge: 12/16 type, 1 px padding, 18 px). */
 .nl-sk-pill { display: inline-block; vertical-align: middle; min-width: 20px; height: 18px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
+.nl-sk-swatch { display: inline-block; vertical-align: middle; width: 12px; height: 12px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 .nl-sk-badge { display: inline-block; vertical-align: middle; height: 18px; border-radius: var(--radius-sm); background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 
 /* Button, label unknown: the button's own heights (Button: 36 px, sm 32, lg 44, icon 36, icon-sm 28). */
@@ -349,13 +350,13 @@ What each primitive renders:
 
 | Primitive | Markup (all `aria-hidden="true"`) |
 |---|---|
-| `SkeletonText` | `span.nl-sk-line` with an inline `width`; with `lines`, those lines inside `span.nl-sk-lines` |
+| `SkeletonText` | `span.nl-sk-line` with an inline `width`; with `lines`, those lines inside `span.nl-sk-lines`, where **only the last line carries the inline width** and the others take the rule's 100 % (as the code's `Placeholder` does) |
 | `SkeletonHeading` | `div` with the heading's own type class (never an `h1`–`h6`: a heading around a bar reads as an empty heading, D-123), holding `SkeletonText` |
 | `SkeletonFigure` | `span.figure` holding `span.nl-sk-line` with a `ch` width |
 | `SkeletonImage` | `div.nl-sk-img` with `--sk-ratio` (no pulse) |
 | `SkeletonButton` | `span.nl-sk-btn` with the size modifier and an inline width |
 | `SkeletonIcon` | `span.nl-sk-icon` with the size set inline |
-| `SkeletonBadge` | `span.nl-sk-pill` (`shape="pill"`) or `span.nl-sk-badge` with an inline width (`shape="badge"`) |
+| `SkeletonBadge` | `span.nl-sk-pill` (`shape="pill"`), `span.nl-sk-badge` with an inline width (`shape="badge"`), or `span.nl-sk-swatch` (`shape="swatch"`, 12 × 12) |
 | `SkeletonRow` | `div.nl-sk-row`: an optional `SkeletonImage` or `SkeletonIcon`, then `span.nl-sk-lines` (title and meta lines), then an optional `SkeletonFigure` or `SkeletonButton` |
 
 The reduced-motion rule at line 355 already stops them.
@@ -364,7 +365,7 @@ The reduced-motion rule at line 355 already stops them.
 - Add `SkeletonText`, `SkeletonHeading`, `SkeletonFigure`, `SkeletonImage`, `SkeletonButton`, `SkeletonIcon`, `SkeletonBadge` and `SkeletonRow`, each rendering the classes above with `aria-hidden="true"`, and export them on `window.NorthLoom` beside `Skeleton`.
 - Rebuild `ProductCardSkeleton` from the card's own parts (`ProductCard` in `bundle.js`):
   - `SkeletonImage` 4:5;
-  - the swatch row: a row of five `SkeletonBadge shape="pill"` at the swatch's 12 px size;
+  - the swatch row: a row of five `SkeletonBadge shape="swatch"` (12 × 12, the loaded `.nl-swatch > span`'s size);
   - the name: `SkeletonText lines={2}` in its 14/20 type, the last line 60 %, because the name is unclamped and often wraps;
   - the attribute line: `SkeletonText` in `nl-card-attrs` type;
   - the foot: `SkeletonFigure width={7}` for the `Price`, and a `SkeletonBadge` for the `StockBadge`.
@@ -373,7 +374,7 @@ The reduced-motion rule at line 355 already stops them.
 
 This replaces the four bars of 12, 14, 14 and 12 px and the two 20 px foot bars it draws today, which are not the card's own lines.
 
-**`components/index.d.ts`:** add the eight declarations, `SkeletonTextProps { lines?: number; width?: number | string }` and the rest.
+**`components/index.d.ts`:** add the eight declarations: `SkeletonTextProps { lines?: number; width?: number | string }`, `SkeletonBadgeProps { shape: "pill" | "badge" | "swatch"; width?: number | string }`, and the rest.
 
 **A preview card** on the design system's components page: the eight primitives in light and dark, one row per primitive, and a product card beside its skeleton.
 
@@ -409,7 +410,7 @@ That is 31 board files (each its own `.dc.html` in `design/manifest.ts`) with a 
    - the eight primitives of 6.1: `Placeholder` (the text line) gains the thin, round bar and the width sequence; add `PlaceholderHeading`, `PlaceholderFigure`, `PlaceholderImage` (the image slot many views already draw, as one primitive), `PlaceholderButton`, `PlaceholderIcon`, `PlaceholderBadge` and `PlaceholderRow`;
    - `Skeleton` stays in the design preview only (spec 07 section 4.1).
 3. **Every audited placeholder moved onto them,** by the table in 6.4.
-4. **A spec 00 rule:** a placeholder is built from the primitives (rule 5 above). `check:rules` refuses `bg-muted`, and `Skeleton` with a size, outside `components/ui/` and the design preview.
+4. **A spec 00 rule:** a placeholder is built from the primitives (rule 5 above). `check:rules` refuses `bg-muted`, and `Skeleton` with a size, in the components the hole inventory (`tests/unit/hole-fallbacks.test.ts`) finds as fallbacks, and in elements under an `aria-busy` region, outside `components/ui/` and the design preview. It does not refuse `bg-muted` in general: about 24 files use it for image slots, the announcement bar, block backgrounds and the cart line.
 5. **The design tests compare the `loading` states:**
    - each board's `loading` state against the page held at its static stage, as `reveal.spec.ts` holds it (`instant()`) or with its scripts removed, as this audit did;
    - the pair page (`placeholders.spec.ts`) keeps comparing boxes.
