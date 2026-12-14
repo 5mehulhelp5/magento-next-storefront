@@ -369,7 +369,7 @@ The reduced-motion rule at line 355 already stops them.
 - Add `SkeletonText`, `SkeletonHeading`, `SkeletonFigure`, `SkeletonImage`, `SkeletonButton`, `SkeletonIcon`, `SkeletonBadge` and `SkeletonRow`, each rendering the classes above with `aria-hidden="true"`, and export them on `window.NorthLoom` beside `Skeleton`.
 - Rebuild `ProductCardSkeleton` from the card's own parts (`ProductCard` in `bundle.js`):
   - `SkeletonImage` 4:5;
-  - the swatch row: a row of five `SkeletonBadge shape="swatch"` (12 × 12, the loaded `.nl-swatch > span`'s size);
+  - the swatch row: the card's own `ul.nl-swatches` with five `li.nl-swatch`, each holding a `SkeletonBadge shape="swatch"` (12 × 12) in place of the colour span, as `ProductCard` draws them, so the row is the loaded row's box (not five stacked flex items in `.nl-card-body`, nor inline blocks in a 20 px line box);
   - the name: `SkeletonText lines={2}` in its 14/20 type, the last line 60 %, because the name is unclamped and often wraps;
   - the attribute line: `SkeletonText` in `nl-card-attrs` type;
   - the foot: `SkeletonFigure width={7}` for the `Price`, and a `SkeletonBadge` for the `StockBadge`.
