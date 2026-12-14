@@ -1,6 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps, Ref } from "react";
 
@@ -17,8 +18,11 @@ import type { ComponentProps, Ref } from "react";
  * - `"hover"`: nothing until the link is hovered, focused or touched, then a full prefetch. For
  *   links that appear on demand (the menus' panels and drawer), so opening one sends no request
  *   (spec 11, section 1.1).
+ * - `"ahead"`: as `"intent"`, and the destination's App Shell already when the link comes within one
+ *   screen of the viewport, so it has answered by the time the shopper reaches it (a listing's
+ *   cards below the first row: the card-to-product morph needs an answered prefetch; #544, D-187).
  */
-export type LinkPrefetch = "intent" | "full" | "shell" | "hover";
+export type LinkPrefetch = "intent" | "full" | "shell" | "hover" | "ahead";
 
 export type LinkProps = Omit<ComponentProps<typeof NextLink>, "prefetch" | "ref"> & {
   prefetch?: LinkPrefetch;
@@ -33,6 +37,9 @@ export type LinkProps = Omit<ComponentProps<typeof NextLink>, "prefetch" | "ref"
 };
 
 const SCROLL_SETTLE_MS = 150;
+
+/** How far beyond the viewport an `"ahead"` link prefetches: one screen above and below. */
+const AHEAD_MARGIN = "100% 0px";
 
 // Browser-only (filled in effects, so empty during server rendering); holds no request data.
 // One document listener for every link, instead of one per link (spec 00, rule 14).
@@ -205,32 +212,59 @@ function SiteLink({
   }, [wantsAnswer, href]);
 
   return (
-    <NextLink
-      {...props}
-      ref={setRef}
-      prefetch={full ? true : onHover ? false : "auto"}
-      onMouseEnter={(event) => {
-        setIntent(true);
-        onMouseEnter?.(event);
-      }}
-      onFocus={(event) => {
-        setIntent(true);
-        onFocus?.(event);
-      }}
-      onTouchStart={(event) => {
-        setIntent(true);
-        onTouchStart?.(event);
-      }}
-      onNavigate={(event) => {
-        let prevented = false;
-        onNavigate?.({
-          preventDefault: () => {
-            prevented = true;
-            event.preventDefault();
-          },
-        });
-        if (!prevented && answered.current) onPrefetchedNavigate?.();
-      }}
-    />
+    <>
+      {prefetch === "ahead" && anchor && href ? (
+        <PrefetchAhead anchor={anchor} href={href} />
+      ) : null}
+      <NextLink
+        {...props}
+        ref={setRef}
+        prefetch={full ? true : onHover ? false : "auto"}
+        onMouseEnter={(event) => {
+          setIntent(true);
+          onMouseEnter?.(event);
+        }}
+        onFocus={(event) => {
+          setIntent(true);
+          onFocus?.(event);
+        }}
+        onTouchStart={(event) => {
+          setIntent(true);
+          onTouchStart?.(event);
+        }}
+        onNavigate={(event) => {
+          let prevented = false;
+          onNavigate?.({
+            preventDefault: () => {
+              prevented = true;
+              event.preventDefault();
+            },
+          });
+          if (!prevented && answered.current) onPrefetchedNavigate?.();
+        }}
+      />
+    </>
   );
+}
+
+/**
+ * Sends the App Shell prefetch of `href` (`router.prefetch`, the request next/link's `"auto"` sends
+ * at 200 px from the viewport) once `anchor` comes within one screen of it and is rendered. Its own
+ * component, so only an `"ahead"` link reads the router.
+ */
+function PrefetchAhead({ anchor, href }: { anchor: HTMLAnchorElement; href: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting) || !rendered(anchor)) return;
+        observer.disconnect();
+        router.prefetch(href);
+      },
+      { rootMargin: AHEAD_MARGIN },
+    );
+    observer.observe(anchor);
+    return () => observer.disconnect();
+  }, [anchor, href, router]);
+  return null;
 }

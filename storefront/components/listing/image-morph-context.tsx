@@ -15,7 +15,12 @@ type Morph = {
   readonly name: string;
   /** `performance.now()` at the click. */
   readonly at: number;
+  /** The card's image as the browser loaded it (its `currentSrc`), or null if it has none. */
+  readonly from: string | null;
 };
+
+/** The gallery's side of a morph: the card's image, which the gallery shows until its own loads. */
+export type MorphTarget = { readonly from: string | null };
 
 type Value = {
   readonly morph: Morph | null;
@@ -56,12 +61,15 @@ export function useEndMorph(): () => void {
 
 /**
  * For the gallery: whether its image joins the morph, decided once when it first renders: the
- * morph's name is its own, and it renders within the window of the click.
+ * morph's name is its own, and it renders within the window of the click. Joining, it also gets the
+ * card's image URL (#544, D-187); null when it does not join.
  */
-export function useMorphTarget(name: string | undefined): boolean {
+export function useMorphTarget(name: string | undefined): MorphTarget | null {
   const { morph } = use(MorphContext);
-  const [joins] = useState(
-    () => name !== undefined && morph?.name === name && inMorphWindow(morph.at, performance.now()),
+  const [target] = useState(() =>
+    name !== undefined && morph?.name === name && inMorphWindow(morph.at, performance.now())
+      ? { from: morph.from }
+      : null,
   );
-  return joins;
+  return target;
 }

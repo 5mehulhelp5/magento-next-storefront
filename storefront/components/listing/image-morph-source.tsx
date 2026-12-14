@@ -104,7 +104,7 @@ export function ImageMorphSource({
       // Committed before the navigation starts: an update the navigation's own render picked up
       // would reach the results only once hidden, too late to pair.
       flushSync(() => {
-        start({ name, at: performance.now() });
+        start({ name, at: performance.now(), from: original?.currentSrc || null });
         setArmed(true);
       });
       clearTimeout(timer);

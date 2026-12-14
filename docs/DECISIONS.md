@@ -49,6 +49,7 @@ Format: ID · date · status · who.
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 | D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
+| D-052 (the Link wrapper's prefetch modes: listing cards below the first row), D-134 (how often the morph's prefetch has answered; the gallery's image while its file loads) | D-187 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2520,3 +2521,21 @@ Rejected:
 - **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
+
+## D-187 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a) and the prefetch one screen ahead, "to try and see"), Claude (how; no D-number was reserved in the brief, so the next free one)
+
+**After the card-to-product morph, the product page's main image shows the card's own picture (its `currentSrc`, already in the browser's cache) until the gallery's own file has loaded, then that file alone; and a listing's product cards below the first row prefetch their page's App Shell once they are within one screen of the viewport (the Link wrapper's `prefetch="ahead"`), so the morph's condition, an answered prefetch (D-134), is met by the time the shopper reaches a card.** Amends D-134 (the morph's conditions are unchanged; only how often they are met) and D-052's prefetch modes.
+
+- **Why:** measured on #544 (the fixture-origin build, staging's real image bytes, Lighthouse's mobile throttling):
+  - on a phone the gallery's own file (the 960 candidate, the card's is 640) arrived about 0.8 s after the morph ended, leaving an empty image box: the flash;
+  - and the morph ran in none of 18 taps made within 2 s of scrolling to a card, because the card's prefetch had not answered by then.
+  - Unthrottled, neither happened.
+- **The card's picture** (`ImageMorphSource` passes `currentSrc` with the morph; `useMorphTarget` returns it to the gallery as `from`): a plain `<img>` with the card's exact URL, first in the main image's box, so the morph's check for a decoded image sees it. The gallery's own image sits over it transparent (`opacity-0`) and takes its place on load. Nothing moves and no animation is added; the picture sharpens. Only after a morph, and only on the first image: without a morph (a full load, an unprefetched click) the gallery is as before. If the gallery's file never loads, the card's picture stays.
+- **The prefetch:** the same App Shell request next/link's `"auto"` sends at 200 px from the viewport (`router.prefetch(href)`, Next.js's PPR strategy), sent once when the link is within `100% 0px` of the viewport and rendered. On this build that is two requests, the route tree (443 B) and the page's segment (6.9 KB), served from the prerender for a prerendered product (`x-nextjs-cache: HIT`): no function invocation. An unlisted product's first one generates it once. The first row keeps its full prefetch on load. Other product cards (rails, carousels) keep `"intent"`.
+- **Rejected:**
+  - **(b1)** the gallery taking the card's candidate on phones: no flash and a faster product page, but a softer main image on every phone;
+  - **(b2)** the card taking the gallery's candidate: the listing 551 KB heavier on a phone;
+  - holding the click until a prefetch answers: a visible wait at every such click.
+
+The owner judges the result on staging.
+

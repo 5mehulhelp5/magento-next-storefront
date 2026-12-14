@@ -128,7 +128,11 @@ export function GalleryView({
   const [current, setCurrent] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
-  const joins = useMorphTarget(pending ? undefined : morph);
+  const target = useMorphTarget(pending ? undefined : morph);
+  const joins = target !== null;
+  // Whether the main image's own file has loaded: until then, after the card's morph, the card's
+  // picture stands in for it (#544, D-187).
+  const [loaded, setLoaded] = useState(false);
   const image = images[current] ?? images[0];
   if (!image) {
     // No image at all: the main image's place, empty.
@@ -146,8 +150,22 @@ export function GalleryView({
     opener.current = button;
     setViewer(current);
   };
+  // The card's picture, already in the browser's cache, shown at once in place of the main image
+  // while its own (larger) file loads, so the box is never empty after the morph; it goes once that
+  // file has loaded. First in the box, so the morph sees a decoded image.
+  const interim = !pending && current === 0 && !loaded ? (target?.from ?? null) : null;
   const main = (
     <span data-slot="gallery-image" className={SLOT}>
+      {interim && (
+        // oxlint-disable-next-line nextjs/no-img-element -- the card's exact URL as the browser chose it from its srcset, not an image to build a srcset for (#544, D-187)
+        <img
+          src={interim}
+          alt=""
+          aria-hidden="true"
+          data-slot="gallery-interim"
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
       {!pending && (
         // React's server renderer adds a preload hint for every eager <img> outside a <picture>:
         // a chosen variant's image, rendered for the request, would be a second preload (spec 03
@@ -161,7 +179,8 @@ export function GalleryView({
             preload={preloadFirst && current === 0}
             loading={!preloadFirst && current === 0 ? "eager" : undefined}
             fetchPriority={preloadFirst && current === 0 ? "high" : undefined}
-            className="object-cover"
+            onLoad={() => setLoaded(true)}
+            className={interim ? "object-cover opacity-0" : "object-cover"}
           />
         </picture>
       )}
