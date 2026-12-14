@@ -62,7 +62,7 @@ export function useEndMorph(): () => void {
 /**
  * For the gallery: whether its image joins the morph, decided once when it first renders: the
  * morph's name is its own, and it renders within the window of the click. Joining, it also gets the
- * card's image URL (#544, D-187); null when it does not join.
+ * card's image URL (#544, D-190); null when it does not join.
  */
 export function useMorphTarget(name: string | undefined): MorphTarget | null {
   const { morph } = use(MorphContext);

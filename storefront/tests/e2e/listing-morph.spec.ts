@@ -4,7 +4,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-// The listing-to-product handoff (spec 07 section 8; #544, D-187), on the fixtures' `e2e/paging`
+// The listing-to-product handoff (spec 07 section 8; #544, D-190), on the fixtures' `e2e/paging`
 // grid: after the card's morph the product page's main image is never an empty box. It shows the
 // card's picture at once and its own file once that has loaded.
 // The test serves the images itself: the fixture origin's media host does not resolve in the test

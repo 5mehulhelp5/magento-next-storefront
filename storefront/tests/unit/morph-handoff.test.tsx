@@ -10,7 +10,7 @@ import { GalleryView } from "@/components/product/product-gallery";
 import { LocaleProvider } from "@/components/shell/locale-provider";
 import { clientMessages } from "@/lib/i18n/messages";
 
-// #544, D-187: after the card's morph, the product page's main image shows the card's picture
+// #544, D-190: after the card's morph, the product page's main image shows the card's picture
 // until its own file has loaded.
 
 let container: HTMLDivElement;

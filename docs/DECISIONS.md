@@ -49,7 +49,7 @@ Format: ID · date · status · who.
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 | D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
-| D-134 (the gallery's image while its own file loads, after the morph) | D-187 |
+| D-134 (the gallery's image while its own file loads, after the morph) | D-190 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2522,7 +2522,7 @@ Rejected:
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
 
-## D-187 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; no D-number was reserved in the brief, so the next free one)
+## D-190 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; no D-number was reserved in the brief, so the next free one)
 
 **After the card-to-product morph, the product page's main image shows the card's own picture (its `currentSrc`, already in the browser's cache) until the gallery's own file has loaded, then that file alone.** Amends D-134 (the gallery's image while its file loads); the morph's conditions are unchanged.
 

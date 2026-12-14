@@ -131,7 +131,7 @@ export function GalleryView({
   const target = useMorphTarget(pending ? undefined : morph);
   const joins = target !== null;
   // Whether the main image's own file has loaded: until then, after the card's morph, the card's
-  // picture stands in for it (#544, D-187).
+  // picture stands in for it (#544, D-190).
   const [loaded, setLoaded] = useState(false);
   const image = images[current] ?? images[0];
   if (!image) {
@@ -157,7 +157,7 @@ export function GalleryView({
   const main = (
     <span data-slot="gallery-image" className={SLOT}>
       {interim && (
-        // oxlint-disable-next-line nextjs/no-img-element -- the card's exact URL as the browser chose it from its srcset, not an image to build a srcset for (#544, D-187)
+        // oxlint-disable-next-line nextjs/no-img-element -- the card's exact URL as the browser chose it from its srcset, not an image to build a srcset for (#544, D-190)
         <img
           src={interim}
           alt=""
