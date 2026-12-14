@@ -70,6 +70,7 @@ export function AddToCart({
         type="button"
         data-slot="add-to-cart"
         disabled={disabled || adding}
+        aria-busy={adding || undefined}
         onPointerEnter={preloadCartDrawer}
         onFocus={preloadCartDrawer}
         onClick={() => {
@@ -89,7 +90,8 @@ export function AddToCart({
         {/* While the add is on its way (and the drawer waits for the cart, #584): the design
             system's Spinner, "a button that is submitting". */}
         {adding ? (
-          <Spinner label={t("product.addingToCart")} />
+          // Decorative: a button's children are presentational, so the button is `aria-busy`.
+          <Spinner />
         ) : (
           <ShoppingBagIcon aria-hidden="true" className="size-4" />
         )}

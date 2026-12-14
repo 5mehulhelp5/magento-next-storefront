@@ -225,6 +225,19 @@ describe("the page's own read of the cart (#584)", () => {
     expect(viewLines(store.get())).toMatchObject([{ uid: "A" }]);
   });
 
+  it("does not reopen, when the read answers, a drawer the shopper closed (#609)", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    // A cart view's read seeded the store before the page's own read answered.
+    store.seed(cart(line("A", 1, "OTHER")), 0);
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    expect(store.get().open).toBe(true);
+    store.setOpen(false);
+    store.know(cart(line("A", 1, "OTHER")), 0);
+    expect(store.get().open).toBe(false);
+  });
+
   it("does not open a drawer the shopper closed while the add was on its way", async () => {
     const store = createCartStore({ unavailable: "Try again" });
     store.startReading();

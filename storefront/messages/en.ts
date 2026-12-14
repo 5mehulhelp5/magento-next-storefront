@@ -121,7 +121,6 @@ export const en = {
     yes: "Yes",
     no: "No",
     addToCart: "Add to cart",
-    addingToCart: "Adding to cart",
     addSetToCart: "Add set to cart",
     optionChoose: "Choose {option}",
     optionChooseValue: "Choose one",

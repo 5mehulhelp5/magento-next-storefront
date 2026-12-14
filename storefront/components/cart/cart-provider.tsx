@@ -115,7 +115,8 @@ export function CartProvider({
     // The store takes the read's cart in, so the drawer opens with the cart's lines (#584).
     const seen = store.get().answers;
     store.startReading();
-    const read = typeof load === "function" ? loadSummary(load) : load;
+    // The 404 page's promise can reject (its stream failed): read as a failed summary.
+    const read = typeof load === "function" ? loadSummary(load) : loadSummary(() => load);
     void read.then((summary) => {
       if (!live) return;
       if (typeof load === "function") cell.set(summary);

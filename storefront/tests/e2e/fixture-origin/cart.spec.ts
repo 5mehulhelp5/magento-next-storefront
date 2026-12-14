@@ -312,13 +312,18 @@ test("Add to cart pressed before the page has read the cart shows its spinner, a
     await expect(button).toBeEnabled();
     await button.click();
     await expect(button).toBeDisabled();
-    await expect(button.getByRole("status", { name: en.product.addingToCart })).toBeVisible();
+    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(button.locator('[data-slot="spinner"]')).toBeVisible();
+    // Well inside the read's 1.5 s: long enough for the drawer's chunk to have drawn an open
+    // drawer (about 0.3 s after a press), so its absence shows the store held it.
+    await page.waitForTimeout(800);
     await expect(drawer(page)).toHaveCount(0);
     // Once the read has answered (and the add, which waited behind it): the whole cart.
     await expect(drawer(page)).toBeVisible();
     await expect(lines(page)).toHaveCount(3);
     await expect(drawer(page).locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
     await expect(button.locator('[data-slot="spinner"]')).toHaveCount(0);
+    await expect(button).not.toHaveAttribute("aria-busy");
     const shifts = await shiftsSince(page, 0);
     const inDrawer = shifts.filter((entry) =>
       entry.sources.some((source) => source.startsWith("cart-") || source === "coupon"),

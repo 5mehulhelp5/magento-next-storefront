@@ -41,6 +41,8 @@ type PendingAdd = {
   readonly line: string | null;
   /** It raises a line of the same choice, when the cart has one (`raisesLine`). */
   readonly raises: boolean;
+  /** Its drawer waits for the page's own read of the cart (#584). */
+  readonly held: boolean;
 };
 
 export type CartSnapshot = {
@@ -338,7 +340,8 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
         ...(fresh && { cart: fresh }),
         ...(adding && line && { adding: { ...adding, line } }),
         reading: false,
-        open: snapshot.open || adding !== null,
+        // Only the drawer an add was holding opens: one the shopper closed stays closed.
+        open: snapshot.open || adding?.held === true,
       });
     },
 
@@ -355,11 +358,18 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       const existing = raises
         ? snapshot.cart?.lines.find((line) => sameChoice(line, product))
         : undefined;
+      // While the page's own read of the cart is on its way, the drawer waits for it (#584).
+      const held = snapshot.reading && snapshot.cart === null;
       set({
         ...snapshot,
-        // While the page's own read of the cart is on its way, the drawer waits for it (#584).
-        open: !(snapshot.reading && snapshot.cart === null),
-        adding: { product, quantity: addedQuantity(input), line: existing?.uid ?? null, raises },
+        open: !held,
+        adding: {
+          product,
+          quantity: addedQuantity(input),
+          line: existing?.uid ?? null,
+          raises,
+          held,
+        },
         added: null,
         inFlight: snapshot.inFlight + 1,
       });
@@ -375,7 +385,7 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       set({
         ...snapshot,
         // An add that waited for a read which has not answered opens the drawer on its own answer.
-        open: snapshot.open || snapshot.reading,
+        open: snapshot.open || (held && snapshot.reading),
         reading: false,
         adding: null,
         added: result.ok
