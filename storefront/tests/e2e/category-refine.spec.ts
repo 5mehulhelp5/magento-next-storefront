@@ -330,9 +330,10 @@ test.describe("with the app's bundle", () => {
     await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible();
     await expect(shownCount(page)).toHaveText(/^\d[\d,]* products?$/);
     // From the old page's heading straight to the new one: no frame without a heading between.
-    expect(
-      await page.evaluate(() => (window as unknown as { __headings: string[] }).__headings),
-    ).toEqual(["E2E paging", "E2E fixtures"]);
+    // Polled: the recorder sees the new heading on the frame after it is shown.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __headings: string[] }).__headings))
+      .toEqual(["E2E paging", "E2E fixtures"]);
   });
 
   test("a hovered category link's full prefetch carries its heading and count (#296)", async ({

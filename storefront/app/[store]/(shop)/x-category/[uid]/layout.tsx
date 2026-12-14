@@ -27,7 +27,8 @@ import { getStoreConfig } from "@/lib/store/server";
 // Suspense boundary around it: React writes a completed boundary over 500 bytes out of place, and
 // shows it only after its batched reveal, never without JavaScript (#553, D-193). Reading `params`
 // outside a boundary makes this a blocking route: a category not built in advance waits for its
-// render on its first request instead of showing a fallback; the warm-up builds every category.
+// render on its first request instead of showing a fallback; the warm-up lists the menu's categories
+// (every one after #553's follow-up), and the refine view renders per request.
 export const instant = false;
 
 // The layout the default and refine views share (spec 02, section 4): the category header, the
@@ -152,7 +153,7 @@ async function CategoryFrame({
  * The page's column as the Category boards draw it: 1440 px at most, a 32 px gutter (16 px on
  * phones), 20 px above and 64 px below, its parts 20 px apart.
  */
-export default async function CategoryLayout({
+export default function CategoryLayout({
   params,
   count,
   children,
