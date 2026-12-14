@@ -21,14 +21,14 @@ export function ProductCardPlaceholder() {
       <div className="aspect-[4/5] bg-muted" />
       <div className="flex flex-col gap-1.5 px-2.5 pt-2.5 pb-3">
         <p className="text-sm font-medium">
-          <Placeholder chars={18} block />
+          <Placeholder chars={18} />
         </p>
         <p className="text-xs">
-          <Placeholder chars={14} block />
+          <Placeholder chars={14} />
         </p>
         <div className="mt-auto border-t pt-1.5">
           <p className="figure text-sm leading-[18px]">
-            <Placeholder chars={7} block />
+            <Placeholder chars={7} />
           </p>
         </div>
       </div>
