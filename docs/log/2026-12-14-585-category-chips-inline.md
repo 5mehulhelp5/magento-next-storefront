@@ -10,7 +10,8 @@ Given by the coordinator from v1's Bugs line, in the same family as #577 and #59
 **The fix** is the one the audit (research 19, section 6.4) and #571 used for the footer's category column: the chips are rendered in place from a read that never rejects.
 - `readInlineNavigation` moved from `components/shell/shop-frame.tsx` to `components/shell/inline-navigation.ts`, so the footer, the 404 view and the search's empty state share it.
 - When that read fails, the chips fall back to their hole over `getNavigation`, as before.
-- The markup is unchanged, so the loaded pages look as they did. The footer-waits rule (D-189) still applies to that fallback's placeholder.
+- The markup is unchanged, so the loaded pages look as they did.
+- After a failed read, search's fallback placeholder still carries D-189's footer-wait. The 404 page's (`TopCategoryLinks categories={null}`) never had it, so there a failed read still moves the footer when the names arrive and wrap. Not changed here: D-189 names the placeholders the owner approved it for, and the 404 page is not one of them.
 - Spec 03 says so.
 
 **Measured** on the fixture origin with three new cases in `tests/e2e/late-slots.spec.ts` (which gained a `status` for the 404 page), 5 runs each. The test replays the served document one React reveal at a time and compares the footer's top in each state with the loaded page's.

@@ -14,8 +14,9 @@ import { storeLocale } from "@/lib/store/root";
 
 // The 404 page's body (canvas "404 · desktop" and "404 · mobile", #232), rendered only by
 // app/global-not-found.tsx, which always answers 404: the status figure, a search box and the menu's
-// top categories. The categories are `getNavigation`, the cached tree the header and footer read, so
-// the page adds no Magento request and stays in the static shell. The route boundaries render the
+// top categories. The categories are the cached menu the header and footer read, rendered in place
+// (`readInlineNavigation`, #585), so the page adds no Magento request and the shell paints them; after
+// a failed read they fall back to a hole over `getNavigation`. The route boundaries render the
 // lighter not-found-message.tsx. The `main` region is drawn to the 404 board and checked against it
 // (design/manifest.ts, spec 11; DS-5): the page gutter, the 640 px column, the board's chips.
 
