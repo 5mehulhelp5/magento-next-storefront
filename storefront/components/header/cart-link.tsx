@@ -13,8 +13,8 @@ import { viewCount } from "@/lib/cart/browser";
 
 /**
  * The count beside the bag, as the Shell boards draw it: always shown, "0" for an empty cart.
- * `count` null is the static page's placeholder, the same size and invisible, so nothing shifts
- * when the browser has read the count.
+ * `count` null is the static page's placeholder, a `muted` pill of the same size (D-192), so nothing
+ * shifts when the browser has read the count.
  */
 export function CartBadge({ count }: { count: number | null }) {
   const t = useTranslator();
