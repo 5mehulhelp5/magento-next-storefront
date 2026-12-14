@@ -348,6 +348,12 @@ body {
 
 /* Skeleton, Spinner */
 .nl-skeleton { background: var(--muted); border-radius: var(--radius-sm); animation: nl-pulse 1.6s var(--ease-standard) infinite; }
+/* SkeletonText: one line of the surrounding type (1lh) with a thin round-ended bar centred in it; its width is set inline (ch or %). */
+.nl-sk-line { display: inline-block; vertical-align: top; position: relative; height: 1lh; max-width: 100%; }
+.nl-sk-line::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 0.6em; transform: translateY(-50%); background: var(--muted); border-radius: 9999px; animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
+.nl-sk-lines { display: inline-flex; flex-direction: column; width: 100%; vertical-align: top; }
+/* SkeletonCount: the cart count's own pill (20 × 18 at least), muted, no figure. */
+.nl-sk-count { display: inline-block; vertical-align: middle; min-width: 20px; height: 18px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 @keyframes nl-pulse { 50% { opacity: 0.55; } }
 .nl-spinner { display: inline-flex; color: var(--muted-foreground); }
 .nl-spin { animation: nl-rotate 0.8s linear infinite; }

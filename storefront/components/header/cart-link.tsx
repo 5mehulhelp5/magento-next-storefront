@@ -13,22 +13,23 @@ import { viewCount } from "@/lib/cart/browser";
 
 /**
  * The count beside the bag, as the Shell boards draw it: always shown, "0" for an empty cart.
- * `count` null is the static page's placeholder, the same size and invisible, so nothing shifts
- * when the browser has read the count.
+ * `count` null is the static page's placeholder, a `muted` pill of the same size (D-192), so nothing
+ * shifts when the browser has read the count.
  */
 export function CartBadge({ count }: { count: number | null }) {
   const t = useTranslator();
   return (
     <>
       {count === null ? (
-        // The count's placeholder (D-192): a `muted` pill in the count's own box (the same padding,
-        // line and one figure's width, its text transparent), so nothing shifts when it resolves.
+        // The count's placeholder (D-192): a `muted` pill in the count's own box (the same padding and
+        // line, and a no-break space as wide as one figure in the mono face), so nothing shifts when
+        // it resolves, and no text in it reads as a count.
         <span
           aria-hidden="true"
           data-slot="cart-count"
-          className="min-w-5 animate-placeholder rounded-[9999px] bg-muted px-[5px] py-px text-center figure text-xs leading-4 text-transparent motion-reduce:animate-none"
+          className="min-w-5 animate-placeholder rounded-[9999px] bg-muted px-[5px] py-px text-center figure text-xs leading-4 motion-reduce:animate-none"
         >
-          0
+          {"\u00a0"}
         </span>
       ) : (
         <span

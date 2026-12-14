@@ -129,12 +129,13 @@ const CHIP_PLACEHOLDERS = 4;
 
 /**
  * The empty cart while the server's view is read: the bordered box with the bag, its words and the
- * menu's categories as placeholder chips, then the "New in" rail of placeholder cards.
+ * menu's categories as placeholder chips, then the "New in" rail of placeholder cards. The footer
+ * waits for the cart (`data-footer-waits`, #576), as for the lines below.
  */
 export function EmptyCartPlaceholder() {
   const t = useTranslator();
   return (
-    <div aria-busy="true" className="flex flex-col gap-6">
+    <div aria-busy="true" data-footer-waits="" className="flex flex-col gap-6">
       <div className="flex flex-col items-start gap-4 border bg-card px-6 py-10">
         <ShoppingBagIcon aria-hidden="true" className="size-6" />
         <h2 className="heading m-0 text-xl">{t("cart.empty")}</h2>
@@ -167,7 +168,8 @@ export function EmptyCartPlaceholder() {
 
 /**
  * The cart page's layout with `lines` placeholder lines, and the summary as it is drawn, its
- * figures placeholders and its controls disabled until the cart arrives.
+ * figures placeholders and its controls disabled until the cart arrives. The footer waits for the
+ * cart (`data-footer-waits`, #576): the static shell's one line cannot know the cart's height.
  */
 export function CartPagePlaceholder({ lines }: { lines: number }) {
   const t = useTranslator();
@@ -175,6 +177,7 @@ export function CartPagePlaceholder({ lines }: { lines: number }) {
   return (
     <div
       aria-busy="true"
+      data-footer-waits=""
       data-slot="cart-page"
       className="flex flex-wrap items-start gap-x-12 gap-y-8"
     >

@@ -113,6 +113,8 @@ describe("CartLink", () => {
     expect(html).toContain('href="/cart"');
     expect(html).toContain(`<span class="sr-only">${en.header.cart}</span>`);
     expect(html).toMatch(/data-slot="cart-count"[^>]*class="[^"]*bg-muted/);
+    // No figure in the placeholder, so nothing reads it as a count of 0 (D-192).
+    expect(html).toMatch(/data-slot="cart-count"[^>]*>\u00a0<\/span>/);
   });
 
   it("on a static page reads nothing while rendering: the badge is the muted placeholder pill", () => {

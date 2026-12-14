@@ -42,12 +42,12 @@ export function TilePrice({
         </span>
       )}
       <data value={price.minimum} className="leading-[18px] font-medium text-foreground">
-        {money ? formatMoney(price.minimum, money) : <Placeholder chars={FIGURE_CHARS} />}
+        {money ? formatMoney(price.minimum, money) : <Placeholder chars={FIGURE_CHARS} block />}
       </data>
       {reduced && (
         <s className="text-xs leading-[14px] text-muted-foreground decoration-1">
           <span className="sr-only">{t("product.regularPrice")} </span>
-          {money ? formatMoney(price.regular, money) : <Placeholder chars={FIGURE_CHARS} />}
+          {money ? formatMoney(price.regular, money) : <Placeholder chars={FIGURE_CHARS} block />}
         </s>
       )}
     </p>

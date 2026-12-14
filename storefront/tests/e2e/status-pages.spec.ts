@@ -88,7 +88,7 @@ test.describe("the 404 page", () => {
       request,
     }) => {
       await loadStaticShell(page, request, UNKNOWN, { status: 404, postponed: true });
-      await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/invisible/);
+      await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/bg-muted/);
       await expectChrome(page);
       await expectNotFoundBody(page);
     });
