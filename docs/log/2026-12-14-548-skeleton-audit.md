@@ -4,16 +4,16 @@
 - every request-time hole and placeholder (header, menu, cart count, footer, category, refine, search, product, cart, every account page in its filled and empty states, contact, CMS blocks), with what each shows, its box against the loaded content's, the shift, and how long it is visible warm, cold and on the mobile profile;
 - which placeholders #553's option 1 would retire;
 - #554's account pages with the options per page;
-- the proposal: eight skeleton primitives from existing tokens, seven rules, the composition for each placeholder, the exact edits for the design system artifact, and a `loading` state for 23 boards.
+- the proposal: eight skeleton primitives from existing tokens, seven rules, the composition for each placeholder, the exact edits for the design system artifact, and a `loading` state for 31 board files.
 
 No code, board, reference or manifest changed (design first, D-185).
 
 **Findings:**
-- The owner's "unrounded boxes" and missing text-shaped placeholders are one primitive's look: `Placeholder` paints a `1em` bar with 2 px corners, a 40 px block in a heading. The boxes themselves are mostly exact.
+- The owner's "unrounded boxes" and missing text-shaped placeholders are one primitive's look: `Placeholder` paints a `1em` bar with 2 px corners, a block the size of the font in a heading (32 px on phones, 44 px from `md`). The boxes themselves are mostly exact.
 - The cart count is `invisible` for 3.55–4.00 s after first paint on the mobile profile.
 - Measured shifts above the budget, filed as two issues:
   - #570: search on a full load, CLS 0.068 and 0.373 at desktop width;
-  - #571: the footer's columns, CLS 0.05–0.08 on short pages on the mobile profile.
+  - #571: the footer's columns, CLS 0.05–0.10 on short pages on the mobile profile.
 - The empty account pages shift by up to 646 px (the empty wishlist: CLS 0.281 on the mobile profile), as #554 says.
 
 **How it was verified:**
@@ -24,3 +24,13 @@ No code, board, reference or manifest changed (design first, D-185).
 - What it ran against: the fixture origin answers at once, so no Magento read time is in the figures, and dark mode, the editor and the cart drawer were not measured.
 - The run itself ended "failed" only because the 404 page and other URLs asked for routes without a recording, which the fixture origin reports at the end. Every page's measurements were written.
 - `corepack pnpm check:local --commit` passed (docs only).
+
+The review on open found one wrong proposal and six inconsistencies, all fixed in one push:
+- search's minimum height now reaches the first viewport's bottom on every state (an empty-state minimum would change nothing);
+- the heading sizes are 32/44 px fonts on 38/48 px lines, not 40 px;
+- the `fallback={null}` holes' shifts are separated from their content heights;
+- 31 board files, none dropped under #553's option 1;
+- eight primitives and seven rules;
+- wider ranges;
+- the matching `tokens.json` radius note;
+- the summary's counts.
