@@ -54,7 +54,7 @@ Only the pull request that brings this file up to date (#527, for #526). The cal
 
 The order within v1 (`docs/WORKFLOW.md` section 9):
 
-1. **Closing now:** #537, #568, #545, #544, #570, #576, #577 and #552 are built or answered. The coordinator confirms each one's merge or recorded answer and closes it.
+1. **Closing now:** #545, #577 and #552 are built or answered. The coordinator confirms each one's merge or recorded answer and closes it. #537, #544, #568, #570 and #576 were closed on 2026-12-14.
 2. **Bugs** (light lane): #562, #592, #579 and #585.
 3. **The owner-asked systems:** #546 with #583 (toasts), and #580 with #554 (skeletons). Their code follows the owner's approved design (D-185).
 4. **Waiting for the owner's answer:** #553, #584 and #551 (#550 was closed on 2026-12-14). Each is skipped until he answers.

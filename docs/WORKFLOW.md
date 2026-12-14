@@ -214,7 +214,7 @@ This repository started from a fresh history on 2026-12-08. Every issue and pull
 | `main` an ancestor of the head | `git merge-base --is-ancestor origin/main <sha>` after `git fetch origin main` |
 | Merge | `gh api -X PUT $R/pulls/<N>/merge -f merge_method=merge -f sha=<sha>` |
 | Open issues of a phase | `gh api "$R/milestones?state=open"` for the number, then `gh api "$R/issues?milestone=<number>&state=open&per_page=100"` (pull requests carry a `pull_request` key: skip them) |
-| v1's issues (D-191) | `gh api $R/milestones/12 --jq .description \| sed -n '/^Closing now/,/^Launch/p' \| grep -oE '#[0-9]+' \| sort -u`, then each one's state. Read only the group lines: the description's last line names later items (`docs/V1.md`) |
+| v1's issues (D-191) | `gh api $R/milestones/12 --jq .description \| sed -n '/^Closing now/,/^Launch/p' \| grep -oE '#[0-9]+' \| sort -u`, then each one's state. Read only the group lines: the lines outside "Closing now" to "Launch" (the approval header, the count) are not the list (`docs/V1.md`) |
 | Open, label or close an issue | `gh api $R/issues -f title=… -F body=@file -f 'labels[]=bug'`; `gh api -X PATCH $R/issues/<N> -f state=closed` |
 | Start a workflow on `main` | `gh api -X POST $R/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[<name>]=<value>'` |
 | The run a dispatch started | Before the dispatch, `T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`; then `gh api "$R/actions/workflows/<file>/runs?event=workflow_dispatch&branch=main&created=>=$T&per_page=5" --jq '.workflow_runs[] \| {id, status, conclusion, head_sha, created_at}'`, and take the one whose `head_sha` is `main`'s head at the dispatch; none yet means wait |
