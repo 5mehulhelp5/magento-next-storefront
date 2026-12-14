@@ -2520,3 +2520,14 @@ Rejected:
 - **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
+
+## D-187 · 2026-12-14 · Accepted · Owner (2026-12-14, the coordinator's chat: "Ok lets try recommended if there is no better way", on #570 and #576), Claude (how it is built; #570, #576; no D-number was reserved, and none is taken by an open pull request)
+
+**On a full load of a search page or of the cart, the footer is not painted while the page's placeholder is up: it keeps its box (`visibility: hidden`) and appears with the content.** Neither placeholder can have the content's height. A search's answer is unknown before it runs (D-018), and the page of 24 placeholder cards (D-123) is 2711 px against 254–411 px loaded at desktop width. The cart's static shell is prerendered before any request, so it draws one line; then the empty cart of a visitor with no cookie (D-181) is 544 px taller. So the footer moved into view or out of it when the content arrived: CLS 0.153 and 0.273 (search with results and with none) and 0.072 (the empty cart) on a phone with Lighthouse's throttling, in every run. Marked placeholders carry `data-footer-waits`: `SearchFramePlaceholder`, the search page's `ListingGridPlaceholder footerWaits`, `CartPagePlaceholder` and `EmptyCartPlaceholder`. One rule in `app/styles/tokens.css` keys on them: `:root:has(main [data-footer-waits]) footer[data-slot="footer"]`. It is scoped to `main` because React parks content it wrote out of place in hidden segments at the end of `body`. Only the loading state changes, and no board draws it. The loaded page is the same markup. D-123's line-count hint and D-181 are unchanged. Measured with it (fixture origin, 25 runs per case): CLS 0.0002 (search) and 0.0008 (cart) on the phone profile, from the announcement bar and the chips, and 0 at desktop width. `tests/e2e/footer-waits.spec.ts` holds it.
+
+Rejected:
+- **A first-viewport minimum height on the results and the cart, loaded states included** (#548's proposal): a short answer or a short cart would leave empty space, and the Search and CartPage boards would change.
+- **Fewer placeholder cards for search:** a shorter placeholder still moves the footer in view, or into it.
+- **The shell's cart fallback drawn as the empty cart:** right for a first visit, wrong for every returning shopper with lines.
+
+Known limits: a shopper who scrolls to the bottom while the search or the cart is read sees no footer until it arrives. With Magento behind it, that is the read's time. The cart with lines on a client navigation hides the footer for the same moment, which is harmless.
