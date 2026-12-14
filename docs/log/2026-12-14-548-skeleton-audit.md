@@ -11,9 +11,14 @@ No code, board, reference or manifest changed (design first, D-185).
 **Findings:**
 - The owner's "unrounded boxes" and missing text-shaped placeholders are one primitive's look: `Placeholder` paints a `1em` bar with 2 px corners, a block the size of the font in a heading (32 px on phones, 44 px from `md`). The boxes themselves are mostly exact.
 - The cart count is `invisible` for 3.55–4.00 s after first paint on the mobile profile.
-- Measured shifts above the budget, filed as two issues:
+- Filed as issues:
   - #570: search on a full load, CLS 0.068 and 0.373 at desktop width;
-  - #571: the footer's columns, CLS 0.05–0.10 on short pages on the mobile profile.
+  - #571: the footer's columns, CLS 0.05–0.10 on short pages on the mobile profile;
+  - #576: the cart's step from one line to the empty cart, CLS 0.145 (desktop, 1 of 5) and 0.072 (mobile profile);
+  - #577: the delivery note, contact details and active filter chips;
+  - #578: the editor preview's invisible bars;
+  - #579: the cart's reorder notice;
+  - #580: step 3, the build, waiting for the owner.
 - The empty account pages shift by up to 646 px (the empty wishlist: CLS 0.281 on the mobile profile), as #554 says.
 
 **How it was verified:**

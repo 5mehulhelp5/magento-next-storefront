@@ -6,7 +6,7 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
 
 ## 1. Short answer
 
-- **The system D-113 and D-123 describe is mostly built, and many boxes are right.** Of the 39 placeholders audited (section 3.7), 20 have the right box where it was measured (some at one width only). 12 of them are fully right, 7 have the right box but bars that do not read as text, and 1 (the newsletter switch) has the right box but misleads. 16 shift and 1 is missing. 2 were not measured: the order number in the trail and the cart's reorder notice. The pair page (`tests/e2e/placeholders.spec.ts`) and the reveal check (`tests/e2e/reveal.spec.ts`) hold the exact ones.
+- **The system D-113 and D-123 describe is mostly built, and many boxes are right.** Of the 39 placeholders audited (section 3.7), 17 have the right box as measured (some at one width only), and 3 are right by construction (the rails, the Video block's frame and the FAQ block: their own markup, not compared). 12 of them are fully right, 7 have the right box but bars that do not read as text, and 1 (the newsletter switch) has the right box but misleads. 16 shift and 1 is missing. 2 were not measured: the order number in the trail and the cart's reorder notice. The pair page (`tests/e2e/placeholders.spec.ts`) and the reveal check (`tests/e2e/reveal.spec.ts`) hold the exact ones.
 - **What the owner saw is the look of one primitive, not the layout.** `Placeholder` (`components/ui/placeholder.tsx`) draws every unknown text as a bar `1em` tall with 2 px corners (`radius-sm`), in `muted`:
   - in a 14 px line it is a 14 px slab;
   - in a heading it is a block the size of the font: 32 px on a 38 px line on phones, 44 px on a 48 px line from `md` up, for both the category name (`text-2xl md:text-3xl`) and the product name (`category-desktop.png`, `product-simple-phone.png`);
@@ -18,15 +18,16 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
   - On the mobile profile: **3.55–4.00 s** after first paint (every page, 56 runs).
 
   The bag sits alone for those seconds, then a pill appears beside it. The box is reserved, so nothing moves.
-- **Four other things are wrong. Each is measured, and none is about the look:**
+- **Five other things are wrong. Each is measured (one reasoned from the code), and none is about the look:**
   1. Search on a full load moves the footer into view. CLS is **0.068** with results and **0.373** with none at desktop width, and **0.153 / 0.273** on the mobile profile; the budget is 0.01. This is filed as #570.
   2. The footer's columns grow when they arrive:
      - the category list's placeholder is 28 px short;
      - the CMS columns have no placeholder at all: they arrive 312 px tall on a phone, moving the footer's rule 116 px, and 196 px tall on a desktop, beside the categories, where nothing moves.
 
      On short pages, where the footer is in view at first paint, the mobile profile measures CLS 0.05–0.10 (0.095 on the 404 page). This is filed as #571.
-  3. Holes with no placeholder at all (`fallback={null}`) open up on a phone. The product's delivery note arrives 67 px tall and moves the spec table 87 px. The contact details arrive 138 px tall and move the footer 170 px. On a desktop both sit in a column where nothing measured moved (shift 0; content height +47 and +138 px).
+  3. Holes with no placeholder at all (`fallback={null}`) open up on a phone. The product's delivery note arrives 67 px tall and moves the spec table 87 px. The contact details arrive 138 px tall and move the footer 170 px. On a desktop both sit in a column where nothing measured moved (shift 0; content height +47 and +138 px). Filed with the refine view's active filter chips (+52 px) as #577.
   4. The account pages' placeholders are drawn for one state and shift for the other (#554). The empty wishlist measures CLS 0.281 and the empty addresses 0.171 on the mobile profile.
+  5. A full load of the cart with no cart steps from one placeholder line to the empty cart: CLS 0.145 at desktop width (1 of 5 loads) and 0.072 on the mobile profile. This is filed as #576. Also filed: the cart's reorder notice, which pushes a painted cart down (#579, not measured), and the editor preview's invisible bars (#578, pre-existing). Step 3, the build, is #580.
 - **#553's option 1, if the owner takes it, retires two placeholders from full loads:** `CategoryFramePlaceholder` and `ProductViewPlaceholder`. These are the two with the largest shifts among the frame placeholders, and the largest above the fold (the search grid's and the empty wishlist's are larger, and the empty cart's is larger on phones, but those are below or around their own region): +414 / +621 px when a category has a CMS block, and +147 to +442 px on a product. Both would stay only for an unprefetched client navigation, which #553 measured showing the old page anyway.
 - **The proposal (section 6):** eight primitives, all built from existing tokens: text line, heading, figure, image, button, icon and badge, and row. Seven rules go with them. Section 6.4 gives the composition that replaces each audited placeholder.
 
@@ -129,7 +130,7 @@ The account pages' content is the customer's, read at request time, so it always
 | Profile (`ProfileView customer={null}`) | the fields, values as bars | 704 → 704 / 370 → 370 | — | 0 | ✅ |
 | Newsletter (`NewsletterSwitch subscribed={false} waiting`) | the switch, off, disabled | 20 → 20 | (on or off: same box) | 0 (the 0.051 measured is the footer's) | ✅ box; **misleads**: "off" is a claim, not a placeholder |
 | Downloads (`DownloadsView downloads={null}`) | three rows | 237 → 191 (**−46**, three rows) | → 210 (−27) | 0.018 / 0.011 | **shifts** |
-| Order number in the trail (`Suspense fallback={<Placeholder chars={15} />}`) | a 15-ch bar in the last crumb | — | — | — | ✅ / **look** |
+| Order number in the trail (`Suspense fallback={<Placeholder chars={15} />}`) | a 15-ch bar in the last crumb | — | — | — | not measured / **look** |
 
 Timing: 0 or 261–284 ms warm at desktop width, 279–312 ms on the mobile profile, on the instant fixture origin. On staging each also waits for its customer read.
 
@@ -146,7 +147,7 @@ Timing: 0 or 261–284 ms warm at desktop width, 279–312 ms on the mobile prof
 ### 3.7 Counts
 
 - **Placeholders audited: 39.** The tables above have 42 rows. Three are not placeholders a visitor sees, so they are not counted: the announcement bar (in the shell), the CMS page content (inline, no boundary) and the category CMS block (inside the category frame, counted there).
-  - Fully right: 12. These are the mobile menu trigger, the category grid, the search frame, the gallery, the variant price, the options, the rails, the account overview, the address form, the profile, the Video block's frame and the FAQ block.
+  - Fully right: 12. Measured: the mobile menu trigger, the category grid, the search frame, the gallery, the variant price, the options, the account overview, the address form and the profile (9). By construction, not measured: the rails (only their cold timing was recorded), the Video block's frame and the FAQ block (3).
   - Right box, **look** only: 7. These are the desktop menu, the toolbar count, the filter prices, the card prices, the buy box's stock line, the spec values and the cart page.
   - Wrong box (**shifts**): 16.
   - **Missing:** 1 (the cart count).
@@ -225,7 +226,7 @@ Every primitive uses existing tokens:
 | # | Primitive | Box (what layout sees) | Painted shape | Radius | Pulse | Replaces |
 |---|---|---|---|---|---|---|
 | 1 | **Text line** (`lines`, `width`) | one line of the element's own type, `1lh` tall; `lines` full lines, the last `width` | a bar `0.6em` tall, centred in the line (about x-height to cap height) | **round ends** (9999px, the switch's and swatches' radius) | yes | `Placeholder` in body text, links, labels, menu entries, crumbs |
-| 2 | **Heading** | one line of the heading's type (`1lh` of `text-2xl`, `text-3xl`, …), or two when the content commonly wraps (product names) | the same `0.6em` bar of the heading's size: about 19 px in a 38 px line, 26 px in a 48 px line | round ends | yes | the category and product name blocks |
+| 2 | **Heading** | one line of the heading's type (`1lh` of `text-2xl`, `text-3xl`, …), one line by default (a long name grows below it); two lines would make long names exact but one-line names, common at 44 px, 38–48 px too tall | the same `0.6em` bar of the heading's size: about 19 px in a 38 px line, 26 px in a 48 px line | round ends | yes | the category and product name blocks |
 | 3 | **Figure** (prices, counts, dates, order numbers) | one line of `.figure` type, `width` in characters (tabular figures, so `ch` is exact) | `0.6em` bar | round ends | yes | price, total, count, date and number bars |
 | 4 | **Image** (`ratio`) | the content's own ratio box (4:5 cards and gallery, the cart line's thumbnail) | the box filled `muted`, as the design system's image slot | the content's own (0 in the hairline grid) | **no**: the LCP slot is static (spec 03) | image slots (unchanged) |
 | 5 | **Button**: label known | the real `Button`, disabled | the button itself | the button's | no | unchanged (buy box, Apply) |
@@ -273,14 +274,14 @@ Every primitive uses existing tokens:
 | Toolbar count, card prices, filter price labels, spec values, stock line | figure (3) or text line (1) in place | look |
 | Active filter chips | the refine route's shell placeholder (`ListingGridPlaceholder` there) **always reserves one chip row** (32 px plus its gap) above the grid: the refine route is reached for a filtered URL in most cases, and the shell cannot tell which. A sort-only refine URL, which has no chips, then shows that band empty, collapsing it below the fold only if it is not in view. The other way is to place the chips where their arrival moves nothing, such as inside the toolbar's row beside the count. Either is a design change for the Category boards | the +52 px against the shell's grid placeholder |
 | Search frame and grid | the frame, then 24 cards (D-123). The results region keeps a **minimum height that reaches the bottom of the first viewport**, on the placeholder **and on the loaded results and the no-results state alike**, so the footer stays below the fold whatever the answer's size. It is expressed from parts the shell knows, never measured in script: `min-height: calc(100svh - var(--sf-header-row) - <the frame's offset above the results>)`. It uses `svh`, the small viewport, which does not change as a phone's toolbar collapses and expands, unlike `dvh`. `--sf-header-row` is a **new** variable (nothing defines one today) for the header row's design height, 60 px (`min-h-15`). The announcement bar is left out on purpose: its height is the shop's CMS copy and wraps on phones, so it is not a design value. Leaving it out errs on the safe side, because with a bar the region is taller than needed and the footer stays further below the fold. Where the header row or the toolbar wraps taller than designed, the region likewise ends lower. A minimum equal to the empty state's box would change nothing, because the placeholder (2711 px at desktop width) is already taller. The expected result is that the footer starts below the fold; **not measured**, so step 3 measures it before any CLS figure is claimed. The cost is empty space under a short answer, a design change on the Search boards | CLS 0.07–0.37 (#570; see there for the other options) |
-| Category chips (no results, 404) | 4 × the real `Chip` (32 px tall, `radius-md`), disabled, each label a text line with a width from the sequence, wrapping as the chips do; not a badge, whose 20 px box is 12 px short | +40 px on phones, look |
-| Product view (option 2 only) | gallery image (4), trail, name (heading, **2 lines**), SKU, price (figure), description (2 text lines), options (one swatch row, when the shell knows the product is configurable: it does not today, D-123), buy box (5, disabled) | +147 to +442 px, look |
+| Category chips (no results, 404) | the chips come from the cached `getNavigation` read (`not-found-view.tsx` awaits it), so rule 3's fix applies: render them inline with the page, with a failed read as no chips (`settleOr`). Unlike the menus, a failed read here needs no error box, so nothing stands in the way. If they stay in a boundary, the placeholder can be the real `Chip`, disabled, with text-line labels, but the real names wrap to 2–3 rows on a phone and placeholder labels do not, so the +40 px would stay and only the look improves | +40 px on phones (inline only), look
+| Product view (option 2 only) | gallery image (4), trail, name (heading, one line: a long name grows below it, as the category heading does), SKU, price (figure), description (2 text lines), options (one swatch row, when the shell knows the product is configurable: it does not today, D-123), buy box (5, disabled) | +147 to +442 px, look |
 | Delivery note | rendered inline with the product, with no boundary (rule 3: its `getCmsBlock` read is cached), a failed read as no note; otherwise it goes where its arrival moves nothing, such as after the spec table on a phone | the +87 px shift on a phone (content +67 / +47 px) |
 | Cart page lines | the hinted rows (8): image (4), title and options (1), figure (3), stepper (5, disabled) | look |
 | Cart summary | Subtotal and Total as figures (3); the coupon field as its box and label with a value line, not a grey disabled input; Checkout as the real button, disabled | the "broken" look |
 | Empty cart, no hint, and the cart with lines | the cart region keeps a minimum height that reaches the bottom of the first viewport (the same `svh` calc as search, #570), on the shell's one-line fallback, the hinted placeholder and the loaded cart alike. Then the step from one line to the empty cart's box, and from either to the loaded cart, happens below the fold, and the footer stays out of view. The cost is empty space under a short cart. The alternative, the shell's fallback drawing the empty cart's box, is wrong for every returning shopper with lines | +468 / +526 px; CLS 0.145 (desktop, 1 of 5) and 0.072 (mobile profile) |
 | Reorder notice | the shell paints `CartPageFallback` (one line and the summary) before any request-time part, and the shell cannot know the notice is coming: it is built before any URL, and a client read of the URL comes after hydration, after first paint. So any notice above the cart moves a painted cart, and the first-viewport minimum height does not help, because the notice sits above the region. Recommended: put it where its arrival moves nothing, as a `Toast` (the design system's, an overlay), or below the summary's Checkout button. Either is a design change on the CartPage boards | the notice's height above the fold |
-| Contact details | rendered inline with the page, with no boundary (rule 3: a cached read started outside its boundary), a failed read as no details; otherwise after the form on a phone, where nothing follows but the footer | +170 px (phone) |
+| Contact details | rendered inline with the page, with no boundary (rule 3: a cached read started outside its boundary), a failed read as no details. The details already sit after the form on a phone (the page's `flex-wrap`), and the +170 px is the footer moving, so no placement alternative helps; inline is the fix | +170 px (phone) |
 | Account pages | section 5.2 | #554 |
 | Order number crumb | figure (3) | look |
 
@@ -401,7 +402,7 @@ The pattern is `CartDrawer`'s `state` enum (`filled`, `updating`, `empty`), with
 | `Category-filters-mobile` | price labels as figures | |
 | `Search`, `Search-mobile` | the frame and 24 cards; and on the loading, results and no-results states alike, **the results region at least as tall as the rest of the first viewport**, so a short answer leaves space and the footer stays below the fold | #570 |
 | `Search-noresults-mobile`, `NotFound`, `NotFound-mobile` | the four category chips as chip placeholders | |
-| `Product`, `Product-mobile` | the stock line (text line), the buy box disabled, the delivery note's box, the spec values (figures); the whole product view (name heading on two lines) only if the owner keeps option 2 | |
+| `Product`, `Product-mobile` | the stock line (text line), the buy box disabled, the delivery note as content (rendered with the product, 6.4), the spec values (figures); the whole product view (name heading on two lines) only if the owner keeps option 2 | |
 | `CartPage`, `CartPage-filled`, `CartPage-empty`, `CartPage-empty-mobile` | the hinted rows; the summary's figures; the coupon field as its box, label and value line; Checkout disabled | |
 | `Account`, `Account-mobile` (overview) | the greeting's name (heading), the order rows, the address cards, the newsletter switch placeholder | #554 |
 | `Account-orders`, `Account-orders-empty-mobile` | hinted rows; empty: the one-row box with its action (option C) | #554 |
@@ -410,7 +411,7 @@ The pattern is `CartDrawer`'s `state` enum (`filled`, `updating`, `empty`), with
 | `Account-addressform-mobile`, `Account-profile` | the fields with label and value line | #554 |
 | `Account-wishlist`, `Account-wishlist-empty-mobile` | hinted rows; empty: one row's box | #554 |
 | `AccountPages` (downloads and newsletter) | hinted rows; the newsletter switch placeholder | #554 |
-| `Contact` | the details block's box | |
+| `Contact` | the details as content (rendered with the page, 6.4); no placeholder | |
 
 That is 31 board files (each its own `.dc.html` in `design/manifest.ts`) with a `loading` state. #553's option 1 drops no board: `Category`, `Category-mobile`, `Product` and `Product-mobile` keep a `loading` state for their holes (grid, count, prices, stock, delivery note, specs) and lose only the whole-frame parts.
 
