@@ -4,11 +4,11 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Link, NavigationPendingLine } from "@/components/ui/link";
+import { Link } from "@/components/ui/link";
 
 // The navigation progress line (#553, D-193): links report while next/link says they are pending,
-// and the store's layout draws one line (`NavigationPendingLine`), which outlives a link removed
-// while its navigation waits (a drawer that closes on the click). Its timing (200 ms), motion and
+// and one line is added to <body> (components/ui/navigation-pending.ts), which outlives a link
+// removed while its navigation waits (a drawer that closes on the click). Its timing (200 ms), motion and
 // reduced motion are the browser test's (tests/e2e/navigation-pending.spec.ts).
 const status = vi.hoisted(() => ({ pending: false }));
 vi.mock("next/link", () => ({
@@ -21,14 +21,9 @@ let root: Root;
 
 const render = (withLink = true, href = "/women") =>
   act(() =>
-    root.render(
-      <>
-        <div data-slot="page">{withLink ? <Link href={href}>Women</Link> : null}</div>
-        <NavigationPendingLine />
-      </>,
-    ),
+    root.render(<div data-slot="page">{withLink ? <Link href={href}>Women</Link> : null}</div>),
   );
-const line = () => container.querySelector('[data-slot="navigation-pending"]');
+const line = () => document.body.querySelector('[data-slot="navigation-pending"]');
 const frame = () =>
   act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
@@ -60,9 +55,8 @@ describe("the navigation progress line", () => {
     render();
     const shown = line();
     expect(shown).not.toBeNull();
-    expect(
-      container.querySelector("a")?.querySelector('[data-slot="navigation-pending"]'),
-    ).toBeNull();
+    expect(shown?.parentElement).toBe(document.body);
+    expect(container.querySelector('[data-slot="navigation-pending"]')).toBeNull();
     expect(shown?.getAttribute("aria-hidden")).toBe("true");
     for (const name of [
       "fixed",

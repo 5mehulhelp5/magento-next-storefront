@@ -80,7 +80,8 @@
 - **Headroom and pages:** D-193. The 404 page is already over 280 KB on `main` (289.2) and is not budget-checked.
 
 **The line in a closing drawer (#603's second review).** On a phone, the menu drawer closes on its link's click. The line was a child of that link, so it went with it about 20 ms after it appeared, the review measured. The cart drawer's links did the same.
-- **Fix:** each link now only reports while `useLinkStatus` says it is pending. The store's layout draws the one line (`NavigationPendingLine`). A link removed while pending leaves the line until the address changes.
+- **Fix:** each link now only reports while `useLinkStatus` says it is pending, to `components/ui/navigation-pending.ts`. That module adds the one line to `<body>` and removes it. A link removed while pending leaves the line until the address changes.
+  - **First tried, then dropped:** a React component for the line in the store's layout and in the global not-found page. A layout that imports it gave its route its own copy of the Link wrapper's chunk: the 404 page went from 289.8 KB to 299.6 KB of script.
 - **Limit:** a site path that answers with a download leaves the page where it is, and Next.js keeps the link pending for good. Measured: the line stayed past 6 s. It now stops after 15 s.
 - **Docs:** the listing's filter, sort and page links never showed the line (they go through the listing's router), and the docs now say so. The stale `CategoryFramePlaceholder` names are fixed. The duplicate's cost is stated as measured.
 - **Verified** (fixture origin, local Chromium through an uncommitted config change):
