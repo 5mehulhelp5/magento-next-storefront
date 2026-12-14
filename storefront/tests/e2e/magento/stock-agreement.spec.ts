@@ -283,12 +283,20 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     await expect(lines(page)).toHaveCount(bySku.size);
     const line = (name: string) =>
       lines(page).filter({ has: page.locator('[data-slot="cart-line-name"]', { hasText: name }) });
-    for (const name of ["E2E Paging 48", "E2E Paging 49", "E2E Configurable", "E2E Bundle"]) {
+    // Each line shows exactly Magento's own messages, one alert each (a bundle can have two).
+    const names: Record<string, string> = {
+      [UNBUYABLE.soldOut]: "E2E Paging 48",
+      [UNBUYABLE.short]: "E2E Paging 49",
+      [UNBUYABLE.variant]: "E2E Configurable",
+      [UNBUYABLE.bundle]: "E2E Bundle",
+    };
+    for (const [sku, name] of Object.entries(names)) {
+      const messages = (bySku.get(sku)?.errors ?? []).map((e) => e.message).filter(Boolean);
       await expect(line(name), `${name} is one line`).toHaveCount(1);
       await expect(
         line(name).getByRole("alert"),
-        `${name} is marked; lines: ${fields}`,
-      ).toBeVisible();
+        `${name} shows Magento's messages; lines: ${fields}`,
+      ).toHaveText(messages);
     }
     await expect(line("E2E Backorder")).toHaveCount(1);
     await expect(line("E2E Backorder").getByRole("alert")).toHaveCount(0);

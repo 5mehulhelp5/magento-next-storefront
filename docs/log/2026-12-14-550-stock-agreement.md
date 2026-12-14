@@ -13,4 +13,6 @@
 - The 2 minutes are for a page load. A client-side navigation can add the router's 30 s, which is not measured.
 - The JSON-LD's `availability` staleness is #563. No other code reads these fields: the drawer and the cart page read `toCart`'s lines, and reorder reads `user_errors`. Checkout and the place-order guard are not built yet (Phase 6).
 
+**The Magento check's measurements (run 49190781342).** Each unbuyable line's `errors` carried Magento's own text. The bundle's had two messages, and the browser check now expects each line's alerts to read exactly Magento's messages. The backorder line had `errors: null` with `not_available_message: "Not enough items for sale"`. D-183 has the fields.
+
 **Verified:** the probe on staging, as above. `corepack pnpm check:local --commit` passed in the cloud session (static checks and unit tests, with `tests/unit/cart-to-cart.test.ts` new). `php -l` passed on the changed PHP. The new spec, `DefinitionTest` and the recordings run on GitHub: the recordings through `magento-record.yml` and the spec through `magento-pr-check.yml` on the pull request's final head. The pull request records their results. Not checked: staging's queue consumers and the bridge's log (they need the Mac).
