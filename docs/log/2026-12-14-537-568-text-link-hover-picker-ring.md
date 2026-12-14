@@ -6,6 +6,6 @@ The owner's answer of 2026-12-14 to both proposals: "Recommended" (#537, #568).
 
 Not done: no board draws a hover, so no board, reference, manifest or waiver changed, and no export was needed. The design system artifact's "States" were not edited in this change (the proposal said they would name the hover); that is the coordinator's or the owner's to decide.
 
-**#568.** The editor picker's result row (`components/editor/fields/search-dialog.tsx`) has `outline-none focus-visible:focus-ring`, and nothing else changed.
+**#568.** The editor picker's result row (`components/editor/fields/search-dialog.tsx`) has `outline-none focus-visible:focus-ring`, drawn 2 px inside the row (`focus-visible:-outline-offset-2`): the results list scrolls, so it clips a ring outside the row, as the review of #596 found. Nothing else changed. The compiled CSS (Tailwind 4.3.3) puts the inset offset after `focus-ring`, so it wins.
 
 **Verified:** `corepack pnpm check:local --commit` in a cloud session (static checks and unit tests, all ok, after the snapshot update). The static render of each touched link is unchanged apart from classes that act only on hover, on disabled or as the pointer, so the design boards are expected to pass with no reference changed; that is CI's `design` job to confirm. The hover line and the picker's ring were not checked in a browser here (a cloud session has no Playwright browsers for this suite).
