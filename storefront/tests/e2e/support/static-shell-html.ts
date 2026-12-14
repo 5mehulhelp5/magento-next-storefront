@@ -117,27 +117,46 @@ export function staticShell(document: string, postponed: boolean): StaticShell {
     html = document.slice(0, cut);
   }
   const outlined: string[] = [];
-  // One instruction at a time, in document order, on the HTML as the previous ones left it: a
-  // segment can hold the pending boundary of a later one, as in the browser.
-  for (;;) {
-    INSTRUCTION.lastIndex = 0;
-    const match = INSTRUCTION.exec(html);
-    if (!match) break;
-    const [call, kind, first, second] = match;
-    const scriptStart = html.lastIndexOf("<script", match.index);
-    // The call is dropped from its script first, so the loop moves on whatever the script holds.
-    const before = html.slice(0, match.index) + html.slice(match.index + call.length);
-    if ((kind === "C" || kind === "R") && second !== undefined) {
-      outlined.push(first);
-      html = completeBoundary(before, first, second, scriptStart);
-    } else if (kind === "S" && second !== undefined) {
-      html = replaceSegment(before, first, second, scriptStart);
-    } else if (kind === "X") {
-      // A boundary that failed in the prerender: the client renders it, so its fallback stays.
-      html = before;
-    } else {
-      throw new Error(`static shell: unknown React instruction ${call}…`);
-    }
+  for (let step = revealNext(html); step; step = revealNext(step.html)) {
+    if (step.boundary) outlined.push(step.boundary);
+    html = step.html;
   }
   return { html, outlined };
+}
+
+/**
+ * The document as each of React's reveal instructions leaves it, in document order: first with none
+ * applied (every boundary React wrote out of place shows its fallback, as before its script runs),
+ * then after each one. The whole document, the resumed render included, so request-time holes are
+ * revealed too (#577).
+ */
+export function revealSteps(document: string): string[] {
+  const steps = [document];
+  for (let step = revealNext(document); step; step = revealNext(step.html)) steps.push(step.html);
+  return steps;
+}
+
+/**
+ * The first reveal instruction left in `html`, applied, and the boundary it completed (none for a
+ * replaced segment or a failed boundary); null when none is left. One instruction at a time, on the
+ * HTML as the previous ones left it: a segment can hold the pending boundary of a later one, as in
+ * the browser.
+ */
+function revealNext(html: string): { html: string; boundary: string | null } | null {
+  INSTRUCTION.lastIndex = 0;
+  const match = INSTRUCTION.exec(html);
+  if (!match) return null;
+  const [call, kind, first, second] = match;
+  const scriptStart = html.lastIndexOf("<script", match.index);
+  // The call is dropped from its script first, so the loop moves on whatever the script holds.
+  const before = html.slice(0, match.index) + html.slice(match.index + call.length);
+  if ((kind === "C" || kind === "R") && second !== undefined) {
+    return { html: completeBoundary(before, first, second, scriptStart), boundary: first };
+  }
+  if (kind === "S" && second !== undefined) {
+    return { html: replaceSegment(before, first, second, scriptStart), boundary: null };
+  }
+  // A boundary that failed in the prerender: the client renders it, so its fallback stays.
+  if (kind === "X") return { html: before, boundary: null };
+  throw new Error(`static shell: unknown React instruction ${call}…`);
 }

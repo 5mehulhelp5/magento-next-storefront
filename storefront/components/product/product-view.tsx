@@ -92,10 +92,8 @@ export function ProductView({
                 </Hole>
                 <SanitizedHtml html={product.shortDescription} paragraph className="max-w-[60ch]" />
                 <ProductPurchase store={store} product={product} locale={locale} t={t} />
-                {/* An optional slot: a failed read shows nothing (spec 04, section 4.6). */}
-                <Hole fallback={null} errorClassName="hidden">
-                  <DeliveryNote store={store} />
-                </Hole>
+                {/* An optional slot, with the product (#577): a failed read shows nothing. */}
+                <DeliveryNote store={store} />
               </section>
             </div>
           </ProductSelectionProvider>

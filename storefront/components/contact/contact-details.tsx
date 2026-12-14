@@ -1,10 +1,17 @@
-import { Hole } from "@/components/shell/hole";
 import { contactDetails } from "@/lib/cms/slots";
 import type { CmsBlock } from "@/lib/cms/types";
 import { SanitizedHtml } from "@/lib/html/sanitized-html";
 
-async function Details({ block, title }: { block: Promise<CmsBlock | null>; title: string }) {
-  const details = contactDetails(await block);
+/**
+ * "Other ways to reach us" beside the contact form (the Contact board; spec 05 section 7, D-139):
+ * the shop's own words from the global slot `storefront-contact`, its RichText blocks, in the static
+ * shell. The page reads the block with `getSlotBlock` and renders this inline, with no hole, so the
+ * box is in place at first paint and the footer below it does not move (#577). No block, or an empty
+ * one, shows no box; a failed read is no block, as for every global slot (spec 04 section 4.6), so
+ * the form is never lost to it (spec 00 rule 21).
+ */
+export function ContactDetails({ block, title }: { block: CmsBlock | null; title: string }) {
+  const details = contactDetails(block);
   if (details.length === 0) return null;
   return (
     <aside
@@ -22,25 +29,5 @@ async function Details({ block, title }: { block: Promise<CmsBlock | null>; titl
         />
       ))}
     </aside>
-  );
-}
-
-/**
- * "Other ways to reach us" beside the contact form (the Contact board; spec 05 section 7, D-139):
- * the shop's own words from the global slot `storefront-contact`, its RichText blocks, in the static
- * shell. No block, or an empty one, shows no box; a failed read shows nothing either, as every global
- * slot (spec 04 section 4.6), so the form is never lost to it (spec 00 rule 21).
- */
-export function ContactDetails({
-  block,
-  title,
-}: {
-  block: Promise<CmsBlock | null>;
-  title: string;
-}) {
-  return (
-    <Hole fallback={null} errorClassName="hidden">
-      <Details block={block} title={title} />
-    </Hole>
   );
 }
