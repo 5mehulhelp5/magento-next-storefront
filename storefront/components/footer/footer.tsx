@@ -68,7 +68,7 @@ export async function Footer({
   chrome,
 }: {
   navigation: Promise<NavCategory[]>;
-  /** The menu read in place (`getInlineNavigation`): null when that read failed. */
+  /** The menu read in place (`getInlineNavigation`); null when that read failed. Never rejects. */
   categories: Promise<NavCategory[] | null>;
   columns: Promise<FooterColumn[]>;
   chrome: StoreChrome;

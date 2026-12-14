@@ -32,6 +32,20 @@ for (const [label, viewport] of [
   });
 }
 
+test("a failed menu read shows one error box in the footer's category column (#571)", async ({
+  page,
+}) => {
+  await page.goto("/default/e2e/shell-failed-menu.test");
+  const footer = page.getByTestId("failed-menu").locator('footer[data-slot="footer"]');
+  const column = footer.getByRole("navigation", { name: en.footer.categories });
+  await expect(column.locator("[data-region-error]:visible")).toHaveCount(1);
+  await expect(column).toContainText(en.unavailable.region);
+  await expect(column.getByRole("button", { name: en.error.retry })).toHaveCount(1);
+  // The rest of the footer is still there.
+  await expect(column.getByRole("heading", { name: en.footer.categories })).toBeVisible();
+  await expect(footer.locator("hr")).toBeVisible();
+});
+
 test("a long shop name never makes a 320 px page scroll sideways", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/default/e2e/shell-long-name.test");

@@ -8,6 +8,7 @@ import { getInlineNavigation, getNavigation } from "@/lib/catalog/server";
 import { getCmsBlock, getInlineCmsBlock } from "@/lib/cms/server";
 import { footerColumns, menuExtras, SLOTS } from "@/lib/cms/slots";
 import type { FooterColumn } from "@/lib/cms/slots";
+import type { NavCategory } from "@/lib/catalog/types";
 import type { MenuExtra } from "@/lib/cms/types";
 import type { StoreContext } from "@/lib/store/request";
 import type { StoreChrome } from "@/lib/store/root";
@@ -24,6 +25,20 @@ async function readMenuExtras(store: StoreContext): Promise<MenuExtra[]> {
     unstable_rethrow(error);
     console.error("The menu's extra links could not be read", { error });
     return [];
+  }
+}
+
+/**
+ * The menu for the footer's category column, read in place (#571). Never rejects: any failure, a
+ * transient one (`getInlineNavigation`'s null) or another error, is null, and the column falls back
+ * to its hole over `getNavigation`, whose error box shows the failure in that region only (rule 21).
+ */
+async function readInlineNavigation(store: StoreContext): Promise<NavCategory[] | null> {
+  try {
+    return await getInlineNavigation(store);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
   }
 }
 
@@ -76,7 +91,7 @@ export function ShopFrame({
       <div className="flex-1">{children}</div>
       <Footer
         navigation={navigation}
-        categories={getInlineNavigation(store)}
+        categories={readInlineNavigation(store)}
         columns={readFooterColumns(store)}
         chrome={chrome}
       />
