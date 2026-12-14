@@ -39,8 +39,8 @@ export function ProductsHeader({
         </Heading>
       ) : null}
       {viewAll ? (
-        // Not `textLinkVariants()`: the boards' 14 px text link with no 2 px line on hover, which
-        // no board or design-system rule draws (#537).
+        // Not `textLinkVariants()`: the boards' 14 px text link with no 2 px hover line: that line
+        // is the primitive's own, and no board draws it (#537).
         <Link
           href={viewAll.href}
           className={cn(

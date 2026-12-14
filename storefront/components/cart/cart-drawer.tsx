@@ -90,8 +90,8 @@ export default function CartDrawer() {
                   {t("cart.checkout")}
                 </Link>
               )}
-              {/* Not `textLinkVariants()`: the boards' text link with
-                  no 2 px line on hover, which no board or design-system rule draws (#537). */}
+              {/* Not `textLinkVariants()`: the boards' text link with no 2 px
+                  hover line: that line is the primitive's own, and no board draws it (#537). */}
               <Link
                 href="/cart"
                 prefetch="hover"

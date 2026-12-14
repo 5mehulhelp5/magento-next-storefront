@@ -203,8 +203,8 @@ function FacetSection({
           className="mt-2.5"
           summary={
             // Not `textLinkVariants({ size: "sm" })`: the disclosure's own trigger (its cursor and
-            // focus ring), drawn as the boards' 13 px text link with no 2 px line on hover, which
-            // no board or design-system rule draws (#537).
+            // focus ring), drawn as the boards' 13 px text link with no 2 px hover line: that line is the
+            // primitive's own, and no board draws it (#537).
             <DisclosureTrigger className="text-[13px] underline underline-offset-3">
               <DisclosureState when="closed">
                 {t("listing.facetMore", { count: formatNumber(rest.length, locale) })}
