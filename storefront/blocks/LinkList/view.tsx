@@ -11,7 +11,11 @@ import { Link } from "@/components/ui/link";
 export const LIST_LINK =
   "wrap-label text-muted-foreground transition-colors outline-none hover:text-foreground hover:underline focus-visible:focus-ring";
 
-/** A link of the box: underlined, in the text colour (the boards' `wf-link`). */
+/**
+ * A link of the box: underlined, in the text colour (the boards' `wf-link`). Not
+ * `textLinkVariants()`: it has no 2 px line on hover, which no board or design-system rule draws
+ * (#537).
+ */
 const BOX_LINK =
   "wrap-label text-foreground underline underline-offset-3 outline-none focus-visible:focus-ring";
 

@@ -90,6 +90,8 @@ export default function CartDrawer() {
                   {t("cart.checkout")}
                 </Link>
               )}
+              {/* Not `textLinkVariants()`: the boards' text link with
+                  no 2 px line on hover, which no board or design-system rule draws (#537). */}
               <Link
                 href="/cart"
                 prefetch="hover"
@@ -104,6 +106,7 @@ export default function CartDrawer() {
           // The page has not read the cart and the add failed: not "empty", which it may not be.
           <div data-slot="cart-drawer-unknown" className="flex flex-1 flex-col gap-4 pb-8">
             <Announcement snapshot={snapshot} t={t} />
+            {/* Not `textLinkVariants()`: as "View cart" above. */}
             <Link
               href="/cart"
               prefetch="hover"

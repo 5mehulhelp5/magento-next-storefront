@@ -65,6 +65,8 @@ export function ActiveFilters({
           </ListingLink>
         );
       })}
+      {/* Not `textLinkVariants({ size: "sm" })`: the boards' 13 px text link with
+          no 2 px line on hover, which no board or design-system rule draws (#537). */}
       <ListingLink
         href={buildListingUrl(path, clearFilters(params), query)}
         data-slot="filter-chips-clear"

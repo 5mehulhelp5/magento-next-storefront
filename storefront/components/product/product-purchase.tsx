@@ -2,6 +2,7 @@ import { InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 
 import { BuyBoxView } from "@/components/product/buy-box-view";
 import { CustomOptionsProvider } from "@/components/product/custom-options-context";
@@ -202,10 +203,7 @@ function NotAvailableOnline({ t }: { t: Translate }) {
       <div className="flex flex-col gap-1">
         <p className="font-semibold">{t("product.notAvailable")}</p>
         <p className="text-muted-foreground">{t("product.notAvailableBody")}</p>
-        <Link
-          href="/contact"
-          className="w-fit text-foreground underline underline-offset-3 hover:decoration-2"
-        >
+        <Link href="/contact" className={textLinkVariants({ className: "w-fit text-foreground" })}>
           {t("product.contactUs")}
         </Link>
       </div>

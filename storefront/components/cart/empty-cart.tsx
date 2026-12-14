@@ -49,6 +49,8 @@ export async function EmptyCart({ store }: { store: StoreContext }) {
         <h2 className="heading m-0 text-xl">{t("cart.empty")}</h2>
         <p className="m-0 text-muted-foreground">
           {t("cart.signInBefore")}{" "}
+          {/* Not `textLinkVariants()`: the boards' text link with
+              no 2 px line on hover, which no board or design-system rule draws (#537). */}
           <Link
             href="/sign-in?next=%2Fcart"
             prefetch="hover"
