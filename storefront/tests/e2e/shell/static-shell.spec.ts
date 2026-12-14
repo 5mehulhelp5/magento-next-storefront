@@ -323,7 +323,7 @@ test("the cart page's static shell holds its heading and the cart's placeholder"
     1,
   );
   await expect(main.locator('[data-slot="cart-empty"]')).toHaveCount(0);
-  await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/invisible/);
+  await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/bg-muted/);
 });
 
 // A query's results are its route's request-time hole (D-078): the shell is the heading, the empty
