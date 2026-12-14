@@ -96,7 +96,9 @@ function Total({
   return (
     <>
       <dt className={rule}>{label}</dt>
-      <dd className={`figure m-0 text-right ${last ? "border-t pt-1.5 font-medium" : ""}`}>
+      <dd
+        className={`figure m-0 text-right ${last ? "-ml-4 border-t pt-1.5 pl-4 font-medium" : ""}`}
+      >
         {value}
       </dd>
     </>

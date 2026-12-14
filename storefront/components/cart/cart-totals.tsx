@@ -7,8 +7,9 @@ import type { MoneyFormat } from "@/lib/format/money";
 
 /**
  * The totals as the Cart boards draw them: subtotal, each discount Magento reports, shipping
- * "calculated at checkout", and the total under a hairline. Every figure is Magento's; while a change
- * is on its way they read "Updating…" (spec 00 rule 5; D-087). `gap` is the drawer's 6 px or the
+ * "calculated at checkout", and the total under one hairline across both columns (its amount
+ * reaches back over the column gap, #545). Every figure is Magento's; while a change is on its way
+ * they read "Updating…" (spec 00 rule 5; D-087). `gap` is the drawer's 6 px or the
  * page's 8 px above the total. `cart` null: the cart page's placeholder, its figures placeholders.
  */
 export function CartTotals({
@@ -46,7 +47,7 @@ export function CartTotals({
       <dt className={`font-semibold ${rule}`}>{t("cart.total")}</dt>
       <dd
         data-slot="cart-total"
-        className={`figure m-0 text-right text-lg leading-6 font-medium ${rule}`}
+        className={`figure m-0 -ml-4 pl-4 text-right text-lg leading-6 font-medium ${rule}`}
       >
         {cart ? (
           <Figure value={cart.total} updating={updating} money={money} t={t} />
