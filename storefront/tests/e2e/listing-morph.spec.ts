@@ -9,6 +9,9 @@ import type { Page } from "@playwright/test";
 // The test serves the images itself: the fixture origin's media host does not resolve in the test
 // environment, so no image would load at all. Every image requested after the click (the gallery's
 // own, larger file) is held back, as a slow network would, so the card's picture has to stand in.
+// Playwright turns the browser's HTTP cache off once `page.route` is in use, so the stand-in here
+// comes from the document's memory image cache; the case where neither cache holds the card's file
+// (then the stand-in is itself requested) is not exercised.
 
 // The design system's morph check's pair (tests/design/interactions/morph.ts): a search result whose
 // card shows the same file as its gallery's first image.

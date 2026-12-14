@@ -3,6 +3,7 @@
 import { PlusIcon } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { lazy, Suspense, useId, useRef, useState, ViewTransition } from "react";
+import type { SyntheticEvent } from "react";
 
 import { IMAGE_MORPH } from "@/components/listing/image-morph";
 import { useMorphTarget } from "@/components/listing/image-morph-context";
@@ -19,6 +20,9 @@ import { sameImageFile } from "@/lib/image/url";
 const FullScreenGallery = lazy(() => import("@/components/product/full-screen-gallery"));
 
 const SLOT = "relative block aspect-[4/5] bg-muted";
+
+/** The stand-in's load handler: only so that React does not hold a commit for it. */
+function interimLoaded(_event: SyntheticEvent<HTMLImageElement>) {}
 
 /**
  * The product gallery as the Product boards draw it: the main image, which opens the full-screen
@@ -170,6 +174,9 @@ export function GalleryView({
           aria-hidden="true"
           data-slot="gallery-interim"
           className="absolute inset-0 size-full object-cover"
+          // A load handler, as every shop image has (`components/ui/image.tsx`): React DOM holds a
+          // navigation's commit until an eager <img> without one decodes.
+          onLoad={interimLoaded}
         />
       )}
       {!pending && (
@@ -185,7 +192,8 @@ export function GalleryView({
             preload={preloadFirst && current === 0}
             loading={!preloadFirst && current === 0 ? "eager" : undefined}
             fetchPriority={preloadFirst && current === 0 ? "high" : undefined}
-            onLoad={() => setLoaded(true)}
+            // Only the first image's file ends the stand-in: a thumbnail chosen meanwhile is not it.
+            onLoad={current === 0 ? () => setLoaded(true) : undefined}
             className={interim ? "object-cover opacity-0" : "object-cover"}
           />
         </picture>
