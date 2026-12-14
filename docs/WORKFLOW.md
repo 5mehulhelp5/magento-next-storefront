@@ -269,5 +269,7 @@ In practice:
 - **The daily digest** goes to the project's chat every morning at 09:00 Tbilisi time (05:00 UTC), also on a day with nothing to report, so a missing digest means Duet is down. It holds what merged, what is on staging, what was filed, the loosened checks and lock-file changes (section 4), each merged pull request that changed a guarded path on its own line, with the paths and its second review (D-173), outside input (section 9), what is next and why, and the inbox's open items. While v1 is open (D-191), it also holds:
   - v1's count: how many of its issues are closed and how many are open;
   - each slot left empty because every open v1 item was blocked or in flight;
-  - what went on the later list. On Mondays it adds the week: research findings, budget trends, and proposed changes to the roadmap. Duet creates and changes its own scheduled tasks for this (the owner's delegation allows it).
+  - what went on the later list.
+
+  On Mondays it adds the week: research findings, budget trends, and proposed changes to the roadmap. Duet creates and changes its own scheduled tasks for this (the owner's delegation allows it).
 - **The Mac's part.** A session on the owner's Mac (or a Remote Control session started from the project) does what the cloud cannot, always for an inbox item: the server by SSH (a failed deploy, a rollback, `shubo:nextcache:status`), the release check, Vercel steps that need the owner's login, and settings through `tools/enforce-guardrails.sh`, which only the owner runs.
