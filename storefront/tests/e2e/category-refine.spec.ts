@@ -309,12 +309,15 @@ test.describe("with the app's bundle", () => {
         await route.continue();
       },
     );
-    // Each frame from the click on: which heading is shown, or none (a placeholder).
+    // Each frame from the click on: which heading is shown, or none (a placeholder). Only a shown
+    // heading counts: the previous view stays in the DOM, hidden in the router's <Activity>.
     await page.evaluate(() => {
       const w = window as unknown as { __headings: string[] };
       w.__headings = [];
       const tick = () => {
-        const heading = document.querySelector('main[data-template="category"] h1');
+        const heading = [
+          ...document.querySelectorAll<HTMLElement>('main[data-template="category"] h1'),
+        ].find((h) => h.checkVisibility());
         const text = heading?.textContent?.trim() ?? "none";
         if (w.__headings.at(-1) !== text) w.__headings.push(text);
         if (text !== "E2E fixtures") requestAnimationFrame(tick);
