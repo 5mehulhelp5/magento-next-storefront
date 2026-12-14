@@ -3,6 +3,7 @@ import { Hole } from "@/components/shell/hole";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { readInlineNavigation } from "@/components/shell/inline-navigation";
 import { STATUS_HEADING, STATUS_MAIN, STATUS_SECTION } from "@/components/shell/status-frame";
 import { getNavigation } from "@/lib/catalog/server";
 import type { NavCategory } from "@/lib/catalog/types";
@@ -73,7 +74,8 @@ async function TopCategories({ store, t }: { store: StoreContext; t: Translate }
 }
 
 export async function NotFoundView({ store }: { store: StoreContext }) {
-  const t = translator(await storeLocale(store));
+  const [locale, known] = await Promise.all([storeLocale(store), readInlineNavigation(store)]);
+  const t = translator(locale);
   return (
     <main data-template="not-found" className={STATUS_MAIN}>
       <section className={STATUS_SECTION}>
@@ -81,9 +83,15 @@ export async function NotFoundView({ store }: { store: StoreContext }) {
         <h1 className={STATUS_HEADING}>{t("notFound.title")}</h1>
         <p className="text-base">{t("notFound.body")}</p>
         <SearchForm variant="notFound" />
-        <Hole fallback={<TopCategoryLinks categories={null} label={t("notFound.categories")} />}>
-          <TopCategories store={store} t={t} />
-        </Hole>
+        {/* In place, so the shell paints the chips the page settles on: names that wrap to a second
+            row on a phone move nothing (#585). After a failed read, the hole, as before. */}
+        {known ? (
+          <TopCategoryLinks categories={known} label={t("notFound.categories")} />
+        ) : (
+          <Hole fallback={<TopCategoryLinks categories={null} label={t("notFound.categories")} />}>
+            <TopCategories store={store} t={t} />
+          </Hole>
+        )}
       </section>
     </main>
   );
