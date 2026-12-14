@@ -18,7 +18,7 @@
 - **`first-paint.spec.ts`:** 30 of 30 runs (5 per case) passed on the branch.
   - The regions were shown 9–58 ms after the first contentful paint, at 400 kbit/s, where the header paints before the main column's bytes arrive.
   - On `main`'s code the spec fails: 326–368 ms after it, React's 300 ms reveal hold.
-- **The rewritten #296 test:** passed 3 of 3 on the branch, and also on `main`. With the destination held back 1.5 s, neither showed a frame placeholder on a real client navigation. Only the testing lock's property differs.
+- **The rewritten #296 test:** passes on the branch. It fails on `main`, which shows the placeholder (corrected below).
 - **`check:local --commit`:** passed (1793 tests).
 - **Measurements** (#553's comments; Chromium, Lighthouse's mobile throttling through CDP, 5 runs; the prototype, whose render path this pull request keeps):
   - **Warm full load:** header, block and product section in the first paint 5/5 against 0/5. LCP on the mobile profile 1740–1788 ms against 2088–2144 ms.
@@ -41,5 +41,15 @@
 **Rules checked by hand** (spec 00 section 4):
 - no cached function, tag or session code touched (rules 1 to 4);
 - no `loading.tsx` (rule 7);
-- `ensureStatic = "prefetch"` on the store layout is unchanged (rule 8);
+- `ensureStatic = "prefetch"` on the store layout is unchanged (rule 8), but `instant = false` turns `next build`'s static-shell check off for the two routes (rule 8's build half; see the correction);
 - every page type keeps its static-shell test (rule 20).
+
+**Correction (#603's review, 2026-12-14).** The first version of this entry, D-193, the pull request and table (c)/(c') on #553 said client navigations measured no different. That was wrong. The sampler read the previous page's heading from the router's hidden `<Activity>`. The test's sampler was fixed in 8854a31; the record is corrected here.
+- **Client navigation with only the App Shell prefetched,** the destination held back 1.5 s, only what is visible counted (fixture origin, `next start`):
+  - categories: `main` 4/4 placeholder at 38–54 ms; the branch 4/4 the old page for 1.66–1.69 s;
+  - products, a card past the first row: `main` 4/4 placeholder at 32–49 ms; the branch 4/4 the old page for 1.59–1.61 s.
+  - The fixed #296 test fails on `main` (`"none"` recorded) and passes on the branch.
+- **What a shopper loses:** the placeholder that shows at once. Nothing else shows a pending navigation. The owner's choice of feedback is asked on #553.
+- **Rule 8's build half:** `instant = false` turns `next build`'s static-shell check off for the two routes. Measured: with `await connection()` outside a boundary in the category layout, `next build` passed (230/230). `check:shell-tags` now fails a concrete category or product shell whose heading is not written in place. It failed on all 29 category shells of that build, and on 102 of `main`'s, where the frame is written out of place. It passes on the branch's build. Unit cases are in `tests/unit/shell-tags.test.ts`.
+- **After `expire`** (a built product's is 1 h): the next full load waits for a fresh render on `main` too. Next.js 16.4 treats an expired entry as an on-demand revalidation and renders blocking, whatever the fallback. Measured with a product's stored files backdated 2 h: first byte 179–299 ms on `main`, 170–342 ms on the branch, against 82–87 ms fresh.
+- **Stale text fixed:** spec 03's placeholder bullet, and the count page's comment.
