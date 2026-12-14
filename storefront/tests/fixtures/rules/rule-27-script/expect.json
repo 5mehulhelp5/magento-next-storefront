@@ -1,0 +1,11 @@
+{
+  "tool": "script",
+  "rule": 27,
+  "files": [
+    "components/account/sized-skeleton.tsx",
+    "components/account/styled-skeleton.tsx",
+    "components/cart/joined-shape.tsx",
+    "components/listing/empty-shape.tsx",
+    "components/product/short-reason.tsx"
+  ]
+}

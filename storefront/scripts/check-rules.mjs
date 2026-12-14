@@ -2143,20 +2143,20 @@ function isExceptionComment(c) {
   return Boolean(m) && m[1].replace(/[\s*]/g, "").length >= EXCEPTION_REASON_MIN;
 }
 
-// True when `node` is marked as an allowed exception: an exception comment inside `within` (a JSX
-// attribute list, a declaration), or right above `node` with only other comments, whitespace and
-// JSX braces between them.
-function hasException(mod, node, within = node) {
+// True when `node` is marked as an allowed exception: an exception comment (`isException`, rule
+// 26's by default) inside `within` (a JSX attribute list, a declaration), or right above `node` with
+// only other comments, whitespace and JSX braces between them.
+function hasException(mod, node, within = node, isException = isExceptionComment) {
   const comments = mod.comments;
   for (const c of comments) {
-    if (c.start >= within.start && c.end <= within.end && isExceptionComment(c)) return true;
+    if (c.start >= within.start && c.end <= within.end && isException(c)) return true;
   }
   let at = node.start;
   for (let i = comments.length - 1; i >= 0; i--) {
     const c = comments[i];
     if (c.end > at) continue;
     if (!/^[\s{}]*$/.test(mod.text.slice(c.end, at))) break;
-    if (isExceptionComment(c)) return true;
+    if (isException(c)) return true;
     at = c.start;
   }
   return false;
@@ -2317,6 +2317,67 @@ function checkPrimitives(mod) {
   else checkPrimitivesOutside(mod);
 }
 
+// Rule 27 (D-192, research 19 section 6.2 rule 5): a placeholder is built from the primitives. Outside
+// components/ui/ and the design preview, an empty element whose own classes paint it `bg-muted` is a
+// hand-drawn placeholder shape: unknown text is a `Placeholder`, a count the cart count's pill. An
+// image slot is not a shape: an element with an `aspect-*` class, or a media element. `Skeleton` with
+// a size of its own is the same shape by another name. `placeholder-exception: <reason>` (ten
+// characters or more besides whitespace) in a comment in the opening tag or right above it allows one.
+const PLACEHOLDER_EXCEPTION = /^[\s*]*placeholder-exception:([^]*)$/;
+const MEDIA_TAGS = new Set(["img", "picture", "video", "iframe", "svg", "canvas"]);
+const DESIGN_PREVIEW_DIR = "app/[store]/(shop)/x-design/";
+const SKELETON_SIZE = /^(?:[a-z0-9-]+:)*!?(?:h|w|size|min-h|min-w|max-h|max-w)-/;
+
+function isPlaceholderException(c) {
+  const m = PLACEHOLDER_EXCEPTION.exec(c.value);
+  return Boolean(m) && m[1].replace(/[\s*]/g, "").length >= EXCEPTION_REASON_MIN;
+}
+
+function classTokens(opening) {
+  const cls = jsxAttribute(opening, "className") ?? jsxAttribute(opening, "class");
+  return attributeStrings(cls).flatMap((s) => s.trim().split(/\s+/).filter(Boolean));
+}
+
+function isEmptyElement(element) {
+  return element.children.every((c) => c.type === "JSXText" && c.value.trim() === "");
+}
+
+function checkPlaceholderShapes(mod) {
+  if (mod.rel.startsWith(PRIMITIVES_DIR) || mod.rel.startsWith(DESIGN_PREVIEW_DIR)) return;
+  if (!/\.(tsx|jsx)$/.test(mod.rel)) return;
+  walk(mod.program, (node) => {
+    if (node.type !== "JSXElement") return;
+    const opening = node.openingElement;
+    if (opening.name.type !== "JSXIdentifier") return;
+    const tag = opening.name.name;
+    if (tag === "Skeleton") {
+      const sized =
+        classTokens(opening).some((t) => SKELETON_SIZE.test(t)) || jsxAttribute(opening, "style");
+      if (sized && !hasException(mod, opening, opening, isPlaceholderException)) {
+        report(
+          27,
+          mod,
+          opening,
+          "Skeleton with a size of its own draws a placeholder shape; use Placeholder (text) or the " +
+            "content's own view (D-192)",
+        );
+      }
+      return;
+    }
+    if (!/^[a-z]/.test(tag) || MEDIA_TAGS.has(tag) || !isEmptyElement(node)) return;
+    const tokens = classTokens(opening);
+    if (!tokens.includes("bg-muted") || tokens.some((t) => t.startsWith("aspect-"))) return;
+    if (hasException(mod, opening, opening, isPlaceholderException)) return;
+    report(
+      27,
+      mod,
+      opening,
+      `an empty <${tag}> filled bg-muted is a hand-drawn placeholder shape; use Placeholder for ` +
+        "unknown text, or give an image slot its aspect-* ratio (D-192)",
+    );
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 
 const files = listFiles();
@@ -2353,6 +2414,7 @@ for (const f of files) {
   }
   checkColours(mod);
   checkPrimitives(mod);
+  checkPlaceholderShapes(mod);
 }
 checkLoadingFiles(files);
 checkEnsureStatic(files);

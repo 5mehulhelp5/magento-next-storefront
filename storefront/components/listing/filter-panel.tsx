@@ -10,7 +10,7 @@ import { filterLabel } from "@/components/listing/facet-label";
 import { ListingLink } from "@/components/listing/listing-link";
 import { useListingState } from "@/components/listing/listing-store";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
-import { Placeholder } from "@/components/ui/placeholder";
+import { Placeholder, placeholderWidth } from "@/components/ui/placeholder";
 import {
   Disclosure,
   DisclosureIcon,
@@ -337,7 +337,7 @@ export function FilterPanelPlaceholder({ className }: { className?: string }) {
       {Array.from({ length: PLACEHOLDER_FACETS }, (_, facet) => (
         <div key={facet} aria-hidden="true" className="border-b py-3.5">
           <p className="flex items-center justify-between text-sm font-semibold">
-            <Placeholder chars={8} />
+            <Placeholder chars={placeholderWidth(facet)} />
           </p>
           <ul className="mt-2.5 flex flex-col gap-2 text-sm">
             {Array.from({ length: PLACEHOLDER_OPTIONS }, (_, option) => (
@@ -347,7 +347,7 @@ export function FilterPanelPlaceholder({ className }: { className?: string }) {
                   className="mt-0.5 size-4 shrink-0 rounded-sm border border-input bg-background"
                 />
                 <span className="flex min-w-0 flex-1 justify-between gap-2">
-                  <Placeholder chars={12} />
+                  <Placeholder chars={placeholderWidth(facet + option + 1)} />
                   <span className="figure text-[12px] leading-5">
                     <Placeholder chars={2} />
                   </span>
