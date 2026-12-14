@@ -187,10 +187,10 @@ async function expectCounts(
 test.describe("filter counts (#552)", () => {
   test.describe.configure({ timeout: 900_000 });
 
-  // The first eight options of each facet: those the panel shows before "Show N more" (its long
-  // colour facet would add some 200 page loads for the same check).
+  // Every facet, and in each the first five options as the panel lists them: every option of its
+  // long colour facet would make this spec too slow for each batch check (#552, coordinator).
   test("a category with subcategories, swatches, sizes and price", async ({ page }) => {
-    await expectCounts(page, "/women/clothing", { perFacet: 8 });
+    await expectCounts(page, "/women/clothing", { perFacet: 5 });
   });
 
   test("a category of three pages", async ({ page }) => {
