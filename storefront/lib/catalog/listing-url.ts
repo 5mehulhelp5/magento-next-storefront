@@ -106,13 +106,18 @@ export function parseListingParams(
 }
 
 /**
- * Whether a category's query asks for a filter: a parameter besides the page, the sort and tracking
- * ones. From the URL's names alone, before the category's filter codes are known, for the refine
- * view's placeholder (#577); `parseListingParams` decides what is a filter.
+ * Whether a listing's query asks for a filter: a parameter besides the page, the sort, tracking ones
+ * and `kept` (parameters the listing keeps, such as the search's `q`). From the URL's names alone,
+ * before the listing's filter codes are known, for the refine view's placeholder (#577, #592);
+ * `parseListingParams` decides what is a filter.
  */
-export function hasFilterParams(search: { keys(): Iterable<string> }): boolean {
+export function hasFilterParams(
+  search: { keys(): Iterable<string> },
+  kept: readonly string[] = [],
+): boolean {
   for (const name of search.keys()) {
-    if (name !== PAGE && name !== SORT && name !== DIRECTION && !isTrackingParam(name)) return true;
+    if (name === PAGE || name === SORT || name === DIRECTION || kept.includes(name)) continue;
+    if (!isTrackingParam(name)) return true;
   }
   return false;
 }

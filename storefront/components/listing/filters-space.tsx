@@ -10,8 +10,9 @@ import { hasFilterParams } from "@/lib/catalog/listing-url";
  * and nothing otherwise (#577, D-188). The refine view's shell is prerendered for every URL, so it
  * cannot tell; this reads the URL where it is rendered: in the browser on a navigation, and on the
  * server at request time on a full load (the route reads request data, so its `Suspense` is not
- * left to the browser).
+ * left to the browser). `kept`: the listing's own parameters, which are no filters (the search's
+ * `q`, #592).
  */
-export function FiltersSpace() {
-  return hasFilterParams(useSearchParams()) ? <ActiveFiltersSpace /> : null;
+export function FiltersSpace({ kept }: { kept?: readonly string[] }) {
+  return hasFilterParams(useSearchParams(), kept) ? <ActiveFiltersSpace /> : null;
 }
