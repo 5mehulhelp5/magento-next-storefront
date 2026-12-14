@@ -24,6 +24,12 @@ async function refinement({ params, searchParams }: Pick<RefineProps, "params" |
   return orNotFound(uid, () => categoryRefinement(store, uid, search));
 }
 
+async function panelFacets({ params, searchParams }: Pick<RefineProps, "params" | "searchParams">) {
+  const uid = categoryUid((await params).uid);
+  const [store, search] = await Promise.all([storeFromRootParams(), searchParams]);
+  return orNotFound(uid, () => categoryPanelFacets(store, uid, search));
+}
+
 /**
  * A filter, a sort other than the default, or an empty page is `noindex, follow`; an unfiltered
  * page is canonical to itself, without the parameters that were dropped (spec 03, section 3.3).
@@ -47,9 +53,10 @@ export async function generateMetadata(props: RefineProps): Promise<Metadata> {
 }
 
 async function RefinedListing(props: Pick<RefineProps, "params" | "searchParams">) {
-  const refined = await refinement(props);
-  const { store, category, params, listing } = refined;
-  const facets = await categoryPanelFacets(refined);
+  const [{ store, category, params, listing }, facets] = await Promise.all([
+    refinement(props),
+    panelFacets(props),
+  ]);
   return (
     <CategoryProducts
       store={store}

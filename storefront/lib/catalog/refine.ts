@@ -5,6 +5,7 @@ import { cache } from "react";
 import { CATEGORY_DEFAULT_SORT, panelFacets, readFacetCounts } from "@/lib/catalog/listing";
 import {
   buildListingUrl,
+  filterValue,
   hasActiveListingParams,
   parseListingParams,
 } from "@/lib/catalog/listing-url";
@@ -46,18 +47,54 @@ export async function categoryRefinement(
 
 /**
  * What the refine view's filter panel lists (`panelFacets`, D-183): each facet with an active filter
- * from the cached read without its own filter (none when it is the only one), in parallel.
+ * from the read without its own filter (none when it is the only one), in parallel with the page's
+ * own read (shared with `categoryRefinement`, request-memoised).
  */
-export async function categoryPanelFacets({
-  store,
-  category,
-  params,
-  listing,
-}: CategoryRefinement): Promise<readonly Facet[]> {
-  const counts = await readFacetCounts(params, (others) =>
-    getCategoryFacets(store, category.uid, others),
-  );
+export async function categoryPanelFacets(
+  store: StoreContext,
+  uid: string,
+  search: SearchInput,
+): Promise<readonly Facet[]> {
+  const category = await getCategoryListing(store, uid);
+  const params = categoryParams(category, search);
+  const [counts, refined] = await Promise.all([
+    readFacetCounts(params, (others) => facetRead(store, category, others)),
+    refinedListing(store.code, uid, buildListingUrl("", params)),
+  ]);
+  const listing = refined ?? category.listing;
   return panelFacets(category.listing.facets, listing.facets, params, counts, listing.totalCount);
+}
+
+/**
+ * One facet read. Cached (`getCategoryFacets`) only when every value is one the default listing
+ * offers, so a URL cannot fill the shared cache with keys of its choosing (a free-form price range),
+ * and at most one subcategory: that read is the subcategory's own listing, cached under its uid and
+ * tagged with its listing tag, which a change to its products emits. Anything else is read
+ * uncached, as the page's own read is, and Varnish holds it.
+ */
+async function facetRead(
+  store: StoreContext,
+  category: CategoryListing,
+  others: ListingParams,
+): Promise<readonly Facet[]> {
+  const { [CATEGORY_FACET]: subcategories = [], ...rest } = others.filters;
+  if (subcategories.length <= 1 && offersAll(category.listing.facets, others)) {
+    const [subcategory] = subcategories;
+    return subcategory
+      ? getCategoryFacets(store, subcategory, { ...others, filters: rest })
+      : getCategoryFacets(store, category.uid, others);
+  }
+  return (await fetchCategoryProducts(store, category.uid, others)).facets;
+}
+
+/** Whether every filter value is among the options the default listing's facets offer. */
+function offersAll(facets: readonly Facet[], params: ListingParams): boolean {
+  return Object.entries(params.filters).every(([code, values]) => {
+    const facet = facets.find((entry) => entry.code === code);
+    return values.every(
+      (value) => facet?.options.some((option) => filterValue(code, option) === value) ?? false,
+    );
+  });
 }
 
 /**
