@@ -29,7 +29,7 @@ const withLock = vi.hoisted(() =>
 );
 vi.mock("@/lib/platform/redis", () => ({ withLock }));
 
-const { addToCart, applyCoupon, removeLine, repairCart, updateLine } =
+const { addToCart, applyCoupon, changeLine, removeLine, repairCart, updateLine } =
   await import("@/lib/cart/action");
 
 type Call = { operation: string; variables: Record<string, unknown>; headers: Headers };
@@ -458,5 +458,207 @@ describe("the second try of an add (#336's review)", () => {
       store: "default",
       writtenAt: 0,
     });
+  });
+});
+
+/** A configurable line of the dress, Olive and S, by Magento's value UIDs. */
+function dressLine(uid: string, quantity: number, colour = "olive", size = "s") {
+  return {
+    __typename: "ConfigurableCartItem",
+    uid,
+    quantity,
+    errors: null,
+    product: {
+      sku: "LINEN-WRAP-DRESS",
+      name: "Linen Wrap Dress",
+      url_key: "linen-wrap-dress",
+      small_image: null,
+    },
+    prices: {
+      price_including_tax: { value: 129 },
+      row_total_including_tax: { value: 129 * quantity },
+    },
+    configurable_options: [
+      {
+        configurable_product_option_value_uid: colour,
+        option_label: "Colour",
+        value_label: colour,
+      },
+      { configurable_product_option_value_uid: size, option_label: "Size", value_label: size },
+    ],
+    configured_variant: { sku: `DRESS-${colour}-${size}`, small_image: null },
+    customizable_options: [],
+  };
+}
+
+function cartOf(...items: ReturnType<typeof dressLine>[]) {
+  const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
+  return {
+    total_quantity: quantity,
+    applied_coupons: null,
+    itemsV2: { items },
+    prices: {
+      subtotal_including_tax: { value: 129 * quantity },
+      discounts: null,
+      grand_total: { value: 129 * quantity },
+    },
+  };
+}
+
+const SAND_M = { kind: "configurable", sku: "LINEN-WRAP-DRESS", selected: ["sand", "m"] };
+
+describe("changeLine (#547)", () => {
+  beforeEach(async () => {
+    await guestCookie("mine");
+    answers.Cart = () => ({ data: { cart: cartOf(dressLine("old", 2)) } });
+    answers.AddToCart = () => ({
+      data: {
+        addProductsToCart: {
+          user_errors: [],
+          cart: cartOf(dressLine("new", 2, "sand", "m"), dressLine("old", 2)),
+        },
+      },
+    });
+    answers.RemoveCartLine = () => ({
+      data: { removeItemFromCart: { cart: cartOf(dressLine("new", 2, "sand", "m")) } },
+    });
+  });
+
+  it("takes only a strict input", async () => {
+    await expect(changeLine({ line: "old", choice: { ...SAND_M, quantity: 2 } })).resolves.toEqual(
+      expect.objectContaining({ ok: false, reason: "invalid" }),
+    );
+    await expect(
+      changeLine({ line: "old", choice: { kind: "grouped", sku: "G", children: [] } }),
+    ).resolves.toMatchObject({ ok: false, reason: "invalid" });
+    expect(calls).toEqual([]);
+  });
+
+  it("adds the new choice with the line's quantity, then removes the old line", async () => {
+    const result = await changeLine({ line: "old", choice: SAND_M });
+    expect(result).toMatchObject({ ok: true });
+    expect(result.cart?.lines.map((line) => line.uid)).toEqual(["new"]);
+    expect(calls.map((call) => call.operation)).toEqual(["Cart", "AddToCart", "RemoveCartLine"]);
+    expect(calls[1]!.variables).toMatchObject({
+      cartId: "mine",
+      items: [{ sku: "LINEN-WRAP-DRESS", quantity: 2, selected_options: ["sand", "m"] }],
+    });
+    expect(calls[2]!.variables).toEqual({ cartId: "mine", uid: "old" });
+  });
+
+  it("keeps the line as it was when Magento refuses the add", async () => {
+    answers.AddToCart = () => ({
+      data: {
+        addProductsToCart: {
+          user_errors: [
+            { code: "INSUFFICIENT_STOCK", message: "The requested qty is not available" },
+          ],
+          cart: cartOf(dressLine("old", 2)),
+        },
+      },
+    });
+    const result = await changeLine({ line: "old", choice: SAND_M });
+    expect(result).toMatchObject({
+      ok: false,
+      reason: "refused",
+      errors: ["The requested qty is not available"],
+    });
+    expect(result.cart?.lines.map((line) => line.uid)).toEqual(["old"]);
+    expect(calls.map((call) => call.operation)).toEqual(["Cart", "AddToCart"]);
+  });
+
+  it("tries the remove once more, and says so when the cart keeps both lines", async () => {
+    answers.RemoveCartLine = () => graphqlError("graphql-input", "Could not remove");
+    const result = await changeLine({ line: "old", choice: SAND_M });
+    expect(result).toMatchObject({ ok: false, reason: "kept" });
+    expect(result.cart?.lines.map((line) => line.uid)).toEqual(["new", "old"]);
+    expect(calls.map((call) => call.operation)).toEqual([
+      "Cart",
+      "AddToCart",
+      "RemoveCartLine",
+      "RemoveCartLine",
+    ]);
+  });
+
+  it("succeeds when the second try of the remove does", async () => {
+    let tries = 0;
+    answers.RemoveCartLine = () =>
+      ++tries === 1
+        ? graphqlError("graphql-input", "Could not remove")
+        : { data: { removeItemFromCart: { cart: cartOf(dressLine("new", 2, "sand", "m")) } } };
+    await expect(changeLine({ line: "old", choice: SAND_M })).resolves.toMatchObject({ ok: true });
+    expect(tries).toBe(2);
+  });
+
+  it("puts the quantity back when Magento finds the choice equal to the line's own", async () => {
+    answers.AddToCart = () => ({
+      data: { addProductsToCart: { user_errors: [], cart: cartOf(dressLine("old", 4)) } },
+    });
+    answers.UpdateCartLine = (v) => ({
+      data: { updateCartItems: { cart: cartOf(dressLine("old", Number(v.quantity))) } },
+    });
+    const result = await changeLine({
+      line: "old",
+      choice: { kind: "configurable", sku: "LINEN-WRAP-DRESS", selected: ["olive", "s"] },
+    });
+    expect(result).toMatchObject({ ok: true, cart: { quantity: 2 } });
+    expect(calls.map((call) => call.operation)).toEqual(["Cart", "AddToCart", "UpdateCartLine"]);
+    expect(calls[2]!.variables).toEqual({ cartId: "mine", uid: "old", quantity: 2 });
+  });
+
+  it("changes a line only into a choice of its own product and type", async () => {
+    const result = await changeLine({ line: "old", choice: { ...SAND_M, sku: "OTHER" } });
+    expect(result).toMatchObject({ ok: false, reason: "refused" });
+    expect(calls.map((call) => call.operation)).toEqual(["Cart"]);
+  });
+
+  it("answers the cart as it is when the line is gone", async () => {
+    answers.Cart = () => ({ data: { cart: cartOf(dressLine("other", 1)) } });
+    await expect(changeLine({ line: "old", choice: SAND_M })).resolves.toMatchObject({ ok: true });
+    expect(calls.map((call) => call.operation)).toEqual(["Cart"]);
+  });
+
+  it("changes a simple line's custom options in place with updateCartItems", async () => {
+    const simple = cart(2, "old");
+    answers.Cart = () => ({ data: { cart: simple } });
+    answers.UpdateCartLineOptions = () => ({ data: { updateCartItems: { cart: cart(2, "new") } } });
+    const monogram = btoa("custom-option/7");
+    const colour = btoa("custom-option/8/21");
+    const result = await changeLine({
+      line: "old",
+      choice: {
+        kind: "simple",
+        sku: "E2E-SIMPLE",
+        custom: { selected: [colour], entered: [{ uid: monogram, value: "AB" }] },
+      },
+    });
+    expect(result).toMatchObject({ ok: true });
+    expect(calls.map((call) => call.operation)).toEqual(["Cart", "UpdateCartLineOptions"]);
+    expect(calls[1]!.variables).toEqual({
+      cartId: "mine",
+      uid: "old",
+      quantity: 2,
+      options: [
+        { id: 8, value_string: "21" },
+        { id: 7, value_string: "AB" },
+      ],
+    });
+  });
+
+  it("adds and removes a simple line whose new options hold a date", async () => {
+    answers.Cart = () => ({ data: { cart: cart(1, "old") } });
+    answers.AddToCart = () => ({
+      data: { addProductsToCart: { user_errors: [], cart: cart(1, "new") } },
+    });
+    const date = btoa("custom-option/9");
+    await changeLine({
+      line: "old",
+      choice: {
+        kind: "simple",
+        sku: "E2E-SIMPLE",
+        custom: { selected: [], entered: [{ uid: date, value: "2027-01-31 00:00:00" }] },
+      },
+    });
+    expect(calls.map((call) => call.operation)).toEqual(["Cart", "AddToCart"]);
   });
 });

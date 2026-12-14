@@ -1,6 +1,6 @@
 import type { CartFieldsFragment } from "@/lib/graphql/graphql";
 
-import type { Cart, CartLine, CartLineOption } from "./types";
+import type { Cart, CartLine, CartLineOption, LineChoice, LineKind } from "./types";
 
 /** Magento's cart document as the cart views read it (spec 05, section 4.1). */
 export function toCart(cart: CartFieldsFragment): Cart {
@@ -25,6 +25,8 @@ export function toCart(cart: CartFieldsFragment): Cart {
         urlKey: item.product.url_key ?? null,
         image: image?.url ? { url: image.url, label: image.label ?? "" } : null,
         options,
+        kind: lineKind(item),
+        choice: lineChoice(item),
         quantity: item.quantity,
         unitPrice: item.prices?.price_including_tax.value ?? 0,
         rowTotal: item.prices?.row_total_including_tax.value ?? 0,
@@ -64,6 +66,71 @@ function typeOptions(item: CartItem): CartLineOption[] {
     );
   }
   return [];
+}
+
+function lineKind(item: CartItem): LineKind {
+  if ("bundle_options" in item) return "bundle";
+  if ("links" in item) return "downloadable";
+  if ("configurable_options" in item) return "configurable";
+  return "simple";
+}
+
+/**
+ * Magento's custom option types that take a typed value (`entered_options`); the others are
+ * choices of values (`selected_options`). The storefront sells no file or time option (D-150).
+ */
+const TYPED = new Set(["field", "area", "date", "date_time", "time", "file"]);
+
+/** A date as the product form keeps it (`YYYY-MM-DD`); null for one Magento formatted otherwise. */
+function typedDate(value: string): string | null {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value);
+  return match ? match[1] : null;
+}
+
+/** What the line holds, by Magento's UIDs: where its editor starts (#547). */
+function lineChoice(item: CartItem): LineChoice {
+  const custom: Record<string, string | readonly string[]> = {};
+  if ("customizable_options" in item) {
+    for (const option of item.customizable_options ?? []) {
+      if (!option) continue;
+      const values = (option.values ?? []).flatMap((value) => (value ? [value] : []));
+      if (TYPED.has(option.type)) {
+        const text = values[0]?.value ?? "";
+        const kept = option.type === "date" ? typedDate(text) : text;
+        if (kept) custom[option.customizable_option_uid] = kept;
+      } else {
+        custom[option.customizable_option_uid] = values.map(
+          (value) => value.customizable_option_value_uid,
+        );
+      }
+    }
+  }
+  return {
+    selected:
+      "configurable_options" in item
+        ? (item.configurable_options ?? []).flatMap((option) =>
+            option ? [option.configurable_product_option_value_uid] : [],
+          )
+        : [],
+    bundle:
+      "bundle_options" in item
+        ? (item.bundle_options ?? []).flatMap((option) =>
+            option
+              ? [
+                  {
+                    option: option.uid,
+                    values: option.values.flatMap((value) =>
+                      value ? [{ uid: value.uid, quantity: value.quantity }] : [],
+                    ),
+                  },
+                ]
+              : [],
+          )
+        : [],
+    links:
+      "links" in item ? (item.links ?? []).flatMap((link) => (link?.uid ? [link.uid] : [])) : [],
+    custom,
+  };
 }
 
 /**

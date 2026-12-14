@@ -53,6 +53,7 @@ export const CART_FIELDS_FRAGMENT = graphql(`
         }
         ... on ConfigurableCartItem {
           configurable_options {
+            configurable_product_option_value_uid
             option_label
             value_label
           }
@@ -64,8 +65,11 @@ export const CART_FIELDS_FRAGMENT = graphql(`
             }
           }
           customizable_options {
+            customizable_option_uid
             label
+            type
             values {
+              customizable_option_value_uid
               label
               value
             }
@@ -73,15 +77,20 @@ export const CART_FIELDS_FRAGMENT = graphql(`
         }
         ... on BundleCartItem {
           bundle_options {
+            uid
             label
             values {
+              uid
               label
               quantity
             }
           }
           customizable_options {
+            customizable_option_uid
             label
+            type
             values {
+              customizable_option_value_uid
               label
               value
             }
@@ -89,11 +98,15 @@ export const CART_FIELDS_FRAGMENT = graphql(`
         }
         ... on DownloadableCartItem {
           links {
+            uid
             title
           }
           customizable_options {
+            customizable_option_uid
             label
+            type
             values {
+              customizable_option_value_uid
               label
               value
             }
@@ -101,8 +114,11 @@ export const CART_FIELDS_FRAGMENT = graphql(`
         }
         ... on SimpleCartItem {
           customizable_options {
+            customizable_option_uid
             label
+            type
             values {
+              customizable_option_value_uid
               label
               value
             }
@@ -110,8 +126,11 @@ export const CART_FIELDS_FRAGMENT = graphql(`
         }
         ... on VirtualCartItem {
           customizable_options {
+            customizable_option_uid
             label
+            type
             values {
+              customizable_option_value_uid
               label
               value
             }
@@ -207,6 +226,29 @@ const UPDATE_LINE_DOCUMENT = graphql(`
   }
 `);
 
+// A line's custom options changed in place (#547): Magento's `updateCartItems` takes them by the
+// option's ID and a string value (its value IDs, comma-separated, for a choice), and re-adds the
+// product with them (`Quote::updateItem`), so the line gets a new UID.
+const UPDATE_LINE_OPTIONS_DOCUMENT = graphql(`
+  mutation UpdateCartLineOptions(
+    $cartId: String!
+    $uid: ID!
+    $quantity: Float!
+    $options: [CustomizableOptionInput]!
+  ) {
+    updateCartItems(
+      input: {
+        cart_id: $cartId
+        cart_items: [{ cart_item_uid: $uid, quantity: $quantity, customizable_options: $options }]
+      }
+    ) {
+      cart {
+        ...CartFields
+      }
+    }
+  }
+`);
+
 const REMOVE_LINE_DOCUMENT = graphql(`
   mutation RemoveCartLine($cartId: String!, $uid: ID!) {
     removeItemFromCart(input: { cart_id: $cartId, cart_item_uid: $uid }) {
@@ -241,6 +283,8 @@ const REMOVE_COUPON_DOCUMENT = graphql(`
 export type CartMutation = {
   readonly cart: Cart | null;
   readonly errors: readonly string[];
+  /** A line's new choice was added and its old line kept, after a remove failed twice (#547). */
+  readonly kept?: true;
 };
 
 function messages(errors: ReadonlyArray<{ message: string }>): string[] {
@@ -353,6 +397,30 @@ export async function fetchUpdateLine(
   const { data, errors } = await magento(
     UPDATE_LINE_DOCUMENT,
     { cartId, uid, quantity },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+    },
+  );
+  const cart = data.updateCartItems?.cart;
+  return { cart: cart ? toCart(cart) : null, errors: messages(errors) };
+}
+
+/** One custom option as `updateCartItems` takes it: Magento's option ID and its value. */
+export type CustomOptionUpdate = { readonly id: number; readonly value_string: string };
+
+export async function fetchUpdateLineOptions(
+  access: CartAccess,
+  cartId: string,
+  uid: string,
+  quantity: number,
+  options: readonly CustomOptionUpdate[],
+): Promise<CartMutation> {
+  const { data, errors } = await magento(
+    UPDATE_LINE_OPTIONS_DOCUMENT,
+    { cartId, uid, quantity, options: options.map((option) => ({ ...option })) },
     {
       store: access.store,
       method: "POST",

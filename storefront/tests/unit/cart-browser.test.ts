@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NO_CHOICE } from "@/lib/cart/types";
 import type { Cart, CartActionResult, CartLine } from "@/lib/cart/types";
+import type { LineChoiceInput } from "@/lib/cart/input";
 
 // The cart's client store (spec 05, section 4.2): the optimistic overlay, the pending set per line,
 // coalescing (spec 05 check 7), rollback with Magento's message, and "Updating…" totals (D-087).
@@ -11,6 +13,7 @@ const actions = vi.hoisted(() => ({
   removeLine: vi.fn(),
   applyCoupon: vi.fn(),
   removeCoupon: vi.fn(),
+  changeLine: vi.fn(),
 }));
 vi.mock("@/lib/cart/action", () => actions);
 
@@ -31,6 +34,8 @@ function line(
     urlKey: sku.toLowerCase(),
     image: null,
     options: [],
+    kind: variantSku ? "configurable" : "simple",
+    choice: NO_CHOICE,
     quantity,
     unitPrice: 25,
     rowTotal: 25 * quantity,
@@ -69,7 +74,7 @@ beforeEach(() => {
 
 describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
   it("sends one request at a time, then only the last quantity, and ends on it", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     const first = deferred<CartActionResult>();
     actions.updateLine
@@ -95,7 +100,7 @@ describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
   });
 
   it("rolls the line back with Magento's message when it refuses the quantity", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     actions.updateLine.mockResolvedValue(
       ok(cart({ ...line("A", 1), errors: ["Not enough items for sale"] })),
@@ -110,7 +115,7 @@ describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
   });
 
   it("rolls back with the general message when the action fails", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     actions.updateLine.mockRejectedValue(new Error("network"));
     store.setQuantity("A", 2);
@@ -121,7 +126,7 @@ describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
 
 describe("add (D-087)", () => {
   it("opens the drawer at once with the line in it, then takes Magento's line", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     const answer = deferred<CartActionResult>();
     actions.addToCart.mockReturnValue(answer.promise);
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 2 }, product);
@@ -143,7 +148,7 @@ describe("add (D-087)", () => {
   });
 
   it("raises the line already in the cart instead of drawing a new one", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -152,7 +157,7 @@ describe("add (D-087)", () => {
   });
 
   it("drops the optimistic line and keeps Magento's message when it refuses the add", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1, "OTHER")), 0);
     actions.addToCart.mockResolvedValue({
       ok: false,
@@ -176,7 +181,7 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
   };
 
   it("marks the line that grew, with the cart known before the add", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("B", 1, "OTHER"), line("A", 1, "E2E-BUNDLE")), 0);
     actions.addToCart.mockResolvedValue(
       ok(cart(line("B", 1, "OTHER"), line("A", 2, "E2E-BUNDLE"))),
@@ -186,7 +191,7 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
   });
 
   it("marks a line of the SKU added, not the newest, when the cart was not read before (#447)", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     // Magento merged the set into its older line; another product's line is newer.
     actions.addToCart.mockResolvedValue(
       ok(cart(line("B", 1, "OTHER"), line("A", 2, "E2E-BUNDLE"))),
@@ -196,14 +201,14 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
   });
 
   it("marks a grouped product's child, and no line when none of its SKUs is there", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     const grouped = { kind: "grouped" as const, children: [{ sku: "E2E-PART-A", quantity: 2 }] };
     actions.addToCart.mockResolvedValue(
       ok(cart(line("B", 1, "OTHER"), line("A", 2, "E2E-PART-A"))),
     );
     await store.add(grouped, { ...product, sku: "E2E-GROUPED" });
     expect(store.get().added).toMatchObject({ ok: true, line: "A" });
-    const other = createCartStore({ unavailable: "Try again" });
+    const other = createCartStore({ unavailable: "Try again", kept: "Kept" });
     actions.addToCart.mockResolvedValue(ok(cart(line("B", 1, "OTHER"))));
     await other.add(grouped, { ...product, sku: "E2E-GROUPED" });
     expect(other.get().added).toMatchObject({ ok: true, line: null });
@@ -213,7 +218,7 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
 describe("an expired session (P5-3, spec 05 check 5)", () => {
   it("sends the browser to sign-in once an action answers `expired`, and back afterwards", async () => {
     const onExpired = vi.fn();
-    const store = createCartStore({ unavailable: "Try again" }, onExpired);
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" }, onExpired);
     store.seed(cart(line("a", 1)), 0);
     actions.updateLine.mockResolvedValue({
       ok: false,
@@ -227,7 +232,7 @@ describe("an expired session (P5-3, spec 05 check 5)", () => {
   });
 
   it("shows no failure for a change the expired session stopped", async () => {
-    const store = createCartStore({ unavailable: "Try again" }, vi.fn());
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" }, vi.fn());
     store.seed(cart(line("a", 1)), 0);
     const expired = { ok: false, reason: "expired", cart: cart(), errors: [] } as const;
     actions.removeLine.mockResolvedValue(expired);
@@ -252,7 +257,7 @@ describe("an expired session (P5-3, spec 05 check 5)", () => {
 
   it("does not for any other refusal", async () => {
     const onExpired = vi.fn();
-    const store = createCartStore({ unavailable: "Try again" }, onExpired);
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" }, onExpired);
     store.seed(cart(line("a", 1)), 0);
     actions.updateLine.mockResolvedValue({
       ok: false,
@@ -268,7 +273,7 @@ describe("an expired session (P5-3, spec 05 check 5)", () => {
 
 describe("totals", () => {
   it("read as updating while any change is on its way, and not otherwise", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     expect(isUpdating(store.get())).toBe(false);
     const answer = deferred<CartActionResult>();
@@ -282,7 +287,7 @@ describe("totals", () => {
   });
 
   it("are not replaced by a server read while a change is on its way", () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     actions.updateLine.mockReturnValue(new Promise(() => {}));
     store.setQuantity("A", 2);
@@ -293,7 +298,7 @@ describe("totals", () => {
 
 describe("review round (#336)", () => {
   it("does not let an older cart view's read replace a newer answer (Back to /cart)", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     // The cart page was rendered with one line; its read is taken in.
     const read = cart(line("A", 1));
     const seen = store.get().answers;
@@ -311,7 +316,7 @@ describe("review round (#336)", () => {
   });
 
   it("locks a line while an add raises it, so its quantity is not counted twice", () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 2)), 0);
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -324,7 +329,7 @@ describe("review round (#336)", () => {
   });
 
   it("ignores a second add while the first is on its way, keeping the first's pending line", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     const first = deferred<CartActionResult>();
     actions.addToCart.mockReturnValueOnce(first.promise);
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -337,7 +342,7 @@ describe("review round (#336)", () => {
   });
 
   it("keeps the cart unknown (not empty) when the first add on a page fails", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     actions.addToCart.mockResolvedValue({
       ok: false,
       reason: "unavailable",
@@ -352,19 +357,19 @@ describe("review round (#336)", () => {
   });
 
   it("counts an add on its way on the request's count before the page knows the cart", () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 2 }, product);
     expect(viewCount(store.get(), 3)).toBe(5);
     // Neither Magento's count nor the one the browser read: the add on its way alone (D-112).
     expect(viewCount(store.get())).toBe(2);
-    expect(viewCount(createCartStore({ unavailable: "Try again" }).get())).toBeNull();
+    expect(viewCount(createCartStore({ unavailable: "Try again", kept: "Kept" }).get())).toBeNull();
   });
 });
 
 describe("applyCoupon (D-121)", () => {
   it("answers Magento's message for a refused code and null for an applied one", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     actions.applyCoupon.mockResolvedValueOnce({
       ok: false,
@@ -379,7 +384,7 @@ describe("applyCoupon (D-121)", () => {
   });
 
   it("clears its pending state when the bot check throws before the request (#346)", async () => {
-    const store = createCartStore({ unavailable: "Try again" });
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
     store.seed(cart(line("A", 1)), 0);
     const refusal = await store.applyCoupon("E2E10", () => {
       throw new Error("botid failed to load");
@@ -388,5 +393,78 @@ describe("applyCoupon (D-121)", () => {
     expect(store.get().coupon.pending).toBe(false);
     expect(store.get().inFlight).toBe(0);
     expect(actions.applyCoupon).not.toHaveBeenCalled();
+  });
+});
+
+describe("change: a line's new options (#547)", () => {
+  const CHOICE: LineChoiceInput = { kind: "configurable", sku: "DRESS", selected: ["sand", "m"] };
+
+  it("shows the line and the totals updating, then the new line highlighted", async () => {
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
+    store.seed(cart(line("old", 2, "DRESS", "DRESS-OLIVE-S")), 0);
+    const answer = deferred<CartActionResult>();
+    actions.changeLine.mockReturnValue(answer.promise);
+    const done = store.change("old", CHOICE);
+    expect(actions.changeLine).toHaveBeenCalledWith({ line: "old", choice: CHOICE });
+    expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: true, locked: true });
+    expect(isUpdating(store.get())).toBe(true);
+    answer.resolve(ok(cart(line("new", 2, "DRESS", "DRESS-SAND-M"))));
+    await expect(done).resolves.toBeNull();
+    expect(isUpdating(store.get())).toBe(false);
+    expect(viewLines(store.get()).map((entry) => [entry.uid, entry.added])).toEqual([
+      ["new", true],
+    ]);
+  });
+
+  it("answers Magento's message and keeps the line when the change is refused", async () => {
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
+    const before = cart(line("old", 2, "DRESS", "DRESS-OLIVE-S"));
+    store.seed(before, 0);
+    actions.changeLine.mockResolvedValue({
+      ok: false,
+      reason: "refused",
+      cart: before,
+      errors: ["The requested qty is not available"],
+    });
+    await expect(store.change("old", CHOICE)).resolves.toBe("The requested qty is not available");
+    expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: false, failure: null });
+  });
+
+  it("closes the editor and marks the old line when the cart kept both", async () => {
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
+    store.seed(cart(line("old", 2, "DRESS", "DRESS-OLIVE-S")), 0);
+    actions.changeLine.mockResolvedValue({
+      ok: false,
+      reason: "kept",
+      cart: cart(line("new", 2, "DRESS", "DRESS-SAND-M"), line("old", 2, "DRESS", "DRESS-OLIVE-S")),
+      errors: [],
+    });
+    await expect(store.change("old", CHOICE)).resolves.toBeNull();
+    const lines = viewLines(store.get());
+    expect(lines.map((entry) => [entry.uid, entry.failure])).toEqual([
+      ["new", null],
+      ["old", "Kept"],
+    ]);
+  });
+
+  it("answers the store's message when Magento cannot be reached", async () => {
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
+    store.seed(cart(line("old", 1)), 0);
+    actions.changeLine.mockRejectedValue(new Error("network"));
+    await expect(store.change("old", CHOICE)).resolves.toBe("Try again");
+  });
+});
+
+describe("setEditing (#547)", () => {
+  it("keeps one line's editor open, and closing the drawer closes the drawer's", () => {
+    const store = createCartStore({ unavailable: "Try again", kept: "Kept" });
+    store.setEditing({ line: "a", compact: true });
+    store.setEditing({ line: "b", compact: true });
+    expect(store.get().editing).toEqual({ line: "b", compact: true });
+    store.setOpen(false);
+    expect(store.get().editing).toBeNull();
+    store.setEditing({ line: "c", compact: false });
+    store.setOpen(false);
+    expect(store.get().editing).toEqual({ line: "c", compact: false });
   });
 });

@@ -98,7 +98,9 @@ export function CartProvider({
   children: ReactNode;
 }) {
   const t = useTranslator();
-  const [store] = useState(() => createCartStore({ unavailable: t("cart.unavailable") }));
+  const [store] = useState(() =>
+    createCartStore({ unavailable: t("cart.unavailable"), kept: t("cart.kept") }),
+  );
   const open = useSyncExternalStore(
     store.subscribe,
     () => store.get().open,
