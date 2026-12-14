@@ -31,6 +31,15 @@
 // out of it. The editor's messages are the positive control: the editor route's chunks must hold at
 // least one of them. The global error page's copies (the string literals of its `TEXT`) are allowed.
 
+// And it fails when the listing's controls are built twice (#553, D-193). Turbopack builds one chunk
+// per set of client modules an entry needs, so the category layout, whose set differed from the
+// listing views' by one module, got its own copy of all the shared ones: about 6 KB more on every
+// category page, which then loaded both copies, and on every page that fully prefetches a category.
+// So the listing routes (`LISTING_ROUTES`) must each load the module that exports `FilterDrawer`
+// from exactly one chunk, the same one for all, by their first-load chunks in
+// `diagnostics/route-bundle-stats.json`. None found fails too, so a change in Turbopack's output
+// that hides the marker cannot pass by finding nothing.
+
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +50,36 @@ import { parseSync } from "oxc-parser";
 export const PUCK_MARKERS = /_Puck(?:Layout|Canvas|Header|Fields)|--_puck|puck-tokens/;
 
 export const EDITOR_ROUTE = "/[store]/(editor)/editor/[type]/[id]/page";
+
+// Turbopack's registration of a module's exports: the listing's controls, which must be built once.
+export const LISTING_CONTROLS_MARKER = 'e.s(["FilterDrawer"';
+// The routes that load the listing's controls, as `route-bundle-stats.json` names them.
+export const LISTING_ROUTES = [
+  "/[store]/x-category/[uid]",
+  "/[store]/x-category/[uid]/refine",
+  "/[store]/search",
+];
+
+/**
+ * The chunks holding the listing's controls on each listing route's first load, or the problem.
+ * @returns {{ byRoute: Map<string, string[]> } | { problem: string }}
+ */
+export function listingControlChunks(distDir, read) {
+  const stats = path.join(distDir, "diagnostics", "route-bundle-stats.json");
+  if (!existsSync(stats)) return { problem: `${stats} does not exist: next build writes it` };
+  const routes = JSON.parse(readFileSync(stats, "utf8"));
+  const byRoute = new Map();
+  for (const route of LISTING_ROUTES) {
+    const entry = routes.find((candidate) => candidate.route === route);
+    if (!entry) return { problem: `no bundle stats for the listing route ${route}` };
+    // Paths are written under the build folder's own name (`.next-e2e/static/…`).
+    const chunks = entry.firstLoadChunkPaths
+      .map((chunk) => chunk.split("/").slice(1).join("/"))
+      .filter((chunk) => (read(chunk) ?? "").includes(LISTING_CONTROLS_MARKER));
+    byRoute.set(route, chunks);
+  }
+  return { byRoute };
+}
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -296,6 +335,25 @@ export function checkBundles(distDir, given) {
     } else if (![...reachable(distDir, [...editor, ...runtime], read)].some(holdsEditorText)) {
       problems.push(
         `the editor route's chunks hold none of the ${EDITOR_NAMESPACE} messages: update the markers`,
+      );
+    }
+  }
+  const listing = listingControlChunks(distDir, read);
+  if ("problem" in listing) {
+    problems.push(listing.problem);
+  } else {
+    for (const [route, chunks] of listing.byRoute) {
+      if (chunks.length !== 1) {
+        problems.push(
+          `${route} loads the listing's controls (${LISTING_CONTROLS_MARKER}) from ${chunks.length} chunks${chunks.length ? `: ${chunks.join(", ")}` : ": update the marker"}`,
+        );
+      }
+    }
+    const shared = new Set([...listing.byRoute.values()].flat());
+    if (shared.size > 1) {
+      const where = [...listing.byRoute].map(([route, chunks]) => `${route}: ${chunks.join(", ")}`);
+      problems.push(
+        `the listing's controls are built ${shared.size} times (${where.join("; ")}): a route's client modules differ from the others' by one, so Turbopack gave it its own copy (D-193)`,
       );
     }
   }

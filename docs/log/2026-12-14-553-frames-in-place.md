@@ -66,5 +66,20 @@
   - `tests/unit/navigation-pending.test.tsx`: 3 cases.
   - The `next/link` mocks of nine unit test files gained `useLinkStatus`.
   - `check:local --commit` passed (1804 tests).
-- **Bytes:** the Link wrapper's chunk is +147 gzipped (9,460 → 9,607). The stylesheet is about +128 gzipped (its rules stripped from the built stylesheet and recompressed). The bundle budgets run in CI's `design` job: no Docker browser here.
+- **Bytes:** the Link wrapper's chunk is +147 gzipped (9,460 → 9,607). The stylesheet is about +128 gzipped (its rules stripped from the built stylesheet and recompressed). I first reported "about 280 bytes" for the whole change; that missed the duplicate below.
 - **Found on the way:** a hover's full prefetch on a server that has not rendered the URL carries only the route's App Shell (#153), and the count's page segment can answer after the listing's. Either way the click waits and the line rightly shows; the test waits for both segments.
+
+**The listing's controls built twice (design job, `/cart` 283.6 KB > 280).**
+- **Cause:** taking the frame's placeholder out of the category layout dropped the layout's import of `FiltersSpace`. Turbopack then built the layout its own copy of the listing's controls: chunk `2kufnnyvxrdq3`, the same module ids as `3bgqv79j3qs6z` minus that one module, which went into a 772 B chunk of its own.
+- **Cost:** about 6.2 KB on every category page and on any page whose links fully prefetch a category.
+- **Measured** (fixture-origin build, the design test's own method: script `encodedDataLength`, one cold load at 390 × 844; it reproduces CI's 283.6 exactly):
+  - branch against `main` 4735da5: `/cart` 283.6 against 277.4; home 258.4 against 252.9; category 274.8 against 268.5;
+  - with the fix: 277.5, 253.0 and 268.6.
+- **Fix:** a commented import of `filters-space` in the layout (the coordinator's choice; the empty cart's links were left as they are).
+- **Guard:** `check:bundles` now fails when the category, refine and search routes do not share one chunk for the controls. It fails the build without the import and passes `main`'s; 3 new unit cases.
+- **Headroom and pages:** D-193. The 404 page is already over 280 KB on `main` (289.2) and is not budget-checked.
+
+## Later
+
+- **The 404 page** loads 289 KB of script at 390 px on `main` and on this branch, over the 280 KB of the budgeted pages. No budget check covers it.
+- **A CI timeout, seen once:** `listing-canvas.spec.ts`'s facet test timed out once in CI on 45843bf (both tries) and passed on the job's re-run. Locally it passed every time, in two runs of the whole suite.

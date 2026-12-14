@@ -2619,5 +2619,18 @@ Known limits: the description is free text. A coordinator that edits it outside 
 - **The navigation progress line** (the owner, #553, 2026-12-14, in words, with no board: "Okay got it. lets try ur suggested approach and I will see how it goes", after reading the corrected cost; the approach as the coordinator put it to him: a 2 px line along the top edge of the window in the shop's accent colour, shown only while a click is loading and only after 0.2 s of waiting, static under reduced motion, nothing else on the page changes). It is the feedback the old page lacks while a click waits. It is built for every link through the Link wrapper, with Next.js's `useLinkStatus` (spec 07 section 4.2).
   - **"Accent colour"** is read as the shop's brand colour, `primary`: the design system's `accent` token is the grey hover surface.
   - **Measured** (fixture origin): shown 200 ms after a held click and gone when the page commits, for a category and a product; never on a click whose page was prefetched; full width and still under reduced motion.
-  - **Bytes:** about 280 gzipped. The Link wrapper's chunk is +147 (9,460 → 9,607), and the stylesheet about +128 (measured by stripping its rules from the built stylesheet).
+  - **Bytes:** the line's script is +147 gzipped (the Link wrapper's chunk, 9,460 → 9,607). Its stylesheet is about +128 (measured by stripping its rules from the built stylesheet).
+- **The listing's controls built twice, found by the design job's byte budget** (#603):
+  - **What happened:** taking the frame's placeholder out of the category layout also took out the layout's import of `product-grid`, and with it `FiltersSpace`. Turbopack builds one chunk per set of client modules an entry needs. The layout's set now differed from the listing views' by that one module, so it got its own copy of all the shared ones (the toolbar, filter drawer, sort control and count).
+  - **The cost:** about 6.2 KB more script on every category page, which loaded both copies, and on every page whose links fully prefetch a category. Pages with such a prefetch above the fold at 390 px: the home page (a collection), the product page, `/forgot-password`, the 404 page, search with no results, CMS pages and the empty cart. At 1440 px the header's "New In" adds almost every page. `/cart` went to 283.6 KB against its 280 KB budget.
+  - **The fix:** the layout imports `filters-space` without rendering it, so its set matches the views' again, with a comment saying why. Measured at 390 px, every page is then `main`'s size plus the line's 0.1–0.2 KB: `/cart` 277.5 KB (`main` 277.4), the category page 268.6 (268.5), the product page 268.6 (268.5), home 253.0 (252.9).
+  - **What guards it:** `check:bundles` fails when the category, its refine view and search do not load the listing's controls from one and the same chunk (`route-bundle-stats.json`'s first-load chunks), naming the cause. Measured: it fails a build without the import and passes `main`'s and this one's. The pages' byte budgets catch the cost.
+  - **Headroom at 390 px against 280 KB:**
+    - `/cart`: 2.5 KB;
+    - the category and product pages: 11.4 KB each;
+    - `/contact`: 9.2 KB;
+    - `/sign-in`: 17.9 KB (against 290);
+    - `/forgot-password`: 23.8 KB;
+    - home: 27.0 KB.
+  - **Not budgeted:** the 404 page is at 289.4 KB, already over 280 on `main` (289.2) and not measured by any budget check.
 - **A check this turns off, and what replaces it:** `instant = false` also turns off `next build`'s static-shell check for both routes (spec 00 rule 8's build half; Next.js's `instant` page). A request-time read outside a boundary there would leave the shell empty and still build. Measured: with `await connection()` in the category layout, `next build` passed. `check:shell-tags` now fails a build whose concrete category or product shell does not hold its page's heading written in place. It failed on that build's 29 category shells.
