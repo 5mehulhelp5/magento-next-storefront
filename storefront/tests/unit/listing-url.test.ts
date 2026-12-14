@@ -9,6 +9,7 @@ import {
 import {
   buildListingUrl,
   filterValue,
+  hasFilterParams,
   isRefined,
   lastListingPage,
   parseListingParams,
@@ -18,7 +19,7 @@ import {
   toMagentoFilter,
   toMagentoSort,
 } from "@/lib/catalog/listing-url";
-import { listingView, NON_FILTER_PARAMS } from "@/lib/catalog/request";
+import { hasListingParams } from "@/lib/catalog/request";
 
 const codes = ["price", "color", "size", "category_uid"];
 const options = { sorts: ["position", "name", "price"], defaultSort: "position" };
@@ -454,25 +455,27 @@ describe("indexing and pages", () => {
   });
 });
 
-// #577: the proxy picks the filtered refine view from the URL's names alone, so the names it takes
-// for a page and a sort must be the ones this module writes.
-describe("the proxy's listing view", () => {
-  it("knows the page and sort parameters by the names buildListingUrl writes", () => {
-    const url = new URL(
-      buildListingUrl("/c", {
-        page: 2,
-        sort: { field: "name", direction: "DESC" },
-        filters: {},
-      }),
-      "https://shop.example",
-    );
-    expect([...url.searchParams.keys()].sort()).toEqual([...NON_FILTER_PARAMS].sort());
-    expect(listingView(url.searchParams)).toBe("refine");
+// #577: the refine view's placeholder reserves the chips' row from the URL's names alone.
+describe("hasFilterParams", () => {
+  it("is false for a page, a sort and tracking parameters, which the proxy still sends to refine", () => {
+    const sorted = buildListingUrl("/c", {
+      page: 2,
+      sort: { field: "name", direction: "DESC" },
+      filters: {},
+    });
+    const search = new URL(`${sorted}&utm_source=x&gclid=1`, "https://shop.example").searchParams;
+    expect(hasFilterParams(search)).toBe(false);
+    expect(hasListingParams(search)).toBe(true);
   });
 
-  it("is the filtered view for any filter, and the default view for tracking alone", () => {
+  it("is true for any filter buildListingUrl writes", () => {
     const filtered = buildListingUrl("/c", { ...parse("color=4&sort=name"), page: 3 });
-    expect(listingView(new URL(filtered, "https://shop.example").searchParams)).toBe("filtered");
-    expect(listingView(new URLSearchParams("utm_source=x&gclid=1"))).toBe("default");
+    expect(hasFilterParams(new URL(filtered, "https://shop.example").searchParams)).toBe(true);
+  });
+
+  it("is false for tracking alone, which is the static view", () => {
+    const search = new URLSearchParams("utm_source=x&fbclid=1");
+    expect(hasFilterParams(search)).toBe(false);
+    expect(hasListingParams(search)).toBe(false);
   });
 });

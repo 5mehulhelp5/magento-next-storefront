@@ -284,18 +284,8 @@ describe("Magento's URL space", () => {
     expect(await run("/dresses?utm_source=x")).toMatchObject({
       rewrite: "/default/x-category/NQ?utm_source=x",
     });
-    expect(await run("/dresses?sort=name&dir=desc&p=2")).toMatchObject({
-      rewrite: "/default/x-category/NQ/refine?sort=name&dir=desc&p=2",
-    });
-  });
-
-  it("serves a filtered category URL the view whose shell reserves the chips' row (#577)", async () => {
-    routes.answer = { kind: "category", uid: "NQ==" };
     expect(await run("/dresses?color=1")).toMatchObject({
-      rewrite: "/default/x-category/NQ/refine/filtered?color=1",
-    });
-    expect(await run("/dresses?sort=name&color=1&utm_source=x")).toMatchObject({
-      rewrite: "/default/x-category/NQ/refine/filtered?sort=name&color=1&utm_source=x",
+      rewrite: "/default/x-category/NQ/refine?color=1",
     });
   });
 

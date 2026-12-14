@@ -87,20 +87,12 @@ export const ROUTES: readonly LeakRoute[] = [
   },
   {
     file: `${SHOP}/x-category/[uid]/refine/page.tsx`,
-    probes: [requestTime("/e2e/paging?sort=name&dir=desc")],
-  },
-  {
-    file: `${SHOP}/x-category/[uid]/refine/filtered/page.tsx`,
     probes: [requestTime("/e2e/paging?color=4")],
   },
   { file: `${SHOP}/x-category/[uid]/@count/page.tsx`, sameAs: `${SHOP}/x-category/[uid]/page.tsx` },
   {
     file: `${SHOP}/x-category/[uid]/@count/refine/page.tsx`,
     sameAs: `${SHOP}/x-category/[uid]/refine/page.tsx`,
-  },
-  {
-    file: `${SHOP}/x-category/[uid]/@count/refine/filtered/page.tsx`,
-    sameAs: `${SHOP}/x-category/[uid]/refine/filtered/page.tsx`,
   },
   { file: `${SHOP}/x-product/[urlKey]/page.tsx`, probes: PRODUCTS.map(requestTime) },
   { file: `${SHOP}/search/page.tsx`, probes: [requestTime("/search")] },

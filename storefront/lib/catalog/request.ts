@@ -8,6 +8,7 @@ import {
   entityIdFromUid,
   productTag,
 } from "@/lib/cache/tag-names";
+import { isTrackingParam } from "@/lib/catalog/tracking";
 import { env } from "@/lib/config/env";
 import { graphql } from "@/lib/graphql/gql";
 import type { RouteQuery } from "@/lib/graphql/graphql";
@@ -381,39 +382,11 @@ export async function resolveRoute(store: StoreContext, path: string): Promise<R
   return lookup;
 }
 
-const IGNORED_PARAMS = new Set([
-  "gclid",
-  "fbclid",
-  "msclkid",
-  "gad_source",
-  "ref",
-  "_ga",
-  "mc_cid",
-  "mc_eid",
-]);
-
-/**
- * The listing parameters that are not filters: the page, the sort and its direction, as
- * `lib/catalog/listing-url.ts` names them (that module is the browser's too, so it is not imported
- * here; tests/unit/listing-url.test.ts checks the two agree).
- */
-export const NON_FILTER_PARAMS: ReadonlySet<string> = new Set(["p", "sort", "dir"]);
-
-/**
- * The view of a category a query selects (spec 03, section 3.2): the default view without listing
- * parameters; the refine view for a page or a sort; the filtered refine view when anything else is
- * asked for, which the proxy takes to be a filter, so its shell reserves the chips' row (#577). A
- * category's filter codes are its listing's, which the proxy does not read: a parameter that turns
- * out not to be a filter gets the filtered view, whose reserved row then closes.
- */
-export function listingView(search: URLSearchParams): "default" | "refine" | "filtered" {
-  let view: "default" | "refine" = "default";
+export function hasListingParams(search: URLSearchParams): boolean {
   for (const name of search.keys()) {
-    if (name.startsWith("utm_") || IGNORED_PARAMS.has(name)) continue;
-    if (!NON_FILTER_PARAMS.has(name)) return "filtered";
-    view = "refine";
+    if (!isTrackingParam(name)) return true;
   }
-  return view;
+  return false;
 }
 
 // ---- The category route's internal path segment (spec 01, section 6; D-080) -------------------

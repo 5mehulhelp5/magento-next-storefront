@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { categoryParam, listingView, resolveRoute } from "@/lib/catalog/request";
+import { categoryParam, hasListingParams, resolveRoute } from "@/lib/catalog/request";
 import { env } from "@/lib/config/env";
 import {
   DOWNLOAD_PREFIX,
@@ -76,9 +76,6 @@ function hasFileExtension(pathname: string): boolean {
 
 // The design-system preview (spec 07, section 4): only with DESIGN_PREVIEW=1 on a local deployment.
 const DESIGN_PREVIEW_PATH = "/design-preview";
-
-/** A category view's route under `x-category/[uid]` (D-068; the filtered one reserves the chips, #577). */
-const CATEGORY_VIEWS = { default: "", refine: "/refine", filtered: "/refine/filtered" } as const;
 
 // Magento stores request paths decoded, so lookups and case folding work on the decoded path.
 function decodePath(pathname: string): string | null {
@@ -242,7 +239,7 @@ export async function proxy(request: NextRequest) {
     case "product":
       return rewrite(request, store, `/x-product/${encodeURIComponent(route.urlKey)}`);
     case "category": {
-      const view = CATEGORY_VIEWS[listingView(request.nextUrl.searchParams)];
+      const view = hasListingParams(request.nextUrl.searchParams) ? "/refine" : "";
       return rewrite(request, store, `/x-category/${categoryParam(route.uid)}${view}`);
     }
     case "cms":

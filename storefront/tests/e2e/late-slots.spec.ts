@@ -51,9 +51,9 @@ const CASES = [
     after: CATEGORY_FRAME,
   },
   {
-    // A sort has no chips, and its refine view reserves no row for them: the grid stays put too.
-    name: "a sorted listing without chips",
-    path: "/e2e/paging?sort=name&dir=desc",
+    // A page has no chips, and its refine view reserves no row for them: the grid stays put too.
+    name: "a paged listing without chips",
+    path: "/e2e/paging?p=2",
     slot: 'ul[data-slot="product-grid"]',
     follower: '[data-slot="product-grid"]',
     after: CATEGORY_FRAME,
@@ -109,6 +109,13 @@ async function held(browser: Browser, viewport: Viewport, path: string, selector
 async function loaded(browser: Browser, viewport: Viewport, path: string, selectors: Selectors) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
+  // Only the page itself: a listing's cards would prefetch product pages, warming entries that the
+  // cached-document and hole tests (tests/e2e/fixture-origin/) keep cold.
+  const own = new URL(path, "http://localhost").pathname;
+  await page.route(
+    (url) => url.searchParams.has("_rsc") && url.pathname !== own,
+    (route) => route.abort(),
+  );
   await page.goto(path);
   await expect(page.locator(selectors.slot).first()).toBeVisible({ timeout: 15_000 });
   await page.evaluate(

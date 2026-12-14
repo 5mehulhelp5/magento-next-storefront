@@ -1,4 +1,6 @@
-import { ActiveFiltersSpace } from "@/components/listing/active-filters";
+import { Suspense } from "react";
+
+import { FiltersSpace } from "@/components/listing/filters-space";
 import { ProductCard } from "@/components/listing/product-card";
 import { Hole } from "@/components/shell/hole";
 import { LISTING_FIRST_ROW as FIRST_ROW } from "@/lib/catalog/listing";
@@ -102,16 +104,17 @@ export function ProductGridView({
 }
 
 /**
- * A refine view's results not yet read. `filtered` (#577): the row of the active filters' chips is
- * kept free (`ActiveFiltersSpace`), as the results lay it out (one row of chips and
- * `ListingPending`'s gap), above the cards, so the chips arrive without moving the grid. Only
- * filtered pages reserve it, the owner's choice; a page or a sort reserves none.
+ * A refine view's results not yet read (#577, D-188): above the cards, the active filters' row kept
+ * free when the URL asks for a filter (`FiltersSpace`), as the results lay it out (one row of chips
+ * and `ListingPending`'s gap), so the chips arrive without moving the grid. A page or a sort
+ * reserves nothing: the owner chose to reserve the row on filtered pages only.
  */
-export function RefineGridPlaceholder({ count, filtered }: { count: number; filtered: boolean }) {
-  if (!filtered) return <ListingGridPlaceholder count={count} />;
+export function RefineGridPlaceholder({ count }: { count: number }) {
   return (
     <div className="flex flex-col gap-5">
-      <ActiveFiltersSpace />
+      <Suspense fallback={null}>
+        <FiltersSpace />
+      </Suspense>
       <ListingGridPlaceholder count={count} />
     </div>
   );
