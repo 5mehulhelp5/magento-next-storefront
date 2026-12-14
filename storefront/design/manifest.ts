@@ -3724,7 +3724,11 @@ export const BOARDS: Board[] = [
     1199,
     "light",
     true,
-    accountCardBoard("/sign-in", ["sign-in-sending"], "sign-in", 2, { mask: SPINNER_MASK }),
+    {
+      ...accountCardBoard("/sign-in", ["sign-in-sending"], "sign-in", 2, { mask: SPINNER_MASK }),
+      // The whole board's picture takes only the board's own masks, not a region's.
+      mask: SPINNER_MASK,
+    },
   ),
   board(
     "Register.dc.html",
