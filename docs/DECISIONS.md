@@ -2520,3 +2520,15 @@ Rejected:
 - **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
+
+## D-187 · 2026-12-14 · Accepted · Owner (option B on #577, 2026-12-14), Claude (how it is built; #577; no D-number was reserved in the brief, and none is taken by an open pull request)
+
+**A category URL with a filter has a refine route of its own, `x-category/[uid]/refine/filtered`, whose placeholder keeps the active filters' row free; a page or a sort keeps `refine`, which reserves nothing.** The skeleton audit (#548) measured the grid moving 52 px when a filtered refine view's chips arrived: the refine route's shell is prerendered before any URL exists, so its placeholder could not know whether chips would come. The proxy can: `listingView(search)` in `lib/catalog/request.ts` returns `"default"`, `"refine"` (only `p`, `sort`, `dir` besides tracking parameters) or `"filtered"` (anything else), and the proxy rewrites to the matching route. Both refine pages are the same component (`components/category/refine-view.tsx`, `RefineView`) with their own fallback (`RefineGridPlaceholder`), and both count slots the same (`components/category/refine-count.tsx`). The `[uid]` layout is shared, so a filter click from the default view or another refine view keeps the header and the filter panel mounted (D-068). The chips' own hole inside the results reserves the same row (`ActiveFiltersSpace`), since React may reveal it after the grid. The reserved row draws nothing: the owner chose to reserve its space on filtered pages only.
+
+Rejected:
+- **Always reserving the row on the refine route (option A):** a page or a sort has no chips, and its band would close when the results arrive, moving the grid up instead.
+- **Moving the chips beside the toolbar's count (option C):** a change to the Category and Search boards.
+- **A dynamic segment (`refine/[view]`):** the refine route has no static parameters, so a segment read in its shell would leave the shell until a request generated it.
+
+Known limits: the proxy does not know a category's filter codes (they are its listing's aggregations), so a parameter that is not one gets the filtered view, whose empty row closes when the results arrive; a row of chips that wraps on a phone grows below the one row reserved; the layout's `CategoryFramePlaceholder`, shown on a full load before the frame is revealed, has no row, which #553 decides; the search's results (`ListingResults`, the same chips' hole) reserve the row once its page has rendered, but its page's own placeholder does not (#592).
+

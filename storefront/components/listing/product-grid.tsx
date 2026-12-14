@@ -1,3 +1,4 @@
+import { ActiveFiltersSpace } from "@/components/listing/active-filters";
 import { ProductCard } from "@/components/listing/product-card";
 import { Hole } from "@/components/shell/hole";
 import { LISTING_FIRST_ROW as FIRST_ROW } from "@/lib/catalog/listing";
@@ -97,6 +98,22 @@ export function ProductGridView({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * A refine view's results not yet read. `filtered` (#577): the row of the active filters' chips is
+ * kept free (`ActiveFiltersSpace`), as the results lay it out (one row of chips and
+ * `ListingPending`'s gap), above the cards, so the chips arrive without moving the grid. Only
+ * filtered pages reserve it, the owner's choice; a page or a sort reserves none.
+ */
+export function RefineGridPlaceholder({ count, filtered }: { count: number; filtered: boolean }) {
+  if (!filtered) return <ListingGridPlaceholder count={count} />;
+  return (
+    <div className="flex flex-col gap-5">
+      <ActiveFiltersSpace />
+      <ListingGridPlaceholder count={count} />
+    </div>
   );
 }
 

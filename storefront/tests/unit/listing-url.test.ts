@@ -18,6 +18,7 @@ import {
   toMagentoFilter,
   toMagentoSort,
 } from "@/lib/catalog/listing-url";
+import { listingView, NON_FILTER_PARAMS } from "@/lib/catalog/request";
 
 const codes = ["price", "color", "size", "category_uid"];
 const options = { sorts: ["position", "name", "price"], defaultSort: "position" };
@@ -450,5 +451,28 @@ describe("indexing and pages", () => {
     expect(lastListingPage(0, 24)).toBe(1);
     expect(lastListingPage(49, 24)).toBe(3);
     expect(lastListingPage(50_000, 24)).toBe(417);
+  });
+});
+
+// #577: the proxy picks the filtered refine view from the URL's names alone, so the names it takes
+// for a page and a sort must be the ones this module writes.
+describe("the proxy's listing view", () => {
+  it("knows the page and sort parameters by the names buildListingUrl writes", () => {
+    const url = new URL(
+      buildListingUrl("/c", {
+        page: 2,
+        sort: { field: "name", direction: "DESC" },
+        filters: {},
+      }),
+      "https://shop.example",
+    );
+    expect([...url.searchParams.keys()].sort()).toEqual([...NON_FILTER_PARAMS].sort());
+    expect(listingView(url.searchParams)).toBe("refine");
+  });
+
+  it("is the filtered view for any filter, and the default view for tracking alone", () => {
+    const filtered = buildListingUrl("/c", { ...parse("color=4&sort=name"), page: 3 });
+    expect(listingView(new URL(filtered, "https://shop.example").searchParams)).toBe("filtered");
+    expect(listingView(new URLSearchParams("utm_source=x&gclid=1"))).toBe("default");
   });
 });

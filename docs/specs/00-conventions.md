@@ -21,7 +21,8 @@ storefront/               the Next.js app (Vercel "Root Directory")
         page.tsx                          home
         x-product/[urlKey]/               product
         x-category/[uid]/                 category, default view
-        x-category/[uid]/refine/          category, request-time view
+        x-category/[uid]/refine/          category, request-time view (a page or a sort)
+        x-category/[uid]/refine/filtered/ category, request-time view with a filter (D-187)
         x-cms/[...identifier]/            CMS page
         x-design/                         design-system preview; the proxy serves it at /design-preview on a developer's machine only (spec 07, section 4)
         not-found-page                    rewrite target for 404; no route, so global-not-found.tsx answers it

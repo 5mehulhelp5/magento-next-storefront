@@ -1,4 +1,4 @@
-import { ActiveFilters } from "@/components/listing/active-filters";
+import { ActiveFilters, ActiveFiltersSpace } from "@/components/listing/active-filters";
 import { emptyMessage, ListingEmpty } from "@/components/listing/listing-empty";
 import { ListingLink, ListingPending } from "@/components/listing/listing-link";
 import { ListingPagination } from "@/components/listing/listing-pagination";
@@ -61,7 +61,8 @@ export function ListingResults({
       <ListingStatePublisher state={{ params, facets, totalCount: listing.totalCount }} />
       <ListingPending>
         {filtered && (
-          <Hole fallback={null}>
+          // Its row stays free while the chips are read (#577): React may reveal them after the grid.
+          <Hole fallback={<ActiveFiltersSpace />}>
             <ListingChips
               store={store}
               path={path}
