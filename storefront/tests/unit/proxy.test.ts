@@ -284,6 +284,10 @@ describe("Magento's URL space", () => {
     expect(await run("/dresses?utm_source=x")).toMatchObject({
       rewrite: "/default/x-category/NQ?utm_source=x",
     });
+    // A Google result link's tag is tracking too (#577 review): the static view.
+    expect(await run("/dresses?srsltid=AfmBOo")).toMatchObject({
+      rewrite: "/default/x-category/NQ?srsltid=AfmBOo",
+    });
     expect(await run("/dresses?color=1")).toMatchObject({
       rewrite: "/default/x-category/NQ/refine?color=1",
     });

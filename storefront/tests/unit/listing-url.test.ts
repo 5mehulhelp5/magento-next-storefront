@@ -474,7 +474,9 @@ describe("hasFilterParams", () => {
   });
 
   it("is false for tracking alone, which is the static view", () => {
-    const search = new URLSearchParams("utm_source=x&fbclid=1");
+    const search = new URLSearchParams(
+      "utm_source=x&fbclid=1&srsltid=a&gbraid=b&wbraid=c&_gl=d&dclid=e&ttclid=f&twclid=g&yclid=h&igshid=i",
+    );
     expect(hasFilterParams(search)).toBe(false);
     expect(hasListingParams(search)).toBe(false);
   });

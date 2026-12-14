@@ -3,14 +3,26 @@
 // Imports nothing, so the proxy's request module and the browser's listing code can both use it.
 
 const TRACKING_PARAMS = new Set([
+  // Google: Ads, Analytics and the organic and Merchant Center result links (`srsltid`).
   "gclid",
+  "gad_source",
+  "gbraid",
+  "wbraid",
+  "dclid",
+  "srsltid",
+  "_ga",
+  "_gl",
+  // Other ad networks and social sites.
   "fbclid",
   "msclkid",
-  "gad_source",
-  "ref",
-  "_ga",
+  "ttclid",
+  "twclid",
+  "yclid",
+  "igshid",
+  // Mailchimp, and a referrer tag.
   "mc_cid",
   "mc_eid",
+  "ref",
 ]);
 
 /** Whether a query parameter only tracks the visit. */
