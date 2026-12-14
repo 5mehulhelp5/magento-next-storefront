@@ -25,7 +25,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 | # | What | Where it hooks | Runs on | Risk | Drop? |
 |---|---|---|---|---|---|
 | A1 | Adobe's security patches (5 files) applied to `vendor/` | `git apply` of `magento/patches/series` over core code | every stack `cli/setup` runs on | medium: must be emptied on every upgrade | **No.** Security fixes Adobe ships only as files (D-125) |
-| A2 | `route` / `urlResolver`: loop guard, 404 page → `null`, home page at another path → 301 to `/` | **around** `UrlRewriteGraphQl\Model\Resolver\AbstractEntityUrl::resolve` | every shop (graphql) | medium: core's walk is private, so ours copies it | Loop guard: no (a loop holds a PHP worker until timeout). The 404/home answers are SEO choices the owner could revisit |
+| A2 | `route` / `urlResolver`: loop guard, 404 page → `null`, home page at another path → redirect to `/` (301 unless the rewrite has its own code) | **around** `UrlRewriteGraphQl\Model\Resolver\AbstractEntityUrl::resolve` | every shop (graphql) | medium: core's walk is private, so ours copies it | Loop guard: no (a loop holds a PHP worker until timeout). The 404/home answers are SEO choices the owner could revisit |
 | A3 | Saving a custom URL rewrite in a loop: skip core's cache clean | **around** `UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` | every shop, every area | medium | No, while loops can be saved: core never returns (P1-6) |
 | A4 | `cmsBlocks` by identifier: the store view's own block wins over All Store Views | **around** `CmsGraphQl\…\DataProvider\Block::getBlockByIdentifier` | every shop (graphql) | low–medium | Only if per-store-view slot blocks are given up (D-114, D-119) |
 | A5 | Admin CMS: slot blocks cannot lose their identifier or be deleted/unassigned while they are a store view's last one | observer on `cms_block_save_before` / `cms_block_delete_before` (admin) + **around** `Cms\…\Block\MassDelete::execute` | every shop (admin) | low | Yes technically; the shop could then lose its footer or announcement by accident |
@@ -85,7 +85,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 ### A3. Saving a custom URL rewrite that loops
 
 - **Stock 2.4.9:** `UrlRewrite::cleanEntitiesCache()` runs after a rewrite is saved or deleted. For a custom rewrite it follows the redirect chain from the target with no limit, so saving the second rewrite of a loop never returns (measured in P1-6; `HeadlessGraphQl/README.md`, "Saving a custom rewrite").
-- **Ours:** `Plugin/UrlRewriteCacheClean.php`, an **around** plugin on `Magento\UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` in every area (`HeadlessGraphQl/etc/di.xml:5`). It calls core unchanged for every non-custom rewrite and for a chain within the limit (`:36-37`, `:58-59`). Only when the walk from the new or the former target exceeds `MAX_HOPS` does it skip core. Then it cleans the entity the other walk ends on, with core's entity-to-tag map (`etc/di.xml:7-15`; cleaning at `:61-69`), and logs the loop (`:47-54`).
+- **Ours:** `Plugin/UrlRewriteCacheClean.php`, an **around** plugin on `Magento\UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` in every area (`HeadlessGraphQl/etc/di.xml:5`). It calls core unchanged for every non-custom rewrite and for a chain within the limit (`:36-37`, `:58-59`). Only when the walk from the new or the former target exceeds `MAX_HOPS` does it skip core. Then it cleans the entity of each walk that ends, with core's entity-to-tag map. A former target is walked only when `target_path` changed (`:40-42`), and a looping walk ends on no entity (`Model/RewriteChain.php:66`). So when no walk ends, nothing is cleaned and core's clean is skipped too. The map is in `etc/di.xml:7-15`, the cleaning at `:61-69`, and the loop is logged at `:47-54`.
 - **Why:** P1-6. The E2E fixtures save a loop on purpose, and an admin can too.
 - **Runs on:** every shop, every area (admin, import, CLI).
 - **Upgrade risk:** medium. The plugin depends on the method's name, on its being public, and on core's tag map.
@@ -161,7 +161,7 @@ Unless its row says otherwise, every value below is written with `bin/magento co
 |---|---|---|---|
 | `web/{unsecure,secure}/base_url` (241-242) | install's URL | the API host | headless: Magento's own URL is the API |
 | `web/*/base_link_url`, store `default` (243-244) | the base URL | **the storefront's origin** | links in e-mails and sitemaps point at the shop (spec 08 §2) |
-| `web/*/base_media_url`, store `default` (245-246) | `{{unsecure_base_url}}media/` | API host `media/` | media served by Magento |
+| `web/*/base_media_url`, store `default` (245-246) | `{{unsecure_base_url}}media/` / `{{secure_base_url}}media/` | API host `media/` | media served by Magento |
 | `admin/url/custom`, `use_custom` (247-248), admin store's base URLs (252-254) | off | the admin host | admin on its own host; edge refuses admin paths on the API host |
 | `graphql/session/disable` (255) | 0 | 1 | no PHP session per POST; checked to break none of the storefront's operations (spec 08 §2.3, P0-7) |
 | `system/full_page_cache/caching_application` (256) | 1 (built-in) | 2 (Varnish) | spec 08 §2 |

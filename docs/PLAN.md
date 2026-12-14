@@ -184,4 +184,5 @@ Next.js has shipped several security fixes for Cache Components between Septembe
 | [15-sample-data-inventory](research/15-sample-data-inventory.md) | What Magento's sample data covers, for the demo catalogue |
 | [16-project-audit](research/16-project-audit.md) | The project audit of 2026-11-27 |
 | [17-best-practices-2026](research/17-best-practices-2026.md) | Current practice compared with the project, per area, with a top 10 (2026-11-27) |
+| [18-magento-additions](research/18-magento-additions.md) | Every addition of ours to Magento 2.4.9, what it changes and its upgrade risk (#551, 2026-12-13) |
 | [loading-skeletons](research/loading-skeletons.md) | Loading placeholders (DS-12, D-113) |
