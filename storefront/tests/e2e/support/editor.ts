@@ -222,7 +222,13 @@ export async function canvasAtRest(page: Page): Promise<void> {
         const frame = root?.parentElement;
         const layout = document.querySelector<HTMLElement>('[class*="PuckLayout-inner"]');
         if (!root || !frame || !layout) return false;
-        if (layout.style.getPropertyValue("--puck-user-sidebar-right-width") === "") return false;
+        // The panel's width is applied, and laid out: the grid's last column has it (no transition
+        // or later frame still between the two).
+        const panel = layout.style.getPropertyValue("--puck-user-sidebar-right-width").trim();
+        if (panel === "") return false;
+        const columns = getComputedStyle(layout).gridTemplateColumns.trim().split(/\s+/);
+        if (parseFloat(columns[columns.length - 1]) !== parseFloat(panel)) return false;
+        if (layout.getAnimations({ subtree: false }).length > 0) return false;
         const style = getComputedStyle(frame);
         const content =
           frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
