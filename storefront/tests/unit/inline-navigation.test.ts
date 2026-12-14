@@ -34,7 +34,7 @@ describe("getInlineNavigation", () => {
     magento.mockRejectedValueOnce(new Error("Magento unavailable"));
     await expect(getInlineNavigation(store)).resolves.toBeNull();
     expect(cacheLife).toHaveBeenLastCalledWith({ stale: 300, revalidate: 60, expire: 300 });
-    expect(cacheTag).toHaveBeenCalled();
+    expect(cacheTag.mock.calls.flat()).toContain("nav:default");
   });
 
   it("throws what is not a transient failure, as every cached read does", async () => {

@@ -83,7 +83,7 @@ test("the announcement bar and the footer's columns are on every shop page", asy
 // categories, not the block's.
 test("the footer's CMS pages all answer 200 with their tree", async ({ page, request }) => {
   await page.goto("/e2e-simple");
-  // The footer's columns are holes, which React may reveal after the load event.
+  // The footer's columns are in the static shell, in place (#571): no hole is left in them to reveal.
   await expect(page.locator('[data-slot="footer-columns"] template')).toHaveCount(0);
   const hrefs = await page
     .locator('[data-slot="footer-columns"] > :not(:first-child) a[href^="/"]')

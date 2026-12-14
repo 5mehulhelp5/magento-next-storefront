@@ -44,7 +44,7 @@ function differences(held: Record<string, Box | null>, settled: Record<string, B
   for (const [key, was] of Object.entries(held)) {
     const now = settled[key];
     if (!was || !now) {
-      lines.push(`${key} ${was ? "gone" : "missing"} in the shell`);
+      lines.push(`${key} ${was ? "gone once settled" : "missing in the shell"}`);
       continue;
     }
     for (const property of ["x", "y", "width", "height"] as const) {
