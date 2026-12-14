@@ -199,12 +199,17 @@ The options, as #554 lists them:
 - **A. A hint of the state the browser last saw.** This is D-123's `sf_cart_lines`, for the account. The browser writes one small cookie of counts after a page shows, for example orders 4, addresses 3, wishlist 0, downloads 3. The server reads it on a full load, and the browser reads it on a client navigation, as `readCartLinesHint` does.
   - It is the customer's own counts in their own browser. It never enters a cached function (rule 1), is written only for a signed-in customer (D-181: no cookie for an anonymous visitor), and is removed at sign-out.
   - A stale hint shows the wrong count, as the cart's does.
-  - Of the options, only A lets a full load draw the right count.
+  - **What it can and cannot reach.** Each account page's placeholder is a `Hole` fallback prerendered in the static shell, for example `<Hole fallback={<WishlistView wishlist={null} … />}>`, so no cookie reaches it. A hint is readable only inside the request-time hole. A full load is therefore the cart's two steps: the shell's placeholder with no hint, then the hinted placeholder, then the content. Section 3.4 measured that pattern on the cart at +468 / +526 px and CLS up to 0.145. A draws the right count on a client navigation, and in the second step of a full load, never at a full load's first paint.
 - **B. A placeholder neutral to both states:** one "loading" region. The owner rejected this for the shop (D-123: "one big blured box is not same as content"). It is used here only for the newsletter switch, where the two states share one box.
 - **C. A layout where the empty and filled states share their frame.** The empty state is drawn in the box of the first item. With A, the placeholder is exact for a count it has seen; without A, it is exact for an empty list or one item, and only items after the first may push what is below. This is a design change on the Account boards (section 7.2).
 - **D. Keep the previous view during navigation.** This is already how a prefetched navigation into a cached page behaves (#553 (c) and (d)). An account page is request-time, so a click shows its placeholder until the customer's read answers. Keeping the old page for the whole read would make the menu feel unresponsive for 0.3–1 s on staging. Not proposed.
 
-**Recommended: A + C for the lists, B for the newsletter switch, the rest unchanged.** A without C leaves the first visit and a stale hint shifting; C without A leaves every list with more than one item shifting below its first item.
+**Recommended for the lists: C in the shell, A after it, and the cart's minimum height.**
+- The shell's fallback draws option C's one-item box: one item, or the empty state in that same box.
+- The hinted step (A) then draws the customer's count, and so does a client navigation.
+- The list region keeps the first-viewport minimum height proposed for the cart and search (the `svh` calc, #570), so a step from one item to the hinted count, or from either to the content, happens below the fold.
+
+B for the newsletter switch, the rest unchanged. Without the minimum height, A + C still shifts on a full load whenever the hinted count differs from one. Without A, every list with more than one item grows below its first item on each visit, including client navigations.
 
 ## 6. Proposal: one skeleton system
 
@@ -424,6 +429,6 @@ That is 31 board files (each its own `.dc.html` in `design/manifest.ts`) with a 
 
 1. Approve the primitives, their look (round-ended bars `0.6em` tall, varied widths) and the seven rules: sections 6.1 and 6.2.
 2. Approve the design-system edits (7.1) and the boards' `loading` states (7.2), or have the design chat draw them.
-3. For #554: A + C for the lists (a counts hint written by the browser for signed-in customers, and empty states in the box of one item), B for the newsletter switch, as section 5.2.
+3. For #554: for the lists, C in the shell (one item, or the empty state in its box), A after it (a counts hint written by the browser for signed-in customers, read in the hole and on client navigations), and the first-viewport minimum height; B for the newsletter switch; as section 5.2.
 4. Whether `muted` stays the fill (6.3), or the shapes should be darker. That would need a new token.
 5. #553's choice decides whether the Category and Product boards draw a whole-frame loading state (option 2) or only their holes (option 1).
