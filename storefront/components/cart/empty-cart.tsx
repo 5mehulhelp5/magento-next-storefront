@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { ProductCard } from "@/components/listing/product-card";
 import { TopCategoryLinks } from "@/components/shell/not-found-view";
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { getCategoryListing, getNavigation } from "@/lib/catalog/server";
 import type { NavCategory, ProductTile } from "@/lib/catalog/types";
 import { IMAGE_SIZES } from "@/lib/image/sizes";
@@ -49,13 +50,7 @@ export async function EmptyCart({ store }: { store: StoreContext }) {
         <h2 className="heading m-0 text-xl">{t("cart.empty")}</h2>
         <p className="m-0 text-muted-foreground">
           {t("cart.signInBefore")}{" "}
-          {/* Not `textLinkVariants()`: the boards' text link with no 2 px
-              hover line: that line is the primitive's own, and no board draws it (#537). */}
-          <Link
-            href="/sign-in?next=%2Fcart"
-            prefetch="hover"
-            className="underline underline-offset-3 outline-none focus-visible:focus-ring"
-          >
+          <Link href="/sign-in?next=%2Fcart" prefetch="hover" className={textLinkVariants()}>
             {t("cart.signIn")}
           </Link>{" "}
           {t("cart.signInAfter")}
