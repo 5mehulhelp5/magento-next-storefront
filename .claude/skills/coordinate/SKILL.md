@@ -43,7 +43,7 @@ Rank by `WORKFLOW` section 9:
 ## Start the sessions
 
 - Each task session is a new cloud session with a fresh context, on Opus unless the owner said otherwise. In this claude.ai project that is a new thread, and only the project chat's coordinator can start one. When you are that coordinator, start one thread per task with its brief. When you run in a thread (a scheduled run included), send the coordinator one message per task (`message_coordinator`, or whatever tool reaches the project chat) asking for a thread with that brief, and record the request in "Duet state"; without such a tool, put the batch on the owner inbox instead of starting it. Name each thread after its task.
-- Write its first message from the brief in `WORKFLOW` section 6: the task, its area and the other sessions' areas, what done looks like, its D-numbers and merge position, and the rules list, copied whole.
+- Write its first message from the brief in `WORKFLOW` section 6: the task, its area and the other sessions' areas, what done looks like, its D-numbers and merge position, and the rules list, copied whole. That list holds the owner's standing rules (D-185): a design change goes into the design first, and code only after the owner approves the design; Magento 2 core behaviour is not changed without the owner's approval. Every brief carries them.
 - `.claude/workflows/batch.js` is a desktop-app workflow: not from a cloud session.
 
 ## While they work
@@ -120,6 +120,7 @@ Every morning at 09:00 Tbilisi time (05:00 UTC), also on an empty day, post to t
 
 - Merge with a red or missing check, an open thread, a head behind `main`, or `duet-stop` on the inbox.
 - Merge a guarded pull request without its second review (D-173).
+- Merge a design change whose design the owner has not approved, or a change of Magento 2 core behaviour he has not approved (D-185; root `CLAUDE.md`, "The owner's standing rules"). A session that needs either gets "propose it on the issue (`needs-owner`, and `blocked` while the task waits)", and you add its line to the Owner inbox.
 - Approve a run that waits for the owner, should one ever wait again, or ask anyone but the owner to.
 - Commit to `main`, or push to a session's branch yourself.
 - Touch production, spend money, create accounts, or change DNS, secrets, environments or repository settings. A new Adobe patch reaching staging, rotating secrets and the admin's sign-in go to the owner inbox.
