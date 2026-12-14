@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { sellsOnline } from "@/lib/catalog/product-choice";
 import type { Product, ProductPrices } from "@/lib/catalog/types";
 import { htmlToText, pageSummary, summarise } from "@/lib/html/text";
 import type { SafeHtml } from "@/lib/html/sanitize";
@@ -158,6 +159,43 @@ describe("page metadata", () => {
   it("has no title when the store has neither a default title nor a name", () => {
     const bare: SiteSeo = { ...site, name: null, seo: { ...site.seo, defaultTitle: null } };
     expect(pageMetadata(bare, { title: null, description: "", path: "/" }).title).toBeUndefined();
+  });
+});
+
+describe("sellsOnline (the structured data's availability, #563)", () => {
+  it("is true for the products the page sells, with a buy box and its stock", () => {
+    expect(sellsOnline(product)).toBe(true);
+    expect(sellsOnline({ ...product, type: "virtual" })).toBe(true);
+    const configurable = {
+      ...product,
+      type: "configurable",
+      options: { kind: "configurable", options: [{} as never], variants: [] },
+    } as const;
+    expect(sellsOnline(configurable)).toBe(true);
+    const grouped = {
+      ...product,
+      type: "grouped",
+      options: { kind: "grouped", children: [{} as never] },
+    } as const;
+    expect(sellsOnline(grouped)).toBe(true);
+  });
+
+  it("is false where the page says not available online", () => {
+    expect(sellsOnline({ ...product, unsupportedOption: true })).toBe(false);
+    expect(sellsOnline({ ...product, type: "other" })).toBe(false);
+    const noOption = {
+      ...product,
+      type: "configurable",
+      options: { kind: "configurable", options: [], variants: [] },
+    } as const;
+    expect(sellsOnline(noOption)).toBe(false);
+    const noChild = {
+      ...product,
+      type: "grouped",
+      options: { kind: "grouped", children: [] },
+    } as const;
+    expect(sellsOnline(noChild)).toBe(false);
+    expect(sellsOnline({ ...product, type: "bundle", options: null })).toBe(false);
   });
 });
 

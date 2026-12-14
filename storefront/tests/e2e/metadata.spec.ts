@@ -184,6 +184,22 @@ test("a product page asks Magento for its stock once", async ({ request }, testI
   expect(await requestCount("ProductStock", variables)).toBeLessThanOrEqual(before + 1);
 });
 
+// A product the page does not sell online (a required file option, D-150) shows no stock, so its
+// structured data states no availability and the page asks Magento for no stock.
+test("a product not sold online has no availability and no stock read", async ({
+  request,
+}, testInfo) => {
+  const variables = { sku: "E2E-CUSTOM-FILE" };
+  const counted = testInfo.project.name === "fixture-origin";
+  const before = counted ? await requestCount("ProductStock", variables) : 0;
+  const html = await wholeDocument(request, "/e2e-custom-file");
+  expect(html).toContain(en.product.notAvailable);
+  expect(shownStock(html)).toEqual([]);
+  const offer = await productOffer(html);
+  expect(offer).not.toHaveProperty("availability");
+  if (counted) expect(await requestCount("ProductStock", variables)).toBe(before);
+});
+
 test("a category's default view is canonical, with a valid BreadcrumbList", async ({
   page,
   request,

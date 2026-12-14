@@ -3,6 +3,7 @@ import type {
   BundleOptions,
   DownloadableOptions,
   GroupedOptions,
+  Product,
   StockState,
 } from "@/lib/catalog/types";
 
@@ -192,4 +193,40 @@ export function downloadableState(
     if (!options.links.some((link) => chosen.has(link.uid))) return { kind: "choose" };
   }
   return { kind: "ready", stock: stock ? stock.own : null };
+}
+
+type ChoiceOptions = BundleOptions | GroupedOptions | DownloadableOptions;
+
+/** Whether Magento answered anything to choose: a product without it cannot be ordered here. */
+export function hasChoices(options: ChoiceOptions): boolean {
+  switch (options.kind) {
+    case "bundle":
+      return options.items.length > 0;
+    case "grouped":
+      return options.children.length > 0;
+    case "downloadable":
+      return options.links.length > 0;
+  }
+}
+
+/**
+ * Whether the product page offers the product for sale, with a buy box and its stock (spec 03,
+ * section 4): a simple or virtual product, a configurable one with an option to choose, or a
+ * bundle, grouped or downloadable one with something to choose, and no required custom option the
+ * storefront does not take (D-150). Otherwise the page shows "not available online", and its
+ * structured data states no availability (#563).
+ */
+export function sellsOnline(product: Product): boolean {
+  if (product.unsupportedOption) return false;
+  if (product.type === "simple" || product.type === "virtual") return true;
+  const options = product.options;
+  if (product.type === "configurable") {
+    return options?.kind === "configurable" && options.options.length > 0;
+  }
+  return (
+    options !== null &&
+    options.kind !== "configurable" &&
+    options.kind === product.type &&
+    hasChoices(options)
+  );
 }

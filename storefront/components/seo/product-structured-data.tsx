@@ -2,6 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { JsonLd } from "@/components/seo/json-ld";
+import { sellsOnline } from "@/lib/catalog/product-choice";
 import { getProductPrices, getProductStock } from "@/lib/catalog/server";
 import type { Product, ProductPrices, StockState } from "@/lib/catalog/types";
 import { env } from "@/lib/config/env";
@@ -56,8 +57,9 @@ export async function ProductStructuredData({
 
 /**
  * The `Product` entry, read at request time: the price is the one the shell's tags and the visible
- * price show, the availability the one the stock badge shows. A failed stock read leaves only the
- * availability out.
+ * price show, the availability the one the stock badge shows. A product the page does not sell
+ * online has no stock badge, so no availability and no stock read; a failed stock read leaves only
+ * the availability out.
  */
 async function ProductJsonLd({
   store,
@@ -68,7 +70,7 @@ async function ProductJsonLd({
   product: Product;
   priced: GuestPrice;
 }) {
-  const stock = await productStock(store, product.sku);
+  const stock = sellsOnline(product) ? await productStock(store, product.sku) : null;
   return (
     <JsonLd data={[productJsonLd({ origin: env.storefrontOrigin, product, ...priced, stock })]} />
   );
