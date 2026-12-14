@@ -195,3 +195,94 @@ test("removing the last line leaves the empty drawer", async ({ page }) => {
   await expect(drawer(page).getByRole("heading", { name: en.cart.empty })).toBeVisible();
   await expect(drawer(page).locator('[data-slot="cart-drawer-count"]')).toHaveText("0 items");
 });
+
+/** The layout-shift budget (spec 07 section 7). */
+const SHIFT_BUDGET = 0.01;
+/** How long the add's answer is held: Magento's add took 370–498 ms on staging (#546). */
+const ANSWER_HELD_MS = 800;
+
+for (const profile of [
+  { name: "a phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  { name: "the desktop", viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
+] as const) {
+  test(`Magento's answer to the drawer's first add brings the cart without moving it, on ${profile.name} (#584)`, async ({
+    browser,
+  }) => {
+    const { name: _, ...options } = profile;
+    const context = await browser.newContext(options);
+    await setCartCookie(context, "e2e-board-drawer");
+    const page = await context.newPage();
+    // The recording of the board cart's summary was refreshed after the add, so it counts the
+    // dress already (#589); the cart had two lines and three items before it (`fixtures.resetCarts`).
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
+      const response = await route.fetch();
+      const body = await response.text();
+      await route.fulfill({
+        response,
+        body: body.includes('"lineCount":3')
+          ? body.replace('"itemCount":4', '"itemCount":3').replace('"lineCount":3', '"lineCount":2')
+          : body,
+      });
+    });
+    // The "Added to cart" notice's own push is #546's (a toast takes it out of the flow): it is
+    // taken out of the flow here, so this measures only the cart's arrival.
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const style = document.createElement("style");
+        style.textContent =
+          '[data-slot="cart-announcement"] { position: absolute !important; visibility: hidden !important; }';
+        document.head.append(style);
+      });
+    });
+    await page.goto(DRESS);
+    await page.waitForLoadState("networkidle");
+    // The summary has answered: from here, only the add.
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.method() === "POST" && request.headers()["next-action"]) {
+        await new Promise((resolve) => setTimeout(resolve, ANSWER_HELD_MS));
+      }
+      await route.fallback();
+    });
+    await page.evaluate(() => {
+      const shifts: { value: number; sources: string[] }[] = [];
+      Object.assign(window, { __shifts: shifts });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as {
+          value: number;
+          sources: { node: Node | null }[];
+        }[]) {
+          shifts.push({
+            value: entry.value,
+            sources: entry.sources.map((source) =>
+              source.node instanceof Element
+                ? (source.node.closest("[data-slot]")?.getAttribute("data-slot") ?? "?")
+                : "?",
+            ),
+          });
+        }
+      }).observe({ type: "layout-shift" });
+    });
+    const coupon = drawer(page).locator('[data-slot="coupon"]');
+    await page.locator('[data-slot="add-to-cart"]:visible').click();
+    await expect(lines(page).first()).toHaveAttribute("data-pending", "true");
+    const before = await coupon.boundingBox();
+    await expect(drawer(page).locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
+    await expect(lines(page)).toHaveCount(3);
+    await expect(drawer(page).locator('[data-slot="cart-line-placeholder"]')).toHaveCount(0);
+    const after = await coupon.boundingBox();
+    // Two frames, so a shift of the answer's frame has been reported.
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const shifts = await page.evaluate(
+      () => (window as unknown as { __shifts: { value: number; sources: string[] }[] }).__shifts,
+    );
+    const total = shifts.reduce((sum, entry) => sum + entry.value, 0);
+    expect.soft(after?.y, "the coupon under the lines stays where it was").toBe(before?.y);
+    expect(total, `layout shifts: ${JSON.stringify(shifts)}`).toBeLessThanOrEqual(SHIFT_BUDGET);
+    await context.close();
+  });
+}

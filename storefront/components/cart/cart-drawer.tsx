@@ -3,7 +3,7 @@
 import { CircleAlertIcon, CircleCheckIcon, ShoppingBagIcon } from "lucide-react";
 import { use, useState } from "react";
 
-import { CartLineItem } from "@/components/cart/cart-line";
+import { CartLineItem, CartLinePlaceholder } from "@/components/cart/cart-line";
 import { useCart, useCartSnapshot, useCartSummary } from "@/components/cart/cart-provider";
 import { CartTotals } from "@/components/cart/cart-totals";
 import { CouponChips, CouponForm } from "@/components/cart/coupon";
@@ -31,7 +31,15 @@ export default function CartDrawer() {
   const updating = isUpdating(snapshot);
   const [couponOpen, setCouponOpen] = useState(false);
   // Before the page knows the cart, the count the browser read stands in for Magento's.
-  const count = viewCount(snapshot, useCartSummary()?.itemCount ?? null) ?? 0;
+  const summary = useCartSummary();
+  const count = viewCount(snapshot, summary?.itemCount ?? null) ?? 0;
+  // An add that opened the drawer before the page read the cart: Magento's answer brings the cart's
+  // other lines and its totals, so their boxes are held until it comes (#584). The summary's count
+  // is the lines before the add, which it is taken to add a line to.
+  const held =
+    snapshot.cart === null && snapshot.adding !== null && summary && !summary.failed
+      ? summary.lineCount
+      : 0;
   // A line Magento marks holds Checkout, as on the cart page (D-111).
   const attention = lines.some((line) => line.errors.length > 0 && line.failure === null);
   return (
@@ -52,9 +60,16 @@ export default function CartDrawer() {
           <>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <Announcement snapshot={snapshot} t={t} />
-              <ul data-slot="cart-lines" className="m-0 list-none px-4 py-0">
+              <ul
+                data-slot="cart-lines"
+                aria-busy={held > 0 || undefined}
+                className="m-0 list-none px-4 py-0"
+              >
                 {lines.map((line) => (
                   <CartLineItem key={line.uid || "adding"} line={line} compact />
+                ))}
+                {Array.from({ length: held }, (_, index) => (
+                  <CartLinePlaceholder key={`held-${index}`} compact />
                 ))}
               </ul>
               <Disclosure
@@ -76,10 +91,12 @@ export default function CartDrawer() {
                 <CouponChips />
               </div>
             </div>
-            <div className="flex flex-col gap-3 border-t bg-popover p-4">
-              {snapshot.cart && (
-                <CartTotals cart={snapshot.cart} updating={updating} money={money} page={false} />
-              )}
+            <div
+              aria-busy={snapshot.cart === null || undefined}
+              className="flex flex-col gap-3 border-t bg-popover p-4"
+            >
+              {/* Its box from the first frame: placeholders until Magento's answer brings the cart. */}
+              <CartTotals cart={snapshot.cart} updating={updating} money={money} page={false} />
               <p className="m-0 text-xs text-muted-foreground">{t("cart.taxNote")}</p>
               {updating || attention ? (
                 <Button disabled size="lg">

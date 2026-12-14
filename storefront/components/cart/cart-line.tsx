@@ -156,34 +156,59 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
 }
 
 /**
- * A page line whose product is not read yet (D-113): the line's frame and image box, which set its
- * height, the name, details and total as placeholders.
+ * A line whose product is not read yet: the line's frame and image box, which set its height, the
+ * name, details and total as placeholders. On the cart page (D-113), and in the drawer (`compact`)
+ * for the cart's other lines while Magento's answer to an add that opened it is on its way (#584).
  */
-export function CartLinePlaceholder() {
+export function CartLinePlaceholder({ compact = false }: { compact?: boolean }) {
+  const total = (
+    <span
+      data-slot="cart-line-total"
+      className={`figure font-medium whitespace-nowrap ${compact ? "text-sm" : ""}`}
+    >
+      <Placeholder chars={7} />
+    </span>
+  );
   return (
     <li
-      data-slot="cart-line"
-      className="grid grid-cols-[96px_minmax(0,1fr)] gap-4 border-b py-[18px]"
+      data-slot={compact ? "cart-line-placeholder" : "cart-line"}
+      className={
+        compact
+          ? "-mx-4 grid grid-cols-[72px_minmax(0,1fr)] gap-3 border-b px-4 py-4"
+          : "grid grid-cols-[96px_minmax(0,1fr)] gap-4 border-b py-[18px]"
+      }
     >
       <div
         data-slot="cart-line-image"
         aria-hidden="true"
         className="aspect-[4/5] w-full bg-muted"
       />
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span data-slot="cart-line-name" className="min-w-0 font-medium">
-              <Placeholder chars={22} />
-            </span>
-            <span data-slot="cart-line-details" className="text-xs text-muted-foreground">
+      <div className={`flex min-w-0 flex-col ${compact ? "gap-1.5" : "gap-2"}`}>
+        {compact ? (
+          <>
+            <div className="flex items-start gap-2">
+              <span data-slot="cart-line-name" className="min-w-0 flex-1 font-medium">
+                <Placeholder chars={16} />
+              </span>
+              {total}
+            </div>
+            <p data-slot="cart-line-details" className="m-0 text-xs text-muted-foreground">
               <Placeholder chars={18} />
-            </span>
+            </p>
+          </>
+        ) : (
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span data-slot="cart-line-name" className="min-w-0 font-medium">
+                <Placeholder chars={22} />
+              </span>
+              <span data-slot="cart-line-details" className="text-xs text-muted-foreground">
+                <Placeholder chars={18} />
+              </span>
+            </div>
+            {total}
           </div>
-          <span data-slot="cart-line-total" className="figure font-medium whitespace-nowrap">
-            <Placeholder chars={7} />
-          </span>
-        </div>
+        )}
       </div>
     </li>
   );
