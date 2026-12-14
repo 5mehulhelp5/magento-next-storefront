@@ -1,14 +1,18 @@
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
 import { invalid, jsonLdScripts, validateJsonLd } from "../support/structured-data";
+import { requestCount } from "./support/fixture-origin";
 import { readStaticShell } from "./support/static-shell";
 
 // Metadata and structured data (P2-9; spec 03, section 6 and check 6), in both projects: CI runs
-// them against the fixture origin. Everything is read from the static shell, so the metadata and
-// the JSON-LD are proven to be prerendered, not request-time. The JSON-LD is validated offline with
-// the pinned schema.org vocabulary (tests/support/structured-data.ts).
+// them against the fixture origin. The metadata and the BreadcrumbList are read from the static
+// shell, so they are proven to be prerendered, not request-time. A product's `Product` entry is a
+// request-time hole (#563): its availability is the stock badge's, so it is read from the whole
+// document, as a crawler gets it, and proven absent from the shell. The JSON-LD is validated
+// offline with the pinned schema.org vocabulary (tests/support/structured-data.ts).
 
 function head(html: string): string {
   return html.slice(0, html.indexOf("</head>"));
@@ -32,7 +36,42 @@ async function validStructuredData(html: string) {
   return items;
 }
 
-test("a product page's shell has its metadata and valid Product and BreadcrumbList data", async ({
+/** The whole document of `path`, its request-time holes included. */
+async function wholeDocument(request: APIRequestContext, path: string): Promise<string> {
+  const response = await request.get(path);
+  expect(response.status()).toBe(200);
+  return response.text();
+}
+
+type Offer = {
+  "@type": string;
+  price?: number;
+  lowPrice?: number;
+  highPrice?: number;
+  availability?: string;
+};
+
+/** The `Product` entry's offer in the whole document; exactly one `Product` entry. */
+async function productOffer(html: string): Promise<Offer> {
+  const products = (await validStructuredData(html)).filter((item) => item["@type"] === "Product");
+  expect(products).toHaveLength(1);
+  return products[0]!.offers as Offer;
+}
+
+/** The price the page shows: the final price of the product's price, not its placeholder's. */
+function shownPrice(html: string): number | null {
+  const value = /<div data-slot="product-price"[^>]*>[\s\S]*?<data value="([^"]+)"/.exec(html)?.[1];
+  return value === undefined ? null : Number(value);
+}
+
+/** The buy boxes' stock states in the document, the fallback's ("unknown") left out. */
+function shownStock(html: string): string[] {
+  return [...html.matchAll(/data-slot="buy-box" data-stock="([^"]+)"/g)]
+    .map((match) => match[1]!)
+    .filter((state) => state !== "unknown");
+}
+
+test("a product page's shell has its metadata and BreadcrumbList, its document a valid Product", async ({
   page,
   request,
 }) => {
@@ -52,8 +91,12 @@ test("a product page's shell has its metadata and valid Product and BreadcrumbLi
   expect(meta(html, "product:price:amount")).toMatch(/^\d+(\.\d+)?$/);
   expect(meta(html, "product:price:currency")).toBe("USD");
 
+  // The shell has the trail; the product, whose availability is read at request time, is not in it.
   const items = await validStructuredData(html);
-  const product = items.find((item) => item["@type"] === "Product");
+  expect(items.map((item) => item["@type"])).toEqual(["BreadcrumbList"]);
+  const product = jsonLdScripts(await wholeDocument(request, "/e2e-simple")).find(
+    (item) => item["@type"] === "Product",
+  );
   expect(product).toMatchObject({
     name: "E2E Simple",
     sku: "E2E-SIMPLE",
@@ -100,20 +143,61 @@ test("a product page's shell has its metadata and valid Product and BreadcrumbLi
 });
 
 test("a product whose price is a range is an AggregateOffer", async ({ request }) => {
-  const { html } = await readStaticShell(request, "/e2e-config", { warm: true });
-  const items = await validStructuredData(html);
-  const product = items.find((item) => item["@type"] === "Product");
-  expect(product?.offers).toMatchObject({ "@type": "AggregateOffer", priceCurrency: "USD" });
-  const offers = product?.offers as { lowPrice: number; highPrice: number } | undefined;
-  expect(offers?.highPrice).toBeGreaterThan(offers?.lowPrice ?? Infinity);
+  const offer = await productOffer(await wholeDocument(request, "/e2e-config"));
+  expect(offer).toMatchObject({ "@type": "AggregateOffer", priceCurrency: "USD" });
+  expect(offer.highPrice).toBeGreaterThan(offer.lowPrice ?? Infinity);
 });
 
-test("a sold-out product's offer is OutOfStock", async ({ request }) => {
-  const { html } = await readStaticShell(request, "/e2e-soldout", { warm: true });
-  const items = await validStructuredData(html);
-  expect(items.find((item) => item["@type"] === "Product")?.offers).toMatchObject({
-    availability: "https://schema.org/OutOfStock",
+// #563: crawlers read what the shopper sees. The availability is the stock badge's (the stock
+// entry, the same read in the same response), and the price the one the page shows, for a product
+// in stock, a sold-out one and a configurable one (whose buy box asks for options while in stock).
+for (const { path, availability, stock } of [
+  { path: "/e2e-simple", availability: "InStock", stock: ["in-stock", "low"] },
+  { path: "/e2e-soldout", availability: "OutOfStock", stock: ["sold-out"] },
+  { path: "/e2e-config", availability: "InStock", stock: [] },
+]) {
+  test(`${path}'s Product data says what the page shows`, async ({ request }) => {
+    const html = await wholeDocument(request, path);
+    const offer = await productOffer(html);
+    expect(offer.availability).toBe(`https://schema.org/${availability}`);
+    const shown = shownStock(html);
+    if (stock.length === 0) expect(shown).toEqual([]);
+    else for (const state of shown) expect(stock).toContain(state);
+    if (stock.length > 0) expect(shown.length).toBeGreaterThan(0);
+    expect(shown.includes("sold-out")).toBe(availability === "OutOfStock");
+    // A configurable product shows its lowest price ("From …") until an option is chosen.
+    expect(shownPrice(html)).toBe(
+      offer["@type"] === "AggregateOffer" ? offer.lowPrice : offer.price,
+    );
   });
+}
+
+// The Product hole reads the stock entry beside the stock box: Next.js joins the two invocations
+// of the cached read, so a page whose entry is missing or expired asks Magento for its stock once.
+// Counted by the fixture origin, per SKU; run alone, the entry is cold.
+test("a product page asks Magento for its stock once", async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== "fixture-origin", "counts requests at the fixture origin");
+  const variables = { sku: "E2E-SOLDOUT" };
+  const before = await requestCount("ProductStock", variables);
+  const offer = await productOffer(await wholeDocument(request, "/e2e-soldout"));
+  expect(offer.availability).toBe("https://schema.org/OutOfStock");
+  expect(await requestCount("ProductStock", variables)).toBeLessThanOrEqual(before + 1);
+});
+
+// A product the page does not sell online (a required file option, D-150) shows no stock, so its
+// structured data states no availability and the page asks Magento for no stock.
+test("a product not sold online has no availability and no stock read", async ({
+  request,
+}, testInfo) => {
+  const variables = { sku: "E2E-CUSTOM-FILE" };
+  const counted = testInfo.project.name === "fixture-origin";
+  const before = counted ? await requestCount("ProductStock", variables) : 0;
+  const html = await wholeDocument(request, "/e2e-custom-file");
+  expect(html).toContain(en.product.notAvailable);
+  expect(shownStock(html)).toEqual([]);
+  const offer = await productOffer(html);
+  expect(offer).not.toHaveProperty("availability");
+  if (counted) expect(await requestCount("ProductStock", variables)).toBe(before);
 });
 
 test("a category's default view is canonical, with a valid BreadcrumbList", async ({

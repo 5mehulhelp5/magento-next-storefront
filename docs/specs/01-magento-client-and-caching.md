@@ -96,7 +96,7 @@ The storefront's own copy: the bridge's `cat_c_p_<categoryId>` (section 5; tag t
 | `price` | 5 min | 5 min | 1 h | Guest price |
 | `cms` | 5 min | 1 day | 30 days | CMS pages and blocks, navigation |
 | `config` | 5 min | 1 h | 7 days | Store config, countries (the address form), product attribute metadata, brands; a city list with the Georgia pack (unscheduled, not built) |
-| `stock` | 30 s | 60 s | 2 min | Stock hole only. Deliberately too short to be prerendered. |
+| `stock` | 30 s | 60 s | 2 min | The stock hole, and the product's `Product` JSON-LD hole (D-186). Deliberately too short to be prerendered. |
 
 **How long a stale stock badge can live** (#550, D-183): on a page load, at most the `stock` profile's `expire`, **2 minutes after Magento's answer changes**. A client-side navigation, or Back and Forward, can show a page the browser's router kept for up to the profile's `stale` (30 s) on top of that (not measured). An entry is never served past `expire`; one older than `revalidate` (60 s) is served once more while it is read again. A stock save also sends the product's tags through the bridge (section 5), which ends the entry sooner; the 2 minutes are the bound when no webhook arrives (`tests/e2e/stock.spec.ts` and `tests/e2e/magento/stock-agreement.spec.ts` measure it with no bridge). Magento's own answer (`stock_status`, MSI's salability) changes at a stock save; after an order takes the last salable unit, it changes once MSI's salability update has run (a queue consumer that cron starts every minute), while the cart's `errors` see the reservation at once. The cart is never cached, so it is never stale.
 
