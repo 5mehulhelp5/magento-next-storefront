@@ -326,7 +326,14 @@ The reduced-motion rule at line 355 already stops them.
 
 **`components/bundle.js`:**
 - Add `SkeletonText`, `SkeletonHeading`, `SkeletonFigure`, `SkeletonImage`, `SkeletonButton`, `SkeletonIcon`, `SkeletonBadge` and `SkeletonRow`, each rendering the classes above with `aria-hidden="true"`, and export them on `window.NorthLoom` beside `Skeleton`.
-- Rebuild `ProductCardSkeleton` from them: `SkeletonImage` 4:5, then `SkeletonText width="70%"` (the name) and `SkeletonText width="50%"` (the details) in `text-sm` and `text-xs`, then `SkeletonFigure width={7}` in the foot.
+- Rebuild `ProductCardSkeleton` from the card's own parts (`ProductCard` in `bundle.js`):
+  - `SkeletonImage` 4:5;
+  - the swatch row: a row of five `SkeletonBadge shape="pill"` at the swatch's 12 px size;
+  - the name: `SkeletonText lines={2}` in its 14/20 type, the last line 60 %, because the name is unclamped and often wraps;
+  - the attribute line: `SkeletonText` in `nl-card-attrs` type;
+  - the foot: `SkeletonFigure width={7}` for the `Price`, and a `SkeletonBadge` for the `StockBadge`.
+
+  This is the tallest card the parts allow. A loaded card without swatches, with a one-line name or with no attributes is shorter, but a card stretches to its grid row's height, so the row shrinks only when every card in it is shorter. That shrink is below the region, or the footer, which D-123 allows for a placeholder whose count is unknown; #570's minimum height keeps it out of view on search. The stock badge sits in the foot's line beside the price and adds no height. The code's `ProductCardPlaceholder` (name, attribute and price, one line each) follows the same composition in step 3.
 
 This replaces the four bars of 12, 14, 14 and 12 px and the two 20 px foot bars it draws today, which are not the card's own lines.
 
