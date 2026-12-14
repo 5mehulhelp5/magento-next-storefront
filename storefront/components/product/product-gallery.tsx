@@ -12,6 +12,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import type { CatalogImage, ConfigurableOptions } from "@/lib/catalog/types";
 import { selectionImage } from "@/lib/catalog/variant-selection";
 import { IMAGE_SIZES } from "@/lib/image/sizes";
+import { sameImageFile } from "@/lib/image/url";
 
 // The full-screen view's code loads on its first open (spec 11 section 1.1), never with the page:
 // React.lazy, not next/dynamic, as nothing of it is in the server's HTML (spec 00 section 3.1).
@@ -153,7 +154,12 @@ export function GalleryView({
   // The card's picture, already in the browser's cache, shown at once in place of the main image
   // while its own (larger) file loads, so the box is never empty after the morph; it goes once that
   // file has loaded. First in the box, so the morph sees a decoded image.
-  const interim = !pending && current === 0 && !loaded ? (target?.from ?? null) : null;
+  // Only when the card's picture is the gallery's first image: a product's `small_image` (the card's)
+  // can be another picture than its base image (the gallery's first), and then the gallery shows its
+  // own as before rather than swap pictures.
+  const sameFile =
+    target?.image != null && images[0] !== undefined && sameImageFile(target.image, images[0].url);
+  const interim = !pending && current === 0 && !loaded && sameFile ? (target?.from ?? null) : null;
   const main = (
     <span data-slot="gallery-image" className={SLOT}>
       {interim && (

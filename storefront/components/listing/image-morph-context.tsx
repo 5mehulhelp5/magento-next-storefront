@@ -17,10 +17,15 @@ type Morph = {
   readonly at: number;
   /** The card's image as the browser loaded it (its `currentSrc`), or null if it has none. */
   readonly from: string | null;
+  /** The card's image as Magento names it (its `small_image`), to compare with the gallery's. */
+  readonly image: string | null;
 };
 
-/** The gallery's side of a morph: the card's image, which the gallery shows until its own loads. */
-export type MorphTarget = { readonly from: string | null };
+/**
+ * The gallery's side of a morph: the card's image as loaded (`from`), which the gallery shows until
+ * its own loads, and as Magento names it (`image`), so it does so only for the same file.
+ */
+export type MorphTarget = { readonly from: string | null; readonly image: string | null };
 
 type Value = {
   readonly morph: Morph | null;
@@ -68,7 +73,7 @@ export function useMorphTarget(name: string | undefined): MorphTarget | null {
   const { morph } = use(MorphContext);
   const [target] = useState(() =>
     name !== undefined && morph?.name === name && inMorphWindow(morph.at, performance.now())
-      ? { from: morph.from }
+      ? { from: morph.from, image: morph.image }
       : null,
   );
   return target;

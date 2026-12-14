@@ -4,14 +4,16 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-// The listing-to-product handoff (spec 07 section 8; #544, D-190), on the fixtures' `e2e/paging`
-// grid: after the card's morph the product page's main image is never an empty box. It shows the
+// The listing-to-product handoff (spec 07 section 8; #544, D-190), from a search result: after the card's morph the product page's main image is never an empty box. It shows the
 // card's picture at once and its own file once that has loaded.
 // The test serves the images itself: the fixture origin's media host does not resolve in the test
 // environment, so no image would load at all. Every image requested after the click (the gallery's
 // own, larger file) is held back, as a slow network would, so the card's picture has to stand in.
 
-const LISTING = "/e2e/paging";
+// The design system's morph check's pair (tests/design/interactions/morph.ts): a search result whose
+// card shows the same file as its gallery's first image.
+const LISTING = "/search?q=linen";
+const PRODUCT = "/linen-wrap-dress";
 /** A real JPEG, so the images decode. */
 const JPEG = readFileSync(path.join(process.cwd(), "tests/fixtures/media/hero-poster.jpg"));
 /** How long the gallery's own file is held back. */
@@ -58,19 +60,32 @@ test("after the morph the product page shows the card's picture at once, then it
   let clicked = false;
   await serveImages(page, () => clicked);
   await page.goto(LISTING, { waitUntil: "load" });
-  const link = page.locator('main [data-slot="product-grid"] [data-slot="product-card"] a').first();
-  const path = (await link.getAttribute("href"))!;
+  const link = page.locator(`article[data-slot="product-card"] a[href="${PRODUCT}"]`).first();
+  const path = PRODUCT;
   // Warm, as instant navigation assumes (link-prefetch.spec.ts): a product page never rendered
   // answers its first prefetch with the route's shell only while it renders.
   expect((await request.get(path)).ok()).toBe(true);
   expect((await request.get(path)).ok()).toBe(true);
   await page.reload({ waitUntil: "load" });
-  await link.hover();
-  await expect.poll(() => answered(page, path)).toBe(true);
-  await expect(page.locator('main [data-slot="product-grid"] img').first()).toHaveJSProperty(
-    "complete",
-    true,
+  // The card's image must be on screen: the link arms the morph only for a visible card.
+  await link.scrollIntoViewIfNeeded();
+  // The hover's full prefetch, down to the page's own segment: a response for the route's tree alone
+  // already counts as answered, and the page would then come too late to join the morph (#593).
+  const pageSegment = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === path &&
+      (response.request().headers()["next-router-segment-prefetch"] ?? "").endsWith("/__PAGE__"),
   );
+  await link.hover();
+  await pageSegment;
+  await page.waitForLoadState("networkidle");
+  expect(await answered(page, path)).toBe(true);
+  // The card's copy of its image, laid over it on hover, must have loaded: the morph runs only then.
+  await expect(
+    page.locator(
+      `article[data-slot="product-card"]:has(a[href="${PRODUCT}"]) [data-slot="product-card-image"] span[aria-hidden="true"] img`,
+    ),
+  ).toHaveJSProperty("complete", true);
 
   // Each frame from the click on: is the main image's box empty, or which picture does it show?
   await page.evaluate(() => {
@@ -104,7 +119,8 @@ test("after the morph the product page shows the card's picture at once, then it
     requestAnimationFrame(tick);
   });
   clicked = true;
-  await link.dispatchEvent("click");
+  // A real click, as the design system's morph check makes: the morph also ran for it there.
+  await link.click();
   await page.waitForURL((url) => url.pathname === path);
   const box = page.locator('main[data-template="product"] [data-slot="gallery-image"]');
   await expect(box.locator('[data-slot="gallery-interim"]')).toHaveCount(0, {

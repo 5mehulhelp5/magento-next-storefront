@@ -7,6 +7,7 @@
   - The card's link passes its image's `currentSrc` with the morph (`ImageMorphSource`, `image-morph-context.tsx`).
   - After the morph, the product page's main image shows that picture, which the browser already has, until its own file has loaded (`product-gallery.tsx`): a plain `<img>` first in the box, with the gallery's image transparent over it until its `load`.
   - Without a morph the gallery is unchanged.
+  - Only when the card's image is the same file as the gallery's first, compared by `sameImageFile`, Magento's image-cache copies set aside (review of #598). A `small_image` that is another picture than the base image leaves the gallery as before.
 - **Not built: the prefetch one screen ahead.** Three implementations measured worse than `main` (below), so the branch does not carry it. D-190 records the attempt, and #593 follows it up.
 - **Part 1 of #544:** the "640 requested twice" was an artifact of the test environment, not a bug (#544's comment):
   - images cannot load there (`ERR_NAME_NOT_RESOLVED`), and the `<img>` retried a failed preload;
@@ -16,7 +17,8 @@
 **How it was verified:**
 - **Unit:** `tests/unit/morph-handoff.test.tsx` (happy-dom) covers the card's picture first and in front, then the gallery's image alone after its `load`, and no interim picture without a morph or without a URL.
 - **`check:local --commit`:** passed, with 1795 tests.
-- **Browser, fixture origin:** `tests/e2e/listing-morph.spec.ts`, run in this cloud container with its Chromium 1243 headless shell (Playwright's pinned browser is not installed here) through a temporary copy that sets the executable.
+- **Browser, fixture origin, after #598's review:** the spec now uses the design system's morph pair, `/search?q=linen` → `/linen-wrap-dress`, whose card and gallery share a file. The `e2e/paging` products show Magento's placeholder files, `small_image.jpg` on the card and `image.jpg` in the gallery, two files. It also waits for the hover's page segment, and clicks for real, as the design check does: a dispatched click, or a click on the route tree's answer alone, did not run the morph on this pair, on `main` either. It passed 5 of 5 on the branch, and on `main`'s components it fails (the box stays `empty`).
+- **Browser, fixture origin (first version):** `tests/e2e/listing-morph.spec.ts`, run in this cloud container with its Chromium 1243 headless shell (Playwright's pinned browser is not installed here) through a temporary copy that sets the executable.
   - It passed 3 of 3 on the branch.
   - Against `main`'s components it failed: the box stayed `empty`.
   - It serves `/img/` itself, because the fixture origin's media host does not resolve.

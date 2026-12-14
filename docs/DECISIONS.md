@@ -2531,6 +2531,7 @@ Rejected:
   - `ImageMorphSource` passes `currentSrc` with the morph, and `useMorphTarget` returns it to the gallery as `from`.
   - The gallery draws a plain `<img>` with the card's exact URL, first in the main image's box, so the morph's check for a decoded image sees it. Its own image sits over it, transparent (`opacity-0`), and takes its place on load.
   - Nothing moves and no animation is added; the picture sharpens.
+  - Only for the same picture: the card shows Magento's `small_image`, the gallery leads with the base image, and an admin can give the two roles to different files. The card passes its image's Magento URL with the morph too, and the gallery uses the card's picture only when it is the same file as its own first image (`sameImageFile` in `lib/image/url.ts`, which compares the originals behind Magento's image-cache copies). Otherwise it shows its own image as before (review of #598).
   - Only after a morph, and only on the first image: without a morph (a full load, an unprefetched click) the gallery is as before. If the gallery's file never loads, the card's picture stays.
 - **Measured** (5 runs, mobile profile): the box is empty 0 ms after the morph (815 ms before); the card's picture is in place at about 0.36 s after the click, the gallery's own at about 1.4 s; no byte or LCP change.
 - **Rejected:**
