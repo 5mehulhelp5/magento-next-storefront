@@ -98,7 +98,7 @@ describe("the gallery after the card's morph", () => {
     expect(slot.querySelector("picture img")!.className).not.toContain("opacity-0");
   });
 
-  it("keeps the card's picture when its own file does not decode", async () => {
+  it("ends the card's picture also when decode() rejects, as its file has loaded", async () => {
     render(<Clicked from={CARD_URL}>{null}</Clicked>);
     render(
       <Clicked from={CARD_URL}>
@@ -107,10 +107,10 @@ describe("the gallery after the card's morph", () => {
     );
     const slot = container.querySelector('[data-slot="gallery-image"]')!;
     const own = slot.querySelector<HTMLImageElement>("picture img")!;
-    own.decode = () => Promise.reject(new DOMException("broken", "EncodingError"));
+    own.decode = () => Promise.reject(new DOMException("request changed", "EncodingError"));
     await act(async () => own.dispatchEvent(new Event("load")));
-    expect(slot.querySelector('[data-slot="gallery-interim"]')).not.toBeNull();
-    expect(own.className).toContain("opacity-0");
+    expect(slot.querySelector('[data-slot="gallery-interim"]')).toBeNull();
+    expect(own.className).not.toContain("opacity-0");
   });
 
   it("shows only its own image without a morph, or when the card had no image URL", () => {

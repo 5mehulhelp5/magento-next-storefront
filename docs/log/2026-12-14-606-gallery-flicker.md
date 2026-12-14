@@ -8,13 +8,13 @@
 - **On a full load of the product page:** the box is empty until the image arrives, then shows it, with no flicker (phone profile, CPU ×4). The hand-over does not run there.
 
 **Done:**
-- `product-gallery.tsx`: at its own image's `load`, the gallery waits for `decode()` before it removes the card's picture. If the file fails to decode, the card's picture stays, as it did when the file never loaded. No layout change, and no extra request.
+- `product-gallery.tsx`: at its own image's `load`, the gallery waits for `decode()` before it removes the card's picture. If `decode()` rejects, the stand-in ends anyway, since the file has loaded and a browser also rejects for images that still paint (review of #607). No layout change, and no extra request.
 - Spec 07 section 8 says "loaded and decoded".
 
 **How it was verified:**
 - **Probe, measured (not committed):** with the fix, 0 blank frames after the card's picture in 9 of 9 morph runs (the 10th ran no morph), on both profiles. Without it, 1 blank frame in 10 of 10.
 - **Browser, fixture origin:** `tests/e2e/listing-morph.spec.ts` now records every painted frame from the end of the morph until the gallery's own file has replaced the card's picture. The gallery's file is a 1600×2000 noise PNG held back by 2.5 s. Each frame must be either the card's picture or the gallery's own, and the box's size and the images' opacities are recorded every animation frame. The spec passed 5 of 5 with the fix. With `main`'s `product-gallery.tsx` it failed 5 of 5, each time on one frame with "mean 240.3, spread 0.0". These runs used the container's own Chromium through a local config that is not committed. CI runs the spec with the pinned browser.
-- **Unit:** `tests/unit/morph-handoff.test.tsx`: the card's picture stays after `load` until `decode()` resolves, and stays when `decode()` rejects.
+- **Unit:** `tests/unit/morph-handoff.test.tsx`: the card's picture stays after `load` until `decode()` resolves, and goes when `decode()` rejects.
 - **`check:local --commit`:** passed, 1798 tests.
 - **Not verified on staging:** the owner judges that there.
 
