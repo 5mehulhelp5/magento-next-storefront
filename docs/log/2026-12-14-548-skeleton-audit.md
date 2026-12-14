@@ -4,7 +4,7 @@
 - every request-time hole and placeholder (header, menu, cart count, footer, category, refine, search, product, cart, every account page in its filled and empty states, contact, CMS blocks), with what each shows, its box against the loaded content's, the shift, and how long it is visible warm, cold and on the mobile profile;
 - which placeholders #553's option 1 would retire;
 - #554's account pages with the options per page;
-- the proposal: eight skeleton primitives from existing tokens, seven rules, the composition for each placeholder, the exact edits for the design system artifact, and a `loading` state for 30 board files.
+- the proposal: eight skeleton primitives from existing tokens, seven rules, the composition for each placeholder, the exact edits for the design system artifact, and a `loading` state on nine base components, with 20 new wrapper boards to compare it.
 
 No code, board, reference or manifest changed (design first, D-185).
 

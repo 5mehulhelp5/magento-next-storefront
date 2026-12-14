@@ -33,7 +33,7 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
 
   One design-system rule changes: text bars become round-ended, like the switch and the swatches. No new token is needed.
 
-  Section 7 lists the exact edits for the design system artifact, and a `loading` state for 30 board files.
+  Section 7 lists the exact edits for the design system artifact, and a `loading` state on nine base components with 20 new wrapper boards to compare it (section 7.2).
 
 ## 2. How it was measured
 
@@ -390,29 +390,39 @@ This replaces the four bars of 12, 14, 14 and 12 px and the two 20 px foot bars 
 
 **A preview card** on the design system's components page: the eight primitives in light and dark, one row per primitive, and a product card beside its skeleton.
 
-### 7.2 The canvas: boards that need a `loading` state
+### 7.2 The canvas: a `loading` state on the base components, and new boards to compare it
 
-The pattern is `CartDrawer`'s `state` enum (`filled`, `updating`, `empty`), with a new `loading` option added to each board below, drawn with the primitives above.
+Most board files are short wrappers that `dc-import` a base component and pin its props. For example, `CartPage-empty` is `CartPage state="empty"` and `NotFound` is `StatusPage kind="notfound"`. The export and the manifest render each board's defaults only (plus `dark/` for boards with a theme prop), so a non-default option on a base component is never rendered or compared. `CartDrawer` shows the pattern that is: its `state` enum lives on `CartDrawer.dc.html`, and `CartDrawer-updating-mobile` is a separate wrapper board that pins `state="updating"`.
 
-| Board(s) | What the `loading` state draws | Note |
+**1. A `loading` prop (boolean) on nine base components.** It is a boolean because their existing enums say something else (`Header`: `variant`, `menu`; `Category`: `view`; `Search`: `mode`; `Product`: `variant`; `StatusPage`: `kind`; `CartPage`: `state`; `AccountPages`: `page`), and `Account` and `Footer` have none. Each base component draws:
+
+| Base component | What `loading` draws |
+|---|---|
+| `Header` | the menu's five entries as text-line rows (widths 9, 7, 11, 6, 8 ch); the cart count as a badge placeholder (the owner's two items) |
+| `Footer` | the category column as five text-line rows at the sequence's widths, with the count difference accepted, until the list renders inline (6.4), when it has no loading state; the CMS columns as content (they render with the page, 6.4) |
+| `Category` | the toolbar count (figure), card prices (figures), the grid of 24 cards; with `view="refine"`, the reserved chip row (6.4); under #553's option 2 only, the frame too (trail, name heading on one line, toolbar, facets, and no CMS block box, because under option 2 the frame cannot know whether the category has one, so the block's shift stays) |
+| `Search` | the frame and 24 cards, the results region at least as tall as the rest of the first viewport (#570; in the results and no-results states too) |
+| `StatusPage` | the category chips inline, with no loading state (6.4's fix); or, if they stay in a boundary, four chip placeholders (the real `Chip`, disabled, text-line labels) |
+| `Product` | the stock line (text line), the buy box disabled, the delivery note as content (rendered with the product), the spec values (figures); under option 2 only, the whole product view (name heading on one line) |
+| `CartPage` | the hinted rows; the summary's figures; the coupon field as its box, label and value line; Checkout disabled; the region at least as tall as the rest of the first viewport (#576) |
+| `Account` (overview) | the greeting's name (heading), the order rows, the address cards, the newsletter switch placeholder (#554) |
+| `AccountPages` | per `page`: orders, downloads and wishlist as hinted rows (one row, or the empty state in that box, in the shell, option C); addresses as hinted cards; order with its figures and lines (item names one text line each; its +29 px is traced in step 3, 5.2); addressform and profile as the fields with label and value line; the newsletter switch placeholder (#554) |
+
+**2. New wrapper boards that pin `loading`,** each with its manifest entry (owner, status, route, regions), so the export renders them and the design tests compare them (section 8, step 5):
+
+| New board | Pins | Width |
 |---|---|---|
-| `Header`, `Header-drawer-mobile` (the bar) | the menu's five entries as text-line rows (widths 9, 7, 11, 6, 8 ch); the cart count as a badge placeholder | the owner's two items |
-| `Footer` | the category column as five text-line rows at the sequence's widths, with the count difference accepted, until the list renders inline (6.4), when it has no loading state; the CMS columns as content, not placeholders (they render with the page, 6.4) | #571 |
-| `Category`, `Category-mobile` | the toolbar count (figure), card prices (figures), the grid of 24 cards; the frame (trail, name heading, toolbar, facets, no CMS block box: under option 2 the frame cannot know whether the category has a block, so the block's shift stays, as 6.4 says) only if the owner keeps #553's option 2; on the refine boards, the reserved chip row (6.4) | |
-| `Category-filters-mobile` | price labels as figures | |
-| `Search`, `Search-mobile` | the frame and 24 cards; and on the loading, results and no-results states alike, **the results region at least as tall as the rest of the first viewport**, so a short answer leaves space and the footer stays below the fold | #570 |
-| `Search-noresults-mobile`, `NotFound`, `NotFound-mobile` | the category chips inline, with no loading state (6.4's fix); or, if they stay in a boundary, four chip placeholders (the real `Chip`, disabled, text-line labels) | |
-| `Product`, `Product-mobile` | the stock line (text line), the buy box disabled, the delivery note as content (rendered with the product, 6.4), the spec values (figures); the whole product view (name heading on one line) only if the owner keeps option 2 | |
-| `CartPage`, `CartPage-filled`, `CartPage-empty`, `CartPage-empty-mobile` | the hinted rows; the summary's figures; the coupon field as its box, label and value line; Checkout disabled | |
-| `Account`, `Account-mobile` (overview) | the greeting's name (heading), the order rows, the address cards, the newsletter switch placeholder | #554 |
-| `Account-orders`, `Account-orders-empty-mobile` | hinted rows; empty: the one-row box with its action (option C) | #554 |
-| `Account-order`, `Account-order-mobile` | the order's figures and lines; line names as one text line each (the order's +29 px is traced in step 3, 5.2) | #554 |
-| `Account-addresses`, `Account-addresses-empty-mobile` | hinted cards; empty: one card's box with "Add an address" | #554 |
-| `Account-addressform-mobile`, `Account-profile` | the fields with label and value line | #554 |
-| `Account-wishlist`, `Account-wishlist-empty-mobile` | hinted rows; empty: one row's box | #554 |
-| `AccountPages` (downloads and newsletter) | hinted rows; the newsletter switch placeholder | #554 |
+| `Header-loading`, `Header-loading-mobile` | `Header loading` | 1440, 390 |
+| `Footer-loading` | `Footer loading` | 1440 |
+| `Category-loading`, `Category-loading-mobile` | `Category loading` (default view) | 1440, 390 |
+| `Category-refine-loading-mobile` | `Category view="refine" loading` | 390 |
+| `Search-loading`, `Search-loading-mobile` | `Search loading` | 1440, 390 |
+| `Product-loading`, `Product-loading-mobile` | `Product loading` | 1440, 390 |
+| `CartPage-loading`, `CartPage-loading-mobile` | `CartPage loading` | 1440, 390 |
+| `Account-loading`, `Account-loading-mobile` | `Account loading` | 1440, 390 |
+| `Account-orders-loading`, `Account-order-loading`, `Account-addresses-loading`, `Account-wishlist-loading`, `Account-profile-loading`, `Account-addressform-loading-mobile` | `AccountPages page=… loading` | 1440 (the address form at 390, as its board) |
 
-That is 30 board files (each its own `.dc.html` in `design/manifest.ts`) with a `loading` state. #553's option 1 drops no board: `Category`, `Category-mobile`, `Product` and `Product-mobile` keep a `loading` state for their holes (grid, count, prices, stock, delivery note, specs) and lose only the whole-frame parts.
+That is **nine base components edited and 20 new wrapper boards** for the owner to approve. The existing boards are unchanged. `StatusPage` gets a wrapper only if the chips stay in a boundary. #553's option 1 drops no new board: `Category-loading` and `Product-loading` then draw only their holes (grid, count, prices, stock), and lose the whole-frame parts.
 
 ## 8. Step 3, once approved (for planning only)
 
@@ -423,14 +433,14 @@ That is 30 board files (each its own `.dc.html` in `design/manifest.ts`) with a 
 3. **Every audited placeholder moved onto them,** by the table in 6.4. A text line drawn on a `muted` surface (the editor preview's bar) takes a fill that shows against it, checked in the design tests.
 4. **A spec 00 rule:** a placeholder is built from the primitives (rule 5 above). `check:rules` refuses a **shape**, an element with `bg-muted` and no content of its own (no children or text), and `Skeleton` with a size, in the components the hole inventory (`tests/unit/hole-fallbacks.test.ts`) finds as fallbacks and in elements under an `aria-busy` region, outside `components/ui/` and the design preview. It exempts image slots, an element with an `aspect-*` class, because many fallbacks are the content's own views and draw their image slot that way (`WishlistView`, `order-parts.tsx`, `cart-line.tsx`, `ProductViewPlaceholder`, `ProductCardPlaceholder`). A region's own background with content in it, such as the editor preview's bar, is not a shape and is allowed. It does not refuse `bg-muted` in general: about 24 files use it for image slots, the announcement bar, block backgrounds and the cart line.
 5. **The design tests compare the `loading` states:**
-   - each board's `loading` state against the page held at its static stage, as `reveal.spec.ts` holds it (`instant()`) or with its scripts removed, as this audit did;
+   - each new `-loading` wrapper board (7.2) against the page held at its static stage, as `reveal.spec.ts` holds it (`instant()`) or with its scripts removed, as this audit did;
    - the pair page (`placeholders.spec.ts`) keeps comparing boxes.
 6. **#570, #571 and #554 are built in the same order,** cart count and menu first: they are on every page.
 
 ## 9. Open for the owner
 
 1. Approve the primitives, their look (round-ended bars `0.6em` tall, varied widths) and the seven rules: sections 6.1 and 6.2.
-2. Approve the design-system edits (7.1) and the boards' `loading` states (7.2), or have the design chat draw them.
+2. Approve the design-system edits (7.1), and the `loading` prop on nine base components with its 20 new wrapper boards (7.2), or have the design chat draw them.
 3. For #554: for the lists, C in the shell (one item, or the empty state in its box), A after it (a counts hint written by the browser for signed-in customers, read in the hole and on client navigations), and the first-viewport minimum height; B for the newsletter switch; as section 5.2.
 4. Whether `muted` stays the fill (6.3), or the shapes should be darker. That would need a new token.
 5. #553's choice decides whether the Category and Product boards draw a whole-frame loading state (option 2) or only their holes (option 1).
