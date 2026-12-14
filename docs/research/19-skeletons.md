@@ -6,7 +6,7 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
 
 ## 1. Short answer
 
-- **The system D-113 and D-123 describe is mostly built, and many boxes are right.** Of the 40 placeholders audited (section 3.7), 20 have the right box where it was measured (some at one width only). 12 of them are fully right, 7 have the right box but bars that do not read as text, and 1 (the newsletter switch) has the right box but misleads. 16 shift and 1 is missing. 3 were not measured: the product's content block, the order number in the trail, and the cart's reorder notice. The pair page (`tests/e2e/placeholders.spec.ts`) and the reveal check (`tests/e2e/reveal.spec.ts`) hold the exact ones.
+- **The system D-113 and D-123 describe is mostly built, and many boxes are right.** Of the 39 placeholders audited (section 3.7), 20 have the right box where it was measured (some at one width only). 12 of them are fully right, 7 have the right box but bars that do not read as text, and 1 (the newsletter switch) has the right box but misleads. 16 shift and 1 is missing. 2 were not measured: the order number in the trail and the cart's reorder notice. The pair page (`tests/e2e/placeholders.spec.ts`) and the reveal check (`tests/e2e/reveal.spec.ts`) hold the exact ones.
 - **What the owner saw is the look of one primitive, not the layout.** `Placeholder` (`components/ui/placeholder.tsx`) draws every unknown text as a bar `1em` tall with 2 px corners (`radius-sm`), in `muted`:
   - in a 14 px line it is a 14 px slab;
   - in a heading it is a block the size of the font: 32 px on a 38 px line on phones, 44 px on a 48 px line from `md` up, for both the category name (`text-2xl md:text-3xl`) and the product name (`category-desktop.png`, `product-simple-phone.png`);
@@ -104,7 +104,6 @@ Three passes per page:
 | Buy box, stock unknown: `BuyBoxView stock={null}`, `VariantBuyBox`, `PurchaseBuyBox`, `PurchaseOptionsForm`, `CustomOptionsForm` (`product-purchase.tsx`) | the buy box with controls disabled, the stock line as a bar | 358×93 → 358×93 / 664×93 → 664×93 | 0 | with the view | ✅ (view) / **look** (stock bar) | — |
 | Delivery note: `Hole fallback={null}` (`product-view.tsx`, `storefront-delivery-note`) | nothing | 0 → 358×67 / 0 → 664×47 | **+87 px phone** (the spec table moves), 0 desktop (content +47 px, nothing measured moved) | with the view | **shifts** on a phone, right under the buy box | — |
 | Spec table: `ProductDetails` view with the shell's row count | the table, values as bars | 132 / 99 / 66 → the same | 0 | — | ✅ / **look** | — |
-| Product's content block: its own boundary, `fallback={null}` | nothing | not measurable from the held state: inside the hidden product section | — | — | to check once option 1 decides | — |
 | Rails: `ProductRailsPlaceholder` | one rail of four cards | measured only cold: shown 278 ms | below the fold | 278 ms cold | shaped ✅ | — |
 
 ### 3.4 Cart
@@ -146,13 +145,14 @@ Timing: 0 or 261–284 ms warm at desktop width, 279–312 ms on the mobile prof
 
 ### 3.7 Counts
 
-- **Placeholders audited: 40.** The tables above have 43 rows. Three are not placeholders a visitor sees, so they are not counted: the announcement bar (in the shell), the CMS page content (inline, no boundary) and the category CMS block (inside the category frame, counted there).
+- **Placeholders audited: 39.** The tables above have 42 rows. Three are not placeholders a visitor sees, so they are not counted: the announcement bar (in the shell), the CMS page content (inline, no boundary) and the category CMS block (inside the category frame, counted there).
   - Fully right: 12. These are the mobile menu trigger, the category grid, the search frame, the gallery, the variant price, the options, the rails, the account overview, the address form, the profile, the Video block's frame and the FAQ block.
   - Right box, **look** only: 7. These are the desktop menu, the toolbar count, the filter prices, the card prices, the buy box's stock line, the spec values and the cart page.
   - Wrong box (**shifts**): 16.
   - **Missing:** 1 (the cart count).
   - Right box but **misleads:** 1 (the newsletter switch).
-  - Not measured: 3. These are the product's content block (inside the hidden product section), the order number in the trail (a 15-ch bar, so **look** applies, but its box was not compared) and the cart's reorder notice (no placeholder; it needs a reorder URL).
+  - Not measured: 2. These are the order number in the trail (a 15-ch bar, so **look** applies, but its box was not compared) and the cart's reorder notice (no placeholder; it needs a reorder URL).
+  - The product's content block has no boundary and no placeholder: `product-view.tsx` renders it inline inside the product view (#334, D-112), so it arrives with the product section.
 - **Boundaries in the code:** 64 `Suspense` and `Hole` elements in the shop's `app/`, `components/` and `blocks/`. The unit test `tests/unit/hole-fallbacks.test.ts` lists them and requires each to be a paired view, one of seven shaped placeholders, or `null`.
 
 ## 4. What the owner named, by evidence
