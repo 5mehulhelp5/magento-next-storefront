@@ -12,7 +12,7 @@ import { clientMessages } from "@/lib/i18n/messages";
 import { sameImageFile } from "@/lib/image/url";
 
 // #544, D-190: after the card's morph, the product page's main image shows the card's picture
-// until its own file has loaded.
+// until its own file has loaded and decoded (#606).
 
 let container: HTMLDivElement;
 let root: Root;
@@ -69,7 +69,7 @@ function Clicked({
 }
 
 describe("the gallery after the card's morph", () => {
-  it("shows the card's picture first, and only its own image once that has loaded", () => {
+  it("shows the card's picture first, and only its own image once that has loaded and decoded", async () => {
     render(<Clicked from={CARD_URL}>{null}</Clicked>);
     render(
       <Clicked from={CARD_URL}>
@@ -82,13 +82,35 @@ describe("the gallery after the card's morph", () => {
     expect(interim?.getAttribute("alt")).toBe("");
     // First in the box: the morph checks the first image for a decoded one.
     expect(slot.querySelector("img")).toBe(interim);
-    const own = slot.querySelector("picture img")!;
+    const own = slot.querySelector<HTMLImageElement>("picture img")!;
     expect(own.getAttribute("alt")).toBe("Skirt");
     expect(own.className).toContain("opacity-0");
 
+    // Loaded but not yet decoded: the card's picture stays (#606).
+    let decoded = () => {};
+    own.decode = () => new Promise<void>((resolve) => (decoded = resolve));
     act(() => own.dispatchEvent(new Event("load")));
+    expect(slot.querySelector('[data-slot="gallery-interim"]')).not.toBeNull();
+    expect(own.className).toContain("opacity-0");
+
+    await act(async () => decoded());
     expect(slot.querySelector('[data-slot="gallery-interim"]')).toBeNull();
     expect(slot.querySelector("picture img")!.className).not.toContain("opacity-0");
+  });
+
+  it("ends the card's picture also when decode() rejects, as its file has loaded", async () => {
+    render(<Clicked from={CARD_URL}>{null}</Clicked>);
+    render(
+      <Clicked from={CARD_URL}>
+        <GalleryView images={IMAGES} label="Images" name="Skirt" preloadFirst morph={NAME} />
+      </Clicked>,
+    );
+    const slot = container.querySelector('[data-slot="gallery-image"]')!;
+    const own = slot.querySelector<HTMLImageElement>("picture img")!;
+    own.decode = () => Promise.reject(new DOMException("request changed", "EncodingError"));
+    await act(async () => own.dispatchEvent(new Event("load")));
+    expect(slot.querySelector('[data-slot="gallery-interim"]')).toBeNull();
+    expect(own.className).not.toContain("opacity-0");
   });
 
   it("shows only its own image without a morph, or when the card had no image URL", () => {

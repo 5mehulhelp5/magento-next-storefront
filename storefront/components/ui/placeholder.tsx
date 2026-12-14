@@ -60,4 +60,26 @@ function placeholderWidth(index: number): number {
   return PLACEHOLDER_WIDTHS[index % PLACEHOLDER_WIDTHS.length];
 }
 
-export { Placeholder, placeholderWidth };
+/**
+ * A count that has not arrived (D-192; the design system's `SkeletonCount`): a `muted` pill in the
+ * count's own box, the same padding and line, and a no-break space as wide as one figure in the mono
+ * face, so nothing shifts when the count resolves and no text in it reads as a count. It pulses like
+ * every placeholder; the caller gives its `data-slot`.
+ */
+function PlaceholderCount({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="placeholder-count"
+      {...props}
+      className={cn(
+        "min-w-5 animate-placeholder rounded-[9999px] bg-muted px-[5px] py-px text-center figure text-xs leading-4 motion-reduce:animate-none",
+        className,
+      )}
+    >
+      {"\u00a0"}
+    </span>
+  );
+}
+
+export { Placeholder, PlaceholderCount, placeholderWidth };
