@@ -302,7 +302,7 @@ Every primitive uses existing tokens:
 > - **SkeletonImage** (`ratio`): the image slot, `muted`, no pulse (an LCP slot is static).
 > - **SkeletonButton** (`size`): a button-sized box at `radius-md`, used only when the button's label is unknown. A known label is the real button, disabled.
 > - **SkeletonIcon** (`size`): a `muted` square at `radius-sm`.
-> - **SkeletonBadge** (`shape: pill | badge | swatch`): a badge's own box, such as the cart count's pill (20 × 18), a status badge (18 px tall) or a colour swatch (12 × 12, round).
+> - **SkeletonBadge** (`shape: pill | badge | swatch`): a badge's own box, such as the cart count's pill (20 × 18), a status badge (20 px tall) or a colour swatch (12 × 12, round).
 > - **SkeletonRow**: an optional image or icon, a title line, a meta line, and a trailing figure or button: list rows, cart lines, footer links, menu entries.
 > - `muted` fill; `nl-pulse` after a 300 ms delay; still under reduced motion.
 > - Hidden from assistive tech; the waiting region carries `aria-busy` and announces once.
@@ -324,10 +324,10 @@ Every primitive uses existing tokens:
 .nl-sk-lines { display: inline-flex; flex-direction: column; width: 100%; vertical-align: top; }
 .nl-sk-lines > .nl-sk-line:not(:last-child) { width: 100%; }
 
-/* Badges: the cart count's pill, and a status badge's box (Badge: 12/16 type, 1 px padding, 18 px). */
+/* Badges: the cart count's pill, and a status badge's box (Badge: `min-height: 20px`, 12/16 type, 1 px padding and a 1 px border, 20 px; the cart count is 20 × 18). */
 .nl-sk-pill { display: inline-block; vertical-align: middle; min-width: 20px; height: 18px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 .nl-sk-swatch { display: inline-block; vertical-align: middle; width: 12px; height: 12px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
-.nl-sk-badge { display: inline-block; vertical-align: middle; height: 18px; border-radius: var(--radius-sm); background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
+.nl-sk-badge { display: inline-block; vertical-align: middle; height: 20px; border-radius: var(--radius-sm); background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 
 /* Button, label unknown: the button's own heights (Button: 36 px, sm 32, lg 44, icon 36, icon-sm 28). */
 .nl-sk-btn { display: inline-block; min-height: 36px; border-radius: var(--radius-md); background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
