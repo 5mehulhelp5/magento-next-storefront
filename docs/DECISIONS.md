@@ -52,7 +52,7 @@ Format: ID · date · status · who.
 | D-134 (the gallery's image while its own file loads, after the morph) | D-190 |
 | D-185 and spec 11 section 8 step 1 (the owner edits the artifact) | D-187 |
 
-D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
+D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first. D-187 stands after D-192: it was reserved for #545's session and merged last.
 
 ---
 
@@ -2608,7 +2608,7 @@ Known limits: the description is free text. A coordinator that edits it outside 
 2. Copy every `project/` file into a new artifact of the same type, with only the prepared edit.
 3. Render before and after for each board the edit can change, measured, on one comparison page.
 4. Ask on the issue (`needs-owner`) and in the Owner inbox.
-5. After his yes, the task session hands the coordinator the list of changed files with their hashes (in the copy and in his artifact before). The coordinator checks them and publishes them to his artifact byte for byte, in its chat, with the owner's approval of the write given there. The task session then checks every other file is unchanged, pulls, pins and checks the pinned files against the copy.
+5. After his yes, the task session hands the coordinator the list of changed files with their hashes (in the copy and in his artifact before). The coordinator checks them and publishes them to his artifact byte for byte, in its chat, with the owner's approval of the write given there. The task session then checks every other file is unchanged, pulls, pins and checks the pinned files against the copy. The publishes merge in the order they were made: the branch whose change went in pulls next and merges before any other design pull, and a pull brings in only the approved files (a newer runtime goes to its own issue, #595).
 
 The first case is #545: the line above the order total, on five components of the canvas, copy <https://claude.ai/artifact/Kmx22STvYUUFYYMgRmg6uy>, pictures <https://claude.ai/artifact/2dZEhB13a25Y6cypqLoqAR>.
 
