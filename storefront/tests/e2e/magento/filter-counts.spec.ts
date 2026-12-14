@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { hydrated } from "../support/hydration";
 
-// #552, D-183: every option the filter panel offers counts what the listing gives with that option
+// #552, D-184: every option the filter panel offers counts what the listing gives with that option
 // as its facet's only value and the other active filters kept (an option of a facet without an
 // active filter: what choosing it as well gives). Against local Magento, for a set of combinations
 // built from each listing's own facets: one filter, two and three filter codes, with a sort and on

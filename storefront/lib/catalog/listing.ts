@@ -55,7 +55,7 @@ export function defaultListingState(listing: ProductListing): ListingState {
 
 /**
  * The parameters whose answer lists a facet's options while that facet has an active filter
- * (D-183): every other active filter, page 1 and no sort (aggregations depend on neither), so one
+ * (D-184): every other active filter, page 1 and no sort (aggregations depend on neither), so one
  * answer serves every sort and page. Null when no other filter is active: the default listing's
  * answer, already read.
  */
@@ -81,7 +81,7 @@ export async function readFacetCounts(
 
 /**
  * The facets the panel shows for a listing, in the default listing's order (spec 03, section 3.2,
- * D-183). A facet without an active filter shows the listing's own answer: each option's count is
+ * D-184). A facet without an active filter shows the listing's own answer: each option's count is
  * what choosing it as well gives, and an option that would give nothing is not in it. A facet with
  * an active filter shows the answer read without its own filter (`counts`, the default listing's
  * when no other filter is active): each option's count is what the listing gives with that option

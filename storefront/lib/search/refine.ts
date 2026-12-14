@@ -79,7 +79,7 @@ export async function searchRefinement(
     { sorts: sorts.map((sort) => sort.value), defaultSort: null },
   );
   // The page and, for each facet with an active filter beside another, the read without its own
-  // filter (D-183), at once. Not cached, as no search read is (D-018).
+  // filter (D-184), at once. Not cached, as no search read is (D-018).
   const refined = base.products.length > 0 && hasActiveListingParams(params);
   const [listing, counts] = refined
     ? await Promise.all([

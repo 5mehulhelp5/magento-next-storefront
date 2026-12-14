@@ -46,7 +46,7 @@ export async function categoryRefinement(
 }
 
 /**
- * What the refine view's filter panel lists (`panelFacets`, D-183): each facet with an active filter
+ * What the refine view's filter panel lists (`panelFacets`, D-184): each facet with an active filter
  * from the read without its own filter (none when it is the only one), in parallel with the page's
  * own read (shared with `categoryRefinement`, request-memoised).
  */

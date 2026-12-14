@@ -59,7 +59,7 @@ async function cachedNavigation(store: StoreContext): Promise<Settled<NavCategor
 
 /**
  * The facets of a category's listing for these filters, which the caller has parsed (spec 03,
- * section 3.2, D-183): what the filter panel lists for a facet with an active filter, read with
+ * section 3.2, D-184): what the filter panel lists for a facet with an active filter, read with
  * every other filter (`facetCountParams`: page 1, no sort, so one entry serves every sort and page).
  * `uid` is the category Magento is asked for (a subcategory filter's own uid: the same query), and
  * the entry is tagged as that category's default listing is.

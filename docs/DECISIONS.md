@@ -25,7 +25,7 @@ Format: ID · date · status · who.
 | D-064 (rails) | D-067 |
 | D-067 (buy button, product types) | D-073, D-075, D-079 |
 | D-068, D-078 (a page past the last) | D-082 |
-| D-068 (the facets of a refined listing) | D-183 |
+| D-068 (the facets of a refined listing) | D-184 |
 | D-074 (the breadcrumb's Home) | D-101 |
 | D-077 (failure lifetimes) | D-112 (`settleBriefly`) |
 | D-087 ("not pixel specifications") | D-092 |
@@ -2453,7 +2453,7 @@ Rejected:
 
 Known limits: the board draws Request cancellation on its shipped order; the design state answers that order with `CANCEL` too, which Magento would not, so the board's check proves the drawing and `magento/order-cancel.spec.ts` proves Magento's rule. The refund path is tested with Check / Money order only (an offline refund); an online refund through a payment provider is P6's, and how long it takes was not measured (the 30 s limit is a margin, not a measurement). The installed 2.4.9 source of `Magento_OrderCancellation` was not read: the cloud session has no `vendor/`; what it does is checked by the Magento check's run of the specs and the PHPUnit test of the plugin's method.
 
-## D-183 · 2026-12-13 · Accepted · Claude (#552; no D-number was reserved in the brief, so the next free one)
+## D-184 · 2026-12-13 · Accepted · Claude (#552; the number the coordinator assigned)
 
 **A facet with an active filter lists the options and counts of the listing read with every other active filter and without its own; a facet without one lists the listing's own answer. Every count is Magento's, and means one thing: what the listing gives with that option as its facet's only value and the other active filters kept.** Supersedes D-068's "Facets of a refined listing" (the default listing's options and counts for an active facet), which ignored the other filters: on staging's Studio at `price=30-40`, choosing Services listed Sewing patterns again with Studio's 2, and choosing Atelier Vale showed 4 while the page showed 1 (#552, the queries and answers are on the issue).
 
