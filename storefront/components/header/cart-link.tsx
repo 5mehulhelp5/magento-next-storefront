@@ -20,16 +20,25 @@ export function CartBadge({ count }: { count: number | null }) {
   const t = useTranslator();
   return (
     <>
-      <span
-        aria-hidden="true"
-        data-slot="cart-count"
-        className={cn(
-          "min-w-5 rounded-[9999px] bg-foreground px-[5px] py-px text-center figure text-xs leading-4 text-background",
-          count === null && "invisible",
-        )}
-      >
-        {count ?? 0}
-      </span>
+      {count === null ? (
+        // The count's placeholder (research 19, primitive 7; #580 preview): a `muted` pill in the
+        // count's own box (the same padding and line, a character's width), so nothing shifts.
+        <span
+          aria-hidden="true"
+          data-slot="cart-count"
+          className="min-w-5 animate-placeholder rounded-[9999px] bg-muted px-[5px] py-px text-center figure text-xs leading-4 text-transparent motion-reduce:animate-none"
+        >
+          0
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          data-slot="cart-count"
+          className="min-w-5 rounded-[9999px] bg-foreground px-[5px] py-px text-center figure text-xs leading-4 text-background"
+        >
+          {count}
+        </span>
+      )}
       <span className="sr-only">
         {count === null
           ? t("header.cart")
