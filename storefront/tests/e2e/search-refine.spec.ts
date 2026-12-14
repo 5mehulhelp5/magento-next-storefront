@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { hydrated } from "./support/hydration";
+
 // The search's filters, sort and pagination (#187; spec 03, sections 3.2 and 5), in both projects.
 // The query "paging" matches the 50 products E2E-PAGE-01..50 of Shubo_E2eFixtures, the odd ones
 // White (option 4 is Black, 5 White). Without a sort Magento orders them by relevance, which ties
@@ -183,6 +185,10 @@ test.describe("with the app's bundle", () => {
     await page.goto(SEARCH);
     await expect(box(page)).toHaveValue("paging");
     await expect(main(page).locator('[data-slot="listing-count"]')).toHaveText("50 products");
+    // The panel streamed in (not its hole's placeholder, which the real one replaces), and its first
+    // link hydrated: a click before that is the browser's own full page load (#539).
+    await expect(panel(page)).not.toHaveAttribute("aria-busy", "true");
+    await hydrated(panel(page).getByRole("link", { name: /^Black\b/ }));
     // Marks that a full page load or a remount would lose.
     await page.evaluate(() => {
       (window as unknown as { __noReload?: boolean }).__noReload = true;
