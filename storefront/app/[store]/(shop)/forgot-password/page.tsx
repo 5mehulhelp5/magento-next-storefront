@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ForgotPasswordPage() {
   return (
-    <main data-template="password" className="mx-auto w-full max-w-360 px-4 pt-8 pb-16 md:px-8">
+    <main data-template="password" className="mx-auto w-full max-w-360 px-4 pt-12 pb-16 md:px-8">
       <ForgotPasswordView />
     </main>
   );
