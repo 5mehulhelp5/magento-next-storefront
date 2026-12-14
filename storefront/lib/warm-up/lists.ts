@@ -13,9 +13,13 @@ import type { StoreContext } from "@/lib/store/request";
 import {
   cmsIdentifierSegments,
   firstRowUrlKeys,
+  firstThenRest,
   menuCategoryUids,
+  productUrlKey,
   WARM_UP_LIMITS,
 } from "@/lib/warm-up/select";
+import { getWarmUpCategoryUrls, getWarmUpProductUrls } from "@/lib/warm-up/server";
+import type { WarmUpUrls } from "@/lib/warm-up/types";
 
 // The warm-up lists for generateStaticParams (spec 01, section 6; D-080), read through the cached
 // functions the pages read. A page whose own reads fail during the build fails `next build`, so each
@@ -79,23 +83,71 @@ async function menuListings(store: StoreContext): Promise<CategoryListing[]> {
   return listings;
 }
 
-/** The menu's categories whose listing can be read, top level first. */
+/**
+ * Every category whose listing can be read: the menu's first, top level first, then every other
+ * category of the store (`storefrontUrls`, #553), at most `WARM_UP_LIMITS.categories`. If the store's
+ * list cannot be read, the menu's alone.
+ */
 export async function warmUpCategoryUids(store: StoreContext): Promise<string[]> {
-  return (await menuListings(store)).map((category) => category.uid);
+  const menu = (await menuListings(store)).map((category) => category.uid);
+  const all = await storeUrls("category", () =>
+    getWarmUpCategoryUrls(store, WARM_UP_LIMITS.categories),
+  );
+  const listed = firstThenRest(
+    menu,
+    all?.urls.map((url) => url.uid) ?? [],
+    WARM_UP_LIMITS.categories,
+  );
+  const inMenu = new Set(menu);
+  const rest = await readable(
+    "category",
+    store,
+    listed.filter((uid) => !inMenu.has(uid)),
+    (uid) => getCategoryListing(store, uid),
+  );
+  return [...listed.filter((uid) => inMenu.has(uid)), ...rest];
 }
 
-/** The products in the first row of each listed category: the cards it prefetches fully (#153). */
+/**
+ * Every product whose page can be read: the first row of each menu category first (the cards a
+ * category page prefetches fully, #153), then every other product of the store (`storefrontUrls`,
+ * #553), at most `WARM_UP_LIMITS.products`. If the store's list cannot be read, the first rows alone.
+ */
 export async function warmUpProductUrlKeys(store: StoreContext): Promise<string[]> {
   const listings = await menuListings(store);
-  const keys = firstRowUrlKeys(
+  const firstRows = firstRowUrlKeys(
     listings.map((category) => category.listing.products),
     LISTING_FIRST_ROW,
+    WARM_UP_LIMITS.products,
+  );
+  const all = await storeUrls("product", () =>
+    getWarmUpProductUrls(store, WARM_UP_LIMITS.products),
+  );
+  const keys = firstThenRest(
+    firstRows,
+    all?.urls.flatMap((url) => productUrlKey(url.path, all.productUrlSuffix) ?? []) ?? [],
     WARM_UP_LIMITS.products,
   );
   return readable("product", store, keys, async (urlKey) => {
     const product = await getProduct(store, urlKey);
     await Promise.all([getProductPrices(store, product.sku), getProductRails(store, product.sku)]);
   });
+}
+
+/** The store's list of URLs of a kind, or null (logged) when it cannot be read. */
+async function storeUrls(
+  kind: string,
+  read: () => Promise<WarmUpUrls>,
+): Promise<WarmUpUrls | null> {
+  try {
+    return await read();
+  } catch (error) {
+    console.warn("Warm-up: the store's URL list could not be read; the menu's alone", {
+      kind,
+      error,
+    });
+    return null;
+  }
 }
 
 /** Every CMS page but the home page whose path is its identifier, as catch-all segments. */
