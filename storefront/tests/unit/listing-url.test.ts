@@ -473,6 +473,12 @@ describe("hasFilterParams", () => {
     expect(hasFilterParams(new URL(filtered, "https://shop.example").searchParams)).toBe(true);
   });
 
+  it("ignores the listing's own parameters, such as the search's q (#592)", () => {
+    expect(hasFilterParams(new URLSearchParams("q=paging&p=2"), ["q"])).toBe(false);
+    expect(hasFilterParams(new URLSearchParams("q=paging&color=4"), ["q"])).toBe(true);
+    expect(hasFilterParams(new URLSearchParams("q=paging"))).toBe(true);
+  });
+
   it("is false for tracking alone, which is the static view", () => {
     const search = new URLSearchParams(
       "utm_source=x&fbclid=1&srsltid=a&gbraid=b&wbraid=c&_gl=d&dclid=e&ttclid=f&twclid=g&yclid=h&igshid=i" +

@@ -109,13 +109,23 @@ export function ProductGridView({
  * and `ListingPending`'s gap), so the chips arrive without moving the grid. A page or a sort
  * reserves nothing: the owner chose to reserve the row on filtered pages only.
  */
-export function RefineGridPlaceholder({ count }: { count: number }) {
+export function RefineGridPlaceholder({
+  count,
+  kept,
+  footerWaits,
+}: {
+  count: number;
+  /** The listing's own parameters, which are no filters (the search's `q`, #592). */
+  kept?: readonly string[];
+  /** As `ListingGridPlaceholder`'s (#570). */
+  footerWaits?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-5">
       <Suspense fallback={null}>
-        <FiltersSpace />
+        <FiltersSpace kept={kept} />
       </Suspense>
-      <ListingGridPlaceholder count={count} />
+      <ListingGridPlaceholder count={count} footerWaits={footerWaits} />
     </div>
   );
 }
