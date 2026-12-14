@@ -4,6 +4,7 @@ import type { APIRequestContext } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { invalid, jsonLdScripts, validateJsonLd } from "../support/structured-data";
+import { requestCount } from "./support/fixture-origin";
 import { readStaticShell } from "./support/static-shell";
 
 // Metadata and structured data (P2-9; spec 03, section 6 and check 6), in both projects: CI runs
@@ -170,6 +171,18 @@ for (const { path, availability, stock } of [
     );
   });
 }
+
+// The Product hole reads the stock entry beside the stock box: Next.js joins the two invocations
+// of the cached read, so a page whose entry is missing or expired asks Magento for its stock once.
+// Counted by the fixture origin, per SKU; run alone, the entry is cold.
+test("a product page asks Magento for its stock once", async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== "fixture-origin", "counts requests at the fixture origin");
+  const variables = { sku: "E2E-SOLDOUT" };
+  const before = await requestCount("ProductStock", variables);
+  const offer = await productOffer(await wholeDocument(request, "/e2e-soldout"));
+  expect(offer.availability).toBe("https://schema.org/OutOfStock");
+  expect(await requestCount("ProductStock", variables)).toBeLessThanOrEqual(before + 1);
+});
 
 test("a category's default view is canonical, with a valid BreadcrumbList", async ({
   page,

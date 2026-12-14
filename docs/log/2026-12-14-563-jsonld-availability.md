@@ -9,5 +9,6 @@
   - `metadata.spec.ts`: the product shell has only the `BreadcrumbList`. The whole document's `Product` availability and price equal the buy box and the shown price for `/e2e-simple`, `/e2e-soldout` and `/e2e-config`.
   - `stock.spec.ts`: after the injected sold-out stock answer (no webhook), the JSON-LD turns `OutOfStock` with the badge.
   - The run used the container's Chromium 1243 linked in place of Playwright's 1255, with CI's placeholder `SESSION_SEAL_SECRET` and the local kv as `REDIS_URL`. CI's run is the one that counts.
+- After review: one cold request for `/e2e-soldout`, run alone, sent exactly one `ProductStock` request to the fixture origin (count 0, then 1). So the hole's stock read joins the stock box's and is not a second Magento call. `metadata.spec.ts` keeps this as a test, `fixture-origin` only, asserting at most one more.
 - That build's `check:shell-tags`: the product page has 75 shells, at most 34 tags. This equals `main`'s CI browser job of 2026-12-14 (run 49185816238), so the shell's tags are unchanged.
 - Not run: the `magento` project against local Magento (none in a cloud session).
