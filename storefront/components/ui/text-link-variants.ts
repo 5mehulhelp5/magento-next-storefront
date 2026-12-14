@@ -3,7 +3,8 @@ import { cva } from "class-variance-authority";
 // The boards' text link (`wf-link`, #397): an underlined text action, 3 px below the text, in the
 // text's own colour, the line thickening on hover. Links, buttons and inline actions that read as a
 // word in the text take it: the account views' links, the menu drawer's account links, the full
-// cart line's Remove and "change options".
+// cart line's Remove and "change options", the product page's "Contact us" (#537). The links that
+// draw `wf-link` with no hover line say so beside their own classes (#537).
 //
 // Its own `cva`, not a Button variant: Button's base sets a box (`inline-flex`, a minimum height, a
 // 1 px edge, `radius-md`), weight 500 and centred text, which the text link has none of, and a
