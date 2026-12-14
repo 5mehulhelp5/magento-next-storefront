@@ -6,4 +6,6 @@ Read in full: every `etc/**/*.xml`, `schema.graphqls`, `webapi.xml` and `db_sche
 
 Found and filed: #557. The test and demo modules are enabled in the committed `config.php` and installed by `cli/setup` on every stack, and the production step that would disable them is named nowhere in P7-1.
 
+Revised on #559 after the Claude review (12 findings) and the coordinator's fact-check: C0 added (what the control token unlocks beyond fixtures), A10 completed (the bridge and editor settings, the TOTP secret, `ADMIN_TWO_FACTOR=off`; default-scope overwrites), the missing admin sections and ACL, the replaced row-actions column, the note that no preference is on core, `magento/docker/` listed as not read, and stock-Magento claims marked as not verified. #557 got the specifics of C0.
+
 **Verified:** read only. Every file:line in the document was read in this checkout at `76ca9b03`. No Magento, no tests and no browser were run.
