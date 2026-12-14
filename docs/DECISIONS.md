@@ -25,6 +25,7 @@ Format: ID · date · status · who.
 | D-064 (rails) | D-067 |
 | D-067 (buy button, product types) | D-073, D-075, D-079 |
 | D-068, D-078 (a page past the last) | D-082 |
+| D-068 (the facets of a refined listing) | D-184 |
 | D-074 (the breadcrumb's Home) | D-101 |
 | D-077 (failure lifetimes) | D-112 (`settleBriefly`) |
 | D-087 ("not pixel specifications") | D-092 |
@@ -2476,6 +2477,24 @@ Rejected:
 - **A plugin on `ProductStock` that counts backorders** (Magento core behaviour): needs the owner's approval (#550's rule). It is proposed on #550 and not made. Once the storefront does not read the field, it serves other clients of the same Magento only.
 
 Known limits: with MSI's salability update not running (no cron, or the consumer stopped), a product whose last unit an order reserved keeps `IN_STOCK` on its page while its cart line is marked. That is Magento's index lagging its own reservations. The 2 minutes do not cover it. Staging's consumers and cron were not checked from the cloud session (the server's logs need the Mac).
+
+## D-184 · 2026-12-13 · Accepted · Claude (#552; the number the coordinator assigned)
+
+**A facet with an active filter offers the default panel's options, in its order, with the counts Magento gives for the listing read with every other active filter and without its own; a facet without one shows the listing's own answer. An option's count is what the listing gives with that option as its facet's only value and the other active filters kept.** Supersedes D-068's "Facets of a refined listing" (the default listing's options and counts for an active facet), which ignored the other filters: on staging's Studio at `price=30-40`, choosing Services listed Sewing patterns again with Studio's 2, and choosing Atelier Vale showed 4 while the page showed 1 (#552, the queries and answers are on the issue). Changes only which options an active facet offers and the counts shown; the states a shopper sees otherwise stay as they were (owner's rule, D-185), and the changes proposed for them are on #552.
+
+- **What a count says.** An option of a facet without a chosen value: what choosing it as well gives (Magento's aggregation of the listing). A price range, and a subcategory while none is chosen: what choosing it gives (one range replaces another). An option beside a value already chosen in a multiselect facet (an attribute, or a second subcategory): that value alone with the other filters kept, **not** what the click gives; the click adds it, and the page shows the union Magento answers, at least the current products and at most those plus the count. A chosen value: itself alone with the other filters kept. Nothing is computed: the counts are Magento's aggregations (rule 17).
+- **Which options.** An active facet offers the default panel's options, in the default panel's order, that the answer counts; an option it leaves out (it would give 0) is not offered. A chosen value it leaves out stays where the default panel has it, so it can be cleared: with the listing's own total when it is the facet's only value (Magento's price step follows the results, so the answer read without the price filter can bucket the chosen range differently: staging's Belts at `price=0-100` came back in steps of 10), and with 0 beside other chosen values. A default range the differently bucketed answer cannot count is not offered while that range is chosen. A value the URL names that the default panel does not list (a hand-written price range) is not listed, as before.
+- **A listing that matches nothing** (Magento answers no facets) keeps the default panel, as before; the options of a facet without a chosen value count 0, which is what choosing any of them gives (they showed the default listing's counts).
+- **Reads.** `facetCountParams` gives, per active facet, the parameters without its own filter, on page 1 and with no sort (aggregations depend on neither); `readFacetCounts` reads them in parallel with the page's own read. With one active filter code that is the default listing, already read: no request. With two or more codes, one per code. They are the same `CategoryProducts` (or search) GET a refine page sends, **uncached in Next.js** and held by Varnish, as D-018 settles for filtered listings and search.
+- **Where.** The category refine page reads them (`categoryPanelFacets`) and hands the panel's facets to `CategoryProducts`; the count slot does not. Search's `searchRefinement` reads them for `SearchListing`. The server HTML of the layout still draws the default listing's panel (spec 03 check 2, D-062).
+
+Rejected:
+- **One document with aliased `products` fields, one per active facet:** one request instead of several, but a new GraphQL document and one Varnish entry per whole combination, shared with no page a shopper visits.
+- **Caching the facet reads in Next.js (as first written):** D-018 keeps filtered listings out of the Next.js cache; every subset of offered values would be its own week-long key, and an entry tagged with page 1's products only could show counts that no longer match the grid Varnish serves beside it (the reviews of #560).
+- **Each option's count as what its click gives, beside a value already chosen:** one more read per option. Put to the owner on #552.
+- **Hiding the active facet's other options (Magento's own layered navigation removes the facet once chosen):** a second value or another price range could then not be chosen from the panel, which the boards draw.
+
+Known limits: with three active filter codes a cold refine page sends five Magento requests (the default listing, the page and three facet reads), each a GET Varnish can hold. A failing facet read fails the refine grid's `Hole`, as the page's own read does (rule 21).
 
 ## D-185 · 2026-12-14 · Accepted · Owner (2026-12-13, with his review of staging, #544 to #555), Claude (where and how it is written; #556; no D-number was reserved in the brief, and D-183 is taken by two open pull requests, so the next one clear of them)
 

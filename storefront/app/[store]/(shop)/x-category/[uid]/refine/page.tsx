@@ -8,7 +8,7 @@ import { Hole } from "@/components/shell/hole";
 import { orNotFound } from "@/components/shell/static-params";
 import { categoryUid } from "@/lib/catalog/request";
 import { buildListingUrl, isRefined } from "@/lib/catalog/listing-url";
-import { categoryRefinement } from "@/lib/catalog/refine";
+import { categoryPanelFacets, categoryRefinement } from "@/lib/catalog/refine";
 import { env } from "@/lib/config/env";
 import { storeFromRootParams } from "@/lib/store/root";
 
@@ -22,6 +22,12 @@ async function refinement({ params, searchParams }: Pick<RefineProps, "params" |
   const uid = categoryUid((await params).uid);
   const [store, search] = await Promise.all([storeFromRootParams(), searchParams]);
   return orNotFound(uid, () => categoryRefinement(store, uid, search));
+}
+
+async function panelFacets({ params, searchParams }: Pick<RefineProps, "params" | "searchParams">) {
+  const uid = categoryUid((await params).uid);
+  const [store, search] = await Promise.all([storeFromRootParams(), searchParams]);
+  return orNotFound(uid, () => categoryPanelFacets(store, uid, search));
 }
 
 /**
@@ -47,7 +53,10 @@ export async function generateMetadata(props: RefineProps): Promise<Metadata> {
 }
 
 async function RefinedListing(props: Pick<RefineProps, "params" | "searchParams">) {
-  const { store, category, params, listing } = await refinement(props);
+  const [{ store, category, params, listing }, facets] = await Promise.all([
+    refinement(props),
+    panelFacets(props),
+  ]);
   return (
     <CategoryProducts
       store={store}
@@ -55,6 +64,7 @@ async function RefinedListing(props: Pick<RefineProps, "params" | "searchParams"
       view="refine"
       listing={listing}
       params={params}
+      facets={facets}
     />
   );
 }
