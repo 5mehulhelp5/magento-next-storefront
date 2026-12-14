@@ -229,7 +229,7 @@ A cloud session cannot wait inside a turn for a run or a pull request: it ends i
 The roadmap is a guide, not a script. Duet chooses the most valuable next work itself, and when it thinks the roadmap is wrong (an order, a missing task, a decision that no longer holds) it opens a pull request that changes `docs/ROADMAP.md` or adds a decision, with its reasons. It builds product features only from the roadmap; a new one goes into the digest as a proposal.
 
 **While v1 is open (D-191, `docs/V1.md`), the owner's three rules bound this section.**
-- v1 is a fixed list of 42 issues. Its record is the description of the milestone "v1", and section 8 has the call that reads it.
+- v1 is a fixed list of 45 issues. Its record is the description of the milestone "v1", and section 8 has the call that reads it.
 - No new scope. Bugs (level 3) and the roadmap (level 4) are taken only from v1's issues.
 - Close first. Each free slot goes to an open v1 item.
 

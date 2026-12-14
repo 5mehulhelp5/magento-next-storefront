@@ -46,9 +46,9 @@ Only the pull request that brings this file up to date (#527, for #526). The cal
 
 ### Next
 
-**v1 is the finish line (D-191, `docs/V1.md`), approved by the owner on 2026-12-14.**
+**v1 is the finish line (D-191, `docs/V1.md`), approved by the owner on 2026-12-14. He added #547, #549 and #555 the same day.**
 - v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed.
-- Its 42 issues are the description of the milestone "v1".
+- Its 45 issues are the description of the milestone "v1".
 - Only they are worked on: no new scope, and close first.
 - Every other open issue is on `docs/V1.md`'s later list and waits. That includes what this section named before 2026-12-14 (#285, #299, #354, #356, #365, #397, #420, #445, #453, #459, #513, #519, wherever still open).
 
@@ -57,15 +57,16 @@ The order within v1 (`docs/WORKFLOW.md` section 9):
 1. **Closing now:** #537, #568, #545, #544, #570, #576, #577 and #552 are built or answered. The coordinator confirms each one's merge or recorded answer and closes it.
 2. **Bugs** (light lane): #562, #592, #579 and #585.
 3. **The owner-asked systems:** #546 with #583 (toasts), and #580 with #554 (skeletons). Their code follows the owner's approved design (D-185).
-4. **Waiting for the owner's answer:** #553, #584, #550 and #551. Each is skipped until he answers.
-5. **Checkout,** in the Magento lane, in the critical path's order:
+4. **Waiting for the owner's answer:** #553, #584 and #551 (#550 was closed on 2026-12-14). Each is skipped until he answers.
+5. **Added by the owner:** #547 (edit a cart line's options), #549 (the home page) and #555 (the sign-in and registration redesign). Each goes into the design first, and its code follows only once he approves it (D-185).
+6. **Checkout,** in the Magento lane, in the critical path's order:
    - P6-0 (#61, the owner's decisions) and P6-14 (#101) first, as soon as the test accounts exist;
    - then P6-15 (#102) and P6-3 (#64);
    - then the steps in checkout order: P6-13 (#66), P6-5 (#67), P6-6 (#68), P6-7 (#69), P6-9 (#71) and P6-12 (#74);
    - P6-16 (#223) beside the lane.
 
    From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release. P7-4's feasibility check for the script policy runs before P6-7.
-6. **Launch:**
+7. **Launch:**
    - P7-1 (#75) and P7-2 (#76) need the owner, and #161 goes with P7-1;
    - P7-3 (#77), P7-4 (#78), P7-5 (#79) and P7-7 (#81) run beside them;
    - then P7-8 (#82) and P7-9 (#83), one at a time;
