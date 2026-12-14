@@ -2520,3 +2520,25 @@ Rejected:
 - **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
+
+## D-191 · 2026-12-14 · Accepted · Owner (v1's list and its three rules, 2026-12-14 15:33 UTC: "approve v1, keep the home page and sign-in redesign later"), Claude (how it is marked and written down; #594; the number the coordinator assigned)
+
+**v1 is a fixed list of 42 open issues. While it is open, no new scope is taken on, and each free pull request slot goes to an open v1 item first.** v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed. The owner's three rules:
+1. v1 is a fixed list.
+2. No new scope: sessions file new issues only for real bugs inside v1, and everything else goes on a "later" list that is not worked on.
+3. Close first.
+
+`docs/V1.md` holds the rules, both lists, and the places where a v1 task's "done when" names later work. Those places are questions for the owner, not decided here.
+
+- **The record of v1 is the description of the milestone "v1"** (milestone 12), the text the owner approved. Every issue keeps its phase milestone, so nothing else changes: the root `CLAUDE.md`'s "the phase is the milestone", `tools/sync_roadmap_issues.py` (it sets a milestone only on issues it creates), `tools/project_item.py`, the project's fields and the labels in use. An open issue is v1 when its number is in the description's group lines ("Closing now" to "Launch"). Every other open issue is later, except the running issues #433, #490 and #491.
+- **v1 grows only by a real bug inside v1**, filed as before, with the v1 item it belongs to named in the issue; the coordinator adds it to the description's "Bugs" line and to `docs/V1.md`. A "Batch check: …" issue is a bug of `main` and counts as inside v1. Moving any other item in or out is the owner's decision, proposed on the Owner inbox.
+- **A session files no issue for anything else.** It writes the finding under "Later" in its pull request and its log entry, and the coordinator adds it to `docs/V1.md`'s later list in its STATUS pull request. This keeps one editor per batch for that file. It narrows the root `CLAUDE.md`'s "Open a new issue for any bug or gap found" and spec 00 section 6 item 9 while v1 is open, and both now say so.
+- **Choosing work** (`docs/WORKFLOW.md` section 9): levels 1 and 2 (a broken `main` or staging, security) still come first. Bugs (level 3) and the roadmap (level 4) are taken only from v1. Levels 5 and 6 (improvements, research and routine dependency updates) pause, so the three-one-one share pauses with them. A flaky test or slow CI that holds up a v1 pull request is fixed as part of that item. When every open v1 item is blocked on the owner or already in flight, the slot stays empty rather than going to later work, and the digest says so.
+- **What is not changed without the owner:** moving the 42 into the milestone "v1", a `later` label, or the project's Status as the marking. `docs/V1.md` gives each one's cost. Each changes the root `CLAUDE.md`'s convention, a label in use or the project's fields.
+
+Rejected:
+- **Moving the 42 into the milestone "v1" now:** an issue has one milestone, so the phase milestones, the "By phase" view and the root `CLAUDE.md`'s "the phase is the milestone" would all change. That is the owner's choice. It stays the recommended way if he wants GitHub's own progress count.
+- **A list kept only in the docs:** the owner approved the milestone's text, and a second record would drift from it. `docs/V1.md` copies the list for reading, and the description wins.
+- **Filing later items as issues with a marking:** rule 2 says they go on a list. An issue would invite work on them.
+
+Known limits: the description is free text. A coordinator that edits it outside the group lines can change what the extraction command reads, so `docs/V1.md` gives the command and the count it printed on 2026-12-14 (42). Nothing on GitHub holds rule 2 or rule 3: the coordinator and the reviews hold them.

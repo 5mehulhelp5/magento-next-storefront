@@ -171,6 +171,7 @@ Every task session starts from a brief, which the coordinator writes into the se
 5. **These rules:**
    - Run `tools/cloud-setup.sh` once, first. Work on your own branch `claude/<issue>-<slug>`. Open one pull request with `Closes #N` and how it was verified, ready for review (not a draft), never move it back to draft, and watch it until it merges: fix CI failures and review findings, resolve a thread only when it is fixed or answered.
    - Add your log entry file in `docs/log/`. Don't edit `STATUS.md` or the root `CLAUDE.md`. Only the coordinator merges.
+   - v1 (D-191, `docs/V1.md`): open a new issue only for a real bug inside v1, and name the v1 item it belongs to. Write anything else you find and do not fix (a gap, an idea, a bug outside v1's issues) under "Later" in your pull request's description and your log entry, and file no issue for it. Build only what your brief's issue asks.
    - Run `check:local --commit` during development. CI checks the pull request; fix what it finds.
    - Merge `origin/main` only when the coordinator says it is your turn.
    - Every GitHub step goes through `gh api` (REST): a cloud session's `gh` refuses `gh pr`, `gh issue`, `gh run`, `gh workflow` and GraphQL (section 8).
@@ -213,6 +214,7 @@ This repository started from a fresh history on 2026-12-08. Every issue and pull
 | `main` an ancestor of the head | `git merge-base --is-ancestor origin/main <sha>` after `git fetch origin main` |
 | Merge | `gh api -X PUT $R/pulls/<N>/merge -f merge_method=merge -f sha=<sha>` |
 | Open issues of a phase | `gh api "$R/milestones?state=open"` for the number, then `gh api "$R/issues?milestone=<number>&state=open&per_page=100"` (pull requests carry a `pull_request` key: skip them) |
+| v1's issues (D-191) | `gh api $R/milestones/12 --jq .description \| sed -n '/^Closing now/,/^Launch/p' \| grep -oE '#[0-9]+' \| sort -u`, then each one's state. Read only the group lines: the description's last line names later items (`docs/V1.md`) |
 | Open, label or close an issue | `gh api $R/issues -f title=… -F body=@file -f 'labels[]=bug'`; `gh api -X PATCH $R/issues/<N> -f state=closed` |
 | Start a workflow on `main` | `gh api -X POST $R/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[<name>]=<value>'` |
 | The run a dispatch started | Before the dispatch, `T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`; then `gh api "$R/actions/workflows/<file>/runs?event=workflow_dispatch&branch=main&created=>=$T&per_page=5" --jq '.workflow_runs[] \| {id, status, conclusion, head_sha, created_at}'`, and take the one whose `head_sha` is `main`'s head at the dispatch; none yet means wait |
@@ -225,6 +227,18 @@ A cloud session cannot wait inside a turn for a run or a pull request: it ends i
 ## 9. How Duet chooses work
 
 The roadmap is a guide, not a script. Duet chooses the most valuable next work itself, and when it thinks the roadmap is wrong (an order, a missing task, a decision that no longer holds) it opens a pull request that changes `docs/ROADMAP.md` or adds a decision, with its reasons. It builds product features only from the roadmap; a new one goes into the digest as a proposal.
+
+**While v1 is open (D-191, `docs/V1.md`), the owner's three rules bound this section.**
+- v1 is a fixed list of 42 issues. Its record is the description of the milestone "v1", and section 8 has the call that reads it.
+- No new scope. Bugs (level 3) and the roadmap (level 4) are taken only from v1's issues.
+- Close first. Each free slot goes to an open v1 item.
+
+In practice:
+- Levels 1 and 2 still preempt everything.
+- Levels 5 and 6 (improvements, research, routine dependency updates) pause, and the three-one-one share below pauses with them. A dependency update for a security advisory is level 2. A flaky test or slow CI that holds up a v1 pull request is fixed as part of that item.
+- Within v1, `STATUS.md` "Next" sets the order. A v1 item blocked on the owner is skipped until his answer.
+- When every open v1 item is blocked or already in flight, the slot stays empty, and the digest says so. It does not go to later work.
+- A proposal (a roadmap change, a new feature, an idea from research) goes on the later list through the next STATUS pull request. Only the owner moves an item into v1.
 
 **Sources, in this order.** Levels 1 and 2 preempt: Duet stops new work for them. The rest share the capacity: of every five tasks, three come from levels 3 and 4 (the roadmap and bugs), one from level 5 and one from level 6, so research, cleanups and updates are never starved.
 
@@ -252,5 +266,8 @@ The roadmap is a guide, not a script. Duet chooses the most valuable next work i
 
 - **The owner inbox** is one open issue titled "Owner inbox", with the label `needs-owner`. Each item there is one task list entry: what is needed, why, what it unblocks, and the exact steps, where possible one command or one link (a settings page, a script's command). Duet never waits on it: it labels the issues that depend on an item `blocked` and works on something else. The labels `blocked`, `duet-stop` and `research` are new with this section; the root `CLAUDE.md`'s list of labels in use names them once the guarded change of #489 has merged. It ticks an item once it sees the change took effect. Urgent items (a secret in the public repository, staging stuck in maintenance, a failed deploy, an expired review token, a red `main`, the usage limit) also go to the project's chat at once. An issue holding a proposal under the owner's standing rules (D-185) also carries `needs-owner`, beside its line here, so the proposal and the inbox point to each other. Since 2026-12-12 the inbox replaces "Waiting on the owner" in `STATUS.md` and the scattered `needs-owner` issues: the first STATUS pull request after this change moves that table's rows into it, and `STATUS.md` then links to the issue.
 - **The state issue** is one open issue titled "Duet state", which Duet rewrites at the end of every run: the ranked queue with each choice's reason, the batch in progress and its merge order, the issues blocked on the inbox, any pause (section 9, "What stops Duet"), the id of the cloud environment every session is started in (section 3, step 2), and the date of the last digest.
-- **The daily digest** goes to the project's chat every morning at 09:00 Tbilisi time (05:00 UTC), also on a day with nothing to report, so a missing digest means Duet is down. It holds what merged, what is on staging, what was filed, the loosened checks and lock-file changes (section 4), each merged pull request that changed a guarded path on its own line, with the paths and its second review (D-173), outside input (section 9), what is next and why, and the inbox's open items. On Mondays it adds the week: research findings, budget trends, and proposed changes to the roadmap. Duet creates and changes its own scheduled tasks for this (the owner's delegation allows it).
+- **The daily digest** goes to the project's chat every morning at 09:00 Tbilisi time (05:00 UTC), also on a day with nothing to report, so a missing digest means Duet is down. It holds what merged, what is on staging, what was filed, the loosened checks and lock-file changes (section 4), each merged pull request that changed a guarded path on its own line, with the paths and its second review (D-173), outside input (section 9), what is next and why, and the inbox's open items. While v1 is open (D-191), it also holds:
+  - v1's count: how many of its issues are closed and how many are open;
+  - each slot left empty because every open v1 item was blocked or in flight;
+  - what went on the later list. On Mondays it adds the week: research findings, budget trends, and proposed changes to the roadmap. Duet creates and changes its own scheduled tasks for this (the owner's delegation allows it).
 - **The Mac's part.** A session on the owner's Mac (or a Remote Control session started from the project) does what the cloud cannot, always for an inbox item: the server by SSH (a failed deploy, a rollback, `shubo:nextcache:status`), the release check, Vercel steps that need the owner's login, and settings through `tools/enforce-guardrails.sh`, which only the owner runs.
