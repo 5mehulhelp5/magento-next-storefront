@@ -9,6 +9,7 @@ import { useCartSummary, useOptionalCartSnapshot } from "@/components/cart/cart-
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
+import { PlaceholderCount } from "@/components/ui/placeholder";
 import { viewCount } from "@/lib/cart/browser";
 
 /**
@@ -21,16 +22,7 @@ export function CartBadge({ count }: { count: number | null }) {
   return (
     <>
       {count === null ? (
-        // The count's placeholder (D-192): a `muted` pill in the count's own box (the same padding and
-        // line, and a no-break space as wide as one figure in the mono face), so nothing shifts when
-        // it resolves, and no text in it reads as a count.
-        <span
-          aria-hidden="true"
-          data-slot="cart-count"
-          className="min-w-5 animate-placeholder rounded-[9999px] bg-muted px-[5px] py-px text-center figure text-xs leading-4 motion-reduce:animate-none"
-        >
-          {"\u00a0"}
-        </span>
+        <PlaceholderCount data-slot="cart-count" />
       ) : (
         <span
           aria-hidden="true"

@@ -2319,23 +2319,62 @@ function checkPrimitives(mod) {
 
 // Rule 27 (D-192, research 19 section 6.2 rule 5): a placeholder is built from the primitives. Outside
 // components/ui/ and the design preview, an empty element whose own classes paint it `bg-muted` is a
-// hand-drawn placeholder shape: unknown text is a `Placeholder`, a count the cart count's pill. An
-// image slot is not a shape: an element with an `aspect-*` class, or a media element. `Skeleton` with
-// a size of its own is the same shape by another name. `placeholder-exception: <reason>` (ten
-// characters or more besides whitespace) in a comment in the opening tag or right above it allows one.
+// hand-drawn placeholder shape: unknown text is a `Placeholder`, a count `PlaceholderCount`. An image
+// slot is not a shape: a media element, or an element whose ratio sets its height (an `aspect-*`
+// class other than `aspect-auto`, with no height class beside it). `Skeleton` with a size of its own
+// is the same shape by another name. A class string is read from the attribute's literals and from a
+// string constant of the same file (as rule 26 judges a constant by its value). `placeholder-exception:
+// <reason>` (ten characters or more besides whitespace) in a comment in the opening tag or right above
+// it allows one. What the check does not resolve stays a review item (spec 00, rule 27).
 const PLACEHOLDER_EXCEPTION = /^[\s*]*placeholder-exception:([^]*)$/;
 const MEDIA_TAGS = new Set(["img", "picture", "video", "iframe", "svg", "canvas"]);
 const DESIGN_PREVIEW_DIR = "app/[store]/(shop)/x-design/";
-const SKELETON_SIZE = /^(?:[a-z0-9-]+:)*!?(?:h|w|size|min-h|min-w|max-h|max-w)-/;
+const VARIANT_PREFIX = /^(?:[a-z0-9-]+:|\[[^\]]*\]:)*!?/;
+const SKELETON_SIZE = /^(?:h|w|size|min-h|min-w|max-h|max-w)-/;
+const HEIGHT_CLASS = /^(?:h|size|min-h|max-h)-/;
 
 function isPlaceholderException(c) {
   const m = PLACEHOLDER_EXCEPTION.exec(c.value);
   return Boolean(m) && m[1].replace(/[\s*]/g, "").length >= EXCEPTION_REASON_MIN;
 }
 
-function classTokens(opening) {
+// The file's string constants (`const NAME = "…"`, at any depth), by name; a name declared twice
+// with different values is left out, as the check cannot tell which one an attribute reads.
+function stringConstants(mod) {
+  const found = new Map();
+  walk(mod.program, (node, parents) => {
+    if (node.type !== "VariableDeclarator" || node.id.type !== "Identifier") return;
+    const decl = parents[parents.length - 1];
+    if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") return;
+    const text = plainString(node.init);
+    if (text === null) return;
+    const name = node.id.name;
+    found.set(name, found.has(name) && found.get(name) !== text ? undefined : text);
+  });
+  return found;
+}
+
+function classTokens(opening, constants) {
   const cls = jsxAttribute(opening, "className") ?? jsxAttribute(opening, "class");
-  return attributeStrings(cls).flatMap((s) => s.trim().split(/\s+/).filter(Boolean));
+  const strings = attributeStrings(cls);
+  if (cls?.value?.type === "JSXExpressionContainer") {
+    walk(cls.value.expression, (n) => {
+      if (n.type === "Identifier" && typeof constants.get(n.name) === "string") {
+        strings.push(constants.get(n.name));
+      }
+    });
+  }
+  return strings.flatMap((s) => s.trim().split(/\s+/).filter(Boolean));
+}
+
+const bare = (token) => token.replace(VARIANT_PREFIX, "");
+
+function isImageSlot(tokens) {
+  const bases = tokens.map(bare);
+  return (
+    bases.some((t) => t.startsWith("aspect-") && t !== "aspect-auto") &&
+    !bases.some((t) => HEIGHT_CLASS.test(t))
+  );
 }
 
 function isEmptyElement(element) {
@@ -2345,6 +2384,7 @@ function isEmptyElement(element) {
 function checkPlaceholderShapes(mod) {
   if (mod.rel.startsWith(PRIMITIVES_DIR) || mod.rel.startsWith(DESIGN_PREVIEW_DIR)) return;
   if (!/\.(tsx|jsx)$/.test(mod.rel)) return;
+  const constants = stringConstants(mod);
   walk(mod.program, (node) => {
     if (node.type !== "JSXElement") return;
     const opening = node.openingElement;
@@ -2352,7 +2392,8 @@ function checkPlaceholderShapes(mod) {
     const tag = opening.name.name;
     if (tag === "Skeleton") {
       const sized =
-        classTokens(opening).some((t) => SKELETON_SIZE.test(t)) || jsxAttribute(opening, "style");
+        classTokens(opening, constants).some((t) => SKELETON_SIZE.test(bare(t))) ||
+        jsxAttribute(opening, "style");
       if (sized && !hasException(mod, opening, opening, isPlaceholderException)) {
         report(
           27,
@@ -2365,15 +2406,15 @@ function checkPlaceholderShapes(mod) {
       return;
     }
     if (!/^[a-z]/.test(tag) || MEDIA_TAGS.has(tag) || !isEmptyElement(node)) return;
-    const tokens = classTokens(opening);
-    if (!tokens.includes("bg-muted") || tokens.some((t) => t.startsWith("aspect-"))) return;
+    const tokens = classTokens(opening, constants);
+    if (!tokens.includes("bg-muted") || isImageSlot(tokens)) return;
     if (hasException(mod, opening, opening, isPlaceholderException)) return;
     report(
       27,
       mod,
       opening,
       `an empty <${tag}> filled bg-muted is a hand-drawn placeholder shape; use Placeholder for ` +
-        "unknown text, or give an image slot its aspect-* ratio (D-192)",
+        "unknown text, or let an image slot's aspect-* ratio set its height (D-192)",
     );
   });
 }

@@ -2,9 +2,13 @@
   "tool": "script",
   "rule": 27,
   "files": [
+    "components/account/constant-skeleton.tsx",
     "components/account/sized-skeleton.tsx",
     "components/account/styled-skeleton.tsx",
+    "components/cart/constant-shape.tsx",
     "components/cart/joined-shape.tsx",
+    "components/listing/aspect-bar.tsx",
+    "components/listing/aspect-with-height.tsx",
     "components/listing/empty-shape.tsx",
     "components/product/short-reason.tsx"
   ]
