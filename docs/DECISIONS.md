@@ -49,6 +49,7 @@ Format: ID · date · status · who.
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 | D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
+| D-134 (the gallery's image while its own file loads, after the morph) | D-190 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2521,7 +2522,40 @@ Rejected:
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
 
-## D-191 · 2026-12-14 · Accepted · Owner (v1's list and its three rules, 2026-12-14 15:33 UTC: "approve v1, keep the home page and sign-in redesign later"; at 17:58 UTC "add these 3 to v1": #547, #549, #555), Claude (how it is marked and written down; #594; the number the coordinator assigned)
+## D-189 · 2026-12-14 · Accepted · Owner (2026-12-14, the coordinator's chat: "Ok lets try recommended if there is no better way", on #570 and #576), Claude (how it is built; #570, #576; the number the coordinator assigned)
+
+**On a full load of a search page or of the cart, the footer is not painted while the page's placeholder is up: it keeps its box (`visibility: hidden`) and appears with the content.** Neither placeholder can have the content's height. A search's answer is unknown before it runs (D-018), and the page of 24 placeholder cards (D-123) is 2711 px against 254–411 px loaded at desktop width. The cart's static shell is prerendered before any request, so it draws one line; then the empty cart of a visitor with no cookie (D-181) is 544 px taller. So the footer moved into view or out of it when the content arrived: CLS 0.153 and 0.273 (search with results and with none) and 0.072 (the empty cart) on a phone with Lighthouse's throttling, in every run. Marked placeholders carry `data-footer-waits`: `SearchFramePlaceholder`, the search page's `ListingGridPlaceholder footerWaits`, the search's "browse a category" chips while the menu is read (`BrowseCategories categories={null}`; the names wrap to another row on a phone, and CI measured 0.015 from them once the footer showed), `CartPagePlaceholder` and `EmptyCartPlaceholder`. One rule in `app/styles/tokens.css` keys on them: `:root:has(main [data-footer-waits]) footer[data-slot="footer"]`. It is scoped to `main` because React parks content it wrote out of place in hidden segments at the end of `body`. Only the loading state changes, and no board draws it. The loaded page is the same markup. D-123's line-count hint and D-181 are unchanged. Measured with it (fixture origin, 25 runs per case): CLS 0.0002 (search) and 0.0008 (cart) on the phone profile, from the announcement bar and the chips, and 0 at desktop width. `tests/e2e/footer-waits.spec.ts` holds it.
+
+Rejected:
+- **A first-viewport minimum height on the results and the cart, loaded states included** (#548's proposal): a short answer or a short cart would leave empty space, and the Search and CartPage boards would change.
+- **Fewer placeholder cards for search:** a shorter placeholder still moves the footer in view, or into it.
+- **The shell's cart fallback drawn as the empty cart:** right for a first visit, wrong for every returning shopper with lines.
+
+Known limits: a shopper who scrolls to the bottom while the search or the cart is read sees no footer until it arrives. With Magento behind it, that is the read's time. The cart with lines on a client navigation hides the footer for the same moment, which is harmless.
+
+## D-190 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; the number assigned by the coordinator, D-187 to D-189 being taken by other pull requests)
+
+**After the card-to-product morph, the product page's main image shows the card's own picture (its `currentSrc`, already in the browser's cache) until the gallery's own file has loaded, then that file alone.** Amends D-134 (the gallery's image while its file loads); the morph's conditions are unchanged.
+
+- **Why:** measured on #544 (the fixture-origin build, staging's real image bytes, Lighthouse's mobile throttling). On a phone the gallery's own file (the 960 candidate; the card's is 640) arrived about 0.8 s after the morph ended, leaving an empty image box: the flash. Unthrottled, it did not happen.
+- **How:**
+  - `ImageMorphSource` passes `currentSrc` with the morph, and `useMorphTarget` returns it to the gallery as `from`.
+  - The gallery draws a plain `<img>` with the card's exact URL, first in the main image's box, so the morph's check for a decoded image sees it. Its own image sits over it, transparent (`opacity-0`), and takes its place on load.
+  - Nothing moves and no animation is added; the picture sharpens.
+  - Only for the same picture: the card shows Magento's `small_image`, the gallery leads with the base image, and an admin can give the two roles to different files. The card passes its image's Magento URL with the morph too, and the gallery uses the card's picture only when it is the same file as its own first image (`sameImageFile` in `lib/image/url.ts`, which compares the originals behind Magento's image-cache copies). Otherwise it shows its own image as before (review of #598).
+  - Only after a morph, and only on the first image: without a morph (a full load, an unprefetched click) the gallery is as before. If the gallery's file never loads, the card's picture stays.
+- **Measured** (5 runs, mobile profile): the box is empty 0 ms after the morph (815 ms before); the card's picture is in place at about 0.36 s after the click, the gallery's own at about 1.4 s; no byte or LCP change.
+- **Rejected:**
+  - **(b1)** the gallery taking the card's candidate on phones: no flash and a faster product page, but a softer main image on every phone;
+  - **(b2)** the card taking the gallery's candidate: the listing 551 KB heavier on a phone.
+- **Not built, the owner's second answer** (prefetch the listing's cards one screen ahead, so the morph runs more often): three implementations measured worse than `main` on the same probe, a card scrolled to and tapped. Unthrottled, the morph ran in 1–2 of 18 phone taps against 18 of 18. The listing's own LCP on the mobile profile was up to 230 ms later.
+  - **Link's App Shell prefetch through `router.prefetch`:** a product card's App Shell carries only the route's tree, never the page. It still satisfies `onPrefetchedNavigate`, so the click armed a morph whose page then came too late to join.
+  - **The full prefetch through `router.prefetch(href, { kind: "full" })`, and that plus the link's own full prefetch:** the click armed the morph, but the gallery mostly rendered outside `IMAGE_MORPH_WINDOW_MS`.
+  - The cause is not found: #593, with the measurements on #544.
+
+The owner judges the handoff on staging.
+
+## D-191 · 2026-12-14 · Accepted · Owner (v1's list and its three rules, 2026-12-14 15:33 UTC: "approve v1, keep the home page and sign-in redesign later"; at 17:58 UTC "add these 3 to v1": #547, #549, #555; at 18:00 UTC "yes the rest of the v1 list is approved"), Claude (how it is marked and written down; #594; the number the coordinator assigned)
 
 **v1 is a fixed list of 45 issues: 42 approved at 15:33 UTC, and three the owner added at 17:58 UTC. While it is open, no new scope is taken on, and each free pull request slot goes to an open v1 item first.** v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed. The owner's three rules:
 1. v1 is a fixed list.
