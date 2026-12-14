@@ -30,7 +30,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 | A7 | Admin CMS lists: status / last published / last edited / used-on columns joined into core's grid; layout & design columns disabled; core's Pages and Blocks menu items moved | **after** `UiComponent\DataProvider\CollectionFactory::getReport`, `cms_*_listing.xml`, `menu.xml` `<update>` | every shop (admin) | medium (grid collection SQL) | Yes; editors lose the status overview (D-114) |
 | A8 | GraphQL: related/upsell/cross-sell nested more than 2 levels → validation error | **before** `Framework\GraphQl\Query\QueryProcessor::process` (adds a webonyx rule) | every shop (graphql) | low–medium (webonyx API) | No: 17 levels exhaust PHP memory (#149). Core's own limiter is off in developer mode |
 | A9 | GraphQL answers with `errors[]` are never cached by Varnish | **after** `QueryProcessor::process` → `CacheableQuery::setCacheValidity(false)` | every shop (graphql) | low | No: a transient fault stayed cached (#234, D-107) |
-| A10 | Core configuration set by `cli/setup`: Varnish, GraphQL sessions off, no URL suffixes, no category-product rewrites, sold-out shown with "only 5 left", 30-day customer token, store links on the storefront host, admin URL, sitemap off, 2FA Google, mail to Mailpit | `bin/magento config:set` (`cli/setup:241-319`) | every stack `cli/setup` runs on | low (config paths) | Each value is spec 08 section 2's. SMTP-to-Mailpit is not for a real shop (F2) |
+| A10 | Core configuration set by `cli/setup`: Varnish, GraphQL sessions off, no URL suffixes, no category-product rewrites, sold-out shown with "only 5 left", 30-day customer token, store links on the storefront host, admin URL, sitemap off, 2FA Google, mail to Mailpit | `bin/magento config:set` (`cli/setup:241-319`) | every stack `cli/setup` runs on | low (config paths) | Each value is spec 08's (sections 1, 2.1, 2.2). Admin changes last until the next `cli/setup` run. SMTP-to-Mailpit is not for a real shop (F2) |
 
 ### B. Adds functionality beside core
 
@@ -48,7 +48,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 |---|---|---|---|---|---|
 | C1 | Browser-test fixtures and 27 token-guarded REST control routes; **5 plugins on core classes** (account confirmation, order cancellation, quote access, `products` resolver, our bridge's targets), each inert unless a test switch is on | `Shubo_E2eFixtures` | **local and staging, and enabled in the committed `config.php`** (F1) | medium: the plugins sit on core in every area | Must not reach a real shop. Needed by the browser tests (D-057) |
 | C2 | The demo's CMS content (home tree, slot blocks, text pages, images) | `Shubo_DemoContent` | local and staging (enabled in `config.php`) | low | Demo only (D-096) |
-| C3 | The demo catalogue | `Shubo_SampleCatalog` (Composer package, **not read**) | local, staging, the demo's production | unknown: not read | Demo only (D-044, D-047) |
+| C3 | The demo catalogue | `Shubo_SampleCatalog` (Composer package, **not read**) | local, staging (spec 08: also the demo's production, once it exists) | unknown: not read | Demo only (D-044, D-047) |
 | C4 | Demo and test configuration: `shubo_headless/listing/attributes = material,fit`, the E2E control token | `cli/setup:351,356` | every stack `cli/setup` runs on | none | Demo/test only |
 
 **Findings for the owner** (details at the end): **F1.** The test-fixture module and both demo modules are enabled in the committed module list, and `cli/setup` installs all three on every stack. The "disabled in production" step that spec 08 promises exists nowhere yet, and P7-1 does not name it. **F2.** `cli/setup` points mail at Mailpit on every stack, and writes it again on every run (filed with F1 in #557). **F3.** The sample catalogue was not read.
@@ -60,7 +60,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 ### A1. Adobe's security patches applied to vendor code
 
 - **Stock 2.4.9:** `composer install` installs 2.4.9 as released. Adobe ships 2.4.9's monthly security fixes only as isolated patch files, not as Composer versions (`magento/patches/README.md`, first paragraph).
-- **Ours:** `cli/setup` applies the five files of `magento/patches/series` with `git apply` in the php container, after `composer install` (`magento/cli/lib/patches.sh:7`, `:217`; `magento/cli/setup:165-176`). The files are Adobe's, byte for byte, with their zips' sha256 in the README. What they touch (counted from their `diff --git` lines): `249-2026-07-001-CE` 32 files (framework, catalog, catalog-inventory, catalog-url-rewrite-graph-ql, checkout, customer, gift-message, quote, store, translation, async-config, `nginx.conf.sample`, and Adobe's `vendor/bin/patch-status`); `-08-` 10 files (cms, customer, review, `lib/web/underscore.js`); `-09-` 8 (framework, backup, customer, customer-graph-ql, import-export, instant-purchase, paypal, sales); `-10-` 22 (framework, catalog, customer, email, persistent); `VULN-39341_249` 9 (framework, backend, email, newsletter, `pub/errors/processor.php`).
+- **Ours:** `cli/setup` applies the five files of `magento/patches/series` with `git apply` in the php container, after `composer install` (`magento/cli/lib/patches.sh:7`, `:217`; `magento/cli/setup:165-176`). The files are Adobe's, byte for byte, with their zips' sha256 in the README. What they touch (counted from their `diff --git` lines): `249-2026-07-001-CE` 32 files (framework, catalog, catalog-inventory, catalog-url-rewrite-graph-ql, checkout, customer, gift-message, quote, store, translation, async-config, `nginx.conf.sample`, and Adobe's `vendor/bin/patch-status`); `-08-` 10 files (cms, customer, review, `lib/web/underscore.js`, `vendor/bin/patch-status`); `-09-` 8 (framework, backup, customer, customer-graph-ql, import-export, instant-purchase, paypal, sales); `-10-` 22 (framework, catalog, customer, email, persistent); `VULN-39341_249` 9 (framework, backend, email, newsletter, `pub/errors/processor.php`).
 - **Why:** D-125. Without them 2.4.9 has open CVEs, among them CVE-2026-75650 (CVSS 10.0, no login, exploited in the wild) and CVE-2026-103849 (README table).
 - **Runs on:** every stack `cli/setup` builds. A real shop needs the same.
 - **Composer patches:** none. `magento/composer.json` has no `cweagans/composer-patches` or similar plugin, and `extra` holds only `"magento-force": "override"` (`magento/composer.json:87-89`).
@@ -81,7 +81,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 ### A3. Saving a custom URL rewrite that loops
 
 - **Stock 2.4.9:** `UrlRewrite::cleanEntitiesCache()` runs after a rewrite is saved or deleted. For a custom rewrite it follows the redirect chain from the target with no limit, so saving the second rewrite of a loop never returns (measured in P1-6; `HeadlessGraphQl/README.md`, "Saving a custom rewrite").
-- **Ours:** `Plugin/UrlRewriteCacheClean.php`, an **around** plugin on `Magento\UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` in every area (`HeadlessGraphQl/etc/di.xml:5`). It calls core unchanged for every non-custom rewrite and for a chain within the limit (`:36-37`, `:58-59`). Only when the walk from the new or the former target exceeds `MAX_HOPS` does it skip core. Then it cleans the entity the other walk ends on, with core's entity-to-tag map (`etc/di.xml:7-15`), and logs the loop (`:61-69`).
+- **Ours:** `Plugin/UrlRewriteCacheClean.php`, an **around** plugin on `Magento\UrlRewrite\Model\UrlRewrite::cleanEntitiesCache` in every area (`HeadlessGraphQl/etc/di.xml:5`). It calls core unchanged for every non-custom rewrite and for a chain within the limit (`:36-37`, `:58-59`). Only when the walk from the new or the former target exceeds `MAX_HOPS` does it skip core. Then it cleans the entity the other walk ends on, with core's entity-to-tag map (`etc/di.xml:7-15`), (`:61-69`), and logs the loop (`:47-54`).
 - **Why:** P1-6. The E2E fixtures save a loop on purpose, and an admin can too.
 - **Runs on:** every shop, every area (admin, import, CLI).
 - **Upgrade risk:** medium. The plugin depends on the method's name, on its being public, and on core's tag map.
@@ -151,7 +151,7 @@ Most intrusive first within each group. **Risk** is the risk when Magento is upg
 
 ### A10. Core configuration that `cli/setup` writes
 
-Every value below is written with `bin/magento config:set` on each `cli/setup` run, local and staging (`--lock-env` ones go to `env.php`). The rationale for each is spec 08 sections 2.1 and 2.2 (their tables). "Stock" defaults are *(not verified here)* unless noted.
+Unless its row says otherwise, every value below is written with `bin/magento config:set` on each `cli/setup` run, local and staging (`--lock-env` ones go to `env.php`). Exceptions: the `setup:install` options apply only on the first install (`if [ ! -f app/etc/env.php ]`). `optional_zip_countries` and `logo_alt` are written only when their `.env` value is set. `force_providers` is written only when `ADMIN_TWO_FACTOR` is not `off`. The rationale is spec 08 sections 2.1 and 2.2 (their tables), except where a row cites something else. "Stock" defaults are *(not verified here)* unless noted.
 
 | Path (`cli/setup` line) | Stock | Ours | Why |
 |---|---|---|---|
@@ -168,15 +168,15 @@ Every value below is written with `bin/magento config:set` on each `cli/setup` r
 | `sitemap/generate/enabled` (262) | 0 | 0 | Next.js owns the sitemap (D-065) |
 | `cataloginventory/options/show_out_of_stock` (264) | 0 | 1 | sold-out products keep their page (D-039, #114) |
 | `cataloginventory/options/stock_threshold_qty` (265) | 0 | 5 | "only N left" (D-039) |
-| locale, timezone, weight unit, country, currency, optional-zip countries (268-276) | install's | from `.env` | per shop |
-| `design/header/logo_alt` (281) | — | `STORE_NAME` | the shop's name in the storefront (#165) |
-| `system/smtp/{disable,transport,host,port}` (306-309) | sendmail | **SMTP `mail:1025` (Mailpit)** | local mail catcher; see F2 |
-| `twofactorauth/general/force_providers` (319) | none | google | admin 2FA |
-| `setup:install` options (184-199) and `setup:config:set --page-cache=valkey` (236-237) | — | Valkey caches and sessions, OpenSearch, Varnish purge host | stack choice (spec 08 §2) |
+| locale, timezone, weight unit, country, currency, optional-zip countries (268-276) | install's | from `.env` (optional-zip countries only when set) | per shop |
+| `design/header/logo_alt` (281) | — | `STORE_NAME`, only when set | the shop's name in the storefront (#165) |
+| `system/smtp/{disable,transport,host,port}` (306-309) | sendmail | **SMTP `mail:1025` (Mailpit)** | local mail catcher (spec 08 section 1, the `mail` service); see F2 |
+| `twofactorauth/general/force_providers` (319) | none | google, only when `ADMIN_TWO_FACTOR` is not `off` | admin 2FA (spec 08 section 1, "Admin locally") |
+| `setup:install` options (184-199, **first install only**) and `setup:config:set --page-cache=valkey` (236-237, every run) | — | Valkey caches and sessions, OpenSearch, Varnish purge host | stack choice (spec 08 §2) |
 | deploy mode (227-232) | default | production on staging, developer locally | |
 
 - **Upgrade risk:** low. Config paths rarely change. A renamed path would silently stop applying.
-- **Drop?** These are configuration, not code: a shop can change any of them in the admin, apart from the `--lock-env` ones. Each one is a decision already in spec 08.
+- **Drop?** These are configuration, not code. An admin change to a value that is not `--lock-env` (the URL suffixes, `show_out_of_stock`, `stock_threshold_qty`, SMTP and the others) lasts only until the next `cli/setup` run, and on staging that is every deploy. To keep a change, `cli/setup` or `.env` has to change. `logo_alt` is the exception for a website or store view, because `cli/setup` writes only the default scope (`cli/setup:278-279`). Each value is a decision already in spec 08.
 
 ---
 
