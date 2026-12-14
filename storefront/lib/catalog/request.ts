@@ -8,6 +8,7 @@ import {
   entityIdFromUid,
   productTag,
 } from "@/lib/cache/tag-names";
+import { isTrackingParam } from "@/lib/catalog/tracking";
 import { env } from "@/lib/config/env";
 import { graphql } from "@/lib/graphql/gql";
 import type { RouteQuery } from "@/lib/graphql/graphql";
@@ -381,20 +382,9 @@ export async function resolveRoute(store: StoreContext, path: string): Promise<R
   return lookup;
 }
 
-const IGNORED_PARAMS = new Set([
-  "gclid",
-  "fbclid",
-  "msclkid",
-  "gad_source",
-  "ref",
-  "_ga",
-  "mc_cid",
-  "mc_eid",
-]);
-
 export function hasListingParams(search: URLSearchParams): boolean {
   for (const name of search.keys()) {
-    if (!name.startsWith("utm_") && !IGNORED_PARAMS.has(name)) return true;
+    if (!isTrackingParam(name)) return true;
   }
   return false;
 }

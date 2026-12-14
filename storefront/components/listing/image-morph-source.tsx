@@ -104,7 +104,7 @@ export function ImageMorphSource({
       // Committed before the navigation starts: an update the navigation's own render picked up
       // would reach the results only once hidden, too late to pair.
       flushSync(() => {
-        start({ name, at: performance.now() });
+        start({ name, at: performance.now(), from: original?.currentSrc || null, image: src });
         setArmed(true);
       });
       clearTimeout(timer);
@@ -117,7 +117,7 @@ export function ImageMorphSource({
       card.removeEventListener(IMAGE_MORPH_EVENT, arm);
       clearTimeout(timer);
     };
-  }, [name, start]);
+  }, [name, src, start]);
   return (
     <div ref={box} data-slot="product-card-image" className={className}>
       {children}
