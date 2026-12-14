@@ -21,7 +21,7 @@ use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Type;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
-use Magento\CatalogInventory\Api\Data\StockItemInterface;
+use Magento\CatalogInventory\Model\Stock;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\ConfigurableProduct\Helper\Product\Options\Factory as ConfigurableOptionsFactory;
 use Magento\Downloadable\Api\Data\File\ContentInterfaceFactory as FileContentFactory;
@@ -268,7 +268,7 @@ class Installer
             'use_config_manage_stock' => $manage ? 1 : 0,
             'manage_stock' => $manage ? 1 : 0,
             'use_config_backorders' => $backorders ? 0 : 1,
-            'backorders' => $backorders ? StockItemInterface::BACKORDERS_YES_NONOTIFY : StockItemInterface::BACKORDERS_NO,
+            'backorders' => $backorders ? Stock::BACKORDERS_YES_NONOTIFY : Stock::BACKORDERS_NO,
             'qty' => $qty,
             'is_in_stock' => ($qty > 0 || !$manage || $backorders) ? 1 : 0,
         ]);
