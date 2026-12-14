@@ -36,4 +36,4 @@ The review on open and its later rounds found three wrong proposals and many inc
   - the card skeleton from the card's own parts, with no "tallest" claim.
 - **The design-system CSS:** a rule for every primitive, inline-block text lines, and a paragraph's full-width rule kept off a row's lines.
 - **Figures:** shifts separated from content heights, the footer categories' shift as one row, wider ranges, and counts with a reorder-notice row added.
-- **The proposed rules:** the `bg-muted` check narrowed to placeholder markup and exempting image slots, the editor in scope, and the CMS blocks named as read inside their holes.
+- **The proposed rules:** the `bg-muted` check narrowed to placeholder markup and exempting image slots, the editor in scope, and the CMS blocks traced to their boundaries: cached reads that React writes out of place, fixed by rendering them inline. The account hint is bound to the customer.
