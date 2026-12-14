@@ -2539,6 +2539,6 @@ Rejected:
 - **Not built, the owner's second answer** (prefetch the listing's cards one screen ahead, so the morph runs more often): three implementations measured worse than `main` on the same probe, a card scrolled to and tapped. Unthrottled, the morph ran in 1–2 of 18 phone taps against 18 of 18. The listing's own LCP on the mobile profile was up to 230 ms later.
   - **Link's App Shell prefetch through `router.prefetch`:** a product card's App Shell carries only the route's tree, never the page. It still satisfies `onPrefetchedNavigate`, so the click armed a morph whose page then came too late to join.
   - **The full prefetch through `router.prefetch(href, { kind: "full" })`, and that plus the link's own full prefetch:** the click armed the morph, but the gallery mostly rendered outside `IMAGE_MORPH_WINDOW_MS`.
-  - The cause is not found. It is the follow-up issue's, with the measurements on #544.
+  - The cause is not found: #593, with the measurements on #544.
 
 The owner judges the handoff on staging.

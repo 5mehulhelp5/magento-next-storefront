@@ -7,7 +7,7 @@
   - The card's link passes its image's `currentSrc` with the morph (`ImageMorphSource`, `image-morph-context.tsx`).
   - After the morph, the product page's main image shows that picture, which the browser already has, until its own file has loaded (`product-gallery.tsx`): a plain `<img>` first in the box, with the gallery's image transparent over it until its `load`.
   - Without a morph the gallery is unchanged.
-- **Not built: the prefetch one screen ahead.** Three implementations measured worse than `main` (below), so the branch does not carry it. D-187 records the attempt, and the follow-up issue has it.
+- **Not built: the prefetch one screen ahead.** Three implementations measured worse than `main` (below), so the branch does not carry it. D-187 records the attempt, and #593 follows it up.
 - **Part 1 of #544:** the "640 requested twice" was an artifact of the test environment, not a bug (#544's comment):
   - images cannot load there (`ERR_NAME_NOT_RESOLVED`), and the `<img>` retried a failed preload;
   - served with staging's headers, the hero is requested once.
