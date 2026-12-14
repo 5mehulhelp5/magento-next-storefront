@@ -3,6 +3,7 @@ import type { Browser, Page } from "@playwright/test";
 
 import { cartCount, setCartCookie } from "../support/cart";
 import { Visitor, expectNoLeak, sweep } from "../support/leak";
+import { fixtures, recording } from "../support/magento";
 
 // The two-visitor test on the recordings (P5-6, spec 10 section 4 item 1, D-181): the part that
 // needs no real session, so every pull request keeps it. Three visitors in separate browser
@@ -13,6 +14,12 @@ import { Visitor, expectNoLeak, sweep } from "../support/leak";
 // names are on public pages too, so only the counts and the cart page's lines tell carts apart. The
 // customer half (names, addresses, orders, the wishlist, downloads) needs Magento's answers to a
 // real token, which are never recorded (D-057): `magento/leak.spec.ts`.
+// The board carts' recordings hold the state their reset writes (#589), so while recording, this
+// spec puts its two back first: cart.spec.ts's drawer test adds to `e2e-board-drawer` before it.
+
+test.beforeAll(async () => {
+  if (recording()) await fixtures.resetCarts(["e2e-board-cart", "e2e-board-drawer"]);
+});
 
 const PAGES = [
   "/",
@@ -80,22 +87,21 @@ test("three visitors with their own carts see only their own badge and lines on 
   baseURL,
 }) => {
   test.setTimeout(300_000);
-  // The board carts share two products, so each is compared exactly: a line of the other's (E2E
-  // Low stock, Merino Hiking Socks) on a cart page fails it.
+  // The board carts share a product, so each is compared exactly: a line of the other's (Linen Wrap
+  // Dress, E2E Low stock, Merino Hiking Socks) on a cart page fails it.
   const a = await visitor(browser, baseURL!, "visitor A", "e2e-board-cart", [
     "Linen Wrap Dress",
     "Wool Mini Skirt",
     "E2E Low stock",
   ]);
   const b = await visitor(browser, baseURL!, "visitor B", "e2e-board-drawer", [
-    "Linen Wrap Dress",
     "Wool Mini Skirt",
     "Merino Hiking Socks",
   ]);
   const guest = await visitor(browser, baseURL!, "the guest", null, []);
-  // The two board carts have the same count, so the badge tells a cart from none (the guest's 0),
-  // not A's from B's; their cart pages tell those apart.
-  expect(a.visitor.cartCount).not.toBe("0");
+  // Each badge differs from the others' (A's 4, B's 3, the guest's 0), and the cart pages tell the
+  // carts apart line by line.
+  expect(new Set([a.visitor.cartCount, b.visitor.cartCount, guest.visitor.cartCount]).size).toBe(3);
   expect(guest.visitor.cartCount).toBe("0");
 
   const visitors = [a.visitor, b.visitor, guest.visitor];
