@@ -9,7 +9,7 @@
   "response": {
     "data": {
       "cart": {
-        "total_quantity": 4,
+        "total_quantity": 3,
         "applied_coupons": [
           {
             "code": "WELCOME10"
@@ -18,47 +18,7 @@
         "itemsV2": {
           "items": [
             {
-              "uid": "NDQ=",
-              "quantity": 1,
-              "errors": null,
-              "product": {
-                "sku": "W-DRS-01",
-                "name": "Linen Wrap Dress",
-                "url_key": "linen-wrap-dress",
-                "small_image": {
-                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-01-sand-front-0ad3f56f_5.jpg",
-                  "label": "Linen Wrap Dress"
-                }
-              },
-              "prices": {
-                "price_including_tax": {
-                  "value": 129
-                },
-                "row_total_including_tax": {
-                  "value": 129
-                }
-              },
-              "configurable_options": [
-                {
-                  "option_label": "Size",
-                  "value_label": "S"
-                },
-                {
-                  "option_label": "Colour",
-                  "value_label": "Olive"
-                }
-              ],
-              "configured_variant": {
-                "sku": "W-DRS-01-OLIVE-S",
-                "small_image": {
-                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-01-olive-front-7df9cd18_1.jpg",
-                  "label": "Linen Wrap Dress - Olive / S"
-                }
-              },
-              "customizable_options": []
-            },
-            {
-              "uid": "NDI=",
+              "uid": "NzI=",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -98,7 +58,7 @@
               "customizable_options": []
             },
             {
-              "uid": "NDE=",
+              "uid": "NzE=",
               "quantity": 2,
               "errors": null,
               "product": {
@@ -124,18 +84,18 @@
         },
         "prices": {
           "subtotal_including_tax": {
-            "value": 244
+            "value": 115
           },
           "discounts": [
             {
               "label": "WELCOME10",
               "amount": {
-                "value": 24.4
+                "value": 11.5
               }
             }
           ],
           "grand_total": {
-            "value": 219.6
+            "value": 103.5
           }
         }
       }
