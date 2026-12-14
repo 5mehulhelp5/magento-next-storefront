@@ -1,0 +1,22 @@
+{
+  "operationName": "Route",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "url": "e2e-backorder"
+  },
+  "documentHash": "e384ce56649fc59c",
+  "response": {
+    "data": {
+      "route": {
+        "__typename": "SimpleProduct",
+        "type": "PRODUCT",
+        "relative_url": "e2e-backorder",
+        "redirect_code": 0,
+        "uid": "OTkx",
+        "sku": "E2E-BACKORDER",
+        "url_key": "e2e-backorder"
+      }
+    }
+  }
+}

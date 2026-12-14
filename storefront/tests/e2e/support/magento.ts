@@ -72,6 +72,8 @@ export const fixtures = {
     control<FixtureProduct>("PUT", `products/${encodeURIComponent(sku)}/price`, { price }),
   setStock: (sku: string, qty: number) =>
     control<FixtureProduct>("PUT", `products/${encodeURIComponent(sku)}/stock`, { qty }),
+  setStatus: (sku: string, enabled: boolean) =>
+    control<FixtureProduct>("PUT", `products/${encodeURIComponent(sku)}/status`, { enabled }),
   save: (sku: string) =>
     control<FixtureProduct>("POST", `products/${encodeURIComponent(sku)}/save`),
   cacheBridge: () => control<CacheBridgeStatus>("GET", "cache-bridge"),

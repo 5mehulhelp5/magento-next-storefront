@@ -93,6 +93,11 @@ final class Definition
             // In no category, so the listings' counts other tests read stay as they were.
             'E2E-LOWSTOCK' => ['type' => 'simple', 'name' => 'E2E Low stock', 'set' => 'Accessories', 'price' => 18.0, 'qty' => 1,
                 'categories' => [], 'attributes' => ['color' => 'Sand', 'size' => 'One size', 'brand' => 'Northlane']],
+            // On backorder (#550): no stock, and Magento still sells it, so its page says in stock and its cart line
+            // carries no error of Magento's. In no category, as E2E-LOWSTOCK.
+            'E2E-BACKORDER' => ['type' => 'simple', 'name' => 'E2E Backorder', 'set' => 'Accessories', 'price' => 22.0,
+                'qty' => 0, 'backorders' => true,
+                'categories' => [], 'attributes' => ['color' => 'Sand', 'size' => 'One size', 'brand' => 'Northlane']],
             'E2E-VIRTUAL' => ['type' => 'virtual', 'name' => 'E2E Virtual', 'set' => 'Digital', 'price' => 40.0, 'qty' => 100,
                 'categories' => $types, 'attributes' => ['format' => 'Appointment']],
             'E2E-DOWNLOAD' => ['type' => 'downloadable', 'name' => 'E2E Downloadable', 'set' => 'Digital', 'price' => 15.0,
@@ -166,9 +171,9 @@ final class Definition
 
     /**
      * Every SKU the fixtures own, children included, with the price and quantity it is reset to (null price for
-     * types priced from their parts).
+     * types priced from their parts), and whether it is sold on backorder.
      *
-     * @return array<string, array{price: ?float, qty: int, stock: bool}>
+     * @return array<string, array{price: ?float, qty: int, stock: bool, backorders: bool}>
      */
     public static function resettable(): array
     {
@@ -176,13 +181,15 @@ final class Definition
         foreach (self::products() as $sku => $d) {
             if ($d['type'] === 'configurable') {
                 foreach (self::children($sku, $d) as $childSku => $child) {
-                    $out[$childSku] = ['price' => $child['price'], 'qty' => $child['qty'], 'stock' => true];
+                    $out[$childSku] = ['price' => $child['price'], 'qty' => $child['qty'], 'stock' => true,
+                        'backorders' => false];
                 }
-                $out[$sku] = ['price' => null, 'qty' => 0, 'stock' => false];
+                $out[$sku] = ['price' => null, 'qty' => 0, 'stock' => false, 'backorders' => false];
                 continue;
             }
             $priced = isset($d['price']);
-            $out[$sku] = ['price' => $priced ? (float) $d['price'] : null, 'qty' => $priced ? (int) $d['qty'] : 0, 'stock' => $priced];
+            $out[$sku] = ['price' => $priced ? (float) $d['price'] : null, 'qty' => $priced ? (int) $d['qty'] : 0, 'stock' => $priced,
+                'backorders' => $priced && ($d['backorders'] ?? false)];
         }
         return $out;
     }

@@ -66,7 +66,6 @@ function cart(quantity = 1, uid = "MQ==") {
                 uid,
                 quantity,
                 errors: null,
-                not_available_message: null,
                 product: {
                   sku: "E2E-SIMPLE",
                   name: "E2E Simple",
