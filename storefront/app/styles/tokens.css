@@ -302,6 +302,17 @@
 }
 
 /*
+ * The footer waits for a page's content where the placeholder cannot have the content's height
+ * (#570, #576, the owner's choice): the search's page of placeholder cards and the cart's
+ * placeholder (one line in the static shell, which cannot know the cart). While one is in the page,
+ * the footer keeps its box but is not painted, so the content's arrival moves nothing a shopper
+ * sees; it appears with the content. Only a placeholder marked `data-footer-waits` hides it.
+ */
+:root:has(main [data-footer-waits]) footer[data-slot="footer"] {
+  visibility: hidden;
+}
+
+/*
  * Loading placeholders (D-113, spec 07 section 4.1): the design system's pulse (`nl-pulse`, opacity
  * to 0.55 over 1.6 s), starting after 300 ms so a hole that resolves sooner never flickers, and the
  * general loader's spinner appearing after the same 300 ms. Both stand still under reduced motion:

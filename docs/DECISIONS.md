@@ -2523,6 +2523,17 @@ Rejected:
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
 
+## D-189 · 2026-12-14 · Accepted · Owner (2026-12-14, the coordinator's chat: "Ok lets try recommended if there is no better way", on #570 and #576), Claude (how it is built; #570, #576; the number the coordinator assigned)
+
+**On a full load of a search page or of the cart, the footer is not painted while the page's placeholder is up: it keeps its box (`visibility: hidden`) and appears with the content.** Neither placeholder can have the content's height. A search's answer is unknown before it runs (D-018), and the page of 24 placeholder cards (D-123) is 2711 px against 254–411 px loaded at desktop width. The cart's static shell is prerendered before any request, so it draws one line; then the empty cart of a visitor with no cookie (D-181) is 544 px taller. So the footer moved into view or out of it when the content arrived: CLS 0.153 and 0.273 (search with results and with none) and 0.072 (the empty cart) on a phone with Lighthouse's throttling, in every run. Marked placeholders carry `data-footer-waits`: `SearchFramePlaceholder`, the search page's `ListingGridPlaceholder footerWaits`, the search's "browse a category" chips while the menu is read (`BrowseCategories categories={null}`; the names wrap to another row on a phone, and CI measured 0.015 from them once the footer showed), `CartPagePlaceholder` and `EmptyCartPlaceholder`. One rule in `app/styles/tokens.css` keys on them: `:root:has(main [data-footer-waits]) footer[data-slot="footer"]`. It is scoped to `main` because React parks content it wrote out of place in hidden segments at the end of `body`. Only the loading state changes, and no board draws it. The loaded page is the same markup. D-123's line-count hint and D-181 are unchanged. Measured with it (fixture origin, 25 runs per case): CLS 0.0002 (search) and 0.0008 (cart) on the phone profile, from the announcement bar and the chips, and 0 at desktop width. `tests/e2e/footer-waits.spec.ts` holds it.
+
+Rejected:
+- **A first-viewport minimum height on the results and the cart, loaded states included** (#548's proposal): a short answer or a short cart would leave empty space, and the Search and CartPage boards would change.
+- **Fewer placeholder cards for search:** a shorter placeholder still moves the footer in view, or into it.
+- **The shell's cart fallback drawn as the empty cart:** right for a first visit, wrong for every returning shopper with lines.
+
+Known limits: a shopper who scrolls to the bottom while the search or the cart is read sees no footer until it arrives. With Magento behind it, that is the read's time. The cart with lines on a client navigation hides the footer for the same moment, which is harmless.
+
 ## D-190 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; the number assigned by the coordinator, D-187 to D-189 being taken by other pull requests)
 
 **After the card-to-product morph, the product page's main image shows the card's own picture (its `currentSrc`, already in the browser's cache) until the gallery's own file has loaded, then that file alone.** Amends D-134 (the gallery's image while its file loads); the morph's conditions are unchanged.
@@ -2544,6 +2555,29 @@ Rejected:
   - The cause is not found: #593, with the measurements on #544.
 
 The owner judges the handoff on staging.
+
+## D-191 · 2026-12-14 · Accepted · Owner (v1's list and its three rules, 2026-12-14 15:33 UTC: "approve v1, keep the home page and sign-in redesign later"; at 17:58 UTC "add these 3 to v1": #547, #549, #555; at 18:00 UTC "yes the rest of the v1 list is approved"), Claude (how it is marked and written down; #594; the number the coordinator assigned)
+
+**v1 is a fixed list of 45 issues: 42 approved at 15:33 UTC, and three the owner added at 17:58 UTC. While it is open, no new scope is taken on, and each free pull request slot goes to an open v1 item first.** v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed. The owner's three rules:
+1. v1 is a fixed list.
+2. No new scope: sessions file new issues only for real bugs inside v1, and everything else goes on a "later" list that is not worked on.
+3. Close first.
+
+`docs/V1.md` holds the rules, both lists, and the places where a v1 task's "done when" names later work. Those places are questions for the owner, not decided here.
+
+- **The record of v1 is the description of the milestone "v1"** (milestone 12), the text the owner approved. Every issue keeps its phase milestone, so nothing else changes: the root `CLAUDE.md`'s "the phase is the milestone", `tools/sync_roadmap_issues.py` (it sets a milestone only on issues it creates), `tools/project_item.py`, the project's fields and the labels in use. An open issue is v1 when its number is in the description's group lines ("Closing now" to "Launch"). Every other open issue is later, except the running issues #433, #490 and #491.
+- **v1 grows only by a real bug inside v1**, filed as before, with the v1 item it belongs to named in the issue; the coordinator adds it to the description's "Bugs" line and to `docs/V1.md`. A "Batch check: …" or "Release check: …" issue is a bug of `main`, and a test flaky in CI or the batch check is a bug of v1's checks: both count as inside v1 and get their issue. A security problem, or a broken `main` or staging, is always filed and told to the coordinator at once, whatever v1 says. Moving any other item in or out is the owner's decision, proposed on the Owner inbox.
+- **A session files no issue for anything else.** It writes the finding under "Later" in its pull request and its log entry, and the coordinator adds it to `docs/V1.md`'s later list in its STATUS pull request. This keeps one editor per batch for that file. It narrows the root `CLAUDE.md`'s "Open a new issue for any bug or gap found" and spec 00 section 6 item 9 while v1 is open, and both now say so.
+- **Choosing work** (`docs/WORKFLOW.md` section 9): levels 1 and 2 (a broken `main` or staging, security) still come first. Bugs (level 3) and the roadmap (level 4) are taken only from v1. Levels 5 and 6 (improvements, research and routine dependency updates) pause, so D-164's three-one-one share of levels pauses with them while v1 is open. A flaky test or slow CI that holds up a v1 pull request is fixed as part of that item. When every open v1 item is blocked on the owner or already in flight, the slot stays empty rather than going to later work, and the digest says so.
+- **No daily limit on opened pull requests.** The owner, at about 18:50 UTC on 2026-12-14: "also no need for 15 limit pr thing. u can continue creating pr s as needed". This removes the limit of fifteen opened a day, which #530 had raised from eight and no decision recorded, from `docs/WORKFLOW.md` section 9 and the coordinate skill. "At most four pull requests open at once, one of them in the Magento lane" stays.
+- **What is not changed without the owner:** moving v1's issues into the milestone "v1", a `later` label, or the project's Status as the marking. `docs/V1.md` gives each one's cost. Each changes the root `CLAUDE.md`'s convention, a label in use or the project's fields.
+
+Rejected:
+- **Moving v1's issues into the milestone "v1" now:** an issue has one milestone, so the phase milestones, the "By phase" view and the root `CLAUDE.md`'s "the phase is the milestone" would all change. That is the owner's choice. It stays the recommended way if he wants GitHub's own progress count.
+- **A list kept only in the docs:** the owner approved the milestone's text, and a second record would drift from it. `docs/V1.md` copies the list for reading, and the description wins.
+- **Filing later items as issues with a marking:** rule 2 says they go on a list. An issue would invite work on them.
+
+Known limits: the description is free text. A coordinator that edits it outside the group lines can change what the extraction command reads, so `docs/V1.md` gives the command and the count it printed on 2026-12-14 at 18:00 UTC (45). Nothing on GitHub holds rule 2 or rule 3: the coordinator and the reviews hold them.
 
 ## D-193 · 2026-12-14 · Accepted · Owner (#553, 2026-12-14: "ok" to option 1, judged on staging), Claude (how; the number assigned by the coordinator)
 
