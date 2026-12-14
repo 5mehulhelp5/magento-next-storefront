@@ -1,4 +1,4 @@
-import { Placeholder } from "@/components/ui/placeholder";
+import { Placeholder, placeholderWidth } from "@/components/ui/placeholder";
 import { labelAttributes } from "@/lib/catalog/product";
 import { getProductAttributeMetadata } from "@/lib/catalog/server";
 import type { ProductAttribute, ProductAttributeInput } from "@/lib/catalog/types";
@@ -80,19 +80,19 @@ export function SpecTable({
     >
       <caption className="heading pb-2 text-left text-base leading-6">{caption}</caption>
       <tbody>
-        {rows.map(({ code, attribute }) => (
+        {rows.map(({ code, attribute }, index) => (
           <tr key={code} data-attribute={attribute ? code : undefined}>
             <th
               scope="row"
               className="w-2/5 pr-3 text-left align-top font-normal text-muted-foreground wrap-label"
             >
-              {attribute ? attribute.label : <Placeholder chars={10} />}
+              {attribute ? attribute.label : <Placeholder chars={placeholderWidth(index)} />}
             </th>
             <td className="text-left align-top text-foreground wrap-label">
               {attribute ? (
                 <AttributeValue attribute={attribute} list={list} locale={locale} t={t} />
               ) : (
-                <Placeholder chars={14} />
+                <Placeholder chars={placeholderWidth(index + 2)} />
               )}
             </td>
           </tr>
