@@ -20,4 +20,12 @@
 
 **The spinner, again.** The third export (run 49415407772, with the board-level mask) failed the same way. The board's `.nl-spin` keeps turning under reduced motion, which the export renders with, and the mask's box depends on the spinner's angle. The coordinator published one rule in AuthForm's style (canvas `1797289763-f520`): `.nl-spin` stops under `prefers-reduced-motion: reduce`, as the design system's README says every animation does. All eleven new and changed boards, light and dark, were then rendered twice locally under the export's settings (reduced motion, animations disabled, the board slots masked, Chromium of the image here, not the pinned Docker image). All 22 pairs were byte-identical, at the manifest's sizes, with no spinner mask. So the board-level mask is gone. The card region keeps its spinner mask, because the shop's own spinner still turns on the page side.
 
+**CI's design job on `619de66`: 816 passed, 18 failed.**
+- The switch is a link in the shop and a button on the board: a manifest pair.
+- The sending button's spinner and words were 2.5–3 px off. The page now draws the spinner inline before the words, as the board does; measured identical locally.
+- Register-mobile's refused fields: the field errors are alerts, and the design system's invalid edge is drawn. Pairs and waivers follow Account-profile's precedent.
+- The intro of Register and the check-email body wrap one line more on the runner than here: the reference cards are 20 px taller. The coordinator published frames 20 px taller (canvas `1797292291-a63d`: Register 1275, Register-mobile 1361, Account-checkemail-mobile 952). Re-pulled, re-recorded, and the manifest set to match.
+
+`main` (`0776c7d`, rule 27) was merged; `check:rules` is clean.
+
 **Not done yet:** the references come from `design-export.yml` once the pull request is open: page `account` for the nine account boards, and `templates` for AuthCard and AuthForm. The design boards have not been run, because a cloud session has no Docker. Not run either: the local-Magento specs (`magento/account.spec.ts` and others use the same slots and labels).

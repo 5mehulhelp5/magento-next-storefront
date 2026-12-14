@@ -484,7 +484,7 @@
       "x": 2930,
       "y": 10030,
       "w": 390,
-      "h": 932,
+      "h": 952,
       "title": "Register · mobile · check your email",
       "page": "account"
     },
@@ -804,7 +804,7 @@
       "x": 0,
       "y": 11850,
       "w": 1440,
-      "h": 1255,
+      "h": 1275,
       "title": "Register · desktop · create an account",
       "page": "account"
     },
@@ -812,7 +812,7 @@
       "x": 3040,
       "y": 11850,
       "w": 390,
-      "h": 1341,
+      "h": 1361,
       "title": "Register · mobile · create an account, error",
       "page": "account"
     },

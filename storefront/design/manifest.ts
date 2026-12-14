@@ -3770,7 +3770,7 @@ export const BOARDS: Board[] = [
     "Register · desktop · create an account",
     P5_2,
     1440,
-    1255,
+    1275,
     "light",
     true,
     accountCardBoard("/register", [], "register", 0, {
@@ -3783,7 +3783,7 @@ export const BOARDS: Board[] = [
     "Register · mobile · create an account, error",
     P5_2,
     390,
-    1341,
+    1361,
     "light",
     true,
     accountCardBoard("/register", ["register-refused-fields"], "register", 4, {
@@ -3996,7 +3996,7 @@ export const BOARDS: Board[] = [
     "Register · mobile · check your email",
     P5_2,
     390,
-    932,
+    952,
     "light",
     true,
     accountCardBoard("/register", ["register-check-email"], "check-email", 0, {
