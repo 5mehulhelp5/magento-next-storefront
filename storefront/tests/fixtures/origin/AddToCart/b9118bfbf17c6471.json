@@ -12,7 +12,7 @@
       }
     ]
   },
-  "documentHash": "41e879b9c52b80af",
+  "documentHash": "769f84e5039d8c8c",
   "response": {
     "data": {
       "addProductsToCart": {
@@ -30,7 +30,6 @@
                 "uid": "NDQ=",
                 "quantity": 1,
                 "errors": null,
-                "not_available_message": null,
                 "product": {
                   "sku": "W-DRS-01",
                   "name": "Linen Wrap Dress",
@@ -71,7 +70,6 @@
                 "uid": "NDI=",
                 "quantity": 1,
                 "errors": null,
-                "not_available_message": null,
                 "product": {
                   "sku": "W-SKT-04",
                   "name": "Wool Mini Skirt",
@@ -112,7 +110,6 @@
                 "uid": "NDE=",
                 "quantity": 2,
                 "errors": null,
-                "not_available_message": null,
                 "product": {
                   "sku": "ACC-SCK-01",
                   "name": "Merino Hiking Socks",

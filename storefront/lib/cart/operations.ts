@@ -34,7 +34,6 @@ export const CART_FIELDS_FRAGMENT = graphql(`
         errors {
           message
         }
-        not_available_message
         product {
           sku
           name

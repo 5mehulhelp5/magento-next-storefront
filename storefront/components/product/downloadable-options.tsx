@@ -87,7 +87,9 @@ export function DownloadableOptionsForm({
               <Fragment key={`${index}-${sample.title}`}>
                 {index > 0 && " · "}
                 {sample.path ? (
-                  // A file, not a page: a plain anchor that downloads it, never prefetched.
+                  // A file, not a page: a plain anchor that downloads it, never prefetched. Not
+                  // `textLinkVariants()`: in the muted line's colour, turning `foreground` on hover
+                  // rather than thickening its line (#537).
                   <a
                     href={sample.path}
                     download

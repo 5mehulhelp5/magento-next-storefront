@@ -1,0 +1,69 @@
+{
+  "operationName": "Product",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "urlKey": "e2e-backorder"
+  },
+  "documentHash": "5a02adb662aa38b4",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "SimpleProduct",
+            "uid": "OTkx",
+            "sku": "E2E-BACKORDER",
+            "name": "E2E Backorder",
+            "url_key": "e2e-backorder",
+            "image": {
+              "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg",
+              "label": "E2E Backorder"
+            },
+            "media_gallery": [],
+            "description": {
+              "html": "<p>E2E Backorder is browser-test data (Shubo_E2eFixtures).</p>"
+            },
+            "short_description": {
+              "html": "E2E Backorder is browser-test data."
+            },
+            "meta_title": null,
+            "meta_description": null,
+            "stock_status": "IN_STOCK",
+            "content_block": null,
+            "categories": [],
+            "custom_attributesV2": {
+              "items": [
+                {
+                  "code": "color",
+                  "selected_options": [
+                    {
+                      "label": "Sand"
+                    }
+                  ]
+                },
+                {
+                  "code": "size",
+                  "selected_options": [
+                    {
+                      "label": "One size"
+                    }
+                  ]
+                },
+                {
+                  "code": "brand",
+                  "selected_options": [
+                    {
+                      "label": "Northlane"
+                    }
+                  ]
+                }
+              ]
+            },
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

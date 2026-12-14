@@ -341,7 +341,6 @@ describe("toCart", () => {
             uid: "MQ==",
             quantity: 1,
             errors: null,
-            not_available_message: null,
             product: { sku: "E2E-CUSTOM", name: "E2E Custom options", url_key: "e2e-custom" },
             prices: null,
             ...item,

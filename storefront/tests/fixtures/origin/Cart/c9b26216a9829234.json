@@ -5,7 +5,7 @@
   "variables": {
     "cartId": "e2e-board-cart-nocoupon"
   },
-  "documentHash": "8ef5c6201865d6c2",
+  "documentHash": "6345cf3bca60e3ce",
   "response": {
     "data": {
       "cart": {
@@ -17,7 +17,6 @@
               "uid": "MzY=",
               "quantity": 1,
               "errors": null,
-              "not_available_message": null,
               "product": {
                 "sku": "W-DRS-01",
                 "name": "Linen Wrap Dress",
@@ -58,7 +57,6 @@
               "uid": "MzQ=",
               "quantity": 1,
               "errors": null,
-              "not_available_message": null,
               "product": {
                 "sku": "W-SKT-04",
                 "name": "Wool Mini Skirt",
@@ -103,7 +101,6 @@
                   "message": "Not enough items for sale"
                 }
               ],
-              "not_available_message": "Not enough items for sale",
               "product": {
                 "sku": "E2E-LOWSTOCK",
                 "name": "E2E Low stock",

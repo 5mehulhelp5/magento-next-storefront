@@ -52,6 +52,14 @@ class DefinitionTest extends TestCase
         $this->assertFalse(Definition::owns('WOMEN-DRESS-01'));
     }
 
+    public function testOnlyTheBackorderProductIsSoldOnBackorder(): void
+    {
+        $backorders = array_keys(array_filter(Definition::resettable(), fn (array $t): bool => $t['backorders']));
+        $this->assertSame(['E2E-BACKORDER'], $backorders);
+        $this->assertSame(0, Definition::resettable()['E2E-BACKORDER']['qty']);
+        $this->assertTrue(Definition::resettable()['E2E-BACKORDER']['stock']);
+    }
+
     public function testRewritesPointAtAFixture(): void
     {
         foreach (Definition::REWRITES as $r) {

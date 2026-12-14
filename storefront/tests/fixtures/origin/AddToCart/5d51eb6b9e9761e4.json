@@ -12,7 +12,7 @@
       }
     ]
   },
-  "documentHash": "41e879b9c52b80af",
+  "documentHash": "769f84e5039d8c8c",
   "response": {
     "data": {
       "addProductsToCart": {
@@ -26,7 +26,6 @@
                 "uid": "MjY=",
                 "quantity": 1,
                 "errors": null,
-                "not_available_message": null,
                 "product": {
                   "sku": "E2E-BUNDLE",
                   "name": "E2E Bundle",

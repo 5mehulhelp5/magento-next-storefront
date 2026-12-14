@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { panelFacets } from "@/lib/catalog/listing";
+import { panelFacets, readFacetCounts } from "@/lib/catalog/listing";
 import { hasActiveListingParams, parseListingParams } from "@/lib/catalog/listing-url";
 import type { SearchInput } from "@/lib/catalog/listing-url";
 import type { Facet, ListingParams, ProductListing, SortOption } from "@/lib/catalog/types";
@@ -78,16 +78,24 @@ export async function searchRefinement(
     base.facets.map((facet) => facet.code).filter((code) => !RESERVED_PARAMS.has(code)),
     { sorts: sorts.map((sort) => sort.value), defaultSort: null },
   );
-  const listing =
-    base.products.length > 0 && hasActiveListingParams(params)
-      ? (await fetchSearchResults(store, query, params)).listing
-      : base;
+  // The page and, for each facet with an active filter beside another, the read without its own
+  // filter (D-184), at once. Not cached, as no search read is (D-018).
+  const refined = base.products.length > 0 && hasActiveListingParams(params);
+  const [listing, counts] = refined
+    ? await Promise.all([
+        fetchSearchResults(store, query, params).then((results) => results.listing),
+        readFacetCounts(
+          params,
+          async (others) => (await fetchSearchResults(store, query, others)).listing.facets,
+        ),
+      ])
+    : [base, {}];
   return {
     query,
     params,
     listing,
     unrefined: base,
-    facets: panelFacets(base.facets, listing === base ? [] : listing.facets, params),
+    facets: panelFacets(base.facets, listing.facets, params, counts, listing.totalCount),
     sorts,
   };
 }
