@@ -18,7 +18,7 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
   - On the mobile profile: **3.55–4.00 s** after first paint (every page, 56 runs).
 
   The bag sits alone for those seconds, then a pill appears beside it. The box is reserved, so nothing moves.
-- **Five other things are wrong. Each is measured (one reasoned from the code), and none is about the look:**
+- **Five other things are wrong. Each is measured, and none is about the look:**
   1. Search on a full load moves the footer into view. CLS is **0.068** with results and **0.373** with none at desktop width, and **0.153 / 0.273** on the mobile profile; the budget is 0.01. This is filed as #570.
   2. The footer's columns grow when they arrive:
      - the category list's placeholder is 28 px short;
@@ -27,13 +27,13 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
      On short pages, where the footer is in view at first paint, the mobile profile measures CLS 0.05–0.10 (0.095 on the 404 page). This is filed as #571.
   3. Holes with no placeholder at all (`fallback={null}`) open up on a phone. The product's delivery note arrives 67 px tall and moves the spec table 87 px. The contact details arrive 138 px tall and move the footer 170 px. On a desktop both sit in a column where nothing measured moved (shift 0; content height +47 and +138 px). Filed with the refine view's active filter chips (+52 px) as #577.
   4. The account pages' placeholders are drawn for one state and shift for the other (#554). The empty wishlist measures CLS 0.281 and the empty addresses 0.171 on the mobile profile.
-  5. A full load of the cart with no cart steps from one placeholder line to the empty cart: CLS 0.145 at desktop width (1 of 5 loads) and 0.072 on the mobile profile. This is filed as #576. Also filed: the cart's reorder notice, which pushes a painted cart down (#579, not measured), and the editor preview's invisible bars (#578, pre-existing). Step 3, the build, is #580.
+  5. A full load of the cart with no cart steps from one placeholder line to the empty cart: CLS 0.145 at desktop width (1 of 5 loads) and 0.072 on the mobile profile. This is filed as #576. Also filed: the cart's reorder notice, which pushes a painted cart down (#579, reasoned from the code, not measured), and the editor preview's invisible bars (#578, pre-existing). Step 3, the build, is #580.
 - **#553's option 1, if the owner takes it, retires two placeholders from full loads:** `CategoryFramePlaceholder` and `ProductViewPlaceholder`. These are the two with the largest shifts among the frame placeholders, and the largest above the fold (the search grid's and the empty wishlist's are larger, and the empty cart's is larger on phones, but those are below or around their own region): +414 / +621 px when a category has a CMS block, and +147 to +442 px on a product. Both would stay only for an unprefetched client navigation, which #553 measured showing the old page anyway.
 - **The proposal (section 6):** eight primitives, all built from existing tokens: text line, heading, figure, image, button, icon and badge, and row. Seven rules go with them. Section 6.4 gives the composition that replaces each audited placeholder.
 
   One design-system rule changes: text bars become round-ended, like the switch and the swatches. No new token is needed.
 
-  Section 7 lists the exact edits for the design system artifact, and a `loading` state for 31 board files.
+  Section 7 lists the exact edits for the design system artifact, and a `loading` state for 30 board files.
 
 ## 2. How it was measured
 
@@ -45,7 +45,7 @@ Read with: D-113 (a placeholder is the content's own view without its data), D-1
 Three passes per page:
 
 1. **Held: the placeholder state, measured.** The document is fetched as served, and every `<script>` is removed before the browser gets it. Nothing reveals, so every Suspense boundary that React wrote out of place shows its fallback, as it does before its `$RC` script runs; request-time holes and out-of-place static boundaries alike.
-   - The screenshot of that state is `19-skeletons/<page>-<width>.png`.
+   - The screenshot of that state is `19-skeletons/<page>-<phone|desktop>.png`.
    - The harness then performs React's reveals itself, one at a time, in the order of the document's `$RC` and `$RS` calls. Before each reveal it measures the fallback's box: the union of its elements' boxes, with `display: contents` wrappers resolved. After the reveal it measures the content's box, and the position of the first visible element that follows.
    - "Shift" below is how far that element moved. "ΔH" is the content's height minus the fallback's. A boundary inside content that is still hidden is not counted until that content is shown.
 2. **Final:** a normal load at the same width, settled for 2 s, with every placeholder's and content's `data-slot` measured, and CLS from the Layout Instability API (shifts without recent input).
@@ -397,11 +397,11 @@ The pattern is `CartDrawer`'s `state` enum (`filled`, `updating`, `empty`), with
 | Board(s) | What the `loading` state draws | Note |
 |---|---|---|
 | `Header`, `Header-drawer-mobile` (the bar) | the menu's five entries as text-line rows (widths 9, 7, 11, 6, 8 ch); the cart count as a badge placeholder | the owner's two items |
-| `Footer` | the category column as rows of text lines, as many as the shop's top categories (6.4); the CMS columns as content, not placeholders (they render with the page, 6.4) | #571 |
+| `Footer` | the category column as five text-line rows at the sequence's widths, with the count difference accepted, until the list renders inline (6.4), when it has no loading state; the CMS columns as content, not placeholders (they render with the page, 6.4) | #571 |
 | `Category`, `Category-mobile` | the toolbar count (figure), card prices (figures), the grid of 24 cards; the frame (trail, name heading, toolbar, facets, no CMS block box: under option 2 the frame cannot know whether the category has a block, so the block's shift stays, as 6.4 says) only if the owner keeps #553's option 2; on the refine boards, the reserved chip row (6.4) | |
 | `Category-filters-mobile` | price labels as figures | |
 | `Search`, `Search-mobile` | the frame and 24 cards; and on the loading, results and no-results states alike, **the results region at least as tall as the rest of the first viewport**, so a short answer leaves space and the footer stays below the fold | #570 |
-| `Search-noresults-mobile`, `NotFound`, `NotFound-mobile` | the four category chips as chip placeholders | |
+| `Search-noresults-mobile`, `NotFound`, `NotFound-mobile` | the category chips inline, with no loading state (6.4's fix); or, if they stay in a boundary, four chip placeholders (the real `Chip`, disabled, text-line labels) | |
 | `Product`, `Product-mobile` | the stock line (text line), the buy box disabled, the delivery note as content (rendered with the product, 6.4), the spec values (figures); the whole product view (name heading on one line) only if the owner keeps option 2 | |
 | `CartPage`, `CartPage-filled`, `CartPage-empty`, `CartPage-empty-mobile` | the hinted rows; the summary's figures; the coupon field as its box, label and value line; Checkout disabled | |
 | `Account`, `Account-mobile` (overview) | the greeting's name (heading), the order rows, the address cards, the newsletter switch placeholder | #554 |
@@ -411,9 +411,8 @@ The pattern is `CartDrawer`'s `state` enum (`filled`, `updating`, `empty`), with
 | `Account-addressform-mobile`, `Account-profile` | the fields with label and value line | #554 |
 | `Account-wishlist`, `Account-wishlist-empty-mobile` | hinted rows; empty: one row's box | #554 |
 | `AccountPages` (downloads and newsletter) | hinted rows; the newsletter switch placeholder | #554 |
-| `Contact` | the details as content (rendered with the page, 6.4); no placeholder | |
 
-That is 31 board files (each its own `.dc.html` in `design/manifest.ts`) with a `loading` state. #553's option 1 drops no board: `Category`, `Category-mobile`, `Product` and `Product-mobile` keep a `loading` state for their holes (grid, count, prices, stock, delivery note, specs) and lose only the whole-frame parts.
+That is 30 board files (each its own `.dc.html` in `design/manifest.ts`) with a `loading` state. #553's option 1 drops no board: `Category`, `Category-mobile`, `Product` and `Product-mobile` keep a `loading` state for their holes (grid, count, prices, stock, delivery note, specs) and lose only the whole-frame parts.
 
 ## 8. Step 3, once approved (for planning only)
 
