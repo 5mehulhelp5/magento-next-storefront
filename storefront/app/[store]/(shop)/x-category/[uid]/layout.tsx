@@ -25,7 +25,7 @@ import { getStoreConfig } from "@/lib/store/server";
 
 // The frame (trail, header, CMS block, toolbar) is written in place in the static shell, with no
 // Suspense boundary around it: React writes a completed boundary over 500 bytes out of place, and
-// shows it only after its batched reveal, never without JavaScript (#553, D-191). Reading `params`
+// shows it only after its batched reveal, never without JavaScript (#553, D-193). Reading `params`
 // outside a boundary makes this a blocking route: a category not built in advance waits for its
 // render on its first request instead of showing a fallback; the warm-up builds every category.
 export const instant = false;

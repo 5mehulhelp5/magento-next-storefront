@@ -26,7 +26,7 @@ export async function generateStaticParams(parent: StoreStaticParams) {
 }
 
 // The product section is written in place in the static shell, with no Suspense boundary around it
-// (as the category frame, #553, D-191): a blocking route, so a product not built in advance waits for
+// (as the category frame, #553, D-193): a blocking route, so a product not built in advance waits for
 // its render on its first request; the warm-up builds every product. Its request-time parts (stock,
 // the buy box's state, the rails) keep their own holes.
 export const instant = false;

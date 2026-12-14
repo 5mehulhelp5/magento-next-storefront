@@ -49,6 +49,7 @@ Format: ID · date · status · who.
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 | D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
+| D-061 (content written out of place is as instant as the rest, with JavaScript), D-062 (its fallback without JavaScript accepted, for the category frame and the product section), D-123 (an unrendered category's frame and product page as placeholders) | D-193 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
 
@@ -2520,3 +2521,25 @@ Rejected:
 - **Shortening the product document's lifetime:** it would take the whole product content (and the page's shell) under five minutes, out of the static shell.
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
+
+## D-193 · 2026-12-14 · Accepted · Owner (#553, 2026-12-14: "ok" to option 1, judged on staging), Claude (how; the number assigned by the coordinator)
+
+**A category's frame (trail, header, CMS block, toolbar) and a product's section are written in place in the static shell: no Suspense boundary surrounds them, and both routes are blocking (`export const instant = false`).** Amends D-061 (out-of-place content is "as instant as the rest"), D-062 (for these two regions) and D-123 (the unrendered category frame and product page placeholders, removed).
+
+- **Why, measured on #553:**
+  - React writes a completed boundary over 500 bytes out of place once 12.8 KB of HTML is written (`isEligibleForOutlining`, `progressiveChunkSize`, which Next.js 16.4 does not let an app set). The category frame (73–102 KB) and the product section (12 KB) always were.
+  - React 19.3's `$RC` batches reveals: the first on an animation frame, each later one 300 ms after the one before.
+  - So the frame's placeholder painted first, and the header, the CMS block and the product section came about 300 ms after the first contentful paint: in no first paint out of 5 on any page on Lighthouse's mobile profile. They never came without JavaScript.
+  - With the frame in place they are in every first paint, and LCP on the mobile profile is 330–360 ms earlier.
+- **Why blocking:** reading `params` outside a boundary fails `next build` unless the route opts out of Instant Navigation validation (`instant = false`, the build's own suggestion). CMS pages took the same path with `ensureStatic = "navigation"` (#334), which these routes cannot take, because of their request-time parts.
+- **What changes:**
+  - **Full loads:** a page built in advance is served whole, with its frame, at once, as before.
+  - **A URL not built in advance** (an unlisted category or product, until the warm-up builds every one, #553's follow-up) has its first request wait for its render, then is stored for the next visitor. The shopper sees the previous page, or the browser's own loading state on a full load, for that render: about Magento's read time, roughly 0.3–1 s on staging (estimated from its API, not measured there). Before, they saw the frame placeholder at once and the content later.
+  - **Client navigations** measured no different (#553): in no case, on `main` or here, did they show the frame placeholder. The current page stays until the next is ready.
+- **What does not change:**
+  - the reads, their caching and tags (the cache bridge still refreshes a published block);
+  - the published-tree rule;
+  - the request-time holes inside (stock, prices, the buy box's state, the rails, the filter panel's money, the listing's count), each in its own boundary.
+  - The grid and the filter panel stay out of place as D-062 accepted.
+- **Known limit:** the static-shell tests move out-of-place segments into place, so they do not catch content painted late. `tests/e2e/shell/in-place.spec.ts` checks these two regions in the prelude as served, with JavaScript off; #564 is the general fix.
+

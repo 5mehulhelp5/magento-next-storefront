@@ -4,7 +4,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { RESUME_MARKER } from "../support/static-shell-html";
 
 // The category's frame and the product's section are written in place in the static shell (#553,
-// D-191): the document as served, cut where the request-time render starts, shows them with
+// D-193): the document as served, cut where the request-time render starts, shows them with
 // JavaScript off. No segment is moved into place here, unlike `loadStaticShell`: React writes a
 // completed boundary over 500 bytes out of place, hidden until a batched script reveals it, so
 // content that only shows once moved is not painted in the first frame (#564).
