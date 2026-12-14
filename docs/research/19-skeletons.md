@@ -288,9 +288,9 @@ Every primitive uses existing tokens:
 
 **`README.md`, "Visual foundations":**
 
-- Replace the corners sentence's last part, "Only the switch, radio and colour swatches are round.", with: "Only the switch, radio, colour swatches and the bars of skeleton text are round."
+- Replace the corners sentence's last part, "Only the switch, radio and colour swatches are round.", with: "Only the switch, radio, colour swatches, the cart count and the bars of skeleton text are round."
 
-**`tokens.json`, the `radius` group's `note`:** replace "Round only for the switch, radio and colour swatches." with "Round only for the switch, radio, colour swatches and skeleton text bars." In the `radius-sm` token's `usage`, replace "skeleton bars" with "skeleton shapes other than text (icons, status badges)". After this edit the README and the token notes agree.
+**`tokens.json`, the `radius` group's `note`:** replace "Round only for the switch, radio and colour swatches." with "Round only for the switch, radio, colour swatches, the cart count (and its placeholder) and skeleton text bars." In the `radius-sm` token's `usage`, replace "skeleton bars" with "skeleton shapes other than text (icons, status badges)". After this edit the README and the token notes agree.
 
 **`README.md`, "States":**
 
@@ -327,13 +327,13 @@ Every primitive uses existing tokens:
    inline on the line itself (`style="width: 9ch"` or `60%`), capped at the container. */
 .nl-sk-line { display: inline-block; vertical-align: top; position: relative; height: 1lh; max-width: 100%; }
 .nl-sk-line::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 0.6em; transform: translateY(-50%); background: var(--muted); border-radius: 9999px; animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
-/* Several lines: all full width but the last, which keeps its own inline width. */
+/* A paragraph (SkeletonText lines={n}, class nl-sk-lines--para): all lines full width but the last. A row's title and meta lines are not a paragraph. */
 .nl-sk-lines { display: inline-flex; flex-direction: column; width: 100%; vertical-align: top; }
-.nl-sk-lines > .nl-sk-line:not(:last-child) { width: 100%; }
+.nl-sk-lines--para > .nl-sk-line:not(:last-child) { width: 100%; }
 
 /* Badges: the cart count's pill, and a status badge's box (Badge: `min-height: 20px`, 12/16 type, 1 px padding and a 1 px border, 20 px; the cart count is 20 × 18). */
 .nl-sk-pill { display: inline-block; vertical-align: middle; min-width: 20px; height: 18px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
-.nl-sk-swatch { display: inline-block; vertical-align: middle; width: 12px; height: 12px; border-radius: 9999px; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
+.nl-sk-swatch { display: inline-block; vertical-align: middle; width: 12px; height: 12px; border-radius: 9999px; box-shadow: none !important; background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 .nl-sk-badge { display: inline-block; vertical-align: middle; height: 20px; border-radius: var(--radius-sm); background: var(--muted); animation: nl-pulse 1.6s var(--ease-standard) 300ms infinite; }
 
 /* Button, label unknown: the button's own heights (Button: 36 px, sm 32, lg 44, icon 36, icon-sm 28). */
@@ -359,14 +359,14 @@ What each primitive renders:
 
 | Primitive | Markup (all `aria-hidden="true"`) |
 |---|---|
-| `SkeletonText` | `span.nl-sk-line` with an inline `width`; with `lines`, those lines inside `span.nl-sk-lines`, where **only the last line carries the inline width** and the others take the rule's 100 % (as the code's `Placeholder` does) |
+| `SkeletonText` | `span.nl-sk-line` with an inline `width`; with `lines`, those lines inside `span.nl-sk-lines.nl-sk-lines--para`, where **only the last line carries the inline width** and the others take the rule's 100 % (as the code's `Placeholder` does) |
 | `SkeletonHeading` | `div` with the heading's own type class (never an `h1`–`h6`: a heading around a bar reads as an empty heading, D-123), holding `SkeletonText` |
 | `SkeletonFigure` | `span.figure` holding `span.nl-sk-line` with a `ch` width |
 | `SkeletonImage` | `div.nl-sk-img` with `--sk-ratio` (no pulse) |
 | `SkeletonButton` | `span.nl-sk-btn` with the size modifier and an inline width |
 | `SkeletonIcon` | `span.nl-sk-icon` with the size set inline |
 | `SkeletonBadge` | `span.nl-sk-pill` (`shape="pill"`), `span.nl-sk-badge` with an inline width (`shape="badge"`), or `span.nl-sk-swatch` (`shape="swatch"`, 12 × 12) |
-| `SkeletonRow` | `div.nl-sk-row`: an optional `SkeletonImage` or `SkeletonIcon`, then `span.nl-sk-lines` (title and meta lines), then an optional `SkeletonFigure` or `SkeletonButton` |
+| `SkeletonRow` | `div.nl-sk-row`: an optional `SkeletonImage` or `SkeletonIcon`; then `span.nl-sk-lines` (no `--para`) holding a title `SkeletonText` inside an element of the title's own type class and a meta `SkeletonText` inside an element of the meta's type class (`muted-foreground` size), each with its own width from the sequence, so each line's `1lh` is its own type's; then an optional `SkeletonFigure` or `SkeletonButton` |
 
 The reduced-motion rule at line 355 already stops them.
 
@@ -379,7 +379,7 @@ The reduced-motion rule at line 355 already stops them.
   - the attribute line: `SkeletonText` in `nl-card-attrs` type;
   - the foot: `SkeletonFigure width={7}` for the `Price`, and a `SkeletonBadge` for the `StockBadge`.
 
-  This is the tallest card the parts allow. A loaded card without swatches, with a one-line name or with no attributes is shorter, but a card stretches to its grid row's height, so the row shrinks only when every card in it is shorter. That shrink is below the region, or the footer, which D-123 allows for a placeholder whose count is unknown; #570's minimum height keeps it out of view on search. The stock badge sits in the foot's line beside the price and adds no height. The code's `ProductCardPlaceholder` (name, attribute and price, one line each) follows the same composition in step 3.
+  The name has no line clamp (`.nl-card-name`), so there is no tallest card. Two name lines and one attribute line are the common case. A loaded card with a three-line name, or an attribute line that wraps in a narrow column, is taller and grows its grid row, which moves what is below the region (the footer, or the next page's grid row). A card without swatches, attributes or a second name line is shorter, but a card stretches to its row's height, so the row shrinks only when every card in it is shorter. D-123 allows both for a placeholder whose count is unknown, and #570's minimum height keeps it out of view on search. Clamping the name to two lines would make the card exact, but it is a design change for the owner, not proposed here. The stock badge sits in the foot's line beside the price and adds no height. The code's `ProductCardPlaceholder` (name, attribute and price, one line each) follows the same composition in step 3.
 
 This replaces the four bars of 12, 14, 14 and 12 px and the two 20 px foot bars it draws today, which are not the card's own lines.
 

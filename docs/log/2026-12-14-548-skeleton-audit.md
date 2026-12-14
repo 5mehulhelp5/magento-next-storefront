@@ -25,12 +25,15 @@ No code, board, reference or manifest changed (design first, D-185).
 - The run itself ended "failed" only because the 404 page and other URLs asked for routes without a recording, which the fixture origin reports at the end. Every page's measurements were written.
 - `corepack pnpm check:local --commit` passed (docs only).
 
-The review on open found one wrong proposal and six inconsistencies, all fixed in two pushes:
-- search's minimum height now reaches the first viewport's bottom on every state (an empty-state minimum would change nothing);
-- the heading sizes are 32/44 px fonts on 38/48 px lines, not 40 px;
-- the `fallback={null}` holes' shifts are separated from their content heights;
-- 31 board files, none dropped under #553's option 1;
-- eight primitives and seven rules;
-- wider ranges;
-- the matching `tokens.json` radius note;
-- the summary's counts.
+The review on open and its later rounds found three wrong proposals and many inconsistencies. They were fixed over several pushes, each answered on its thread:
+- **Wrong proposals:**
+  - search's minimum height now reaches the first viewport's bottom on every state, built from known parts with `svh`;
+  - the account hint reaches only the hole's second step, so the lists get option C in the shell plus the minimum height;
+  - the empty cart's one line comes from the shell's fallback, and gets the same minimum height.
+- **Sizes:**
+  - the heading sizes are 32/44 px fonts on 38/48 px lines;
+  - badge 20 px, swatch 12 px, the button heights, the row's thumbnail width;
+  - the card skeleton from the card's own parts, with no "tallest" claim.
+- **The design-system CSS:** a rule for every primitive, inline-block text lines, and a paragraph's full-width rule kept off a row's lines.
+- **Figures:** shifts separated from content heights, the footer categories' shift as one row, wider ranges, and counts with a reorder-notice row added.
+- **The proposed rules:** the `bg-muted` check narrowed to placeholder markup and exempting image slots, the editor in scope, and the CMS blocks named as read inside their holes.
