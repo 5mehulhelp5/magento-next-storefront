@@ -14,7 +14,7 @@ import { orNotFound } from "@/components/shell/static-params";
 import { CATEGORY_DEFAULT_SORT, defaultListingState } from "@/lib/catalog/listing";
 import { categoryUid } from "@/lib/catalog/request";
 import { getCategoryListing } from "@/lib/catalog/server";
-import { getInlineCmsBlock } from "@/lib/cms/server";
+import { getCategoryBlock } from "@/lib/cms/server";
 import { env } from "@/lib/config/env";
 import { translator } from "@/lib/i18n/messages";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -84,7 +84,7 @@ async function CategoryFrame({
   ]);
   const t = translator(locale);
   // With the category, so it arrives with the header; a failed read is no block (D-123).
-  const block = category.cmsBlock ? await getInlineCmsBlock(store, category.cmsBlock) : null;
+  const block = category.cmsBlock ? await getCategoryBlock(store, category.cmsBlock) : null;
   return (
     <ListingStoreProvider initial={defaultListingState(category.listing)}>
       <JsonLd

@@ -47,17 +47,32 @@ async function cachedCmsBlock(
 }
 
 /**
- * A CMS block rendered in place with no boundary of its own: a category's, read with the category so
- * it arrives with the header (D-123), and the footer's columns, so they are part of the static shell
- * rather than revealed after it (#571). Null when the store has none, and also when Magento cannot be
- * read, kept briefly (`settleOr`), so a failure during a prerender leaves the region in the shell
- * without the block. A zero lifetime (`settle`) would make the read a dynamic hole there and take the
- * whole region out of the shell (cacheLife, "Prerendering behavior"). Tagged like `getCmsBlock`.
+ * A category's CMS block, read with the category so it arrives with the header (D-123): null when
+ * the store has none, and also when Magento cannot be read, kept briefly (`settleOr`), so a failure
+ * during a prerender leaves the category's frame in the shell without its block. A zero lifetime
+ * (`settle`) would make the read a dynamic hole there and take the whole frame out of the shell
+ * (cacheLife, "Prerendering behavior"). Tagged like `getCmsBlock`.
  */
-export async function getInlineCmsBlock(
+export async function getCategoryBlock(
   store: StoreContext,
   identifier: string,
 ): Promise<CmsBlock | null> {
+  return optionalCmsBlock(store, identifier);
+}
+
+/**
+ * A global slot that its page renders inline, with no hole of its own (the delivery note, the
+ * contact details, #577; the footer's columns, #571): read as a category's block is, so it is in the static shell where the
+ * page's text is, and a failed read is no block.
+ */
+export async function getSlotBlock(
+  store: StoreContext,
+  identifier: string,
+): Promise<CmsBlock | null> {
+  return optionalCmsBlock(store, identifier);
+}
+
+async function optionalCmsBlock(store: StoreContext, identifier: string): Promise<CmsBlock | null> {
   "use cache: remote";
   cacheLife("cms");
   const block = await settleOr(fetchCmsBlock(store, identifier), null);

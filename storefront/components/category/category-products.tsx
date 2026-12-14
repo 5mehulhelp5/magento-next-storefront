@@ -2,7 +2,7 @@ import { categoryBlockLeads } from "@/components/category/category-block";
 import { ListingResults } from "@/components/listing/listing-results";
 import { DEFAULT_LISTING_PARAMS } from "@/lib/catalog/listing";
 import type { CategoryListing, Facet, ListingParams, ProductListing } from "@/lib/catalog/types";
-import { getInlineCmsBlock } from "@/lib/cms/server";
+import { getCategoryBlock } from "@/lib/cms/server";
 import type { StoreContext } from "@/lib/store/request";
 import { storeLocale } from "@/lib/store/root";
 
@@ -30,7 +30,7 @@ export async function CategoryProducts({
 }) {
   const [locale, block] = await Promise.all([
     storeLocale(store),
-    category.cmsBlock ? getInlineCmsBlock(store, category.cmsBlock) : null,
+    category.cmsBlock ? getCategoryBlock(store, category.cmsBlock) : null,
   ]);
   return (
     <ListingResults

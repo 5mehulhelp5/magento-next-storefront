@@ -5,7 +5,7 @@ import { Footer } from "@/components/footer/footer";
 import { AnnouncementBar } from "@/components/header/announcement-bar";
 import { Header } from "@/components/header/header";
 import { getInlineNavigation, getNavigation } from "@/lib/catalog/server";
-import { getCmsBlock, getInlineCmsBlock } from "@/lib/cms/server";
+import { getCmsBlock, getSlotBlock } from "@/lib/cms/server";
 import { footerColumns, menuExtras, SLOTS } from "@/lib/cms/slots";
 import type { FooterColumn } from "@/lib/cms/slots";
 import type { NavCategory } from "@/lib/catalog/types";
@@ -49,7 +49,7 @@ async function readInlineNavigation(store: StoreContext): Promise<NavCategory[] 
  */
 async function readFooterColumns(store: StoreContext): Promise<FooterColumn[]> {
   try {
-    return await footerColumns(store, await getInlineCmsBlock(store, SLOTS.footer));
+    return await footerColumns(store, await getSlotBlock(store, SLOTS.footer));
   } catch (error) {
     unstable_rethrow(error);
     console.error("The footer's columns could not be read", { error });

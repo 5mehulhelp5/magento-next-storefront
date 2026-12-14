@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getInlineCmsBlock, getCmsBlock, getCmsPage } from "@/lib/cms/server";
+import { getCategoryBlock, getCmsBlock, getCmsPage, getSlotBlock } from "@/lib/cms/server";
 import { MagentoGraphQLError } from "@/lib/magento/magento";
 import { storeFromCode } from "@/lib/store/request";
 
@@ -161,19 +161,36 @@ describe("getCmsBlock", () => {
   });
 });
 
-// D-123, #571: a category's block is read with the category, and the footer's in the shell, so a failure must not make the read a
+// D-123: a category's block is read with the category, so its failure must not make the read a
 // dynamic hole in a prerender (a zero lifetime would, and take the category's frame with it).
-describe("getInlineCmsBlock", () => {
+describe("getCategoryBlock", () => {
   it("answers null for a transient failure, kept briefly enough to be part of a prerender", async () => {
     transient.mockReturnValue(true);
     magento.mockRejectedValueOnce(new Error("Magento unavailable"));
-    await expect(getInlineCmsBlock(store, "e2e-category-block")).resolves.toBeNull();
+    await expect(getCategoryBlock(store, "e2e-category-block")).resolves.toBeNull();
     expect(cacheLife).toHaveBeenLastCalledWith({ stale: 300, revalidate: 60, expire: 300 });
     expect(cacheTag.mock.calls.flat()).toContain("cms_b_e2e-category-block");
   });
 
   it("throws what is not a transient failure, as every cached read does", async () => {
     magento.mockRejectedValueOnce(new TypeError("a bug"));
-    await expect(getInlineCmsBlock(store, "e2e-category-block")).rejects.toThrow("a bug");
+    await expect(getCategoryBlock(store, "e2e-category-block")).rejects.toThrow("a bug");
+  });
+});
+
+// #577: the delivery note and the contact details are rendered inline with their page, read the
+// same way, so a failure is no block and stays part of the prerender.
+describe("getSlotBlock", () => {
+  it("answers null for a transient failure, kept briefly enough to be part of a prerender", async () => {
+    transient.mockReturnValue(true);
+    magento.mockRejectedValueOnce(new Error("Magento unavailable"));
+    await expect(getSlotBlock(store, "storefront-delivery-note")).resolves.toBeNull();
+    expect(cacheLife).toHaveBeenLastCalledWith({ stale: 300, revalidate: 60, expire: 300 });
+    expect(cacheTag.mock.calls.flat()).toContain("cms_b_storefront-delivery-note");
+  });
+
+  it("throws what is not a transient failure, as every cached read does", async () => {
+    magento.mockRejectedValueOnce(new TypeError("a bug"));
+    await expect(getSlotBlock(store, "storefront-contact")).rejects.toThrow("a bug");
   });
 });
