@@ -89,12 +89,13 @@ export function DownloadableOptionsForm({
                 {sample.path ? (
                   // A file, not a page: a plain anchor that downloads it, never prefetched. Not
                   // `textLinkVariants()`: in the muted line's colour, turning `foreground` on hover
-                  // rather than thickening its line (#537).
+                  // rather than thickening its line (#537); its focus is the design system's ring
+                  // (#566).
                   <a
                     href={sample.path}
                     download
                     data-slot="downloadable-sample"
-                    className="underline underline-offset-3 hover:text-foreground"
+                    className="underline underline-offset-3 outline-none hover:text-foreground focus-visible:focus-ring"
                   >
                     {sample.title}
                   </a>

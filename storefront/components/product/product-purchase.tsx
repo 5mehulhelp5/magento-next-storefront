@@ -20,9 +20,11 @@ import { PurchaseOptionsForm } from "@/components/product/purchase-options-form"
 import { VariantBuyBox } from "@/components/product/variant-buy-box";
 import { Hole } from "@/components/shell/hole";
 import {
+  hasChoices,
   initialBundleChoice,
   initialDownloadableChoice,
   initialGroupedChoice,
+  sellsOnline,
 } from "@/lib/catalog/product-choice";
 import type {
   BundleOptions,
@@ -55,8 +57,9 @@ export function ProductPurchase({
   locale: string;
   t: Translate;
 }) {
-  // A required custom option of a type the storefront does not take (D-150).
-  if (product.unsupportedOption) return <NotAvailableOnline t={t} />;
+  // A type the storefront does not sell, nothing to choose, or a required custom option of a type
+  // the storefront does not take (D-150). The structured data reads the same test (#563).
+  if (!sellsOnline(product)) return <NotAvailableOnline t={t} />;
   if (product.customOptions.length === 0) {
     return <TypePurchase store={store} product={product} locale={locale} t={t} custom={null} />;
   }
@@ -167,18 +170,6 @@ export function cartProduct(product: Product): AddedProduct {
 
 function simpleItem(product: Product): BuyItem {
   return { input: { kind: "simple", sku: product.sku }, product: cartProduct(product) };
-}
-
-/** Whether Magento answered anything to choose: a product without it cannot be ordered here. */
-function hasChoices(options: ChoiceOptions): boolean {
-  switch (options.kind) {
-    case "bundle":
-      return options.items.length > 0;
-    case "grouped":
-      return options.children.length > 0;
-    case "downloadable":
-      return options.links.length > 0;
-  }
 }
 
 export function initialChoice(options: ChoiceOptions): unknown {

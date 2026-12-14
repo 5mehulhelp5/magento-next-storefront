@@ -9,7 +9,7 @@ import type {
   WithContext,
 } from "schema-dts";
 
-import type { CategoryLink, Product, ProductPrices, StockStatus } from "@/lib/catalog/types";
+import type { CategoryLink, Product, ProductPrices, StockState } from "@/lib/catalog/types";
 import { imageUrl } from "@/lib/image/url";
 import { absoluteUrl, SOCIAL_IMAGE_WIDTH } from "@/lib/seo/metadata";
 
@@ -22,28 +22,32 @@ export type StructuredData =
   | WithContext<Organization>
   | WithContext<WebSite>;
 
-const AVAILABILITY: Readonly<Record<StockStatus, ItemAvailability>> = {
-  "in-stock": "https://schema.org/InStock",
-  "out-of-stock": "https://schema.org/OutOfStock",
-};
-
 /**
  * A product with its guest price: an `Offer` for one price, an `AggregateOffer` with the low and
- * high price when its variants or options differ (a configurable product's range).
+ * high price when its variants or options differ (a configurable product's range). Its
+ * availability is the product's own state in the stock entry, the one its stock badge shows
+ * (#563); without stock (its read failed) the offer has none.
  */
 export function productJsonLd({
   origin,
   product,
   prices,
   currency,
+  stock,
 }: {
   origin: string;
   product: Product;
   prices: ProductPrices;
   currency: string;
+  stock: Pick<StockState, "inStock"> | null;
 }): WithContext<SchemaProduct> {
   const url = absoluteUrl(origin, `/${product.urlKey}`);
-  const availability = product.stockStatus === null ? null : AVAILABILITY[product.stockStatus];
+  const availability: ItemAvailability | null =
+    stock === null
+      ? null
+      : stock.inStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock";
   const offer: Offer | AggregateOffer =
     prices.maximum > prices.minimum
       ? {
