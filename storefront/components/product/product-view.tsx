@@ -17,6 +17,7 @@ import { Placeholder } from "@/components/ui/placeholder";
 import type { Product } from "@/lib/catalog/types";
 import { SanitizedHtml } from "@/lib/html/sanitized-html";
 import { productBrand } from "@/lib/catalog/product";
+import type { SlotNotice } from "@/lib/cms/slots";
 import { blockSource } from "@/lib/cms/tree";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
@@ -36,10 +37,13 @@ export function ProductView({
   store,
   product,
   locale,
+  deliveryNote,
 }: {
   store: StoreContext;
   product: Product;
   locale: string;
+  /** `readDeliveryNote`'s read, started with the product's. */
+  deliveryNote: Promise<SlotNotice | null>;
 }) {
   const t = translator(locale);
   const brand = productBrand(product.attributes);
@@ -93,7 +97,7 @@ export function ProductView({
                 <SanitizedHtml html={product.shortDescription} paragraph className="max-w-[60ch]" />
                 <ProductPurchase store={store} product={product} locale={locale} t={t} />
                 {/* An optional slot, with the product (#577): a failed read shows nothing. */}
-                <DeliveryNote store={store} />
+                <DeliveryNote notice={deliveryNote} />
               </section>
             </div>
           </ProductSelectionProvider>

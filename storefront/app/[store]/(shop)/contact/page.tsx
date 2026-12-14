@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 
 import { CMS_PAGE_MAIN, PAGE_HEADING } from "@/components/cms/layout";
-import { ContactDetails } from "@/components/contact/contact-details";
+import { ContactDetails, readContactDetails } from "@/components/contact/contact-details";
 import { ContactForm } from "@/components/contact/contact-form";
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb";
-import { getSlotBlock } from "@/lib/cms/server";
-import { SLOTS } from "@/lib/cms/slots";
 import { translator } from "@/lib/i18n/messages";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { siteSeo } from "@/lib/seo/site";
@@ -27,10 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage() {
   const store = await storeFromRootParams();
-  const [locale, details] = await Promise.all([
-    storeLocale(store),
-    getSlotBlock(store, SLOTS.contact),
-  ]);
+  const [locale, details] = await Promise.all([storeLocale(store), readContactDetails(store)]);
   const t = translator(locale);
   return (
     <main data-template="contact" className={CMS_PAGE_MAIN}>
@@ -49,7 +44,7 @@ export default async function ContactPage() {
           <p className="m-0">{t("contactPage.intro")}</p>
           <ContactForm />
         </section>
-        <ContactDetails block={details} title={t("contactPage.detailsTitle")} />
+        <ContactDetails details={details} title={t("contactPage.detailsTitle")} />
       </div>
     </main>
   );
