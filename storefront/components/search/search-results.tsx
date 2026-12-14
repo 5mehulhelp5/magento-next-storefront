@@ -47,7 +47,8 @@ async function CategorySuggestions({ store, t }: { store: StoreContext; t: Trans
 
 /**
  * The menu's top categories under "Or browse a category", as the no-results board draws them;
- * `categories` null while the menu is read (placeholder chips).
+ * `categories` null while the menu is read (placeholder chips). The footer waits for them too
+ * (`data-footer-waits`, D-189): the names wrap to another row on a phone, which would move it.
  */
 export function BrowseCategories({
   categories,
@@ -59,7 +60,7 @@ export function BrowseCategories({
   if (categories?.length === 0) return null;
   return (
     <>
-      <p id={BROWSE_LABEL} className="font-medium">
+      <p id={BROWSE_LABEL} className="font-medium" data-footer-waits={categories ? undefined : ""}>
         {t("search.browse")}
       </p>
       <TopCategoryLinks categories={categories} label={{ labelledBy: BROWSE_LABEL }} />
