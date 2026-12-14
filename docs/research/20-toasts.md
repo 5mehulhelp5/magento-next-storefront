@@ -15,7 +15,7 @@ Read with: D-087 (the drawer opens on Add to cart, Magento's answer replaces the
   - 15 are drawn by no board.
   - **One is invisible:** a refused wishlist heart is announced to screen readers only (`sr-only` `role="alert"`). A sighted shopper sees nothing happen.
 - **A toast already exists, half-made.** The design system has a `Toast` component: anatomy, tones, `role` (section 5). It has no rule for placement, duration, stacking, motion or when to use one. The code has `components/ui/toast.tsx`, shadcn's Base UI toast. It is not restyled to the design system (`rounded-2xl`, `shadow-lg`, 500 ms motion, a scaled stack), and only the design preview uses it. No shop page mounts it.
-- **The proposal (section 6):** **11 messages become toasts**, and they share one rule.
+- **The proposal (section 6):** **13 messages become toasts** (11 whole rows, plus one message each from rows 22 and 25), and they share one rule.
   - A toast is the result of a one-press action that the page does not show by itself, when nothing on the page needs fixing.
   - Field errors, form errors, page states, anything inside a dialog and anything that arrives with a full page load stay inline.
   - Success toasts close after 6 s. They pause while hovered, while keyboard focus is in the toast region, and while the window is in the background. Error toasts stay until closed.
@@ -90,7 +90,7 @@ Read with: D-087 (the drawer opens on Add to cart, Magento's answer replaces the
 
 Rows 24 and 25 each hold several messages of the same kind.
 
-- **Toasts (11 rows):** 1, 2, 8, 11, 13, 14, 17, 18, 19, 20, 26.
+- **Toasts (13 messages):** the 11 rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20 and 26, plus row 22's "done" and row 25's Send again.
 - **Split rows:** row 22 is one toast (done) and one inline message (unknown), and Send again in row 25 becomes a toast.
 - **Inline:** everything else.
 
@@ -341,7 +341,7 @@ That is **4 changed boards and 4 new ones**. The other toasts (rows 11, 14, 17, 
    - The region is in `shop-frame.tsx`, present from the first paint as an empty live region. The library loads at idle, or on the first toast if decision 7 says so.
    - `--nl-drawer-inset` is set while the cart drawer is open.
    - A `notify({ tone, title, description?, action?, id? })` helper is the only way callers raise one.
-3. Move the 11 callers of 6.1 (rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20, 22 done; 25's Send again). Remove their inline boxes; leave every inline message of section 3 as it is.
+3. Move the 13 callers of section 3.4 (rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20 and 26; 22's "done"; 25's Send again). Remove their inline boxes; leave every inline message of section 3 as it is.
 4. **Tests:**
    - In the cart drawer test, the CLS assertion: with the add's answer held 800 ms, no layout-shift entry has `cart-lines` as a source when the notice arrives.
    - The toast's text, role and region for each moved caller.
