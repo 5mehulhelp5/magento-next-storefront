@@ -1,4 +1,5 @@
-import { ActiveFilters, ActiveFiltersSpace } from "@/components/listing/active-filters";
+import { ActiveFilters } from "@/components/listing/active-filters";
+import { ActiveFiltersSpace } from "@/components/listing/active-filters-space";
 import { emptyMessage, ListingEmpty } from "@/components/listing/listing-empty";
 import { ListingLink, ListingPending } from "@/components/listing/listing-link";
 import { ListingPagination } from "@/components/listing/listing-pagination";

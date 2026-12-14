@@ -6,6 +6,7 @@ const TRACKING_PARAMS = new Set([
   // Google: Ads, Analytics and the organic and Merchant Center result links (`srsltid`).
   "gclid",
   "gad_source",
+  "gad_campaignid",
   "gbraid",
   "wbraid",
   "dclid",
@@ -19,9 +20,15 @@ const TRACKING_PARAMS = new Set([
   "twclid",
   "yclid",
   "igshid",
-  // Mailchimp, and a referrer tag.
+  "li_fat_id",
+  "epik",
+  // E-mail tools: Mailchimp, HubSpot, Marketo.
   "mc_cid",
   "mc_eid",
+  "_hsenc",
+  "_hsmi",
+  "mkt_tok",
+  // A referrer tag.
   "ref",
 ]);
 

@@ -288,6 +288,12 @@ describe("Magento's URL space", () => {
     expect(await run("/dresses?srsltid=AfmBOo")).toMatchObject({
       rewrite: "/default/x-category/NQ?srsltid=AfmBOo",
     });
+    expect(
+      await run("/dresses?gad_campaignid=1&_hsenc=a&_hsmi=2&mkt_tok=b&epik=c&li_fat_id=d"),
+    ).toMatchObject({
+      rewrite:
+        "/default/x-category/NQ?gad_campaignid=1&_hsenc=a&_hsmi=2&mkt_tok=b&epik=c&li_fat_id=d",
+    });
     expect(await run("/dresses?color=1")).toMatchObject({
       rewrite: "/default/x-category/NQ/refine?color=1",
     });

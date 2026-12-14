@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { ActiveFiltersSpace } from "@/components/listing/active-filters";
+import { ActiveFiltersSpace } from "@/components/listing/active-filters-space";
 import { hasFilterParams } from "@/lib/catalog/listing-url";
 
 /**
