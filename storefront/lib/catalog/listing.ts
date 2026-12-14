@@ -1,4 +1,4 @@
-import { filterValue } from "@/lib/catalog/listing-url";
+import { PRICE_CODE, filterValue, priceRange } from "@/lib/catalog/listing-url";
 import type {
   CategoryLink,
   Facet,
@@ -87,9 +87,9 @@ export async function readFacetCounts(
  * when no other filter is active): each option's count is what the listing gives with that option
  * as the facet's only value and the other filters kept, so a second value or another price range
  * can still be chosen. An active value missing from that answer stays listed, so it can be cleared
- * from the panel: as its facet's only value it counts the listing's own total (a price range the
- * answer buckets differently, Magento's step following the results), else 0 (Magento lists every
- * option a product has). Every count is Magento's (spec 00, rule 17).
+ * from the panel (a price range no answer lists is built from its value): as its facet's only value
+ * it counts the listing's own total (a price range the answer buckets differently, Magento's step
+ * following the results), else 0 (Magento lists every option a product has). Every count is Magento's (spec 00, rule 17).
  */
 export function panelFacets(
   defaults: readonly Facet[],
@@ -108,8 +108,16 @@ export function panelFacets(
     const options = [...(answer?.options ?? [])];
     for (const value of active) {
       if (options.some((option) => filterValue(facet.code, option) === value)) continue;
-      const known = facet.options.find((option) => filterValue(facet.code, option) === value);
-      if (known) options.push({ ...known, count: active.length === 1 ? total : 0 });
+      const count = active.length === 1 ? total : 0;
+      const known = [facet, ...refined, ...Object.values(counts).flat()]
+        .filter((entry) => entry.code === facet.code)
+        .flatMap((entry) => entry.options)
+        .find((option) => filterValue(facet.code, option) === value);
+      if (known) options.push({ ...known, count });
+      // A price range no answer buckets: the panel labels it from its value.
+      else if (facet.code === PRICE_CODE && priceRange(value)) {
+        options.push({ label: value, value: value.replace("-", "_"), count, swatch: null });
+      }
     }
     return options.length > 0 ? [{ ...(answer ?? facet), options }] : [];
   });

@@ -367,6 +367,37 @@ describe("panelFacets with two active filter codes (#552)", () => {
     ]);
   });
 
+  it("keeps an active price range that no answer buckets, built from its value (review of #560)", () => {
+    // Belts' 30-40 chosen, then the category chip removed: `price=30-40` alone, Studio-wide buckets.
+    const params = { page: 1, sort: null, filters: { price: ["30-40"] } };
+    const panel = panelFacets(
+      [facet("price", [["0-100", "0_100", 16]])],
+      [facet("price", [["30-40", "30_40", 1]])],
+      { ...params, filters: { price: ["35-45"] } },
+      {},
+      1,
+    );
+    expect(panel).toEqual([
+      {
+        ...facet("price", [["0-100", "0_100", 16]]),
+        options: [
+          { label: "0-100", value: "0_100", count: 16 },
+          { label: "35-45", value: "35_45", count: 1, swatch: null },
+        ],
+      },
+    ]);
+    // A range the refined answer lists keeps that option.
+    expect(
+      panelFacets(
+        [facet("price", [["0-100", "0_100", 16]])],
+        [facet("price", [["30-40", "30_40", 1]])],
+        params,
+        {},
+        1,
+      )[0]?.options.at(-1),
+    ).toEqual({ label: "30-40", value: "30_40", count: 1 });
+  });
+
   it("keeps an active value the other filters leave nothing for, with 0, so it can be cleared", () => {
     const params = { page: 1, sort: null, filters: { category_uid: ["Mjg="], price: ["30-40"] } };
     const sewingPatterns = [facet("price", [["10-20", "10_20", 2]])];
