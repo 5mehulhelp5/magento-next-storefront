@@ -4,6 +4,8 @@ import type { APIRequestContext, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { hydrated } from "./support/hydration";
+
 // The category's refine view (roadmap P2-3): spec 03 checks 2 and 3 and spec 02 check 6, against
 // `/e2e/paging` of Shubo_E2eFixtures: 50 products E2E-PAGE-01..50 in position order, the odd ones
 // White (option 5), the even ones Black (option 4), all "One size" (option 35).
@@ -269,6 +271,85 @@ test.describe("with the app's bundle", () => {
       currentPage: 2,
     });
     await expect(results).not.toHaveAttribute("data-pending", "");
+  });
+
+  // #577, D-188: a page and a filter are the same refine view, so adding the first filter to a paged
+  // listing keeps its grid on screen, dimmed, as a page link does; no placeholder replaces it. Its
+  // cards' prefetches are refused: they would warm product pages that the cached-document and hole
+  // tests (tests/e2e/fixture-origin/) keep cold.
+  test("adding a filter to a paged listing keeps the grid visible and dimmed", async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith("/e2e-page-"),
+      (route) => route.abort(),
+    );
+    await page.goto(`${CATEGORY}?p=2`);
+    await expect(grid(page).locator('[data-slot="product-card"]')).toHaveCount(24);
+    const black = panel(page).getByRole("link", { name: /^Black\b/ });
+    // A filter starts its result set on page 1.
+    await expect(black).toHaveAttribute("href", `${CATEGORY}?color=4`);
+    await hydrated(black);
+
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname === CATEGORY && url.searchParams.has("_rsc"),
+      async (route) => {
+        await held;
+        await route.continue();
+      },
+    );
+
+    await black.click();
+    const results = page.locator('[data-slot="listing-results"]').filter({ visible: true });
+    await expect(results).toHaveAttribute("data-pending", "");
+    await expect(grid(page).locator('[data-slot="product-card"]')).toHaveCount(24);
+    // Not the placeholder's grid (a busy <div>): the shown grid is the listing's own list.
+    await expect(
+      page.locator('div[aria-busy="true"][data-slot="product-grid"]').filter({ visible: true }),
+    ).toHaveCount(0);
+    await expect(grid(page)).toHaveJSProperty("tagName", "UL");
+
+    release();
+    await expectListing(page, {
+      url: `${CATEGORY}?color=4`,
+      skus: range(2, 48, 2),
+      chips: ["Colour: Black"],
+      currentPage: 1,
+    });
+    await expect(results).not.toHaveAttribute("data-pending", "");
+  });
+
+  // #577, D-188: the first filter from the default view shows the refine view's placeholder, which
+  // keeps the chips' row free, so the grid is already where the chips will push it.
+  test("a filter from the default view reserves the chips' row in its placeholder", async ({
+    page,
+  }) => {
+    await page.goto(CATEGORY);
+    await page.waitForLoadState("networkidle");
+    const black = panel(page).getByRole("link", { name: /^Black\b/ });
+    await hydrated(black);
+    let held = 0;
+    await instant(page, async () => {
+      await black.dispatchEvent("click");
+      await page.waitForURL((url) => url.search === "?color=4");
+      const placeholder = page
+        .locator('div[aria-busy="true"][data-slot="product-grid"]')
+        .filter({ visible: true });
+      await expect(placeholder).toBeVisible();
+      await expect(
+        page.locator('[data-slot="active-filters-space"]').filter({ visible: true }),
+      ).toBeVisible();
+      held = await placeholder.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    });
+    await expect(chips(page)).toHaveText(["Colour: Black"]);
+    await expect(grid(page)).toHaveJSProperty("tagName", "UL");
+    const loaded = await grid(page).evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    expect(
+      Math.abs(loaded - held),
+      `the grid's top: ${held} px held, ${loaded} px loaded`,
+    ).toBeLessThanOrEqual(1);
   });
 
   // Instant navigation between two categories (#296): the route's App Shell reads no URL data
