@@ -93,7 +93,7 @@ There is no logo. The name is set as a wordmark in the heading style: Archivo at
 
 ### Radius, borders and shadows
 
-- Corners are small: `radius-md` (3 px) on buttons, inputs and chips, `radius-sm` (2 px) on badges and checkboxes, `radius` (4 px) on cards and floating panels. Only the switch, radio and colour swatches are round.
+- Corners are small: `radius-md` (3 px) on buttons, inputs and chips, `radius-sm` (2 px) on badges and checkboxes, `radius` (4 px) on cards and floating panels. Only the switch, radio, colour swatches, the cart count (and its placeholder) and the bars of skeleton text are round.
 - Shadows only for what floats: `shadow-md` for popovers and toasts, `shadow-lg` for dialogs and sheets. Everything on the page is ruled, not lifted.
 
 ### Motion
@@ -107,7 +107,7 @@ There is no logo. The name is set as a wordmark in the heading style: Archivo at
 - Hover: ghost and outline controls take `accent`; the vermilion button shifts 10 % toward `foreground`.
 - Disabled: 50 % opacity and `cursor: not-allowed`; never the only cue that something is unavailable (a sold-out size also says so).
 - Invalid: a 2 px `destructive` border plus the error line (icon and words) under the field, linked with `aria-describedby`.
-- Loading: a skeleton with the exact dimensions of what it replaces (`ProductCardSkeleton`), or a `Spinner` with a label.
+- Loading: a skeleton with the exact dimensions of what it replaces, or a `Spinner` with a label for an action the shopper started. Unknown text is `SkeletonText`: one line of the element's own type, with a thin bar (`0.6em`, round ends) centred in it, so it reads as text and never as a block the size of the font. Repeated items take the widths 9, 7, 11, 6 and 8 characters in turn, so a list never reads as identical boxes. An unknown count is `SkeletonCount`, a pill in the count's own box, never "0". The product card's skeleton keeps its bars (`ProductCardSkeleton`). The pulse starts after 300 ms; under reduced motion it stands still.
 
 ### Imagery
 

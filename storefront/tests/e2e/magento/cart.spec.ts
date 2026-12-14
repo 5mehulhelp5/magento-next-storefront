@@ -69,7 +69,7 @@ test("a guest's cart survives a reload, and the badge shows its count without a 
   });
   await page.reload();
   await expect(cartCount(page)).toHaveText("1");
-  await expect(cartCount(page)).not.toHaveClass(/invisible/);
+  await expect(cartCount(page)).not.toHaveClass(/bg-muted/);
   expect(await page.evaluate(() => (window as unknown as { __shifts: string[] }).__shifts)).toEqual(
     [],
   );
