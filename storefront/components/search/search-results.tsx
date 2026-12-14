@@ -241,11 +241,12 @@ export async function SearchListing({
 
 /**
  * A search's frame while the search runs (D-123): the results heading, the toolbar, a filter panel
- * of unknown facets and a page of cards, each in its own place.
+ * of unknown facets and a page of cards, each in its own place. The footer waits for the results
+ * (`data-footer-waits`, #570): a page of placeholder cards is taller than most answers.
  */
 export function SearchFramePlaceholder({ t }: { t: Translate }) {
   return (
-    <section aria-busy="true" className="flex flex-col gap-5">
+    <section aria-busy="true" data-footer-waits="" className="flex flex-col gap-5">
       <div className="text-lg font-medium">
         <Placeholder chars={22} />
       </div>

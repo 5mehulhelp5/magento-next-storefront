@@ -29,7 +29,7 @@ async function Listing({ params, searchParams }: Pick<QueryPageProps, "params" |
 
 export default function SearchQueryPage({ params, searchParams }: QueryPageProps) {
   return (
-    <Hole fallback={<ListingGridPlaceholder count={LISTING_PAGE_SIZE} />}>
+    <Hole fallback={<ListingGridPlaceholder count={LISTING_PAGE_SIZE} footerWaits />}>
       <Listing params={params} searchParams={searchParams} />
     </Hole>
   );
