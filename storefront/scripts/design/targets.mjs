@@ -193,25 +193,36 @@ export function proxyClosure(graph) {
  * `app/api/revalidate/` and `app/[store]/(shop)/customer/account/` hold the path after a word
  * character, `.`, `@`, `)` or `]`, in a word that starts with neither `/` nor a scheme. A path
  * after a quote, a space or `}` names it, and so does one in a URL path (`/default/…`,
- * `//host/…`, `http://host:port/default/…`).
+ * `//host/…`, `http://host:port/default/…`). A URL with a scheme names it only on a local host
+ * (`localhost`, `127.0.0.1`, `*.test`, `*.invalid`, the placeholder `host`): the path of a third
+ * party's URL (`http://www.sitemaps.org/schemas/sitemap/0.9`) is not the storefront's.
  */
+const LOCAL_URL =
+  /^[a-z][\w+.-]*:\/\/(?:localhost|127\.0\.0\.1|host|[\w-]+(?:\.[\w-]+)*\.(?:test|invalid|localhost))(?::[^/]*)?(?:\/.*)?$/i;
+
 function names(text, named) {
   for (const match of text.matchAll(named)) {
     if (!/[\w.@)\]]/.test(text[match.index - 1] ?? "")) return true;
     const word = /[^\s"'`(),=<>{}]*$/.exec(text.slice(0, match.index))[0];
-    if (word.startsWith("/") || /^[a-z][\w+.-]*:\/\//i.test(word)) return true;
+    if (word.startsWith("/") || LOCAL_URL.test(word)) return true;
   }
   return false;
 }
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** A route file's URL segments, without route groups and the store segment. */
+/**
+ * A route file's URL segments, without route groups, parallel-route slots (`@count`) and the store
+ * segment; an intercepting segment (`(.)photo`, `(..)photo`) counts as the segment it names.
+ */
 const urlParts = (file) =>
   file
     .slice(4, file.lastIndexOf("/"))
     .split("/")
-    .filter((part) => part && !/^\(.*\)$/.test(part) && part !== "[store]");
+    .map((part) => part.replace(/^(?:\(\.{1,3}\))+/, ""))
+    .filter(
+      (part) => part && !/^\(.*\)$/.test(part) && !part.startsWith("@") && part !== "[store]",
+    );
 
 /**
  * What names a handler's path. A static path is named whole: `/customer/account` is not named by
@@ -229,6 +240,9 @@ const urlParts = (file) =>
 function namedBy(parts, routes) {
   const at = parts.findIndex((part) => part.startsWith("["));
   if (at === -1) return new RegExp(`${escape(`/${parts.join("/")}`)}(?!/?[\\w[-])`, "g");
+  // A handler whose first segment is dynamic has no prefix to be named by (none exists today: it
+  // would sit beside the store segment).
+  if (at === 0) return /(?!)/g;
   const prefix = parts.slice(0, at);
   const siblings = new Set(
     routes

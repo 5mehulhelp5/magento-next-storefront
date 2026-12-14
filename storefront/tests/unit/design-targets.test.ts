@@ -215,6 +215,8 @@ describe("design targets", () => {
       "app/[store]/(shop)/customer/account/confirm/route.ts",
       "app/[store]/(shop)/customer/account/createPassword/page.tsx",
       "app/[store]/(shop)/customer/account/deep/er/page.tsx",
+      // A parallel-route slot is no URL segment: this page sits at /customer/account/edit.
+      "app/[store]/(shop)/customer/account/@modal/edit/page.tsx",
       "app/[store]/(shop)/customer/account/route.ts",
       "app/[store]/(shop)/newsletter/subscriber/confirm/[[...link]]/route.ts",
     ];
@@ -241,15 +243,19 @@ describe("design targets", () => {
         "h.ts": "// app/[store]/(shop)/account/downloads/file/[key]/route.ts",
         "i.ts": 'import { x } from "@/lib/account/downloads/file/key";',
         "j.tsx": 'await fetch("/account/downloads/file//abc");',
+        // A third party's URL is not the storefront's path; a local host's is.
+        "k.ts": 'const x = "https://cdn.example.com/account/downloads/file/abc";',
+        "l.ts": 'await fetch("http://localhost:3000/account/downloads/file/abc");',
       }),
-    ).toEqual(["a.tsx", "b.ts", "c.ts", "d.tsx"]);
+    ).toEqual(["a.tsx", "b.ts", "c.ts", "d.tsx", "l.ts"]);
     // A static route beside the catch-all answers its own name; any other segment is the catch-all's.
     expect(
       namers("app/[store]/(shop)/customer/account/[...path]/route.ts", {
         "a.tsx": 'redirect("/customer/account/confirm?key=1");',
         "b.tsx": 'redirect("/customer/account/createPassword/");',
         "c.tsx": 'redirect("/customer/account");',
-        "d.ts": "// Magento links to /customer/account/edit/ and /customer/account/index/.",
+        "d.ts": "// Magento links to /customer/account/index/.",
+        "k.tsx": 'redirect("/customer/account/edit");',
         "e.tsx": 'redirect("/customer/account/confirmed");',
         "f.tsx": "redirect(`/customer/account/${rest}`);",
         // The static routes are leaves: a path going on past one is the catch-all's.
