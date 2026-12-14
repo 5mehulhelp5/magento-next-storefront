@@ -2636,12 +2636,12 @@ Known limits: the description is free text. A coordinator that edits it outside 
   - **The cost:** about 6.2 KB more script on every category page, which loaded both copies, and on every page whose links fully prefetch a category. Pages with such a prefetch above the fold at 390 px: the home page (a collection), the product page, `/forgot-password`, the 404 page, search with no results, CMS pages and the empty cart. At 1440 px the header's "New In" adds almost every page. `/cart` went to 283.6 KB against its 280 KB budget.
   - **The fix:** the layout imports `filters-space` without rendering it, so its set matches the views' again, with a comment saying why. Measured at 390 px, every page is then `main`'s size plus the line's 0.1–0.2 KB: `/cart` 277.5 KB (`main` 277.4), the category page 268.6 (268.5), the product page 268.6 (268.5), home 253.0 (252.9).
   - **What guards it:** `check:bundles` fails when the category, its refine view and search do not load the listing's controls from one and the same chunk (`route-bundle-stats.json`'s first-load chunks), naming the cause. Measured: it fails a build without the import and passes `main`'s and this one's. The pages' byte budgets catch the cost.
-  - **Headroom at 390 px against 280 KB:**
-    - `/cart`: 2.5 KB;
-    - the category and product pages: 11.4 KB each;
-    - `/contact`: 9.2 KB;
-    - `/sign-in`: 17.9 KB (against 290);
-    - `/forgot-password`: 23.8 KB;
-    - home: 27.0 KB.
-  - **Not budgeted:** the 404 page is at 289.4 KB, already over 280 on `main` (289.2) and not measured by any budget check.
+  - **Headroom at 390 px against 280 KB, after merging `main` dece0e7:**
+    - `/cart`: 277.6 KB, so 2.4 KB;
+    - the category and product pages: 268.7 KB, so 11.3 KB each;
+    - `/contact`: 270.9 KB, so 9.1 KB;
+    - `/sign-in`: 272.2 KB against 290, so 17.8 KB;
+    - `/forgot-password`: 256.3 KB, so 23.7 KB;
+    - home: 253.1 KB, so 26.9 KB.
+  - **Not budgeted:** the 404 page is at 289.6 KB, already over 280 on `main` (289.2) and not measured by any budget check.
 - **A check this turns off, and what replaces it:** `instant = false` also turns off `next build`'s static-shell check for both routes (spec 00 rule 8's build half; Next.js's `instant` page). A request-time read outside a boundary there would leave the shell empty and still build. Measured: with `await connection()` in the category layout, `next build` passed. `check:shell-tags` now fails a build whose concrete category or product shell does not hold its page's heading written in place. It failed on that build's 29 category shells.
