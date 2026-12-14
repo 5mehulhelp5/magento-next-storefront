@@ -32,7 +32,7 @@ Rank by `WORKFLOW` section 9:
    - Levels 5 and 6 and the three-one-one share pause.
    - When every open v1 item is blocked or in flight, leave the slot empty and say so in the digest. Never fill it with later work.
 3. Once v1 is closed, fill the batch three, one and one in five: the roadmap and bugs (the bugs first: open `bug` issues, "Batch check: …" issues and review findings left open, level 3; then STATUS "Next" and `docs/ROADMAP.md`'s next open tasks), then one improvement or research task, then one dependency update.
-4. Respect the limits: at most four pull requests open, one in the Magento lane, at most fifteen opened a day. Skip what is blocked on the inbox.
+4. Respect the limits: at most four pull requests open, one in the Magento lane. There is no daily limit on opened pull requests (D-191). Skip what is blocked on the inbox.
 5. Write the queue, each choice's reason, into "Duet state".
 
 ## Plan the batch
