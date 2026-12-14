@@ -19,7 +19,7 @@ Read with: D-087 (the drawer opens on Add to cart, Magento's answer replaces the
   - 15 are drawn by no board.
   - **One is invisible:** a refused wishlist heart is announced to screen readers only (`sr-only` `role="alert"`). A sighted shopper sees nothing happen (filed as #583).
 - **A toast already exists, half-made.** The design system has a `Toast` component: anatomy, tones, `role` (section 5). It has no rule for placement, duration, stacking, motion or when to use one. The code has `components/ui/toast.tsx`, shadcn's Base UI toast. It is not restyled to the design system (`rounded-2xl`, `shadow-lg`, 500 ms motion, a scaled stack), and only the design preview uses it. No shop page mounts it.
-- **The proposal (section 6):** **13 messages become toasts** (11 whole rows, plus one message each from rows 22 and 25), and they share one rule.
+- **The proposal (section 6):** **12 messages become toasts** (11 whole rows, plus Send again from row 25), and they share one rule.
   - A toast is the result of a one-press action that the page does not show by itself, when nothing on the page needs fixing.
   - Field errors, form errors, page states, anything inside a dialog and anything that arrives with a full page load stay inline.
   - A success whose result the page shows elsewhere closes after 6 s, and pauses while hovered, while focus is in the toasts and while the window is in the background. A success that is the only confirmation (a message sent, a password changed) and every error stay until closed.
@@ -39,7 +39,7 @@ Read with: D-087 (the drawer opens on Add to cart, Magento's answer replaces the
     - Each run also added the same dress a second time after closing the drawer. Those second adds recorded no layout-shift entry at all, notice in the flow or not, which I cannot explain, so they are not used.
 - **Magento's latency.** Six `createGuestCart` + `addProductsToCart` pairs against staging Magento (`$MAGENTO_STAGING_API`, a configurable skirt with its first in-stock variant), timed from this container. Only the add was timed. This left six guest carts with one item each on staging, which Magento's cron cleans up as abandoned quotes. The storefront's own Server Action adds its round trip and the cart read; that was not measured on staging.
 - **Everything else in section 3** was read from the code (`grep` for `role="status"`, `role="alert"`, `aria-live`, `Notice`, `refuse`, then every caller). Its shift is reasoned, not measured: an element inserted in the flow moves what follows it.
-- **Bytes (section 6.9)** were measured with esbuild 0.25.10, minified ESM with React external, gzip -9.
+- **Bytes (section 6.10)** were measured with esbuild 0.25.10, minified ESM with React external, gzip -9.
   - The baseline: the Base UI parts every shop page already loads (dialog, navigation menu, button, `mergeProps`, `useRender`), 48.7 KB gzip.
   - The figure given is that baseline plus one toast library, minus the baseline. Base UI 1.9.0 is the installed version; Sonner 2.0.8 is the current release.
   - These are library bytes. The route's real figure comes from the build in step 2.
@@ -84,7 +84,7 @@ Read with: D-087 (the drawer opens on Add to cart, Magento's answer replaces the
 | 19 | The newsletter switch's failure (the switch is put back) | Under the switch, account overview | Until the next press | The section grows one line | none | `role="alert"` | **T✗** |
 | 20 | Cancel order: the dialog's code failed to load (`account.unavailable`) | Under Request cancellation (`cancel-order.tsx`) | Until the next press | The actions row grows | none | `role="alert"` | **T✗** |
 | 21 | Cancel order: the dialog's own errors (reason field, refused request) | Inside the dialog (`cancel-order-dialog.tsx`) | While open | Inside the dialog | none | `FieldError` / `role="alert"` | inline: inside a dialog |
-| 22 | "Your cancellation was accepted. …" / "We could not tell whether your cancellation request arrived. …" (`accountPages.orderCancelDone`, `…Unknown`) | Under the order's heading after the dialog closes (`order-view.tsx`) | The page view | Moves the order's actions and lines down one or two lines | none | `role="status"` | done: **T✓**; unknown: inline (it tells the shopper what to check) |
+| 22 | "Your cancellation was accepted. …" / "We could not tell whether your cancellation request arrived. …" (`accountPages.orderCancelDone`, `…Unknown`) | Under the order's heading after the dialog closes (`order-view.tsx`) | The page view | Moves the order's actions and lines down one or two lines | none | `role="status"` | inline, both: the dialog sends the shopper to `?cancel=sent` or `?cancel=unknown` with a full page load (`leave()`, `window.location.assign`) |
 | 23 | A download's refusal (`accountPages.downloadRefused*`) | `/account/downloads?download=…`, after the file route refused, server-rendered | The page view | Above the table, in the first paint | none | `role="status"` | inline: arrives with a full load |
 
 ### 3.4 Sign-in, password and contact
@@ -98,8 +98,8 @@ Read with: D-087 (the drawer opens on Add to cart, Magento's answer replaces the
 
 Rows 24 and 25 each hold several messages of the same kind.
 
-- **Toasts (13 messages):** the 11 rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20 and 26, plus row 22's "done" and row 25's Send again.
-- **Split rows:** row 22 is one toast (done) and one inline message (unknown), and Send again in row 25 becomes a toast.
+- **Toasts (12 messages):** the 11 rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20 and 26, plus row 25's Send again.
+- **Split row:** Send again in row 25 becomes a toast; the rest of row 25 stays inline.
 - **Inline:** everything else.
 
 Not counted: the announcement bar and the product's delivery note. They are CMS content (`NoticeText`), not messages.
@@ -179,7 +179,7 @@ It **stays inline** when any of these holds:
 
 - **A field's error** stays with its field (D-121).
 - **A form's error** stays where the form shows it today, inline: the form is what to fix. That covers credentials, a refused address, and the contact form's error under its button (row 27).
-- **A state of the page** stays: the cart's attention notice, a line's message, "Not available online", the cancellation whose outcome is unknown.
+- **A state of the page** stays: the cart's attention notice, a line's message, "Not available online". A cancellation's outcome (row 22) arrives with a full page load, below.
 - **Anything inside a dialog** stays inside the dialog.
 - **Anything that arrives with a full page load** stays: sign-in banners from e-mail links, `?reorder=partial`, `?download=`. The page is rendered on the server and may load no script (the cart route's reorder notice is server-only on purpose).
 - **Progress** ("Updating", spinners) and screen-reader-only announcements (the listing's count) stay too.
@@ -198,7 +198,7 @@ It **stays inline** when any of these holds:
 
 | Variant | Tone, icon | Role and priority (Base UI) | Timeout | Example |
 |---|---|---|---|---|
-| Success | `success`, `circle-check` in `success` | `priority: "low"`: polite | 6 s when the page shows the result elsewhere (rows 1, 13, 22 done); none when the toast is the only confirmation (rows 14, 26, 25's Send again) | Added to cart: Linen Wrap Dress, Olive, S |
+| Success | `success`, `circle-check` in `success` | `priority: "low"`: polite | 6 s when the page shows the result elsewhere (rows 1, 13); none when the toast is the only confirmation (rows 14, 26, 25's Send again) | Added to cart: Linen Wrap Dress, Olive, S |
 | Success with an action | same, plus an outline button | low | 6 s (paused while focused) | Removed from your wishlist · **Undo** (decision 5) |
 | Error | `destructive`, `circle-alert`, `destructive` border and title | `priority: "high"`: urgent | none: stays until closed or replaced | Your wishlist could not be changed just now. Try again. |
 | Error with an action | same, plus an outline button | high | none | Not enough items for sale · **View cart** |
@@ -234,7 +234,7 @@ There is one region per layer, and it is fixed or absolute, never in a container
 
 ### 6.6 Duration and dismissal
 
-- **Success, timed: 6 s,** when the page shows the result elsewhere: the added line and the count (row 1), the saved values in the form (row 13), the order's new status (row 22, done).
+- **Success, timed: 6 s,** when the page shows the result elsewhere: the added line and the count (row 1), and the saved values in the form (row 13).
   - The timer pauses while the pointer is over the region, while keyboard focus is in it (F6 or Tab), and while the window is in the background; Base UI does all three.
 - **Success, untimed,** when the toast is the only confirmation: the contact form is emptied after sending (`form.reset`, row 26), and the password fields are cleared after a change (row 14). Check your email's Send again changes nothing on the page (row 25).
   - These stay until closed. A shopper who looked away still finds them.
@@ -254,7 +254,7 @@ There is one region per layer, and it is fixed or absolute, never in a container
 - **Focus is not stolen.** A toast never takes focus. F6 moves focus into the region, Tab reaches its action and close, and leaving the region returns focus where it was (Base UI's focus guards).
   - Inside a modal, the region is within the modal's focus trap, so the same keys work there.
 - **Timing adjustable (2.2.1):** errors and untimed successes have no time limit.
-  - Timed successes pause on hover, focus and a background window, and what each confirms stays on the page: the count and the added line, the saved values, the order's status.
+  - Timed successes pause on hover, focus and a background window, and what each confirms stays on the page: the count and the added line, the saved values.
   - Every success that would be the only confirmation is untimed (6.6).
 - **Not by colour alone (1.4.1):** every toast has an icon and words; an error also has its `destructive` border and title. Contrast is the design system's existing pairs on `popover` (`success` 5.69:1, `destructive` 7.21:1, `muted-foreground` 6.82:1, light).
 - **Target size (2.5.8):** the close button is `icon-sm` (28 px), above the 24 px minimum.
@@ -273,7 +273,7 @@ There is one region per layer, and it is fixed or absolute, never in a container
 - **The cart drawer:** its toasts (rows 1 and 2) are drawn inside it, below its title row, over the first lines, never in their flow (6.4).
   - A timed success covers the top of the lines for at most 6 s. An error covers them until closed, and its close button is pressable there.
   - The added line's highlight stays as the boards draw it.
-- **Dialogs:** a message arising inside a dialog stays inline inside it (row 21). An action that closes its dialog and then succeeds (cancel order, done) raises its toast in the page's region, after the dialog has closed and focus has returned.
+- **Dialogs:** a message arising inside a dialog stays inline inside it (row 21). Cancelling an order ends with a full page load (`leave()`), so its outcome (row 22) stays inline on the order page; turning that into a toast would mean replacing the hard navigation, which is not proposed.
 
 ### 6.10 The library: Base UI, restyled
 
@@ -370,9 +370,9 @@ A base component's non-default option is never rendered or compared, only its bo
 | `Toasts` | The four variants (6.3) stacked in a desktop region at their real size, light, with a long title; the error with View cart for a refused add | 1440 |
 | `Toasts-mobile` | The same in the phone's region at the bottom, over a product page | 390 |
 | `Product-wishlist-error-mobile` | The product page with the heart's refusal as an error toast (row 8, today invisible) | 390 |
-| `CartDrawer-refused-mobile` | `CartDrawer state="refused"` (a new option): the drawer with the cart as it was, and the error toast with Magento's message in the drawer's region (row 2) | 390 |
+| `CartDrawer-refused-mobile` | `CartDrawer state="refused"` (a new option): a refused add when the page has not read the cart (`cart-drawer-unknown`). Today Magento's message is that drawer's only content besides View cart; after the change, the error toast sits in the drawer's region below the title row, and the body below it holds only View cart. A refusal with a known cart is the same toast over the lines, so it needs no board of its own | 390 |
 
-That is **4 changed boards and 4 new ones**. The other toasts (rows 11, 14, 17, 18, 19, 20, 22 done, 25's Send again) use the same component in the same region. They are covered by `Toasts` and `Toasts-mobile` and need no board of their own; step 2 tests each one's text, role and region by a browser test.
+That is **4 changed boards and 4 new ones**. The other toasts (rows 11, 14, 17, 18, 19, 20, 25's Send again) use the same component in the same region. They are covered by `Toasts` and `Toasts-mobile` and need no board of their own; step 2 tests each one's text, role and region by a browser test.
 
 ## 8. Step 2, once approved (for planning only)
 
@@ -381,7 +381,7 @@ That is **4 changed boards and 4 new ones**. The other toasts (rows 11, 14, 17, 
    - The page's region is in `shop-frame.tsx`, mounted empty at hydration, with the library in the shop frame's code (6.10).
    - Each modal's popup (`SheetContent`, `DialogContent`) holds its own region. While a modal is open, `notify()` sends to that modal's region, and its toasts move to the page's region when it closes.
    - A `notify({ tone, title, description?, action?, id? })` helper is the only way callers raise one.
-3. Move the 13 callers of section 3.4 (rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20 and 26; 22's "done"; 25's Send again). Remove their inline boxes; leave every inline message of section 3 as it is.
+3. Move the 12 callers of section 3 (rows 1, 2, 8, 11, 13, 14, 17, 18, 19, 20 and 26; 25's Send again). Remove their inline boxes; leave every inline message of section 3 as it is.
 4. **Tests:**
    - In the cart drawer test, the CLS assertion (section 4): with the add's answer held 800 ms, no layout-shift entry has `cart-lines` or the toast region as a source, and the entry's value is at most the notice-hidden figure (0.107 at 390, 0.018 at 1440) until #584 brings it under 0.01.
    - Over the open drawer and a dialog: the toast's close and action can be pressed without closing the modal, F6 and Tab reach them, and Escape on a focused toast leaves the drawer open.

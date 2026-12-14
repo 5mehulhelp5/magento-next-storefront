@@ -3,7 +3,7 @@
 **What.** `docs/research/20-toasts.md`, for the owner:
 - **The inventory:** every message the storefront shows a shopper (27 rows, each with where it appears, what triggers it, how long it stays, what it shifts, the board that draws it and how it is announced), and the editor's 7 messages separately.
 - **The owner's case measured:** the cart drawer's "Added to cart" notice moves the lines 46 px when it arrives.
-- **The proposal:** one rule for what becomes a toast (13 messages: 11 rows and one message each from two others) and what stays inline. Then the toast's anatomy, variants, placement on phone and desktop, stacking, duration, motion, accessibility and its behaviour over the drawer and dialogs, all from existing tokens. Base UI's toast is chosen over Sonner by measured bytes.
+- **The proposal:** one rule for what becomes a toast (12 messages: 11 rows and one from a twelfth) and what stays inline. Then the toast's anatomy, variants, placement on phone and desktop, stacking, duration, motion, accessibility and its behaviour over the drawer and dialogs, all from existing tokens. Base UI's toast is chosen over Sonner by measured bytes.
 - **For the artifacts and the owner:** the exact additions to the design system artifact, 4 changed and 4 new boards, and 8 decisions.
 
 Nothing is built: no code, board, reference or manifest changed (D-185). Part of #546; step 2 waits for the owner.
