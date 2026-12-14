@@ -50,7 +50,11 @@ const PAGES = [
   },
 ] as const;
 
-/** Requests `path` until it is served its own shell (a parameter generateStaticParams did not list). */
+/**
+ * Requests `path` once, so a page generated on its first request (a parameter generateStaticParams
+ * did not list) is judged by its own shell rather than the route's fallback, as `warm: true` does in
+ * static-shell.ts. The first request for such a URL is #553's to decide and is not tested here.
+ */
 async function warm(request: APIRequestContext, path: string) {
   expect((await request.get(path)).status()).toBe(200);
 }
@@ -95,7 +99,6 @@ for (const target of PAGES) {
 
     test("is shown at or before the first contentful paint", async ({ page, request }) => {
       await warm(request, target.path);
-      await warm(request, target.path);
       // Cached stylesheets and scripts, then a slow document (see above).
       await page.goto(target.path, { waitUntil: "load" });
       await page.goto("about:blank");
@@ -107,7 +110,7 @@ for (const target of PAGES) {
         downloadThroughput: (400 * 1024) / 8,
         uploadThroughput: (400 * 1024) / 8,
       });
-      // When each region is first in the document and under no `[hidden]` (a MutationObserver, so
+      // When each region is first rendered in the document (a MutationObserver, so
       // the time is the change's, not the next frame's), and Paint Timing's first contentful paint.
       await page.addInitScript((regions: readonly string[]) => {
         const record = {
@@ -123,19 +126,23 @@ for (const target of PAGES) {
         const check = () => {
           for (const region of regions) {
             if (record.shown[region] !== null) continue;
-            const element = document.querySelector(region);
-            if (element && !element.closest("[hidden]")) record.shown[region] = performance.now();
+            // Any match rendered (not under `hidden`, `display: none` or `visibility: hidden`).
+            const shown = [...document.querySelectorAll(region)].some((element) =>
+              element.checkVisibility({ visibilityProperty: true }),
+            );
+            if (shown) record.shown[region] = performance.now();
           }
         };
         new MutationObserver(check).observe(document, {
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ["hidden"],
+          attributeFilter: ["hidden", "style"],
         });
       }, target.regions);
 
-      await page.goto(target.path, { waitUntil: "load" });
+      // Not `load`: that would also wait for every image over the slow link.
+      await page.goto(target.path, { waitUntil: "domcontentloaded" });
       for (const region of target.regions) await expect(page.locator(region)).toBeVisible();
       const record = await page.evaluate(
         () =>
