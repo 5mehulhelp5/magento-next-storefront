@@ -77,13 +77,13 @@ export function AddToCart({
           if (!item || !cart) return;
           const input = withQuantity(item.input, shown);
           if (!custom) {
-            void cart.store.add(input, item.product);
+            void cart.store.add(input, item.product, { waitForCart: true });
             return;
           }
           const options = custom.check(locale);
           if (!options) return;
           const added = withCustomOptions(input, item.product, options);
-          void cart.store.add(added.input, added.product);
+          void cart.store.add(added.input, added.product, { waitForCart: true });
         }}
         className={buttonVariants({ size: "lg" })}
       >

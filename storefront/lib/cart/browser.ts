@@ -350,7 +350,11 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       set({ ...snapshot, open, ...(!open && { added: null }) });
     },
 
-    async add(input: AddToCartInput, product: AddedProduct) {
+    /**
+     * `waitForCart`: the buy box's add, whose button shows its spinner, keeps the drawer closed
+     * while the page's own read of the cart is on its way (#584); others open it at once.
+     */
+    async add(input: AddToCartInput, product: AddedProduct, { waitForCart = false } = {}) {
       // One add at a time (the button is disabled meanwhile): a second one would lose the first's
       // pending line.
       if (snapshot.adding !== null) return;
@@ -359,7 +363,7 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
         ? snapshot.cart?.lines.find((line) => sameChoice(line, product))
         : undefined;
       // While the page's own read of the cart is on its way, the drawer waits for it (#584).
-      const held = snapshot.reading && snapshot.cart === null;
+      const held = waitForCart && snapshot.reading && snapshot.cart === null;
       set({
         ...snapshot,
         open: !held,

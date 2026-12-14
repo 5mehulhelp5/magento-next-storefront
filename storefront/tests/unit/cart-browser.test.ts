@@ -166,6 +166,9 @@ describe("add (D-087)", () => {
   });
 });
 
+/** The buy box's add: its drawer waits for the page's own read of the cart. */
+const BUY_BOX = { waitForCart: true };
+
 describe("the page's own read of the cart (#584)", () => {
   it("opens the drawer with the cart's lines when the read answered before the add", async () => {
     const store = createCartStore({ unavailable: "Try again" });
@@ -173,7 +176,7 @@ describe("the page's own read of the cart (#584)", () => {
     store.know(cart(line("A", 1, "OTHER")), 0);
     expect(store.get()).toMatchObject({ reading: false, open: false });
     actions.addToCart.mockReturnValue(new Promise(() => {}));
-    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     expect(store.get().open).toBe(true);
     expect(viewLines(store.get())).toMatchObject([
       { optimistic: true, pending: true },
@@ -186,7 +189,7 @@ describe("the page's own read of the cart (#584)", () => {
     const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
-    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     expect(store.get().open).toBe(false);
     expect(store.get().adding).not.toBeNull();
     store.know(cart(line("A", 1, "OTHER")), 0);
@@ -198,7 +201,7 @@ describe("the page's own read of the cart (#584)", () => {
     const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
-    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     store.know(cart(line("A", 1)), 0);
     expect(viewLines(store.get())).toMatchObject([
       { uid: "A", quantity: 2, pending: true, locked: true },
@@ -209,7 +212,7 @@ describe("the page's own read of the cart (#584)", () => {
     const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
-    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     store.know(null, 0);
     expect(store.get()).toMatchObject({ open: true, cart: null, reading: false });
   });
@@ -218,7 +221,7 @@ describe("the page's own read of the cart (#584)", () => {
     const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockResolvedValue(ok(cart(line("A", 1))));
-    await store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    await store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     expect(store.get()).toMatchObject({ open: true, reading: false });
     // A read that answers after the add's answer is older: it is not taken in.
     store.know(cart(), 0);
@@ -231,11 +234,19 @@ describe("the page's own read of the cart (#584)", () => {
     store.seed(cart(line("A", 1, "OTHER")), 0);
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
-    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     expect(store.get().open).toBe(true);
     store.setOpen(false);
     store.know(cart(line("A", 1, "OTHER")), 0);
     expect(store.get().open).toBe(false);
+  });
+
+  it("opens the drawer at once for an add that does not wait for the cart (the wishlist's)", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    expect(store.get().open).toBe(true);
   });
 
   it("does not open a drawer the shopper closed while the add was on its way", async () => {
@@ -244,7 +255,7 @@ describe("the page's own read of the cart (#584)", () => {
     store.know(cart(), 0);
     const answer = deferred<CartActionResult>();
     actions.addToCart.mockReturnValue(answer.promise);
-    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
     store.setOpen(false);
     answer.resolve(ok(cart(line("A", 1))));
     await flush();
