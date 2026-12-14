@@ -10,12 +10,14 @@ function Button({
   className,
   variant,
   size,
+  busy,
   ...props
 }: Omit<ButtonPrimitive.Props, "className"> & ButtonVariantProps & { className?: string }) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(buttonVariants({ variant, size, busy }), className)}
+      aria-busy={busy || undefined}
       {...props}
     />
   );

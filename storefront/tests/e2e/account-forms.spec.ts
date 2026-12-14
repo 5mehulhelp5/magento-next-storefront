@@ -53,6 +53,11 @@ test("a sign-in that is sending keeps its button's colour, with a spinner and wo
   await expect(sending).toBeDisabled();
   await expect(sending).toHaveAttribute("aria-busy", "true");
   await expect(sending.locator('[data-slot="spinner"]')).toBeVisible();
+  // The click left the pointer on the button: move it off and let the colour transition settle.
+  await page.mouse.move(0, 0);
+  await sending.evaluate((button) =>
+    Promise.all(button.getAnimations().map((animation) => animation.finished)),
+  );
   const style = await sending.evaluate((button) => {
     const computed = getComputedStyle(button);
     return { opacity: computed.opacity, background: computed.backgroundColor };
