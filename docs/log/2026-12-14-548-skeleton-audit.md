@@ -1,0 +1,26 @@
+### 2026-12-14 — #548 Skeletons: the audit of every placeholder and the proposal for one system (steps 1 and 2)
+
+`docs/research/19-skeletons.md`, with 56 held-state screenshots in `docs/research/19-skeletons/` (28 page states at 390 and 1440 px, quantised to 64 colours, 660 KB). It covers:
+- every request-time hole and placeholder (header, menu, cart count, footer, category, refine, search, product, cart, every account page in its filled and empty states, contact, CMS blocks), with what each shows, its box against the loaded content's, the shift, and how long it is visible warm, cold and on the mobile profile;
+- which placeholders #553's option 1 would retire;
+- #554's account pages with the options per page;
+- the proposal: eight skeleton primitives from existing tokens, seven rules, the composition for each placeholder, the exact edits for the design system artifact, and a `loading` state for 23 boards.
+
+No code, board, reference or manifest changed (design first, D-185).
+
+**Findings:**
+- The owner's "unrounded boxes" and missing text-shaped placeholders are one primitive's look: `Placeholder` paints a `1em` bar with 2 px corners, a 40 px block in a heading. The boxes themselves are mostly exact.
+- The cart count is `invisible` for 3.55–4.00 s after first paint on the mobile profile.
+- Measured shifts above the budget, filed as two issues:
+  - #570: search on a full load, CLS 0.068 and 0.373 at desktop width;
+  - #571: the footer's columns, CLS 0.05–0.08 on short pages on the mobile profile.
+- The empty account pages shift by up to 646 px (the empty wishlist: CLS 0.281 on the mobile profile), as #554 says.
+
+**How it was verified:**
+- What ran: the fixture-origin build (`pnpm test:e2e --origin=fixtures --reuse-build`) in this cloud session, with a throwaway Playwright harness (not committed), in the container's Chromium 1243 headless shell. It ran three passes per page:
+  1. the document with its scripts removed, React's reveals then performed one at a time while boxes were measured;
+  2. a settled normal load, with CLS;
+  3. timed normal loads: one cold, three warm unthrottled, and two on Lighthouse's mobile throttling through CDP.
+- What it ran against: the fixture origin answers at once, so no Magento read time is in the figures, and dark mode, the editor and the cart drawer were not measured.
+- The run itself ended "failed" only because the 404 page and other URLs asked for routes without a recording, which the fixture origin reports at the end. Every page's measurements were written.
+- `corepack pnpm check:local --commit` passed (docs only).
