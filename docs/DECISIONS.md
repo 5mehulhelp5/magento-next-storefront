@@ -49,6 +49,7 @@ Format: ID · date · status · who.
 | D-161 (the check `owner approval` and its workflow), D-162 (its trigger's Actions policy), D-173 (the check stays and names the guarded paths) | D-174 |
 | D-060 (pull-request previews build against staging Magento on every push), D-157 (pull-request previews and `main` build on Vercel) | D-179 |
 | D-123 (the browser writes `sf_cart_lines` for every new count, a first 0 included) | D-181 |
+| D-134 (the gallery's image while its own file loads, after the morph) | D-190 |
 | D-061 (content written out of place is as instant as the rest, with JavaScript), D-062 (its fallback without JavaScript accepted, for the category frame and the product section), D-123 (an unrendered category's frame and product page as placeholders) | D-193 |
 
 D-070 and D-071 are unused (see the note after D-069); so are D-143, D-147, D-152, D-153 and D-154 (reserved for a batch's tasks, not needed). D-123 stands after D-124: both are of 2026-11-27, and D-124 merged first.
@@ -2522,6 +2523,28 @@ Rejected:
 - **Leaving `availability` out:** Google's merchant listings recommend it.
 - **Accepting the bound and writing it into spec 03:** up to seven days of `InStock` beside "Sold out" is what the owner's requirement rules out.
 
+## D-190 · 2026-12-14 · Accepted · Owner (#544, 2026-12-14: option (a), "to try and see"), Claude (how; the number assigned by the coordinator, D-187 to D-189 being taken by other pull requests)
+
+**After the card-to-product morph, the product page's main image shows the card's own picture (its `currentSrc`, already in the browser's cache) until the gallery's own file has loaded, then that file alone.** Amends D-134 (the gallery's image while its file loads); the morph's conditions are unchanged.
+
+- **Why:** measured on #544 (the fixture-origin build, staging's real image bytes, Lighthouse's mobile throttling). On a phone the gallery's own file (the 960 candidate; the card's is 640) arrived about 0.8 s after the morph ended, leaving an empty image box: the flash. Unthrottled, it did not happen.
+- **How:**
+  - `ImageMorphSource` passes `currentSrc` with the morph, and `useMorphTarget` returns it to the gallery as `from`.
+  - The gallery draws a plain `<img>` with the card's exact URL, first in the main image's box, so the morph's check for a decoded image sees it. Its own image sits over it, transparent (`opacity-0`), and takes its place on load.
+  - Nothing moves and no animation is added; the picture sharpens.
+  - Only for the same picture: the card shows Magento's `small_image`, the gallery leads with the base image, and an admin can give the two roles to different files. The card passes its image's Magento URL with the morph too, and the gallery uses the card's picture only when it is the same file as its own first image (`sameImageFile` in `lib/image/url.ts`, which compares the originals behind Magento's image-cache copies). Otherwise it shows its own image as before (review of #598).
+  - Only after a morph, and only on the first image: without a morph (a full load, an unprefetched click) the gallery is as before. If the gallery's file never loads, the card's picture stays.
+- **Measured** (5 runs, mobile profile): the box is empty 0 ms after the morph (815 ms before); the card's picture is in place at about 0.36 s after the click, the gallery's own at about 1.4 s; no byte or LCP change.
+- **Rejected:**
+  - **(b1)** the gallery taking the card's candidate on phones: no flash and a faster product page, but a softer main image on every phone;
+  - **(b2)** the card taking the gallery's candidate: the listing 551 KB heavier on a phone.
+- **Not built, the owner's second answer** (prefetch the listing's cards one screen ahead, so the morph runs more often): three implementations measured worse than `main` on the same probe, a card scrolled to and tapped. Unthrottled, the morph ran in 1–2 of 18 phone taps against 18 of 18. The listing's own LCP on the mobile profile was up to 230 ms later.
+  - **Link's App Shell prefetch through `router.prefetch`:** a product card's App Shell carries only the route's tree, never the page. It still satisfies `onPrefetchedNavigate`, so the click armed a morph whose page then came too late to join.
+  - **The full prefetch through `router.prefetch(href, { kind: "full" })`, and that plus the link's own full prefetch:** the click armed the morph, but the gallery mostly rendered outside `IMAGE_MORPH_WINDOW_MS`.
+  - The cause is not found: #593, with the measurements on #544.
+
+The owner judges the handoff on staging.
+
 ## D-193 · 2026-12-14 · Accepted · Owner (#553, 2026-12-14: "ok" to option 1, judged on staging), Claude (how; the number assigned by the coordinator)
 
 **A category's frame (trail, header, CMS block, toolbar) and a product's section are written in place in the static shell: no Suspense boundary surrounds them, and both routes are blocking (`export const instant = false`).** Amends D-061 (out-of-place content is "as instant as the rest"), D-062 (for these two regions) and D-123 (the unrendered category frame and product page placeholders, removed).
@@ -2542,5 +2565,4 @@ Rejected:
   - the published-tree rule;
   - the request-time holes inside (stock, prices, the buy box's state, the rails, the filter panel's money, the listing's count), each in its own boundary.
   - The grid and the filter panel stay out of place as D-062 accepted.
-- **Known limit:** the static-shell tests move out-of-place segments into place, so they do not catch content painted late. `tests/e2e/shell/in-place.spec.ts` checks these two regions in the prelude as served, with JavaScript off; #564 is the general fix.
-
+- **Known limit:** the static-shell tests move out-of-place segments into place, so they do not catch content painted late. `tests/e2e/shell/first-paint.spec.ts` checks these two regions in the prelude as served, with JavaScript off; #564 is the general fix.

@@ -6,6 +6,7 @@ import type { HeadingOptions } from "@/blocks/shared/options";
 import { BLOCK_HEADING } from "@/blocks/shared/styles";
 import { anchorId } from "@/lib/html/anchor";
 import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 
 /**
  * A product block's heading row: its heading (an `h2` unless the editor chose `h3`, #331; its anchor
@@ -39,14 +40,10 @@ export function ProductsHeader({
         </Heading>
       ) : null}
       {viewAll ? (
-        // Not `textLinkVariants()`: the boards' 14 px text link with no 2 px hover line: that line
-        // is the primitive's own, and no board draws it (#537).
+        // The boards' text link at 14 px (#537).
         <Link
           href={viewAll.href}
-          className={cn(
-            !centred && "ms-auto",
-            "text-sm underline underline-offset-3 outline-none focus-visible:focus-ring",
-          )}
+          className={textLinkVariants({ className: cn(!centred && "ms-auto", "text-sm") })}
         >
           {viewAll.label}
         </Link>
