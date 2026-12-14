@@ -26,6 +26,7 @@ Format: ID · date · status · who.
 | D-067 (buy button, product types) | D-073, D-075, D-079 |
 | D-068, D-078 (a page past the last) | D-082 |
 | D-074 (the breadcrumb's Home) | D-101 |
+| D-074 (the `Product` JSON-LD in the static shell) | D-186 |
 | D-077 (failure lifetimes) | D-112 (`settleBriefly`) |
 | D-087 ("not pixel specifications") | D-092 |
 | D-092 ("Phase 3 — Design" numbering) | D-093 |
