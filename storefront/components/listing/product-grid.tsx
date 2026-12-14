@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+
+import { FiltersSpace } from "@/components/listing/filters-space";
 import { ProductCard } from "@/components/listing/product-card";
 import { Hole } from "@/components/shell/hole";
 import { LISTING_FIRST_ROW as FIRST_ROW } from "@/lib/catalog/listing";
@@ -101,13 +104,43 @@ export function ProductGridView({
 }
 
 /**
+ * A refine view's results not yet read (#577, D-188): above the cards, the active filters' row kept
+ * free when the URL asks for a filter (`FiltersSpace`), as the results lay it out (one row of chips
+ * and `ListingPending`'s gap), so the chips arrive without moving the grid. A page or a sort
+ * reserves nothing: the owner chose to reserve the row on filtered pages only.
+ */
+export function RefineGridPlaceholder({ count }: { count: number }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <Suspense fallback={null}>
+        <FiltersSpace />
+      </Suspense>
+      <ListingGridPlaceholder count={count} />
+    </div>
+  );
+}
+
+/**
  * A page of results not yet read (a refine view, a search, a category never rendered): `count`
  * placeholder cards in the grid's own layout (D-123). Fewer results move only what is below.
+ * `footerWaits` hides the footer until the results replace it (`data-footer-waits`, #570): for a
+ * search, whose answer is often far shorter than a page.
  */
-export function ListingGridPlaceholder({ count }: { count: number }) {
+export function ListingGridPlaceholder({
+  count,
+  footerWaits = false,
+}: {
+  count: number;
+  footerWaits?: boolean;
+}) {
   // A plain grid, not a list: a list would announce a count the page does not know yet.
   return (
-    <div aria-busy="true" className={GRID} data-slot="product-grid">
+    <div
+      aria-busy="true"
+      className={GRID}
+      data-slot="product-grid"
+      data-footer-waits={footerWaits ? "" : undefined}
+    >
       {Array.from({ length: count }, (_, index) => (
         <div key={index}>
           <ProductCardPlaceholder />
