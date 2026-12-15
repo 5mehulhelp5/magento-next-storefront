@@ -13,6 +13,7 @@ import {
 import { ListingGridPlaceholder } from "@/components/listing/product-grid";
 import { SortControl } from "@/components/listing/sort-control";
 import { Hole } from "@/components/shell/hole";
+import { readInlineNavigation } from "@/components/shell/inline-navigation";
 import { TopCategoryLinks } from "@/components/shell/not-found-view";
 import { Placeholder } from "@/components/ui/placeholder";
 import { defaultListingState, LISTING_PAGE_SIZE } from "@/lib/catalog/listing";
@@ -68,7 +69,7 @@ export function BrowseCategories({
   );
 }
 
-function EmptyState({
+async function EmptyState({
   store,
   t,
   message,
@@ -79,12 +80,19 @@ function EmptyState({
   message: string;
   body?: string;
 }) {
+  const known = await readInlineNavigation(store);
   return (
     <section data-slot="search-empty">
       <ListingEmpty title={message} body={body} slot="search-empty-title">
-        <Hole fallback={<BrowseCategories categories={null} t={t} />}>
-          <CategorySuggestions store={store} t={t} />
-        </Hole>
+        {/* In place, so the shell paints the chips the page settles on: names that wrap to a second
+            row on a phone move nothing (#585). After a failed read, the hole, as before. */}
+        {known ? (
+          <BrowseCategories categories={known} t={t} />
+        ) : (
+          <Hole fallback={<BrowseCategories categories={null} t={t} />}>
+            <CategorySuggestions store={store} t={t} />
+          </Hole>
+        )}
       </ListingEmpty>
     </section>
   );
