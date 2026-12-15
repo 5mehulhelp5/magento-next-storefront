@@ -427,7 +427,11 @@ function Editor({
     startSaving(async () => {
       const message = await store.change(line.uid, choice);
       if (message === null) onClose();
-      else setFailure(t("cart.lineUnchanged", { message }));
+      // Magento's sentence, ended as the boards end it, then ours.
+      else
+        setFailure(
+          t("cart.lineUnchanged", { message: /[.!?]$/.test(message) ? message : `${message}.` }),
+        );
     });
   };
   const stateBadge = stock && (
@@ -475,20 +479,20 @@ function Editor({
         <CustomOptionsForm prices={product.prices?.options ?? null} money={money} />
       )}
       {compact && (stateBadge || priceText) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div data-slot="line-editor-stock" className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {stateBadge}
           {priceText}
         </div>
       )}
       {(failure ?? blocked) && <Alert message={(failure ?? blocked) as string} />}
       {compact ? (
-        <div className="flex items-center gap-2">
+        <div data-slot="line-editor-actions" className="flex items-center gap-2">
           {saveButton}
           {spinner}
           {cancel}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div data-slot="line-editor-row" className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {stateBadge}
           {priceText}
           <span className="ml-auto inline-flex items-center gap-2">

@@ -661,7 +661,12 @@ describe("change: a line's new options (#547)", () => {
     actions.changeLine.mockReturnValue(answer.promise);
     const done = store.change("old", CHOICE);
     expect(actions.changeLine).toHaveBeenCalledWith({ line: "old", choice: CHOICE });
-    expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: true, locked: true });
+    expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: true, locked: false });
+    // Its quantity and Remove wait for the change, which replaces the line.
+    store.setQuantity("old", 5);
+    void store.remove("old");
+    expect(actions.updateLine).not.toHaveBeenCalled();
+    expect(actions.removeLine).not.toHaveBeenCalled();
     expect(isUpdating(store.get())).toBe(true);
     answer.resolve(ok(cart(line("new", 2, "DRESS", "DRESS-SAND-M"))));
     await expect(done).resolves.toBeNull();

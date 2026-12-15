@@ -189,7 +189,9 @@ export function viewLines(snapshot: CartSnapshot): ViewLine[] {
         quantity,
         pending,
         optimistic: false,
-        locked: raised > 0 || state.changing,
+        // A line whose new choice is on its way looks as it was (the edit boards); the store
+        // ignores its quantity and Remove meanwhile.
+        locked: raised > 0,
         failure: state.failure,
         added: line.uid === addedLine || line.uid === snapshot.changed,
       },
@@ -389,9 +391,12 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       });
     },
 
-    /** Opens a line's editor in one view, closing any other; null closes it. */
+    /**
+     * Opens a line's editor in one view, closing any other; null closes it. Opening one ends the
+     * last add's announcement and highlight, as the edit boards draw it (#547).
+     */
     setEditing(editing: { readonly line: string; readonly compact: boolean } | null) {
-      set({ ...snapshot, editing });
+      set({ ...snapshot, editing, ...(editing && { added: null, changed: null }) });
     },
 
     /**
@@ -443,15 +448,16 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
     },
 
     setQuantity(uid: string, quantity: number) {
-      // The line an add is raising waits for that add (its quantity would count the add twice).
-      if (snapshot.adding?.line === uid) return;
+      // The line an add is raising waits for that add (its quantity would count the add twice);
+      // a line being changed waits for its change (#547), which replaces it.
+      if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return;
       patchLine(uid, { wanted: quantity, failure: null });
       set({ ...snapshot, added: null, changed: null });
       void sendQuantity(uid);
     },
 
     async remove(uid: string) {
-      if (snapshot.adding?.line === uid) return;
+      if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return;
       patchLine(uid, { removing: true, failure: null });
       set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
       const result = await settle(removeLine({ line: uid }));

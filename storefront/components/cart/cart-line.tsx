@@ -176,7 +176,8 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
             max={MAX_LINE_QUANTITY}
             disabled={line.locked}
           />
-          {compact && line.pending && (
+          {/* While the line's editor is open, its own spinner shows the change (the edit boards). */}
+          {compact && line.pending && !open && (
             <span
               role="status"
               aria-label={t("cart.updating")}

@@ -1,4 +1,6 @@
-import type { Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+import type { Locator, Page } from "@playwright/test";
 
 import { injectCouponRefusal, injectData, injectErrors } from "../../e2e/support/fixture-origin";
 import { setSessionCookie } from "../../e2e/support/session";
@@ -19,6 +21,33 @@ async function addToCart(page: Page) {
   await drawer.locator('[data-slot="cart-line"][data-pending]').waitFor({ state: "detached" });
   await page.mouse.move(0, 0);
 }
+
+/**
+ * The cart lines a line's editor opens in (#547): the drawer's when it is open, else the cart
+ * page's.
+ */
+async function cartLines(page: Page): Promise<Locator> {
+  const drawer = page.locator('[data-slot="cart-drawer"]');
+  return (await drawer.isVisible())
+    ? drawer.locator('[data-slot="cart-lines"]')
+    : page.locator('main [data-slot="cart-lines"]');
+}
+
+const editor = (page: Page) => page.locator('[data-slot="cart-line-editor"]');
+
+/** The recorded answer whose operation and variables are these (the board carts' own). */
+function recorded(operation: string, file: string): Record<string, unknown> {
+  const url = new URL(`../../fixtures/origin/${operation}/${file}.json`, import.meta.url);
+  return (JSON.parse(readFileSync(url, "utf8")) as { response: { data: Record<string, unknown> } })
+    .response.data;
+}
+
+/** Magento's refusal of a new choice it has no stock for (#547), as 2.4.9 words it. */
+const NO_STOCK = { code: "INSUFFICIENT_STOCK", message: "The requested qty is not available" };
+
+/** The Linen Wrap Dress's Sand and M (the demo catalogue's value UIDs). */
+const SAND = "Y29uZmlndXJhYmxlLzkzLzc=";
+const SIZE_M = "Y29uZmlndXJhYmxlLzEzOC8zMg==";
 
 /** The address the account boards draw. */
 const BOARD_EMAIL = "anna.berg@example.com";
@@ -106,6 +135,79 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await form.getByRole("textbox").fill("SUMMER15");
     await form.getByRole("button").click();
     await form.getByRole("alert").waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /** "Cart drawer · edit open" and the page's: the first line's Edit pressed, its options shown. */
+  "edit-first-line": async (page) => {
+    const lines = await cartLines(page);
+    await lines
+      .locator('[data-slot="cart-line"]')
+      .first()
+      .getByRole("button", { name: /^Edit / })
+      .click();
+    await editor(page).locator("fieldset").first().waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /** The dress's Sand in size M chosen in the open editor (#547). */
+  "edit-choose-sand-m": async (page) => {
+    await editor(page)
+      .getByRole("button", { name: /^Colour Sand/ })
+      .click();
+    await editor(page)
+      .getByRole("button", { name: /^Size M/ })
+      .click();
+    await editor(page)
+      .getByRole("button", { name: "Save changes" })
+      .and(page.locator(":enabled"))
+      .waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /** The dress's Black in size M, which is sold out (the demo catalogue's), chosen (#547). */
+  "edit-choose-black-m": async (page) => {
+    await editor(page)
+      .getByRole("button", { name: /^Colour Black/ })
+      .click();
+    await editor(page)
+      .getByRole("button", { name: /^Size M/ })
+      .click();
+    await editor(page).getByRole("alert").waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /** Save pressed, the change held unanswered, so the line and the totals read "Updating…" (#547). */
+  "edit-save-held": async (page) => {
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" && route.request().headers()["next-action"]
+        ? new Promise(() => {})
+        : route.fallback(),
+    );
+    await editor(page).getByRole("button", { name: "Save changes" }).click();
+    await editor(page).getByRole("button", { name: "Saving…" }).waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /**
+   * Save pressed and Magento's refusal of the add answered by the fixture origin (a refusal is
+   * never recorded): the editor stays open with Magento's message (#547). In the drawer the cart
+   * the action reads first is the one the add made (the board cart's own recording is from before).
+   */
+  "edit-save-refused": async (page) => {
+    const drawer = await page.locator('[data-slot="cart-drawer"]').isVisible();
+    const cartId = drawer ? "e2e-board-drawer" : "e2e-board-cart";
+    const cart = drawer
+      ? (recorded("AddToCart", "b9118bfbf17c6471").addProductsToCart as { cart: unknown }).cart
+      : recorded("Cart", "8f4ccb9bf2047be2").cart;
+    if (drawer) await injectData("Cart", { cartId }, { cart });
+    for (const selected of [
+      [SAND, SIZE_M],
+      [SIZE_M, SAND],
+    ]) {
+      await injectData(
+        "AddToCart",
+        { cartId, items: [{ sku: "W-DRS-01", quantity: 1, selected_options: selected }] },
+        { addProductsToCart: { user_errors: [NO_STOCK], cart } },
+      );
+    }
+    await editor(page).getByRole("button", { name: "Save changes" }).click();
+    await editor(page).getByRole("alert").waitFor();
     await page.mouse.move(0, 0);
   },
   /** "Menu drawer · mobile · guest": the drawer open. */
