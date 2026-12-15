@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { AccountCard, AccountHeading, SubmitLabel } from "@/components/account/account-card";
 import {
   Notice,
   useFailureMessage,
@@ -20,7 +21,7 @@ import { setNewPassword } from "@/lib/customer/action";
 type Failure = { kind: "expired" } | { kind: "message"; message: string };
 
 /**
- * "Password · new password" (the Account-newpassword board), the page Magento's e-mail links open
+ * "Password · new password" (the Account-newpassword board, in the account card: #555, D-195), the page Magento's e-mail links open
  * at `/customer/account/createPassword` with the reset token, and the address when the e-mail is
  * the reset e-mail (the welcome e-mail's link has none, so the form asks for it). Both are read
  * from the link in the browser: the page itself stays static. "Save and sign in" sets the password
@@ -64,10 +65,22 @@ export function NewPasswordView() {
         ? { kind: "message", message: formError.message }
         : null;
   return (
-    <section data-slot="new-password" className="mx-auto flex w-full max-w-120 flex-col gap-4">
-      <h1 className="heading m-0 text-[32px] leading-[38px] wrap-label">
-        {t("account.newPasswordTitle")}
-      </h1>
+    <AccountCard slot="new-password">
+      <AccountHeading title={t("account.newPasswordTitle")} intro={t("account.newPasswordIntro")} />
+      {failure?.kind === "expired" && (
+        <Notice tone="error" compact>
+          {t("account.linkExpired")}{" "}
+          <Link href="/forgot-password" prefetch="hover" className={textLinkVariants()}>
+            {t("account.sendNewLink")}
+          </Link>
+          {t("account.linkExpiredAfter")}
+        </Notice>
+      )}
+      {failure?.kind === "message" && (
+        <Notice tone="error" compact>
+          {failure.message}
+        </Notice>
+      )}
       <form className="flex flex-col gap-4" action={submit} noValidate>
         <TextField
           control={form.control}
@@ -94,21 +107,15 @@ export function NewPasswordView() {
         <button
           type="submit"
           disabled={pending}
-          className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })}
+          aria-busy={pending || undefined}
+          className={buttonVariants({ size: "lg", busy: pending, className: "w-full" })}
         >
-          {t("account.saveAndSignIn")}
+          <SubmitLabel
+            pending={pending}
+            label={t(pending ? "account.saving" : "account.saveAndSignIn")}
+          />
         </button>
       </form>
-      {failure?.kind === "expired" && (
-        <Notice tone="error">
-          {t("account.linkExpired")}{" "}
-          <Link href="/forgot-password" prefetch="hover" className={textLinkVariants()}>
-            {t("account.sendNewLink")}
-          </Link>
-          {t("account.linkExpiredAfter")}
-        </Notice>
-      )}
-      {failure?.kind === "message" && <Notice tone="error">{failure.message}</Notice>}
-    </section>
+    </AccountCard>
   );
 }

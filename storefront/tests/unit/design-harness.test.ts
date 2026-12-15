@@ -338,8 +338,8 @@ describe("design:source", () => {
 });
 
 describe("the manifest", () => {
-  it("lists the 92 boards; the shell, P3-9's areas included, enforced on every active board", () => {
-    expect(BOARDS).toHaveLength(92);
+  it("lists the 106 boards; the shell, P3-9's areas included, enforced on every active board", () => {
+    expect(BOARDS).toHaveLength(106);
     const notFound = BOARDS.find((entry) => entry.board === "NotFound.dc.html")!;
     expect(notFound.status).toBe("active");
     expect(notFound.regions?.map((region) => [region.name, region.status, region.issue])).toEqual([
@@ -360,6 +360,7 @@ describe("the manifest", () => {
       "Account-addresses.dc.html",
       "Account-checkemail-mobile.dc.html",
       "Account-forgot-mobile.dc.html",
+      "Account-forgot.dc.html",
       "Account-mobile.dc.html",
       "Account-newpassword-mobile.dc.html",
       "Account-order-mobile.dc.html",
@@ -406,12 +407,15 @@ describe("the manifest", () => {
       "ProductType-downloadable.dc.html",
       "ProductType-grouped-mobile.dc.html",
       "ProductType-virtual-mobile.dc.html",
+      "Register-mobile.dc.html",
+      "Register.dc.html",
       "Search-mobile.dc.html",
       "Search-noresults-mobile.dc.html",
       "Search.dc.html",
       "SearchPalette-mobile.dc.html",
       "SearchPalette.dc.html",
       "SignIn-mobile.dc.html",
+      "SignIn-submitting-mobile.dc.html",
       "SignIn.dc.html",
     ]);
     // DS-8: a pending Product board names why it waits.
@@ -426,7 +430,7 @@ describe("the manifest", () => {
     )) {
       expect(entry.regions!.find((region) => region.name === "header")?.status).toBe("enforced");
     }
-    expect(BOARDS.filter((entry) => entry.status === "template")).toHaveLength(7);
+    expect(BOARDS.filter((entry) => entry.status === "template")).toHaveLength(9);
   });
 
   it("pins the image by digest, and holds the budgets of spec 11 section 5.7", () => {

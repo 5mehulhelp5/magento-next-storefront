@@ -157,6 +157,8 @@ const P7_7: Owner = { task: "P7-7", issue: 81 };
 const P7_8: Owner = { task: "P7-8", issue: 82 };
 
 const P3_9: Owner = { task: "P3-9", issue: 50 };
+/** A line's options edited in place (#547, D-197): not a roadmap task, its issue owns its boards. */
+const EDIT_LINE: Owner = { task: "#547", issue: 547 };
 
 // The shell regions every shop board shares (DS-6, spec 11). The header board is one component on
 // every page board (`[data-sc-name="Header"]`), drawn with the announcement bar above the header:
@@ -595,7 +597,6 @@ const MENU_DRAWER_SIGNED_IN: Partial<Board> = {
 // ---- Account: sign in, register and the password (P5-2, #54) -------------------------------------
 
 const BOARD_ACCOUNT_MAIN = "main";
-const PAGE_SIGN_IN = 'main[data-template="sign-in"]';
 
 /**
  * On phones the account forms' `count` text fields are 16 px (owner, 2026-11-23: iOS zooms in on
@@ -631,94 +632,99 @@ function namedFields(names: string[]): Pair[] {
   }));
 }
 
-/** "Account · sign in or register": a wrong password refused, the registration card empty. */
-function signInBoard(phone: boolean): Partial<Board> {
-  const signIn = phone ? phoneFields(2) : { pairs: namedFields(["Email", "Password"]) };
-  const register = phone
-    ? phoneFields(4)
-    : { pairs: namedFields(["First name", "Last name", "Email", "Password"]) };
-  return {
-    status: "active",
-    route: "/sign-in",
-    origin: "fixtures",
-    setup: ["sign-in-refused"],
-    pairs: [
-      {
-        board: 'button "Find a guest order"',
-        page: 'link "Find a guest order"',
-        reason: "it goes to the guest order lookup (P6-9): a link styled as the board's button",
-      },
-    ],
-    regions: [
-      ...shellRegions(),
-      {
-        name: "heading",
-        board: `${BOARD_ACCOUNT_MAIN} > h1`,
-        page: `${PAGE_SIGN_IN} h1`,
-        owner: P5_2,
-        status: "enforced",
-      },
-      {
-        name: "sign-in",
-        board: `${BOARD_ACCOUNT_MAIN} > div > section:nth-child(1)`,
-        page: `${PAGE_SIGN_IN} [data-slot="sign-in"]`,
-        owner: P5_2,
-        status: "enforced",
-        ...signIn,
-      },
-      {
-        name: "register",
-        board: `${BOARD_ACCOUNT_MAIN} > div > section:nth-child(2)`,
-        page: `${PAGE_SIGN_IN} [data-slot="register"]`,
-        owner: P5_2,
-        status: "enforced",
-        ...register,
-      },
-      {
-        name: "guest-order",
-        board: `${BOARD_ACCOUNT_MAIN} > section`,
-        page: `${PAGE_SIGN_IN} [data-slot="guest-order"]`,
-        owner: P5_2,
-        status: "enforced",
-      },
-      ...shellRegions({ header: false, footer: true }),
-    ],
-  };
-}
+/**
+ * The shop's sending spinner turns, under reduced motion too; the board's stands still there
+ * (AuthForm's own rule), so the region masks it on both sides.
+ */
+const SPINNER_MASK = {
+  board: [".nl-spin"],
+  page: ['[data-slot="spinner"]'],
+  reason: "the sending button's spinner turns (#555): its frame differs from run to run",
+};
 
-/** One of the password and registration pages (`AccountPages`): its section, on a phone. */
-function passwordBoard(
+/**
+ * One of the account card's pages (the AuthCard boards; #555, D-195): the card (`main > section`,
+ * the shop's `[data-slot]` section) and the guest order line under it. On a phone the card's
+ * `fields` text fields are 16 px (`phoneFields`).
+ */
+function accountCardBoard(
   route: string,
   setup: string[],
   slot: string,
   fields: number,
-  pairs: Pair[] = [],
-  textMask?: { board: string[]; page: string[] },
+  options: {
+    pairs?: Pair[];
+    /** The card region's own pairs (the switch's is added for sign-in and registration). */
+    cardPairs?: Pair[];
+    /** The card's fields refused by the form's rules: the design system's invalid edge. */
+    refused?: string[];
+    mask?: { board: string[]; page: string[]; reason: string };
+  } = {},
 ) {
   const phone = fields > 0 ? phoneFields(fields) : {};
+  // Sign-in and registration link to each other: a link styled as the board's outline button.
+  const other = { "sign-in": "Create an account", register: "Sign in" }[slot];
+  const switchPair: Pair[] = other
+    ? [
+        {
+          board: `button "${other}"`,
+          page: `link "${other}"`,
+          reason: "it goes to the other page (D-195): a link styled as the board's outline button",
+        },
+      ]
+    : [];
+  const mask =
+    options.mask &&
+    (phone.mask
+      ? {
+          board: [...phone.mask.board, ...options.mask.board],
+          page: [...phone.mask.page, ...options.mask.page],
+          reason: `${options.mask.reason}. ${phone.mask.reason}`,
+        }
+      : options.mask);
   return {
     status: "active",
     route,
     origin: "fixtures",
     setup,
-    pairs,
+    pairs: options.pairs ?? [],
     regions: [
       ...shellRegions(),
       {
-        name: "main",
+        name: "card",
+        ...((options.cardPairs ?? switchPair.length)
+          ? { pairs: [...switchPair, ...(options.cardPairs ?? [])] }
+          : {}),
         board: `${BOARD_ACCOUNT_MAIN} > section`,
         page: `main [data-slot="${slot}"]`,
         owner: P5_2,
         status: "enforced",
         ...phone,
-        ...(textMask && {
-          mask: {
-            board: [...(phone.mask?.board ?? []), ...textMask.board],
-            page: [...(phone.mask?.page ?? []), ...textMask.page],
-            reason:
-              "the board writes the reset link's lifetime as a placeholder, [1 day]; the shop says Magento's default, 2 hours (D-116). Form fields are 16 px on phones (owner, 2026-11-23)",
-          },
+        ...(mask && { mask }),
+        ...(options.refused && {
+          waived: [
+            ...(phone.waived ?? []),
+            ...options.refused.flatMap((element) =>
+              ["Top", "Right", "Bottom", "Left"]
+                .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
+                .map((property) => ({
+                  element,
+                  property,
+                  reason:
+                    "a refused field: the design system's invalid state (`nl-input[aria-invalid]`), which the canvas does not apply to a nested input",
+                  decision:
+                    "spec 11 §1 item 6: states a board does not draw come from the design system",
+                })),
+            ),
+          ],
         }),
+      },
+      {
+        name: "guest-order",
+        board: `${BOARD_ACCOUNT_MAIN} > p`,
+        page: 'main [data-slot="guest-order"]',
+        owner: P5_2,
+        status: "enforced",
       },
       ...shellRegions({ header: false, footer: true }),
     ],
@@ -3517,6 +3523,118 @@ export const BOARDS: Board[] = [
     CART_PAGE_EMPTY,
   ),
   board(
+    "CartDrawer-edit-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit open",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartDrawer-edit-saving-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit saving",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartDrawer-edit-unavailable-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit, choice sold out",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartDrawer-edit-error-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit, Magento error",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartPage-edit.dc.html",
+    "cart",
+    "Cart page · desktop · edit open",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartPage-edit-saving.dc.html",
+    "cart",
+    "Cart page · desktop · edit saving",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartPage-edit-unavailable.dc.html",
+    "cart",
+    "Cart page · desktop · edit, choice sold out",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
+    "CartPage-edit-error.dc.html",
+    "cart",
+    "Cart page · desktop · edit, Magento error",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    {
+      reason:
+        "Pending (#547): the edit states need a board cart opened in its editor at the fixture origin, with recordings of the editor's product read and of the change",
+    },
+  ),
+  board(
     "SearchPalette.dc.html",
     "search",
     "Search · desktop · command palette",
@@ -3717,13 +3835,15 @@ export const BOARDS: Board[] = [
   board(
     "SignIn.dc.html",
     "account",
-    "Account · desktop · sign in or register",
+    "Account · desktop · sign in, error",
     P5_2,
     1440,
-    1350,
+    1233,
     "light",
     true,
-    signInBoard(false),
+    accountCardBoard("/sign-in", ["sign-in-refused"], "sign-in", 0, {
+      pairs: namedFields(["Email", "Password"]),
+    }),
   ),
   board(
     "Account.dc.html",
@@ -3739,13 +3859,71 @@ export const BOARDS: Board[] = [
   board(
     "SignIn-mobile.dc.html",
     "account",
-    "Account · mobile · sign in or register",
+    "Account · mobile · sign in",
     P5_2,
     390,
-    2250,
+    1199,
     "light",
     true,
-    signInBoard(true),
+    accountCardBoard("/sign-in", [], "sign-in", 2),
+  ),
+  board(
+    "SignIn-submitting-mobile.dc.html",
+    "account",
+    "Account · mobile · sign in, submitting",
+    P5_2,
+    390,
+    1199,
+    "light",
+    true,
+    accountCardBoard("/sign-in", ["sign-in-sending"], "sign-in", 2, { mask: SPINNER_MASK }),
+  ),
+  board(
+    "Register.dc.html",
+    "account",
+    "Register · desktop · create an account",
+    P5_2,
+    1440,
+    1275,
+    "light",
+    true,
+    accountCardBoard("/register", [], "register", 0, {
+      pairs: namedFields(["First name", "Last name", "Email", "Password"]),
+    }),
+  ),
+  board(
+    "Register-mobile.dc.html",
+    "account",
+    "Register · mobile · create an account, error",
+    P5_2,
+    390,
+    1361,
+    "light",
+    true,
+    accountCardBoard("/register", ["register-refused-fields"], "register", 4, {
+      refused: ["slot #2", "slot #3"],
+      cardPairs: ["Enter your last name.", "Enter an email address, such as name@example.com."].map(
+        (message, index) => ({
+          board: `paragraph "${message}"`,
+          page: index ? `alert #${index + 1}` : "alert",
+          reason:
+            "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+        }),
+      ),
+    }),
+  ),
+  board(
+    "Account-forgot.dc.html",
+    "account",
+    "Password · desktop · forgot password",
+    P5_2,
+    1440,
+    966,
+    "light",
+    true,
+    accountCardBoard("/forgot-password", [], "forgot-password", 0, {
+      pairs: namedFields(["Email"]),
+    }),
   ),
   board(
     "Account-mobile.dc.html",
@@ -3903,12 +4081,16 @@ export const BOARDS: Board[] = [
     "Password · mobile · forgot password, sent",
     P5_2,
     390,
-    1500,
+    1080,
     "light",
     true,
-    passwordBoard("/forgot-password", ["send-reset-link"], "forgot-password", 1, [], {
-      board: ['[role="status"] > span'],
-      page: ['[data-slot="account-notice"] > span'],
+    accountCardBoard("/forgot-password", ["send-reset-link"], "forgot-password", 1, {
+      mask: {
+        board: ['[role="status"] > span'],
+        page: ['[data-slot="account-notice"] > span'],
+        reason:
+          "the board writes the reset link's lifetime as a placeholder, [1 day]; the shop says Magento's default, 2 hours (D-116)",
+      },
     }),
   ),
   board(
@@ -3917,10 +4099,10 @@ export const BOARDS: Board[] = [
     "Password · mobile · new password, link expired",
     P5_2,
     390,
-    1500,
+    1166,
     "light",
     true,
-    passwordBoard("/customer/account/createPassword/", [], "new-password", 2),
+    accountCardBoard("/customer/account/createPassword/", [], "new-password", 2),
   ),
   board(
     "Account-checkemail-mobile.dc.html",
@@ -3928,16 +4110,18 @@ export const BOARDS: Board[] = [
     "Register · mobile · check your email",
     P5_2,
     390,
-    1300,
+    952,
     "light",
     true,
-    passwordBoard("/register", ["register-check-email"], "check-email", 0, [
-      {
-        board: 'link "send the link again"',
-        page: 'button "send the link again"',
-        reason: "it sends the confirmation e-mail again: an action, a button styled as the link",
-      },
-    ]),
+    accountCardBoard("/register", ["register-check-email"], "check-email", 0, {
+      pairs: [
+        {
+          board: 'link "send the link again"',
+          page: 'button "send the link again"',
+          reason: "it sends the confirmation e-mail again: an action, a button styled as the link",
+        },
+      ],
+    }),
   ),
   board(
     "CmsPage.dc.html",
@@ -4045,6 +4229,17 @@ export const BOARDS: Board[] = [
     "light",
     true,
   ),
+  board(
+    "AuthCard.dc.html",
+    "templates",
+    "Template · account forms (sign in, register, password)",
+    P7_8,
+    1440,
+    1200,
+    "light",
+    true,
+  ),
+  board("AuthForm.dc.html", "templates", "Template · account form", P7_8, 360, 700, "light", true),
   board("CartPage.dc.html", "templates", "Template · cart page", P7_8, 1440, 1400, "light", true),
   board(
     "StatusPage.dc.html",

@@ -9,6 +9,7 @@ import {
 import {
   buildListingUrl,
   filterValue,
+  hasFilterParams,
   isRefined,
   lastListingPage,
   parseListingParams,
@@ -18,6 +19,7 @@ import {
   toMagentoFilter,
   toMagentoSort,
 } from "@/lib/catalog/listing-url";
+import { hasListingParams } from "@/lib/catalog/request";
 
 const codes = ["price", "color", "size", "category_uid"];
 const options = { sorts: ["position", "name", "price"], defaultSort: "position" };
@@ -450,5 +452,39 @@ describe("indexing and pages", () => {
     expect(lastListingPage(0, 24)).toBe(1);
     expect(lastListingPage(49, 24)).toBe(3);
     expect(lastListingPage(50_000, 24)).toBe(417);
+  });
+});
+
+// #577: the refine view's placeholder reserves the chips' row from the URL's names alone.
+describe("hasFilterParams", () => {
+  it("is false for a page, a sort and tracking parameters, which the proxy still sends to refine", () => {
+    const sorted = buildListingUrl("/c", {
+      page: 2,
+      sort: { field: "name", direction: "DESC" },
+      filters: {},
+    });
+    const search = new URL(`${sorted}&utm_source=x&gclid=1`, "https://shop.example").searchParams;
+    expect(hasFilterParams(search)).toBe(false);
+    expect(hasListingParams(search)).toBe(true);
+  });
+
+  it("is true for any filter buildListingUrl writes", () => {
+    const filtered = buildListingUrl("/c", { ...parse("color=4&sort=name"), page: 3 });
+    expect(hasFilterParams(new URL(filtered, "https://shop.example").searchParams)).toBe(true);
+  });
+
+  it("ignores the listing's own parameters, such as the search's q (#592)", () => {
+    expect(hasFilterParams(new URLSearchParams("q=paging&p=2"), ["q"])).toBe(false);
+    expect(hasFilterParams(new URLSearchParams("q=paging&color=4"), ["q"])).toBe(true);
+    expect(hasFilterParams(new URLSearchParams("q=paging"))).toBe(true);
+  });
+
+  it("is false for tracking alone, which is the static view", () => {
+    const search = new URLSearchParams(
+      "utm_source=x&fbclid=1&srsltid=a&gbraid=b&wbraid=c&_gl=d&dclid=e&ttclid=f&twclid=g&yclid=h&igshid=i" +
+        "&gad_campaignid=j&_hsenc=k&_hsmi=l&mkt_tok=m&epik=n&li_fat_id=o",
+    );
+    expect(hasFilterParams(search)).toBe(false);
+    expect(hasListingParams(search)).toBe(false);
   });
 });

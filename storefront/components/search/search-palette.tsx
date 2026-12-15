@@ -168,7 +168,15 @@ function useKeyboardFocus() {
 
 /** A product's 32 × 40 thumbnail, or an empty box of that size when it has no image. */
 function Thumbnail({ image }: { image: CatalogImage | null }) {
-  if (!image) return <span aria-hidden="true" className="h-10 w-8 shrink-0 bg-muted" />;
+  if (!image) {
+    return (
+      <span
+        // placeholder-exception: the image slot of a product with no image, at the thumbnail's fixed size
+        aria-hidden="true"
+        className="h-10 w-8 shrink-0 bg-muted"
+      />
+    );
+  }
   return (
     <Image
       src={image.url}

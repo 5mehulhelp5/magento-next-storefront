@@ -76,6 +76,7 @@ Every pair below is checked the way `tests/unit/design-tokens.test.ts` checks it
 
 - Set the interface and body in **Archivo** (variable, weight and width axes). Body text is `text-sm` (14/20).
 - Set headings in the same family, narrower and heavier: the `heading` utility applies `heading-stretch` (82 %) and `heading-weight` (700). Pair it with a `text-*` size (`heading` + `text-2xl` for a product name). No second display family.
+- One display step above the scale, `text-display` (64/64) from md and `text-display-sm` (40/44) on phones, for the Hero's title when its words sit in a panel over its photo (the overlay layout). Nothing else uses it, and a page has at most one; every other title stays on `text-3xl` and below.
 - Set digits and codes in **JetBrains Mono** with tabular figures: prices, SKUs, sizes, quantities, spec values, counts. Use `figure-xs`, `figure-sm`, `figure-lg` and `figure-xl`; never set running text in the mono face.
 - A locale whose script these families lack sets `--font-locale-sans` and `--font-locale-mono`; components do not change.
 - Let headings balance (`text-wrap: balance`) and let labels wrap (`wrap-label`); never truncate a product name.
@@ -93,7 +94,7 @@ There is no logo. The name is set as a wordmark in the heading style: Archivo at
 
 ### Radius, borders and shadows
 
-- Corners are small: `radius-md` (3 px) on buttons, inputs and chips, `radius-sm` (2 px) on badges and checkboxes, `radius` (4 px) on cards and floating panels. Only the switch, radio and colour swatches are round.
+- Corners are small: `radius-md` (3 px) on buttons, inputs and chips, `radius-sm` (2 px) on badges and checkboxes, `radius` (4 px) on cards and floating panels. Only the switch, radio, colour swatches, the cart count (and its placeholder) and the bars of skeleton text are round.
 - Shadows only for what floats: `shadow-md` for popovers and toasts, `shadow-lg` for dialogs and sheets. Everything on the page is ruled, not lifted.
 
 ### Motion
@@ -107,7 +108,7 @@ There is no logo. The name is set as a wordmark in the heading style: Archivo at
 - Hover: ghost and outline controls take `accent`; the vermilion button shifts 10 % toward `foreground`.
 - Disabled: 50 % opacity and `cursor: not-allowed`; never the only cue that something is unavailable (a sold-out size also says so).
 - Invalid: a 2 px `destructive` border plus the error line (icon and words) under the field, linked with `aria-describedby`.
-- Loading: a skeleton with the exact dimensions of what it replaces (`ProductCardSkeleton`), or a `Spinner` with a label.
+- Loading: a skeleton with the exact dimensions of what it replaces, or a `Spinner` with a label for an action the shopper started. Unknown text is `SkeletonText`: one line of the element's own type, with a thin bar (`0.6em`, round ends) centred in it, so it reads as text and never as a block the size of the font. Repeated items take the widths 9, 7, 11, 6 and 8 characters in turn, so a list never reads as identical boxes. An unknown count is `SkeletonCount`, a pill in the count's own box, never "0". The product card's skeleton keeps its bars (`ProductCardSkeleton`). The pulse starts after 300 ms; under reduced motion it stands still.
 
 ### Imagery
 

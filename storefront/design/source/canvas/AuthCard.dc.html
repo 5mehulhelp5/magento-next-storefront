@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account forms · direction B · centred card (proposal #555)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="nl-tokens.css">
+<link rel="stylesheet" href="ds/northloom/components/bundle.css">
+<script src="ds/northloom/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap">
+<style>body{margin:0}</style>
+<style>
+.split-form > *, .card-frame > * { display: block; width: 100%; max-width: 360px; }
+@container (max-width: 767px) {
+  .card-frame { border: 0 !important; background: transparent !important; padding: 8px 0 0 !important; }
+}
+</style>
+</helmet>
+<div class="wf {{notesClass}}" data-theme="{{theme}}" style="width: 100%; min-height: 100%; background: var(--background); color: var(--foreground);">
+<dc-import name="Header" notes="{{notes}}" hint-size="100%,100px"></dc-import>
+<main class="wf-page" style="display: flex; flex-direction: column; align-items: center; gap: 24px; padding-block: 48px 64px;">
+<section class="card-frame" style="width: 100%; max-width: 442px; display: flex; justify-content: center; padding: 40px; border: 1px solid var(--border); background: var(--card);">
+<dc-import name="AuthForm" theme="{{theme}}" notes="{{notes}}" page="{{page}}" state="{{state}}" hint-size="360px,640px"></dc-import>
+</section>
+<p style="margin: 0; width: 100%; max-width: 442px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: center; font-size: 13px; line-height: 18px;">
+<x-import component-from-global-scope="NorthLoom.Icon" name="search"></x-import><span class="wf-muted">Ordered as a guest?</span><a href="#" class="wf-link">Find a guest order</a>
+</p>
+<span class="wf-tag">One column, 442 px on every width: the 360 px form the design system's Field allows, with 40 px around it. On a phone the card's frame goes and the form sits on the page</span>
+</main>
+<dc-import name="Footer" notes="{{notes}}" hint-size="100%,400px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"page":{"editor":"enum","options":["signin","register","forgot","newpassword","checkemail"],"default":"signin"},"state":{"editor":"enum","options":["default","error","submitting","sent"],"default":"default"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const notes = this.props.notes ?? true;
+    return {
+      theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes',
+      page: this.props.page ?? 'signin', state: this.props.state ?? 'default'
+    };
+  }
+}
+</script>
+</body>
+</html>

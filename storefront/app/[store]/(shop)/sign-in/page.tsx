@@ -6,8 +6,8 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { siteSeo } from "@/lib/seo/site";
 import { storeFromRootParams } from "@/lib/store/root";
 
-// Sign in or create an account (spec 05 section 3; the SignIn boards). The page is fully static:
-// the forms read `next` and the confirmation link's outcome from the address in the browser.
+// Sign in (spec 05 section 3; the SignIn boards; #555, D-195). The page is fully static: the form
+// reads `next` and the confirmation link's outcome from the address in the browser.
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await siteSeo(await storeFromRootParams());
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function SignInPage() {
   return (
-    <main data-template="sign-in" className="mx-auto w-full max-w-260 px-4 pt-10 pb-16 md:px-8">
+    <main data-template="sign-in" className="mx-auto w-full max-w-360 px-4 pt-12 pb-16 md:px-8">
       <SignInView />
     </main>
   );

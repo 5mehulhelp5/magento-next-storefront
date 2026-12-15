@@ -16,8 +16,8 @@ import { useTranslator } from "@/components/shell/locale-provider";
 import { repairCart } from "@/lib/cart/action";
 import { createCartStore, INITIAL_SNAPSHOT, loadSummary, viewLines } from "@/lib/cart/browser";
 import type { CartSnapshot, CartStore } from "@/lib/cart/browser";
-import { EMPTY_CART_SUMMARY } from "@/lib/cart/types";
-import type { CartSummary } from "@/lib/cart/types";
+import { EMPTY_CART, EMPTY_CART_SUMMARY } from "@/lib/cart/types";
+import type { Cart, CartSummary } from "@/lib/cart/types";
 import type { CategoryLink } from "@/lib/catalog/types";
 import { writeCartLinesInBrowser } from "@/lib/session/cart-lines";
 import type { MoneyFormat } from "@/lib/format/money";
@@ -113,15 +113,21 @@ export function CartProvider({
   // same action, which must not read the summary again (the cart's own answer is newer).
   const [load] = useState(() => given);
   useEffect(() => {
-    if (typeof load !== "function") return;
     let live = true;
-    void loadSummary(load).then((summary) => {
-      if (live) cell.set(summary);
+    // The store takes the read's cart in, so the drawer opens with the cart's lines (#584).
+    const seen = store.get().answers;
+    store.startReading();
+    // The 404 page's promise (React's thenable from the server) can reject: a failed summary.
+    const read = loadSummary(typeof load === "function" ? load : () => Promise.resolve(load));
+    void read.then((summary) => {
+      if (!live) return;
+      if (typeof load === "function") cell.set(summary);
+      store.know(knownCart(summary), seen);
     });
     return () => {
       live = false;
     };
-  }, [load, cell]);
+  }, [load, cell, store]);
   const summary = typeof given === "function" ? cell : given;
   // Opening the drawer renders the provider again; its readers render only when a value changes.
   const value = useMemo(
@@ -145,6 +151,15 @@ export function CartProvider({
       )}
     </CartContext>
   );
+}
+
+/**
+ * The cart a summary says the visitor has: the cart it read, an empty cart when there is none (no
+ * cookie, or one that names no usable cart), or null when it could not be read.
+ */
+function knownCart(summary: CartSummary): Cart | null {
+  if (summary.failed) return null;
+  return summary.contents ?? EMPTY_CART;
 }
 
 /**

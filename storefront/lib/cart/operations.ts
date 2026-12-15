@@ -302,8 +302,8 @@ export async function fetchCart(access: CartAccess, cartId: string): Promise<Car
 }
 
 /**
- * The badge's count and the number of lines, without the lines; null when Magento no longer has
- * the cart.
+ * The cart's count and the number of lines, without the lines (`repairCart`'s check that a cookie
+ * still names a cart); null when Magento no longer has the cart.
  */
 export async function fetchCartQuantity(
   access: CartAccess,

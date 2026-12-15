@@ -64,8 +64,9 @@ export function FieldView({
 }
 
 /**
- * A notice above or under a form: the boards' tinted box with its icon. `compact` is the sign-in
- * card's (13 px text, 10 px by 12 px), the rest are the password pages' (14 px, 12 px all round).
+ * A notice above or under a form: the boards' tinted box with its icon. `compact` is the account
+ * card's (AuthForm: 13 px text, 10 px by 12 px), the rest are the account pages' (14 px, 12 px all
+ * round). Both tint the page's background, as the boards do.
  */
 export function Notice({
   tone,
@@ -83,12 +84,10 @@ export function Notice({
       data-slot="account-notice"
       className={cn(
         "flex items-start gap-2 rounded-lg",
-        tone === "error" ? "text-destructive" : "text-success",
-        compact
-          ? "bg-[color-mix(in_oklab,var(--destructive)_10%,var(--card))] px-3 py-2.5 text-[13px] leading-[18px]"
-          : tone === "error"
-            ? "bg-[color-mix(in_oklab,var(--destructive)_10%,var(--background))] p-3"
-            : "bg-[color-mix(in_oklab,var(--success)_10%,var(--background))] p-3",
+        tone === "error"
+          ? "bg-[color-mix(in_oklab,var(--destructive)_10%,var(--background))] text-destructive"
+          : "bg-[color-mix(in_oklab,var(--success)_10%,var(--background))] text-success",
+        compact ? "px-3 py-2.5 text-[13px] leading-[18px]" : "p-3",
       )}
     >
       <Icon aria-hidden="true" className={cn("shrink-0", compact ? "size-4" : "mt-0.5 size-4")} />

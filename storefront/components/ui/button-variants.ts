@@ -72,6 +72,15 @@ const SIZES = {
 /** The padding at the sides of the sizes that are not squares. */
 const SIDES = { default: "px-3.5", sm: "px-2.5", lg: "px-5", xs: "px-2" } as const;
 
+/**
+ * `busy`: a submit that is sending (an account form's, #555, D-195). The button stays disabled, so
+ * it cannot be sent twice, but keeps its colour and shows the pointer as waiting, with a spinner and
+ * words from the caller. It overrides the base's dimming by specificity (`:disabled[aria-busy]`
+ * beats `:disabled`), not by order, so the joined classes need no merge; it applies only while the
+ * button carries `aria-busy="true"`.
+ */
+const BUSY = { true: "aria-busy:disabled:cursor-progress aria-busy:disabled:opacity-100" } as const;
+
 export type ButtonVariant = keyof typeof VARIANTS;
 export type ButtonSize = keyof typeof SIZES;
 
@@ -79,13 +88,14 @@ export type ButtonSize = keyof typeof SIZES;
 export type ButtonVariantProps = {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  busy?: boolean;
 };
 
 /** `nl-btn--link` has no padding at the sides (`padding-inline: 0`): every other variant takes it. */
 const PADDED = (Object.keys(VARIANTS) as ButtonVariant[]).filter((variant) => variant !== "link");
 
 const variants = cva(BASE, {
-  variants: { variant: VARIANTS, size: SIZES },
+  variants: { variant: VARIANTS, size: SIZES, busy: BUSY },
   defaultVariants: { variant: "default", size: "default" },
   compoundVariants: (Object.keys(SIDES) as (keyof typeof SIDES)[]).map((size) => ({
     variant: PADDED,
@@ -102,9 +112,10 @@ const variants = cva(BASE, {
 export function buttonVariants({
   variant,
   size,
+  busy,
   className,
 }: ButtonVariantProps & { className?: string } = {}): string {
-  return variants({ variant, size, className });
+  return variants({ variant, size, busy: busy || undefined, className });
 }
 
 export const BUTTON_VARIANTS = Object.keys(VARIANTS) as ButtonVariant[];

@@ -316,8 +316,8 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 1350,
-      "title": "Account · desktop · sign in or register",
+      "h": 1233,
+      "title": "Account · desktop · sign in, error",
       "page": "account"
     },
     "Account.dc.html": {
@@ -332,8 +332,8 @@
       "x": 3040,
       "y": 0,
       "w": 390,
-      "h": 2250,
-      "title": "Account · mobile · sign in or register",
+      "h": 1199,
+      "title": "Account · mobile · sign in",
       "page": "account"
     },
     "Account-mobile.dc.html": {
@@ -468,7 +468,7 @@
       "x": 1990,
       "y": 10030,
       "w": 390,
-      "h": 1500,
+      "h": 1080,
       "title": "Password · mobile · forgot password, sent",
       "page": "account"
     },
@@ -476,7 +476,7 @@
       "x": 2460,
       "y": 10030,
       "w": 390,
-      "h": 1500,
+      "h": 1166,
       "title": "Password · mobile · new password, link expired",
       "page": "account"
     },
@@ -484,7 +484,7 @@
       "x": 2930,
       "y": 10030,
       "w": 390,
-      "h": 1300,
+      "h": 952,
       "title": "Register · mobile · check your email",
       "page": "account"
     },
@@ -791,6 +791,118 @@
       "h": 1500,
       "title": "Template · e-mail",
       "page": "templates"
+    },
+    "SignIn-submitting-mobile.dc.html": {
+      "x": 3510,
+      "y": 11850,
+      "w": 390,
+      "h": 1199,
+      "title": "Account · mobile · sign in, submitting",
+      "page": "account"
+    },
+    "Register.dc.html": {
+      "x": 0,
+      "y": 11850,
+      "w": 1440,
+      "h": 1275,
+      "title": "Register · desktop · create an account",
+      "page": "account"
+    },
+    "Register-mobile.dc.html": {
+      "x": 3040,
+      "y": 11850,
+      "w": 390,
+      "h": 1361,
+      "title": "Register · mobile · create an account, error",
+      "page": "account"
+    },
+    "Account-forgot.dc.html": {
+      "x": 1520,
+      "y": 11850,
+      "w": 1440,
+      "h": 966,
+      "title": "Password · desktop · forgot password",
+      "page": "account"
+    },
+    "AuthCard.dc.html": {
+      "x": 8798,
+      "y": 0,
+      "w": 1440,
+      "h": 1200,
+      "title": "Template · account forms (sign in, register, password)",
+      "page": "templates"
+    },
+    "AuthForm.dc.html": {
+      "x": 10318,
+      "y": 0,
+      "w": 360,
+      "h": 700,
+      "title": "Template · account form",
+      "page": "templates"
+    },
+    "CartDrawer-edit-mobile.dc.html": {
+      "x": 0,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit open",
+      "page": "cart"
+    },
+    "CartDrawer-edit-saving-mobile.dc.html": {
+      "x": 470,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit saving",
+      "page": "cart"
+    },
+    "CartDrawer-edit-unavailable-mobile.dc.html": {
+      "x": 940,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit, choice sold out",
+      "page": "cart"
+    },
+    "CartDrawer-edit-error-mobile.dc.html": {
+      "x": 1410,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit, Magento error",
+      "page": "cart"
+    },
+    "CartPage-edit.dc.html": {
+      "x": 0,
+      "y": 4640,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit open",
+      "page": "cart"
+    },
+    "CartPage-edit-saving.dc.html": {
+      "x": 1520,
+      "y": 4640,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit saving",
+      "page": "cart"
+    },
+    "CartPage-edit-unavailable.dc.html": {
+      "x": 0,
+      "y": 6120,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit, choice sold out",
+      "page": "cart"
+    },
+    "CartPage-edit-error.dc.html": {
+      "x": 1520,
+      "y": 6120,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit, Magento error",
+      "page": "cart"
     }
   },
   "order": [
@@ -823,6 +935,14 @@
     "CartPage-empty.dc.html",
     "CartPage-coupon-mobile.dc.html",
     "CartPage-empty-mobile.dc.html",
+    "CartDrawer-edit-mobile.dc.html",
+    "CartDrawer-edit-saving-mobile.dc.html",
+    "CartDrawer-edit-unavailable-mobile.dc.html",
+    "CartDrawer-edit-error-mobile.dc.html",
+    "CartPage-edit.dc.html",
+    "CartPage-edit-saving.dc.html",
+    "CartPage-edit-unavailable.dc.html",
+    "CartPage-edit-error.dc.html",
     "SearchPalette.dc.html",
     "Search.dc.html",
     "SearchPalette-mobile.dc.html",
@@ -863,6 +983,10 @@
     "Account-forgot-mobile.dc.html",
     "Account-newpassword-mobile.dc.html",
     "Account-checkemail-mobile.dc.html",
+    "Register.dc.html",
+    "Account-forgot.dc.html",
+    "Register-mobile.dc.html",
+    "SignIn-submitting-mobile.dc.html",
     "CmsPage.dc.html",
     "Contact.dc.html",
     "CmsPage-mobile.dc.html",
@@ -875,6 +999,8 @@
     "Email-confirm.dc.html",
     "Email-newsletter.dc.html",
     "AccountPages.dc.html",
+    "AuthCard.dc.html",
+    "AuthForm.dc.html",
     "CartPage.dc.html",
     "StatusPage.dc.html",
     "ContentPage.dc.html",

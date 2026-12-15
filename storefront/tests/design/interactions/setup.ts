@@ -134,6 +134,36 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await card.getByRole("alert").waitFor();
     await blur(page);
   },
+  /**
+   * "Account · mobile · sign in, submitting" (#555, D-195): the board's address and password sent,
+   * the action held unanswered, so the button stays busy with its spinner and words.
+   */
+  "sign-in-sending": async (page) => {
+    const card = page.locator('[data-slot="sign-in"]');
+    await card.getByLabel("Email", { exact: true }).fill(BOARD_EMAIL);
+    await card.getByLabel("Password", { exact: true }).fill("xxxxxxxxxx");
+    await page.route("**/*", (route) =>
+      route.request().method() === "POST" && route.request().headers()["next-action"]
+        ? undefined
+        : route.fallback(),
+    );
+    await card.getByRole("button", { name: "Sign in" }).click();
+    await card.locator('button[aria-busy="true"]').waitFor();
+    await blur(page);
+  },
+  /**
+   * "Register · mobile · create an account, error" (#555, D-195): the board's first name, no last
+   * name and an unfinished address, refused by the form's own rules before anything is sent.
+   */
+  "register-refused-fields": async (page) => {
+    const card = page.locator('[data-slot="register"]');
+    await card.getByLabel("First name", { exact: true }).fill("Anna");
+    await card.getByLabel("Email", { exact: true }).fill("anna.berg@");
+    await card.getByLabel("Password", { exact: true }).fill("xxxxxxxxxx");
+    await card.getByRole("button", { name: "Create account" }).click();
+    await card.getByText("Enter your last name.").waitFor();
+    await blur(page);
+  },
   /** "Password · forgot password, sent": the board's address sent (P5-2). */
   "send-reset-link": async (page) => {
     await injectData(
