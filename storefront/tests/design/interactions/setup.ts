@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
 
@@ -37,9 +38,11 @@ const editor = (page: Page) => page.locator('[data-slot="cart-line-editor"]');
 
 /** The recorded answer whose operation and variables are these (the board carts' own). */
 function recorded(operation: string, file: string): Record<string, unknown> {
-  const url = new URL(`../../fixtures/origin/${operation}/${file}.json`, import.meta.url);
-  return (JSON.parse(readFileSync(url, "utf8")) as { response: { data: Record<string, unknown> } })
-    .response.data;
+  // The design tests run in the storefront's folder (Playwright's config), as CommonJS.
+  const recording = path.resolve("tests/fixtures/origin", operation, `${file}.json`);
+  return (
+    JSON.parse(readFileSync(recording, "utf8")) as { response: { data: Record<string, unknown> } }
+  ).response.data;
 }
 
 /** Magento's refusal of a new choice it has no stock for (#547), as 2.4.9 words it. */
