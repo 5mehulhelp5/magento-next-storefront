@@ -94,6 +94,38 @@ describe("the merge at sign-in", () => {
     expect(readGuestWishlist()).toEqual([]);
   });
 
+  it("sends the list once when a second merge starts while the first runs (#616)", async () => {
+    // The Web Locks API as browsers grant one lock: each request runs after the one before ends.
+    let tail: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: (_name: string, run: () => Promise<unknown>) => {
+          const ran = tail.then(run);
+          tail = ran.catch(() => undefined);
+          return ran;
+        },
+      },
+    });
+    addGuestSku("A");
+    let answer!: (result: unknown) => void;
+    mergeGuestWishlist.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const first = mergeGuestWishlistNow();
+    const second = mergeGuestWishlistNow();
+    answer({ ok: true, items: [] });
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(mergeGuestWishlist).toHaveBeenCalledTimes(1);
+    expect(readGuestWishlist()).toEqual([]);
+  });
+
+  it("merges without the Web Locks API, as before", async () => {
+    vi.stubGlobal("navigator", {});
+    addGuestSku("A");
+    mergeGuestWishlist.mockResolvedValue({ ok: true, items: [] });
+    expect(await mergeGuestWishlistNow()).toBe(true);
+    expect(mergeGuestWishlist).toHaveBeenCalledWith({ skus: ["A"] });
+    expect(readGuestWishlist()).toEqual([]);
+  });
+
   it.each([
     ["signed out", () => Promise.resolve({ ok: false, reason: "signed-out" })],
     ["unavailable", () => Promise.resolve({ ok: false, reason: "unavailable" })],
