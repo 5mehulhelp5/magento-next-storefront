@@ -1,0 +1,108 @@
+{
+  "operationName": "Cart",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-updating"
+  },
+  "documentHash": "6345cf3bca60e3ce",
+  "response": {
+    "data": {
+      "cart": {
+        "total_quantity": 3,
+        "applied_coupons": [
+          {
+            "code": "WELCOME10"
+          }
+        ],
+        "itemsV2": {
+          "items": [
+            {
+              "uid": "ODQ=",
+              "quantity": 1,
+              "errors": null,
+              "product": {
+                "sku": "W-SKT-04",
+                "name": "Wool Mini Skirt",
+                "url_key": "wool-mini-skirt",
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-skt-04-houndstooth-front-1273938d_5.jpg",
+                  "label": "Wool Mini Skirt"
+                }
+              },
+              "prices": {
+                "price_including_tax": {
+                  "value": 79
+                },
+                "row_total_including_tax": {
+                  "value": 79
+                }
+              },
+              "configurable_options": [
+                {
+                  "option_label": "Colour",
+                  "value_label": "Charcoal"
+                },
+                {
+                  "option_label": "Size",
+                  "value_label": "M"
+                }
+              ],
+              "configured_variant": {
+                "sku": "W-SKT-04-CHARCOAL-M",
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-skt-04-charcoal-front-49a27912_2.jpg",
+                  "label": "Wool Mini Skirt - Charcoal / M"
+                }
+              },
+              "customizable_options": []
+            },
+            {
+              "uid": "ODM=",
+              "quantity": 2,
+              "errors": [
+                {
+                  "message": "Not enough items for sale"
+                }
+              ],
+              "product": {
+                "sku": "E2E-LOWSTOCK",
+                "name": "E2E Low stock",
+                "url_key": "e2e-lowstock",
+                "small_image": {
+                  "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+                  "label": "E2E Low stock"
+                }
+              },
+              "prices": {
+                "price_including_tax": {
+                  "value": 18
+                },
+                "row_total_including_tax": {
+                  "value": 36
+                }
+              },
+              "customizable_options": []
+            }
+          ]
+        },
+        "prices": {
+          "subtotal_including_tax": {
+            "value": 115
+          },
+          "discounts": [
+            {
+              "label": "WELCOME10",
+              "amount": {
+                "value": 11.5
+              }
+            }
+          ],
+          "grand_total": {
+            "value": 103.5
+          }
+        }
+      }
+    }
+  }
+}

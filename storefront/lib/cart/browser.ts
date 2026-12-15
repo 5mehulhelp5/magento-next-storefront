@@ -39,6 +39,10 @@ type PendingAdd = {
   readonly quantity: number;
   /** The existing line it raises, when the same product and choice is already in the cart. */
   readonly line: string | null;
+  /** It raises a line of the same choice, when the cart has one (`raisesLine`). */
+  readonly raises: boolean;
+  /** Its drawer waits for the page's own read of the cart (#584). */
+  readonly held: boolean;
 };
 
 export type CartSnapshot = {
@@ -56,6 +60,11 @@ export type CartSnapshot = {
   readonly inFlight: number;
   /** How many of Magento's carts the store has taken in from actions: a cart view's read is seeded only if none has arrived since it was rendered. */
   readonly answers: number;
+  /**
+   * The page's own read of the cart is on its way (`CartProvider`, #584): an add pressed meanwhile
+   * opens the drawer only once that read has answered, so the drawer opens with the cart's lines.
+   */
+  readonly reading: boolean;
   readonly open: boolean;
 };
 
@@ -87,6 +96,7 @@ export const INITIAL_SNAPSHOT: CartSnapshot = {
   coupon: { pending: false, failure: null },
   inFlight: 0,
   answers: 0,
+  reading: false,
   open: false,
 };
 
@@ -307,23 +317,63 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       }
     },
 
+    /** The page's own read of the cart has started (`CartProvider`, #584). */
+    startReading() {
+      set({ ...snapshot, reading: true });
+    },
+
+    /**
+     * The page's own read of the cart has answered (#584): its cart, taken in when no action has
+     * answered since the read started (`seen`, the store's `answers` then), or null when it could
+     * not be read. An add pressed while it was on its way now finds the line it raises, and the
+     * drawer it waited for opens.
+     */
+    know(cart: Cart | null, seen: number) {
+      const fresh = cart !== null && snapshot.answers === seen ? cart : null;
+      const { adding } = snapshot;
+      const line =
+        fresh && adding && adding.line === null && adding.raises
+          ? (fresh.lines.find((entry) => sameChoice(entry, adding.product))?.uid ?? null)
+          : null;
+      set({
+        ...snapshot,
+        ...(fresh && { cart: fresh }),
+        ...(adding && line && { adding: { ...adding, line } }),
+        reading: false,
+        // Only the drawer an add was holding opens: one the shopper closed stays closed.
+        open: snapshot.open || adding?.held === true,
+      });
+    },
+
     setOpen(open: boolean) {
       // Closing ends the last add's announcement and highlight.
       set({ ...snapshot, open, ...(!open && { added: null }) });
     },
 
-    async add(input: AddToCartInput, product: AddedProduct) {
+    /**
+     * `waitForCart`: the buy box's add, whose button shows its spinner, keeps the drawer closed
+     * while the page's own read of the cart is on its way (#584); others open it at once.
+     */
+    async add(input: AddToCartInput, product: AddedProduct, { waitForCart = false } = {}) {
       // One add at a time (the button is disabled meanwhile): a second one would lose the first's
       // pending line.
       if (snapshot.adding !== null) return;
-      const before = snapshot.cart;
-      const existing = raisesLine(input, product)
-        ? before?.lines.find((line) => sameChoice(line, product))
+      const raises = raisesLine(input, product);
+      const existing = raises
+        ? snapshot.cart?.lines.find((line) => sameChoice(line, product))
         : undefined;
+      // While the page's own read of the cart is on its way, the drawer waits for it (#584).
+      const held = waitForCart && snapshot.reading && snapshot.cart === null;
       set({
         ...snapshot,
-        open: true,
-        adding: { product, quantity: addedQuantity(input), line: existing?.uid ?? null },
+        open: !held,
+        adding: {
+          product,
+          quantity: addedQuantity(input),
+          line: existing?.uid ?? null,
+          raises,
+          held,
+        },
         added: null,
         inFlight: snapshot.inFlight + 1,
       });
@@ -332,10 +382,15 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
         confirm(result);
         return;
       }
-      const line = addedLineOf(before, result.cart ?? snapshot.cart, input, product);
+      // The cart before the add: the page's own read may have answered while the add waited.
+      const before = snapshot.cart;
+      const line = addedLineOf(before, result.cart ?? before, input, product);
       confirm(result);
       set({
         ...snapshot,
+        // An add that waited for a read which has not answered opens the drawer on its own answer.
+        open: snapshot.open || (held && snapshot.reading),
+        reading: false,
         adding: null,
         added: result.ok
           ? { ok: true, line, product }

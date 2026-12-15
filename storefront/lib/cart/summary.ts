@@ -9,14 +9,15 @@ import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
 import { isCartGone } from "./errors";
-import { fetchCartQuantity } from "./operations";
+import { fetchCart } from "./operations";
 import { EMPTY_CART_SUMMARY } from "./types";
 import type { CartSummary } from "./types";
 
 const STALE: CartSummary = { itemCount: 0, lineCount: 0, stale: true };
 
 /**
- * The header badge's cart summary, once per request (spec 03, section 2; spec 05, section 4.1): read
+ * The visitor's cart summary, once per request (spec 03, section 2; spec 05, section 4.1): the
+ * badge's counts and the cart itself, which the drawer opens with (#584). Read
  * by the browser through `loadCartSummary` once a shop page shows (D-112), and started without
  * awaiting by the global 404 page, where only the badge waits for the request. Without a cart
  * cookie it is empty and Magento is not called. A cookie that names no usable cart (Magento no longer
@@ -33,13 +34,18 @@ export const cartSummary = cache(async (store: StoreContext): Promise<CartSummar
       return STALE;
     }
     try {
-      const counts = await fetchCartQuantity(
+      const cart = await fetchCart(
         { store, ...(cookie.owner === "customer" && session && { token: session.token }) },
         cookie.cartId,
       );
-      return counts === null
+      return cart === null
         ? STALE
-        : { itemCount: counts.quantity, lineCount: counts.lines, cart: true };
+        : {
+            itemCount: cart.quantity,
+            lineCount: cart.lines.length,
+            cart: true,
+            contents: cart,
+          };
     } catch (error) {
       unstable_rethrow(error);
       if (isCartGone(error) || error instanceof MagentoUnauthenticated) return STALE;
