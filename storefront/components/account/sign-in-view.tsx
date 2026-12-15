@@ -1,7 +1,6 @@
 "use client";
 
-import { SearchIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import {
   Notice,
@@ -9,6 +8,12 @@ import {
   useProtectedAction,
   useQuery,
 } from "@/components/account/form-parts";
+import {
+  AccountCard,
+  AccountHeading,
+  AccountSwitch,
+  SubmitLabel,
+} from "@/components/account/account-card";
 import { CheckboxField, TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { CheckEmailView } from "@/components/account/check-email-view";
 import { signedIn } from "@/components/wishlist/signed-in";
@@ -19,13 +24,11 @@ import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { register, signIn } from "@/lib/customer/action";
 import { NEXT_MAX_LENGTH } from "@/lib/customer/limits";
 
-// "Account · sign in or register" (the SignIn boards; spec 05 section 3): the sign-in card, the
-// registration card and the guest-order lookup's pointer. Both forms run their actions through the
-// bot check; a success is a hard navigation to the action's `next` (spec 00 rule 18). With account
-// confirmation on, a registration shows "Check your email" in place of the page's content.
-
-const CARD = "flex flex-col gap-4 border p-6";
-const CARD_TITLE = "heading m-0 text-[24px] leading-[30px]";
+// Sign-in (the SignIn boards) and registration (the Register boards) as two pages, each in the
+// account card and each linking to the other with the page's `next` (spec 05 section 3; #555,
+// D-195). Both forms run their actions through the bot check; a success is a hard navigation to the
+// action's `next` (spec 00 rule 18). With account confirmation on, a registration shows "Check your
+// email" in the card in place of the form.
 
 /**
  * Where the page's link says to go after signing in, if the actions take it; a longer one is left
@@ -34,6 +37,12 @@ const CARD_TITLE = "heading m-0 text-[24px] leading-[30px]";
 function nextFrom(query: URLSearchParams | null): string | undefined {
   const next = query?.get("next");
   return next && next.length <= NEXT_MAX_LENGTH ? next : undefined;
+}
+
+/** The other page's address, carrying the page's `next` on. */
+function withNext(path: string, query: URLSearchParams | null): string {
+  const next = nextFrom(query);
+  return next ? `${path}?${new URLSearchParams({ next }).toString()}` : path;
 }
 
 type Banner =
@@ -61,11 +70,10 @@ function bannerFrom(query: URLSearchParams | null): Banner {
   return null;
 }
 
-function SignInCard() {
+export function SignInView() {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
   const protectedAction = useProtectedAction();
-  const id = useId();
   const query = useQuery();
   const banner = bannerFrom(query);
   const { form, rules, pending, formError, action, refuseFields, refuse } = useAccountForm({
@@ -89,10 +97,8 @@ function SignInCard() {
   });
   const error = formError?.message;
   return (
-    <section aria-labelledby={`${id}-title`} data-slot="sign-in" className={`${CARD} bg-card`}>
-      <h2 id={`${id}-title`} className={CARD_TITLE}>
-        {t("account.signInTitle")}
-      </h2>
+    <AccountCard slot="sign-in">
+      <AccountHeading title={t("account.signInTitle")} intro={t("account.signInIntro")} />
       {error ? (
         <Notice tone="error" compact>
           {error}
@@ -101,7 +107,9 @@ function SignInCard() {
         banner === "created" ||
         banner === "passwordSet" ||
         banner === "emailChanged" ? (
-        <Notice tone="success">{t(`account.${banner}`)}</Notice>
+        <Notice tone="success" compact>
+          {t(`account.${banner}`)}
+        </Notice>
       ) : banner === "confirmFailed" || banner === "expired" ? (
         <Notice tone="error" compact>
           {t(banner === "expired" ? "account.sessionExpired" : "account.confirmFailed")}
@@ -128,27 +136,46 @@ function SignInCard() {
           required
           label={t("account.password")}
         />
-        <Link href="/forgot-password" prefetch="hover" className={textLinkVariants({ size: "sm" })}>
+        <Link
+          href="/forgot-password"
+          prefetch="hover"
+          className={textLinkVariants({ size: "sm", className: "w-fit leading-[18px]" })}
+        >
           {t("account.forgotLink")}
         </Link>
         <button
           type="submit"
           disabled={pending}
-          className={buttonVariants({ size: "lg", className: "w-full" })}
+          aria-busy={pending || undefined}
+          className={buttonVariants({ size: "lg", busy: pending, className: "w-full" })}
         >
-          {t("account.signIn")}
+          <SubmitLabel
+            pending={pending}
+            label={t(pending ? "account.signingIn" : "account.signIn")}
+          />
         </button>
       </form>
-    </section>
+      <AccountSwitch
+        question={t("account.newHere")}
+        href={withNext("/register", query)}
+        label={t("account.registerTitle")}
+      />
+    </AccountCard>
   );
 }
 
-function RegisterCard({ onCheckEmail }: { onCheckEmail: (email: string) => void }) {
+/** "Create an account"; with account confirmation on, "Check your email" takes the form's place. */
+export function RegisterView() {
+  const [checkEmail, setCheckEmail] = useState<string | null>(null);
+  if (checkEmail !== null) return <CheckEmailView email={checkEmail} />;
+  return <RegisterForm onCheckEmail={setCheckEmail} />;
+}
+
+function RegisterForm({ onCheckEmail }: { onCheckEmail: (email: string) => void }) {
   const t = useTranslator();
   const query = useQuery();
   const failureMessage = useFailureMessage();
   const protectedAction = useProtectedAction();
-  const id = useId();
   const { form, rules, pending, formError, action, refuseFields, refuse } = useAccountForm({
     firstName: "",
     lastName: "",
@@ -175,18 +202,15 @@ function RegisterCard({ onCheckEmail }: { onCheckEmail: (email: string) => void 
   });
   const error = formError?.message;
   return (
-    <section id="register" aria-labelledby={`${id}-title`} data-slot="register" className={CARD}>
-      <h2 id={`${id}-title`} className={CARD_TITLE}>
-        {t("account.registerTitle")}
-      </h2>
-      <p className="m-0 text-muted-foreground">{t("account.registerIntro")}</p>
+    <AccountCard slot="register">
+      <AccountHeading title={t("account.registerTitle")} intro={t("account.registerIntro")} />
       {error && (
         <Notice tone="error" compact>
           {error}
         </Notice>
       )}
       <form className="flex flex-col gap-4" action={submit} noValidate>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-2 items-start gap-3">
           <TextField
             control={form.control}
             onFocus={protectedAction.start}
@@ -231,45 +255,20 @@ function RegisterCard({ onCheckEmail }: { onCheckEmail: (email: string) => void 
         <button
           type="submit"
           disabled={pending}
-          className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })}
+          aria-busy={pending || undefined}
+          className={buttonVariants({ size: "lg", busy: pending, className: "w-full" })}
         >
-          {t("account.createAccount")}
+          <SubmitLabel
+            pending={pending}
+            label={t(pending ? "account.creatingAccount" : "account.createAccount")}
+          />
         </button>
       </form>
-    </section>
-  );
-}
-
-export function SignInView() {
-  const t = useTranslator();
-  const [checkEmail, setCheckEmail] = useState<string | null>(null);
-  if (checkEmail !== null) return <CheckEmailView email={checkEmail} />;
-  return (
-    <div data-slot="account-sign-in" className="flex flex-col gap-6">
-      <h1 className="heading m-0 text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]">
-        {t("account.pageTitle")}
-      </h1>
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <SignInCard />
-        <RegisterCard onCheckEmail={setCheckEmail} />
-      </div>
-      <section
-        data-slot="guest-order"
-        className="flex flex-wrap items-center gap-x-4 gap-y-2 border px-5 py-4"
-      >
-        <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
-        <p className="m-0 flex-[1_1_280px]">
-          <span className="font-medium">{t("account.guestTitle")}</span>{" "}
-          <span className="text-muted-foreground">{t("account.guestBody")}</span>
-        </p>
-        <Link
-          href="/sales/guest/view"
-          prefetch="hover"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          {t("account.findGuestOrder")}
-        </Link>
-      </section>
-    </div>
+      <AccountSwitch
+        question={t("account.haveAccount")}
+        href={withNext("/sign-in", query)}
+        label={t("account.signIn")}
+      />
+    </AccountCard>
   );
 }

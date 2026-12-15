@@ -1,7 +1,9 @@
 "use client";
 
+import { ChevronLeftIcon } from "lucide-react";
 import { useState } from "react";
 
+import { AccountCard, AccountHeading, SubmitLabel } from "@/components/account/account-card";
 import {
   FieldView,
   Notice,
@@ -17,7 +19,8 @@ import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { requestPasswordReset } from "@/lib/customer/action";
 
 /**
- * "Password · forgot password" (the Account-forgot board): the address, "Send the link", and the
+ * "Password · forgot password" (the Account-forgot boards), in the account card (#555, D-195): the
+ * way back to sign-in, the address, "Send the link", and the
  * same answer whether or not an account has that address (spec 05 section 3). One field, so no
  * form library (`useFieldForm`, D-121).
  */
@@ -37,17 +40,25 @@ export function ForgotPasswordView() {
     if (result.reason === "invalid") field.refuse(rules.message("email"));
     field.refuseForm(failureMessage(result.reason));
   });
-  const outcome = field.formError
-    ? { ok: false, message: field.formError }
-    : sentTo !== null
-      ? { ok: true, message: t("account.linkSent", { email: sentTo }) }
-      : null;
   return (
-    <section data-slot="forgot-password" className="mx-auto flex w-full max-w-120 flex-col gap-4">
-      <h1 className="heading m-0 text-[32px] leading-[38px] wrap-label">
-        {t("account.forgotTitle")}
-      </h1>
-      <p className="m-0 text-muted-foreground">{t("account.forgotIntro")}</p>
+    <AccountCard slot="forgot-password">
+      <Link
+        href="/sign-in"
+        prefetch="hover"
+        className={textLinkVariants({
+          size: "sm",
+          className: "inline-flex w-fit items-center gap-1 leading-[18px]",
+        })}
+      >
+        <ChevronLeftIcon aria-hidden="true" className="size-4" />
+        {t("account.backToSignIn")}
+      </Link>
+      <AccountHeading title={t("account.forgotTitle")} intro={t("account.forgotIntro")} />
+      {field.formError && (
+        <Notice tone="error" compact>
+          {field.formError}
+        </Notice>
+      )}
       <form className="flex flex-col gap-4" action={submit} noValidate>
         <FieldView
           {...field.input}
@@ -62,15 +73,20 @@ export function ForgotPasswordView() {
         <button
           type="submit"
           disabled={field.pending}
-          className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })}
+          aria-busy={field.pending || undefined}
+          className={buttonVariants({ size: "lg", busy: field.pending, className: "w-full" })}
         >
-          {t("account.sendLink")}
+          <SubmitLabel
+            pending={field.pending}
+            label={t(field.pending ? "account.sendingLink" : "account.sendLink")}
+          />
         </button>
+        {sentTo !== null && !field.formError && (
+          <Notice tone="success" compact>
+            {t("account.linkSent", { email: sentTo })}
+          </Notice>
+        )}
       </form>
-      {outcome && <Notice tone={outcome.ok ? "success" : "error"}>{outcome.message}</Notice>}
-      <Link href="/sign-in" prefetch="hover" className={textLinkVariants()}>
-        {t("account.backToSignIn")}
-      </Link>
-    </section>
+    </AccountCard>
   );
 }
