@@ -1,0 +1,29 @@
+{
+  "operationName": "Cart",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-cart-custom"
+  },
+  "documentHash": "6345cf3bca60e3ce",
+  "response": {
+    "data": {
+      "cart": {
+        "total_quantity": 0,
+        "applied_coupons": null,
+        "itemsV2": {
+          "items": []
+        },
+        "prices": {
+          "subtotal_including_tax": {
+            "value": 0
+          },
+          "discounts": null,
+          "grand_total": {
+            "value": 0
+          }
+        }
+      }
+    }
+  }
+}
