@@ -9,6 +9,7 @@ import { en } from "@/messages/en";
 // tests/e2e/status-pages.spec.ts.
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 vi.mock("next/form", () => ({

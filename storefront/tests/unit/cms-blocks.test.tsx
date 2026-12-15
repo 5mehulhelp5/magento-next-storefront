@@ -32,6 +32,7 @@ vi.mock("@/blocks/Faq/lazy", async () => {
   };
 });
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 vi.mock("next/navigation", () => ({

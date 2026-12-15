@@ -10,7 +10,8 @@ import { filterLabel } from "@/components/listing/facet-label";
 import { ListingLink } from "@/components/listing/listing-link";
 import { useListingState } from "@/components/listing/listing-store";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
-import { Placeholder } from "@/components/ui/placeholder";
+import { Placeholder, placeholderWidth } from "@/components/ui/placeholder";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import {
   Disclosure,
   DisclosureIcon,
@@ -202,10 +203,10 @@ function FacetSection({
           closed="hidden"
           className="mt-2.5"
           summary={
-            // Not `textLinkVariants({ size: "sm" })`: the disclosure's own trigger (its cursor and
-            // focus ring), drawn as the boards' 13 px text link with no 2 px hover line: that line is the
-            // primitive's own, and no board draws it (#537).
-            <DisclosureTrigger className="text-[13px] underline underline-offset-3">
+            // The disclosure's own trigger, drawn as the boards' 13 px text link (#537). Both set the
+            // pointer, `outline-none` and the focus ring, to the same values: the classes repeat, and
+            // neither may change one of them without the other.
+            <DisclosureTrigger className={textLinkVariants({ size: "sm" })}>
               <DisclosureState when="closed">
                 {t("listing.facetMore", { count: formatNumber(rest.length, locale) })}
               </DisclosureState>
@@ -337,7 +338,7 @@ export function FilterPanelPlaceholder({ className }: { className?: string }) {
       {Array.from({ length: PLACEHOLDER_FACETS }, (_, facet) => (
         <div key={facet} aria-hidden="true" className="border-b py-3.5">
           <p className="flex items-center justify-between text-sm font-semibold">
-            <Placeholder chars={8} />
+            <Placeholder chars={placeholderWidth(facet)} />
           </p>
           <ul className="mt-2.5 flex flex-col gap-2 text-sm">
             {Array.from({ length: PLACEHOLDER_OPTIONS }, (_, option) => (
@@ -347,7 +348,7 @@ export function FilterPanelPlaceholder({ className }: { className?: string }) {
                   className="mt-0.5 size-4 shrink-0 rounded-sm border border-input bg-background"
                 />
                 <span className="flex min-w-0 flex-1 justify-between gap-2">
-                  <Placeholder chars={12} />
+                  <Placeholder chars={placeholderWidth(facet + option + 1)} />
                   <span className="figure text-[12px] leading-5">
                     <Placeholder chars={2} />
                   </span>

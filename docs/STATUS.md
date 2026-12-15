@@ -46,19 +46,47 @@ Only the pull request that brings this file up to date (#527, for #526). The cal
 
 ### Next
 
-- **Magento lane:** P5-6 (#60), the leak test, next and last of Phase 5, so it covers every page; #401 (an order's cancellation) in a Magento-lane gap. Only one pull request that changes recordings is open at a time; one that merges second records again. #285, #299, #354, #356, #365 and #420 change recordings, `Shubo_E2eFixtures` or `Shubo_Content`, so they wait for a Magento-lane gap or fold into a Magento-lane task.
-- **Light lane and small follow-ups:** #513 (the wishlist's filled heart), #519 (the design export's `git status` failure), #397 (the boards' text link as a primitive; it touches the cart line), #453 (research first: a product URL with a colour chosen downloads the no-selection image too), #459 (Magento Analytics' integration on staging; the owner chooses) and #445 (the FAQ's text in the HTML twice). #454's lines for the root `CLAUDE.md` (in #456's description: `fixtures:record` and the batch check in the commands, now `docs/COMMANDS.md`, and rule 10's wording about the recording run's commits) are a session's work since D-173: `CLAUDE.md` is a guarded path, so a second reviewer, no Approve. Board questions for the owner: #512 and #300.
-- **Staging releases** follow every batch once its batch check passes (D-157). The release check (#379) no longer gates a staging release; it runs on the owner's go-ahead, and before production. From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release.
+**v1 is the finish line (D-191, `docs/V1.md`), approved by the owner on 2026-12-14. He added #547, #549 and #555 the same day.**
+- v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed.
+- Its 45 issues are the description of the milestone "v1".
+- Only they are worked on: no new scope, and close first.
+- Every other open issue is on `docs/V1.md`'s later list and waits. That includes what this section named before 2026-12-14 (#285, #299, #354, #356, #365, #397, #420, #445, #453, #459, #513, #519, wherever still open).
+
+The order within v1 (`docs/WORKFLOW.md` section 9):
+
+1. **Closing now:** #545, #577 and #552 are built or answered. The coordinator confirms each one's merge or recorded answer and closes it. #537, #544, #568, #570 and #576 were closed on 2026-12-14.
+2. **Bugs** (light lane): #562, #592, #579 and #585.
+3. **The owner-asked systems:** #546 with #583 (toasts), and #580 with #554 (skeletons). Their code follows the owner's approved design (D-185).
+4. **Waiting for the owner's answer:** #553, #584 and #551 (#550 was closed on 2026-12-14). Each is skipped until he answers.
+5. **Added by the owner:** #547 (edit a cart line's options), #549 (the home page) and #555 (the sign-in and registration redesign). Each goes into the design first, and its code follows only once he approves it (D-185).
+6. **Checkout,** in the Magento lane, in the critical path's order:
+   - P6-0 (#61, the owner's decisions) and P6-14 (#101) first, as soon as the test accounts exist;
+   - then P6-15 (#102) and P6-3 (#64);
+   - then the steps in checkout order: P6-13 (#66), P6-5 (#67), P6-6 (#68), P6-7 (#69), P6-9 (#71) and P6-12 (#74);
+   - P6-16 (#223) beside the lane.
+
+   From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release. P7-4's feasibility check for the script policy runs before P6-7.
+7. **Launch:**
+   - P7-1 (#75) and P7-2 (#76) need the owner, and #161 goes with P7-1;
+   - P7-3 (#77), P7-4 (#78), P7-5 (#79) and P7-7 (#81) run beside them;
+   - then P7-8 (#82) and P7-9 (#83), one at a time;
+   - the first release check (#379) before production;
+   - P7-11 (#85) last.
+
+**The critical path** to v1 is unchanged: P6-15 → P6-3 → P6-13 → P6-5 → P6-6 → P6-7 → P6-12 → P7-1 and P7-2 (owner) → P7-11. P6-14 and P6-0 feed into P6-15. The owner's inputs with the longest lead time are the payment test accounts and the production server, domain and SMTP provider.
+
+**Questions for the owner at v1's edge:** `docs/V1.md` lists five places where a v1 task's "done when" names later work: P6-12 and the wallets, P6-16 and tracking, P7-8 and later boards, P7-9 and P7-3 and #128, and #175 and #176. The coordinator puts them on the Owner inbox (#490).
+
+**Also:**
+
+- **Staging releases** follow every batch once its batch check passes (D-157). The release check (#379) no longer gates a staging release; it runs on the owner's go-ahead, and before production.
 - **Best-practices research** (`research/17-best-practices-2026.md`, its top 10): Magento's security patches are applied (#385; locally #388, on staging #460), and Adobe's Commerce bulletins are read each month, on the second Tuesday (WORKFLOW section 9); #386 is merged (#394). Its other points fold into their tasks: the script policy for `/checkout` (PCI SAQ A) into P7-4's check before P6-7, a per-account sign-in limit into P7-3, a field-monitoring tool that counts in-app navigations into P7-9.
 - **CI:** a pull request's `design` job runs at most 15 estimated minutes of boards and never every board; every board runs nightly on `main` and on request (D-142).
-- **Phase 6:** P6-14 and P6-0 first, in a Magento-lane gap as soon as the test accounts exist; then P6-15 and P6-3; then the steps in checkout order, with P6-16 beside the lane. P7-4's feasibility check for the script policy runs before P6-7.
-- **Phase 7:** P7-1 and P7-2 need the owner; P7-3 to P7-5 and P7-7 beside them; the checks (P7-6, P7-8, P7-9, P7-10) last, one at a time; P7-11 closes it.
-- **The critical path** to a test-mode order on production: P6-15 → P6-3 → P6-13 → P6-5 → P6-6 → P6-7 → P6-12 → P7-1 and P7-2 (owner) → P7-11. P6-14 and P6-0 feed into P6-15. The owner's inputs with the longest lead time are the payment test accounts and the production server, domain and SMTP provider.
 - **Risks:**
   - A pull request that breaks a board outside its capped selection merges, and the nightly run of every board finds it within a day (D-142).
   - No release check has run yet. A pull request runs only the checks closest to its diff, so a regression in an area no pull request touched shows at the release. The whole suite last ran on `main` at `7fa12c8` (2026-11-22), and Phase 3's regression at `a53173c` (2026-11-24).
   - The JavaScript budget has little headroom: the cart route was 268.1 KB of 280 when #394 measured it, before P5-3 merged, and the account form routes need their 290 KB exception (D-121).
-  - Phase 5 is Magento-lane work, so it runs one task at a time. P6-14 installs modules on Magento and takes the lane too.
+  - Checkout is Magento-lane work, so it runs one task at a time. P6-14 installs modules on Magento and takes the lane too. With levels 5 and 6 paused (D-191), the light lane has only v1's bugs and systems, so slots may stay empty.
   - Recordings conflict between parallel pull requests.
 
 ### Staging and hosting

@@ -48,8 +48,9 @@
   --text-*: initial;
   --radius-*: initial;
 
-  /* Type: the interface scale (12 14 16 20 24 32 44 px; body text is text-sm), and one easing
-     next to Tailwind's; the two durations are below, outside @theme. */
+  /* Type: the interface scale (12 14 16 20 24 32 44 px; body text is text-sm), the display step
+     (40 and 64 px, the overlay Hero's title only, D-196), and one easing next to Tailwind's; the
+     two durations are below, outside @theme. */
   /* design:tokens begin type-scale (generated from design/source/design-system/tokens.json by pnpm design:tokens) */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -65,6 +66,10 @@
   --text-2xl--line-height: 2.375rem;
   --text-3xl: 2.75rem;
   --text-3xl--line-height: 3rem;
+  --text-display-sm: 2.5rem;
+  --text-display-sm--line-height: 2.75rem;
+  --text-display: 4rem;
+  --text-display--line-height: 4rem;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* design:tokens end type-scale */
   --default-transition-duration: var(--duration-fast);
@@ -302,6 +307,17 @@
 }
 
 /*
+ * The footer waits for a page's content where the placeholder cannot have the content's height
+ * (#570, #576, the owner's choice): the search's page of placeholder cards and the cart's
+ * placeholder (one line in the static shell, which cannot know the cart). While one is in the page,
+ * the footer keeps its box but is not painted, so the content's arrival moves nothing a shopper
+ * sees; it appears with the content. Only a placeholder marked `data-footer-waits` hides it.
+ */
+:root:has(main [data-footer-waits]) footer[data-slot="footer"] {
+  visibility: hidden;
+}
+
+/*
  * Loading placeholders (D-113, spec 07 section 4.1): the design system's pulse (`nl-pulse`, opacity
  * to 0.55 over 1.6 s), starting after 300 ms so a hole that resolves sooner never flickers, and the
  * general loader's spinner appearing after the same 300 ms. Both stand still under reduced motion:
@@ -324,6 +340,26 @@
     }
     to {
       opacity: 1;
+    }
+  }
+}
+
+/*
+ * The navigation progress line (#553, D-193; the owner's approval in words, no board): shown 200 ms
+ * after a click whose page is not ready, then grows across the top of the window while the page
+ * loads. Under reduced motion it appears after the same 200 ms at full width and stands still.
+ */
+@theme {
+  --animate-navigation-pending:
+    loader-appear 1ms linear 200ms both, navigation-pending-grow 8s var(--ease-standard) 200ms both;
+  --animate-navigation-pending-static: loader-appear 1ms linear 200ms both;
+
+  @keyframes navigation-pending-grow {
+    from {
+      transform: scaleX(0.1);
+    }
+    to {
+      transform: scaleX(0.9);
     }
   }
 }

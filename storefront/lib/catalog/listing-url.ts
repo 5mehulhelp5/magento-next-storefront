@@ -1,3 +1,4 @@
+import { isTrackingParam } from "@/lib/catalog/tracking";
 import type { FacetOption, ListingParams, ListingSort } from "@/lib/catalog/types";
 
 // A listing's URL state (spec 03, section 3.2): `parseListingParams` is the single parser and
@@ -102,6 +103,23 @@ export function parseListingParams(
     if (values.length > 0) filters[code] = values;
   }
   return { page: parsePage(first(search, PAGE)), sort: parseSort(search, options), filters };
+}
+
+/**
+ * Whether a listing's query asks for a filter: a parameter besides the page, the sort, tracking ones
+ * and `kept` (parameters the listing keeps, such as the search's `q`). From the URL's names alone,
+ * before the listing's filter codes are known, for the refine view's placeholder (#577, #592);
+ * `parseListingParams` decides what is a filter.
+ */
+export function hasFilterParams(
+  search: { keys(): Iterable<string> },
+  kept: readonly string[] = [],
+): boolean {
+  for (const name of search.keys()) {
+    if (name === PAGE || name === SORT || name === DIRECTION || kept.includes(name)) continue;
+    if (!isTrackingParam(name)) return true;
+  }
+  return false;
 }
 
 /** True when the state differs from the default view: a filter, a sort or a page after the first. */

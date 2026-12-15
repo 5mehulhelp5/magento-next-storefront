@@ -144,6 +144,48 @@ test("a category page's static shell holds its CMS block", async ({ page, reques
   await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(1);
 });
 
+// A category's refine view (a page, sort or filter) has no shell built in advance, and its route is
+// blocking (`instant = false`, D-193), which turns `next build`'s own check of the shell off (spec 00
+// rule 8's build half). So this checks the response's prelude: the frame written in place, with its
+// heading, and the refine page's placeholder for its grid. A request-time read outside a boundary
+// (`cookies()`, `searchParams`, `connection()`) in the layout takes the frame out of it, and in the
+// refine page leaves the layout's fallback (a busy <ul>) in place of the page's busy <div>: each
+// fails this (checked on #603 with `connection()` in each). The prelude is rendered for the
+// request (its count is the URL's: 50 products for `?p=2`, 25 for `?color=4`), so it is not
+// exact: in 1 of 60 to 80 sampled responses the page's part finished after the cut, and that
+// response shows what the read's does (no page placeholder anywhere in the prelude, the layout's busy
+// <ul> in its place); nothing this test can see tells them apart. So the page's part is asserted on one of up to three responses: the
+// read failed 60 of 60 sampled responses, so it fails this; a fault that spoiled only some
+// responses would pass it. The frame is asserted on every response. The `count` slot cannot be
+// checked here: with `connection()` before its Hole, the resolved count was still before the cut.
+test("a category's refine view is answered from a shell holding its frame", async ({
+  page,
+  request,
+}) => {
+  const main = page.locator('main[data-template="category"]');
+  const grid = main
+    .locator('div[aria-busy="true"][data-slot="product-grid"]')
+    .filter({ visible: true });
+  for (const path of ["/e2e/paging?p=2", "/e2e/paging?color=4"]) {
+    for (let attempt = 1; ; attempt++) {
+      await loadStaticShell(page, request, path, { warm: attempt === 1 });
+      // The frame: on every response.
+      await expect(main.getByRole("heading", { level: 1, name: "E2E paging" })).toBeVisible();
+      await expect(
+        main.getByRole("navigation", { name: en.category.breadcrumb }).getByRole("link", {
+          name: "E2E fixtures",
+          exact: true,
+        }),
+      ).toBeVisible();
+      // The page's part: on one of up to three.
+      if ((await grid.count()) === 1 || attempt === 3) break;
+      await page.unrouteAll();
+    }
+    await expect(grid).toHaveCount(1);
+    await page.unrouteAll();
+  }
+});
+
 // Spec 03 section 4: a configurable product's options are in the shell, with nothing chosen (the
 // selection is read from the URL in its own boundary), and so are its price range and gallery.
 test("a configurable product's static shell holds its options with nothing chosen", async ({
@@ -323,7 +365,7 @@ test("the cart page's static shell holds its heading and the cart's placeholder"
     1,
   );
   await expect(main.locator('[data-slot="cart-empty"]')).toHaveCount(0);
-  await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/invisible/);
+  await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/bg-muted/);
 });
 
 // A query's results are its route's request-time hole (D-078): the shell is the heading, the empty

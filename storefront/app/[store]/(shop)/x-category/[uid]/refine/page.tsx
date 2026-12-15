@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ListingGridPlaceholder } from "@/components/listing/product-grid";
+import { RefineGridPlaceholder } from "@/components/listing/product-grid";
 import { LISTING_PAGE_SIZE } from "@/lib/catalog/listing";
 import { unstable_rethrow } from "next/navigation";
 import { CategoryProducts } from "@/components/category/category-products";
@@ -73,7 +73,8 @@ export default function CategoryRefinePage({ params, searchParams }: RefineProps
   return (
     // A Hole, not a bare Suspense: the refine view's Magento call is uncached, and its failure
     // degrades the grid, not the layout around it (spec 00, rule 21). Not found still propagates.
-    <Hole fallback={<ListingGridPlaceholder count={LISTING_PAGE_SIZE} />}>
+    // Its placeholder keeps the chips' row free when the URL asks for a filter (#577, D-188).
+    <Hole fallback={<RefineGridPlaceholder count={LISTING_PAGE_SIZE} />}>
       <RefinedListing params={params} searchParams={searchParams} />
     </Hole>
   );

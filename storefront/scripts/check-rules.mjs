@@ -2143,20 +2143,20 @@ function isExceptionComment(c) {
   return Boolean(m) && m[1].replace(/[\s*]/g, "").length >= EXCEPTION_REASON_MIN;
 }
 
-// True when `node` is marked as an allowed exception: an exception comment inside `within` (a JSX
-// attribute list, a declaration), or right above `node` with only other comments, whitespace and
-// JSX braces between them.
-function hasException(mod, node, within = node) {
+// True when `node` is marked as an allowed exception: an exception comment (`isException`, rule
+// 26's by default) inside `within` (a JSX attribute list, a declaration), or right above `node` with
+// only other comments, whitespace and JSX braces between them.
+function hasException(mod, node, within = node, isException = isExceptionComment) {
   const comments = mod.comments;
   for (const c of comments) {
-    if (c.start >= within.start && c.end <= within.end && isExceptionComment(c)) return true;
+    if (c.start >= within.start && c.end <= within.end && isException(c)) return true;
   }
   let at = node.start;
   for (let i = comments.length - 1; i >= 0; i--) {
     const c = comments[i];
     if (c.end > at) continue;
     if (!/^[\s{}]*$/.test(mod.text.slice(c.end, at))) break;
-    if (isExceptionComment(c)) return true;
+    if (isException(c)) return true;
     at = c.start;
   }
   return false;
@@ -2317,6 +2317,153 @@ function checkPrimitives(mod) {
   else checkPrimitivesOutside(mod);
 }
 
+// Rule 27 (D-192, research 19 section 6.2 rule 5): a placeholder is built from the primitives. Outside
+// components/ui/ and the design preview, an empty element whose own classes paint it `bg-muted` is a
+// hand-drawn placeholder shape: unknown text is a `Placeholder`, a count `PlaceholderCount`. An image
+// slot is not a shape: a media element, or an element whose ratio sets its height (an `aspect-*`
+// class other than `aspect-auto`, with no height class beside it). `Skeleton` with a size of its own
+// is the same shape by another name. A class string is read from the attribute's literals and from a
+// string constant of the same file (as rule 26 judges a constant by its value). `placeholder-exception:
+// <reason>` (ten characters or more besides whitespace) in a comment in the opening tag or right above
+// it allows one. What the check does not resolve stays a review item (spec 00, rule 27).
+const PLACEHOLDER_EXCEPTION = /^[\s*]*placeholder-exception:([^]*)$/;
+const MEDIA_TAGS = new Set(["img", "picture", "video", "iframe", "svg", "canvas"]);
+const DESIGN_PREVIEW_DIR = "app/[store]/(shop)/x-design/";
+const VARIANT_PREFIX = /^(?:[a-z0-9-]+:|\[[^\]]*\]:)*!?/;
+const SKELETON_SIZE = /^(?:h|w|size|min-h|min-w|max-h|max-w)-/;
+const HEIGHT_CLASS = /^(?:h|size|min-h|max-h)-/;
+
+function isPlaceholderException(c) {
+  const m = PLACEHOLDER_EXCEPTION.exec(c.value);
+  return Boolean(m) && m[1].replace(/[\s*]/g, "").length >= EXCEPTION_REASON_MIN;
+}
+
+// The file's string constants (`const NAME = "…"`, at any depth), by name; a name declared twice
+// with different values is left out, as the check cannot tell which one an attribute reads.
+function stringConstants(mod) {
+  const found = new Map();
+  walk(mod.program, (node, parents) => {
+    if (node.type !== "VariableDeclarator" || node.id.type !== "Identifier") return;
+    const decl = parents[parents.length - 1];
+    if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") return;
+    const text = plainString(node.init);
+    if (text === null) return;
+    const name = node.id.name;
+    found.set(name, found.has(name) && found.get(name) !== text ? undefined : text);
+  });
+  return found;
+}
+
+function classTokens(opening, constants) {
+  const cls = jsxAttribute(opening, "className") ?? jsxAttribute(opening, "class");
+  const strings = attributeStrings(cls);
+  if (cls?.value?.type === "JSXExpressionContainer") {
+    walk(cls.value.expression, (n) => {
+      if (n.type === "Identifier" && typeof constants.get(n.name) === "string") {
+        strings.push(constants.get(n.name));
+      }
+    });
+  }
+  return strings.flatMap((s) => s.trim().split(/\s+/).filter(Boolean));
+}
+
+const bare = (token) => token.replace(VARIANT_PREFIX, "").replace(/!$/, "");
+// A fill that shows only on interaction (`hover:bg-muted`) is a state of a control, not a shape.
+const INTERACTION =
+  /(?:^|:)(?:[a-z-]*hover|[a-z-]*focus(?:-[a-z]+)?|active|visited|disabled|aria-[^:]*|data-[^:]*):/;
+const isMutedFill = (token) => bare(token) === "bg-muted" && !INTERACTION.test(token);
+
+function isImageSlot(tokens) {
+  const bases = tokens.map(bare);
+  return (
+    bases.some((t) => t.startsWith("aspect-") && t !== "aspect-auto") &&
+    !bases.some((t) => HEIGHT_CLASS.test(t))
+  );
+}
+
+// No content: only whitespace and JSX comments as children, and no `children` or
+// `dangerouslySetInnerHTML` attribute that gives it content another way.
+function isEmptyElement(element) {
+  const opening = element.openingElement;
+  if (jsxAttribute(opening, "children") || jsxAttribute(opening, "dangerouslySetInnerHTML"))
+    return false;
+  return element.children.every(
+    (c) =>
+      (c.type === "JSXText" && c.value.trim() === "") ||
+      (c.type === "JSXExpressionContainer" && c.expression.type === "JSXEmptyExpression"),
+  );
+}
+
+const SKELETON_MODULE = "components/ui/skeleton";
+
+// The local names this file gives `components/ui/skeleton`'s `Skeleton` (`import { Skeleton as Bar }`)
+// and the namespaces it imports that module as (`import * as ui`), however the path is spelled.
+function skeletonNames(mod) {
+  const names = new Set();
+  const namespaces = new Set();
+  for (const s of mod.program.body) {
+    if (s.type !== "ImportDeclaration" || s.importKind === "type") continue;
+    const target = resolveSpecifier(mod.rel, s.source.value);
+    if (target === null || stripExt(target) !== SKELETON_MODULE) continue;
+    for (const spec of s.specifiers) {
+      if (spec.type === "ImportNamespaceSpecifier") namespaces.add(spec.local.name);
+      else if (spec.type === "ImportSpecifier" && propName(spec.imported, false) === "Skeleton") {
+        names.add(spec.local.name);
+      }
+    }
+  }
+  return { names, namespaces };
+}
+
+function isSkeletonTag(name, skeleton) {
+  if (name.type === "JSXIdentifier") return skeleton.names.has(name.name);
+  return (
+    name.type === "JSXMemberExpression" &&
+    name.object.type === "JSXIdentifier" &&
+    skeleton.namespaces.has(name.object.name) &&
+    name.property.name === "Skeleton"
+  );
+}
+
+function checkPlaceholderShapes(mod) {
+  if (mod.rel.startsWith(PRIMITIVES_DIR) || mod.rel.startsWith(DESIGN_PREVIEW_DIR)) return;
+  if (!/\.(tsx|jsx)$/.test(mod.rel)) return;
+  const constants = stringConstants(mod);
+  const skeleton = skeletonNames(mod);
+  walk(mod.program, (node) => {
+    if (node.type !== "JSXElement") return;
+    const opening = node.openingElement;
+    if (isSkeletonTag(opening.name, skeleton)) {
+      const sized =
+        classTokens(opening, constants).some((t) => SKELETON_SIZE.test(bare(t))) ||
+        jsxAttribute(opening, "style");
+      if (sized && !hasException(mod, opening, opening, isPlaceholderException)) {
+        report(
+          27,
+          mod,
+          opening,
+          "Skeleton with a size of its own draws a placeholder shape; use Placeholder (text) or the " +
+            "content's own view (D-192)",
+        );
+      }
+      return;
+    }
+    if (opening.name.type !== "JSXIdentifier") return;
+    const tag = opening.name.name;
+    if (!/^[a-z]/.test(tag) || MEDIA_TAGS.has(tag) || !isEmptyElement(node)) return;
+    const tokens = classTokens(opening, constants);
+    if (!tokens.some(isMutedFill) || isImageSlot(tokens)) return;
+    if (hasException(mod, opening, opening, isPlaceholderException)) return;
+    report(
+      27,
+      mod,
+      opening,
+      `an empty <${tag}> filled bg-muted is a hand-drawn placeholder shape; use Placeholder for ` +
+        "unknown text, or let an image slot's aspect-* ratio set its height (D-192)",
+    );
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 
 const files = listFiles();
@@ -2353,6 +2500,7 @@ for (const f of files) {
   }
   checkColours(mod);
   checkPrimitives(mod);
+  checkPlaceholderShapes(mod);
 }
 checkLoadingFiles(files);
 checkEnsureStatic(files);

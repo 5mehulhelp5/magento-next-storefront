@@ -13,6 +13,7 @@ import {
 import { ListingGridPlaceholder } from "@/components/listing/product-grid";
 import { SortControl } from "@/components/listing/sort-control";
 import { Hole } from "@/components/shell/hole";
+import { readInlineNavigation } from "@/components/shell/inline-navigation";
 import { TopCategoryLinks } from "@/components/shell/not-found-view";
 import { Placeholder } from "@/components/ui/placeholder";
 import { defaultListingState, LISTING_PAGE_SIZE } from "@/lib/catalog/listing";
@@ -47,7 +48,8 @@ async function CategorySuggestions({ store, t }: { store: StoreContext; t: Trans
 
 /**
  * The menu's top categories under "Or browse a category", as the no-results board draws them;
- * `categories` null while the menu is read (placeholder chips).
+ * `categories` null while the menu is read (placeholder chips). The footer waits for them too
+ * (`data-footer-waits`, D-189): the names wrap to another row on a phone, which would move it.
  */
 export function BrowseCategories({
   categories,
@@ -59,7 +61,7 @@ export function BrowseCategories({
   if (categories?.length === 0) return null;
   return (
     <>
-      <p id={BROWSE_LABEL} className="font-medium">
+      <p id={BROWSE_LABEL} className="font-medium" data-footer-waits={categories ? undefined : ""}>
         {t("search.browse")}
       </p>
       <TopCategoryLinks categories={categories} label={{ labelledBy: BROWSE_LABEL }} />
@@ -67,7 +69,7 @@ export function BrowseCategories({
   );
 }
 
-function EmptyState({
+async function EmptyState({
   store,
   t,
   message,
@@ -78,12 +80,19 @@ function EmptyState({
   message: string;
   body?: string;
 }) {
+  const known = await readInlineNavigation(store);
   return (
     <section data-slot="search-empty">
       <ListingEmpty title={message} body={body} slot="search-empty-title">
-        <Hole fallback={<BrowseCategories categories={null} t={t} />}>
-          <CategorySuggestions store={store} t={t} />
-        </Hole>
+        {/* In place, so the shell paints the chips the page settles on: names that wrap to a second
+            row on a phone move nothing (#585). After a failed read, the hole, as before. */}
+        {known ? (
+          <BrowseCategories categories={known} t={t} />
+        ) : (
+          <Hole fallback={<BrowseCategories categories={null} t={t} />}>
+            <CategorySuggestions store={store} t={t} />
+          </Hole>
+        )}
       </ListingEmpty>
     </section>
   );
@@ -241,11 +250,12 @@ export async function SearchListing({
 
 /**
  * A search's frame while the search runs (D-123): the results heading, the toolbar, a filter panel
- * of unknown facets and a page of cards, each in its own place.
+ * of unknown facets and a page of cards, each in its own place. The footer waits for the results
+ * (`data-footer-waits`, #570): a page of placeholder cards is taller than most answers.
  */
 export function SearchFramePlaceholder({ t }: { t: Translate }) {
   return (
-    <section aria-busy="true" className="flex flex-col gap-5">
+    <section aria-busy="true" data-footer-waits="" className="flex flex-col gap-5">
       <div className="text-lg font-medium">
         <Placeholder chars={22} />
       </div>

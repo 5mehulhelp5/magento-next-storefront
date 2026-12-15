@@ -8,6 +8,8 @@ import {
   checkBundles,
   EDITOR_ROUTE,
   isMarker,
+  LISTING_CONTROLS_MARKER,
+  LISTING_ROUTES,
   markerForms,
   messageMarkers,
 } from "../../scripts/check-bundles.mjs";
@@ -39,11 +41,28 @@ describe("scripts/check-bundles.mjs", () => {
     dist = mkdtempSync(path.join(tmpdir(), "check-bundles-"));
     mkdirSync(path.join(dist, "static/chunks"), { recursive: true });
     writeFileSync(path.join(dist, "build-manifest.json"), JSON.stringify({ rootMainFiles: [] }));
+    // The listing's controls in one chunk, shared by every listing route: as a sound build has them.
+    chunk("listing.js", `${LISTING_CONTROLS_MARKER},0,function(){}]);`);
+    stats(Object.fromEntries(LISTING_ROUTES.map((name) => [name, ["shared.js", "listing.js"]])));
   });
   afterEach(() => rmSync(dist, { recursive: true, force: true }));
 
   function chunk(name: string, text: string) {
     writeFileSync(path.join(dist, "static/chunks", name), text);
+  }
+
+  // diagnostics/route-bundle-stats.json, its paths under the build folder's own name.
+  function stats(routes: Record<string, string[]>) {
+    mkdirSync(path.join(dist, "diagnostics"), { recursive: true });
+    writeFileSync(
+      path.join(dist, "diagnostics/route-bundle-stats.json"),
+      JSON.stringify(
+        Object.entries(routes).map(([name, files]) => ({
+          route: name,
+          firstLoadChunkPaths: files.map((f) => `.next/static/chunks/${f}`),
+        })),
+      ),
+    );
   }
 
   function route(name: string, js: string[], css: string[] = [], client: string[] = []) {
@@ -119,6 +138,54 @@ describe("scripts/check-bundles.mjs", () => {
     expect(check()).toEqual([
       expect.stringContaining("the editor route's chunks hold none of the editor messages"),
     ]);
+  });
+
+  it("fails when the listing's controls are built twice, naming each route's chunk (D-193)", () => {
+    chunk("layout-copy.js", `${LISTING_CONTROLS_MARKER},0,function(){}]);`);
+    stats({
+      [LISTING_ROUTES[0]!]: ["layout-copy.js"],
+      [LISTING_ROUTES[1]!]: ["layout-copy.js"],
+      [LISTING_ROUTES[2]!]: ["listing.js"],
+    });
+    route(SHOP_ROUTE, []);
+    route(EDITOR_ROUTE, [], [], ["editor.js"]);
+    chunk("editor.js", PUCK_JS);
+    expect(check()).toEqual([
+      expect.stringMatching(
+        /the listing's controls are built 2 times .*layout-copy\.js.*listing\.js/,
+      ),
+    ]);
+  });
+
+  it("fails when a listing route loads them from two chunks, or from none", () => {
+    chunk("layout-copy.js", `${LISTING_CONTROLS_MARKER},0,function(){}]);`);
+    stats({
+      [LISTING_ROUTES[0]!]: ["listing.js", "layout-copy.js"],
+      [LISTING_ROUTES[1]!]: ["listing.js"],
+      [LISTING_ROUTES[2]!]: ["shared.js"],
+    });
+    route(SHOP_ROUTE, []);
+    route(EDITOR_ROUTE, [], [], ["editor.js"]);
+    chunk("editor.js", PUCK_JS);
+    expect(check()).toEqual([
+      expect.stringContaining(`${LISTING_ROUTES[0]} loads the listing's controls`),
+      expect.stringContaining(
+        `${LISTING_ROUTES[2]} loads the listing's controls (${LISTING_CONTROLS_MARKER}) from 0 chunks: update the marker`,
+      ),
+      expect.stringContaining("the listing's controls are built 2 times"),
+    ]);
+  });
+
+  it("fails without the bundle stats or a listing route in them", () => {
+    route(SHOP_ROUTE, []);
+    route(EDITOR_ROUTE, [], [], ["editor.js"]);
+    chunk("editor.js", PUCK_JS);
+    stats({ [LISTING_ROUTES[0]!]: ["listing.js"] });
+    expect(check()).toEqual([
+      expect.stringContaining(`no bundle stats for the listing route ${LISTING_ROUTES[1]}`),
+    ]);
+    rmSync(path.join(dist, "diagnostics"), { recursive: true });
+    expect(check()).toEqual([expect.stringContaining("route-bundle-stats.json does not exist")]);
   });
 
   it("fails without a build", () => {

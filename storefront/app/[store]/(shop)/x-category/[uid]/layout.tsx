@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { CategoryBlock } from "@/components/category/category-block";
-import { CategoryFramePlaceholder, CategoryHeader } from "@/components/category/category-header";
+import { CategoryHeader } from "@/components/category/category-header";
 import { FilterDrawer } from "@/components/listing/filter-drawer";
 import { FilterPanel } from "@/components/listing/filter-panel";
+// Not rendered here: imported so that this layout's browser modules are the same set as the views'
+// (the grid's placeholder holds it), and Turbopack builds the listing's controls into one chunk.
+// Without it the category routes got their own copy of them, apart from search's: measured, a cold
+// load of a category page, or of a page that fully prefetches one, downloaded about 6.3 KB more
+// script (#553, D-193). `check:bundles` names the split; the pages' byte budgets catch its cost.
+import "@/components/listing/filters-space";
 import { ListingCountAnnouncer, ListingStoreProvider } from "@/components/listing/listing-store";
 import { SortControl } from "@/components/listing/sort-control";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -23,6 +28,14 @@ import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
 import type { StoreContext } from "@/lib/store/request";
 import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 import { getStoreConfig } from "@/lib/store/server";
+
+// The frame (trail, header, CMS block, toolbar) is written in place in the static shell, with no
+// Suspense boundary around it: React writes a completed boundary over 500 bytes out of place, and
+// shows it only after its batched reveal, never without JavaScript (#553, D-193). Reading `params`
+// outside a boundary makes this a blocking route: a category not built in advance waits for its
+// render on its first request instead of showing a fallback; the warm-up lists the menu's categories
+// (every one after #553's follow-up), and the refine view renders per request.
+export const instant = false;
 
 // The layout the default and refine views share (spec 02, section 4): the category header, the
 // filter panel and the toolbar, from the cached default listing, so a filter change never remounts
@@ -146,23 +159,19 @@ async function CategoryFrame({
  * The page's column as the Category boards draw it: 1440 px at most, a 32 px gutter (16 px on
  * phones), 20 px above and 64 px below, its parts 20 px apart.
  */
-export default async function CategoryLayout({
+export default function CategoryLayout({
   params,
   count,
   children,
 }: LayoutProps<"/[store]/x-category/[uid]">) {
-  const t = translator(await storeLocale(await storeFromRootParams()));
   return (
     <main
       data-template="category"
       className="mx-auto flex w-full max-w-360 flex-col gap-5 px-4 pt-5 pb-16 md:px-8"
     >
-      {/* An unrendered category's whole page: its frame without the listing (D-123). */}
-      <Suspense fallback={<CategoryFramePlaceholder t={t} />}>
-        <CategoryFrame params={params} count={count}>
-          {children}
-        </CategoryFrame>
-      </Suspense>
+      <CategoryFrame params={params} count={count}>
+        {children}
+      </CategoryFrame>
     </main>
   );
 }
