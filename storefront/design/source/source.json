@@ -1,15 +1,15 @@
 {
   "designSystem": {
     "url": "https://claude.ai/artifact/3zwEq3x3M5E1gn4BaJ4LRf",
-    "version": "1797284963-53d3"
+    "version": "1797294129-1de3"
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797292291-a63d",
+    "version": "1797294130-4fcf",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-14T23:52:01.310Z",
+  "pulledAt": "2026-12-15T00:23:28.982Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -110,13 +110,13 @@
     "canvas/StatusPage.dc.html": "2d5a94c55de60c92b071ea2c900c0d60d563995186c4573607998f48c945f054",
     "canvas/Unavailable-mobile.dc.html": "4295155c8167c5da2f4e3dc7f07f4e3d4a7862afffc508fa1b8a2428de101237",
     "canvas/canvas.json": "0e4be93bc705ea2a566a66952569468a0260332dc1f98bc5ce85272185189c9a",
-    "canvas/ds/northloom/README.md": "a92c1437b78e0a5a5355f1f18b208daf549de0c634347dec826db6ec6072fbd3",
+    "canvas/ds/northloom/README.md": "7b7433f85a73a09dab82505b346febf914d63abfcb3f1755ca8c8e4fac45bdec",
     "canvas/ds/northloom/components/bundle.css": "96b6d85c75f1393c40fbd3c12b39a54a0dd1c1d9cffa78f74eb8a8bbf8a01f9d",
     "canvas/ds/northloom/components/bundle.js": "8ee06d67044738fbeb1871da2ee8ffad42787d4de6cf2e6a36bb635ea8429bc9",
     "canvas/ds/northloom/components/index.d.ts": "36af4c112cc4de020250f477e4459e18a771721dd47397fb0ac1c9e183d86a22",
-    "canvas/ds/northloom/tokens.json": "a3453dd1ed2ef0f2e714761e32cbcf8c8d97cbeb1c3638bc618b50949c8b7c4b",
+    "canvas/ds/northloom/tokens.json": "cd275b2a7a097c095f688fdb32bea6af1b4989106ba49a934a80f16c24075d9b",
     "canvas/nl-tokens.css": "768b1cbaef3f43c60aa6ad834e57737dbbb9c5f8ab648cc9f4dfa74ae805f9b2",
-    "design-system/README.md": "a92c1437b78e0a5a5355f1f18b208daf549de0c634347dec826db6ec6072fbd3",
+    "design-system/README.md": "7b7433f85a73a09dab82505b346febf914d63abfcb3f1755ca8c8e4fac45bdec",
     "design-system/components/Accordion/README.md": "5ab67c7aeca780b558a52decd69ed0826942ea0f28069ac31df2610cd79bd5de",
     "design-system/components/Badge/README.md": "482161fcab05afb801be20b20e94c065ceedaf15290257c37189b7274583a438",
     "design-system/components/Breadcrumbs/README.md": "be32694c4e926f2e6118a490801e236c1d8d0d722f6fb9671163c73d1fb333d7",
@@ -145,7 +145,7 @@
     "design-system/components/bundle.css": "96b6d85c75f1393c40fbd3c12b39a54a0dd1c1d9cffa78f74eb8a8bbf8a01f9d",
     "design-system/components/bundle.js": "8ee06d67044738fbeb1871da2ee8ffad42787d4de6cf2e6a36bb635ea8429bc9",
     "design-system/components/index.d.ts": "36af4c112cc4de020250f477e4459e18a771721dd47397fb0ac1c9e183d86a22",
-    "design-system/tokens.json": "a3453dd1ed2ef0f2e714761e32cbcf8c8d97cbeb1c3638bc618b50949c8b7c4b",
+    "design-system/tokens.json": "cd275b2a7a097c095f688fdb32bea6af1b4989106ba49a934a80f16c24075d9b",
     "runtime/dc-runtime.js": "c4929939a4fa0ff409afd395a75cd87a7a7412d26bf4cf34d7292a94c05ea482"
   }
 }
