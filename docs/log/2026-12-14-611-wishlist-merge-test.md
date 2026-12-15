@@ -4,9 +4,7 @@
 
 **The cause, traced.** The test injected `CustomerWishlistEntries` answers in a fixed order: two answers of `[SIMPLE]` (the heart's read and the merge's read), then three of `[SIMPLE, CONFIG]` (the reads after the merge). The fixture origin answers injections first in, first out, so any extra read before the merge shifted every answer by one. The merge's own read then got `[SIMPLE, CONFIG]`, found nothing to add, emptied the guest list and sent no add: exactly what CI saw.
 
-Logged at the fixture origin and in the browser (temporary logging, not committed), the extra reads come from the product page mounting its wishlist store more than once:
-- **The guest's page** mounted another store about 785 ms after it loaded, after the test had seen the first heart enabled and set the session cookie. That store's read ran signed in and spent the first `[SIMPLE]`.
-- **The page after the reload** logged React's hydration error #418 and rendered the provider again (two stores created, one mounted).
+Logged at the fixture origin and in the browser (temporary logging, not committed): the guest's page mounted another wishlist store about 785 ms after it loaded. That was after the test had seen the first heart enabled and set the session cookie, so that store's read ran signed in and spent the first `[SIMPLE]`. With the answers shifted by one, the merge's read got `[SIMPLE, CONFIG]`. One run of the instrumented build also logged React's hydration error #418 on the reloaded page. The clean build never showed it: 0 in 90 product-page loads, the merge test's exact flow among them (see below).
 
 The second hypothesis in #611 (the count read before the add arrives) is ruled out by the code: `mergeGuestWishlistNow` empties the guest list only after the merge action has answered, so by the time the test sees an empty list the add has been sent. Production is not affected: against real Magento an extra read returns the same list, and the merge reads Magento's current state.
 
@@ -21,6 +19,9 @@ The second hypothesis in #611 (the count read before the add arrives) is ruled o
 - The whole `wishlist.spec.ts`, and the full fixture-origin suite: `wishlist.spec.ts` 5 runs, 5 of 5 tests passing each time; the full fixture-origin suite once, 330 passed.
 - `check:local --commit` passes.
 
-**Later** (not filed: outside v1, `docs/V1.md`):
-- The product page logs React's hydration error #418 on the fixture origin, and the wishlist provider then renders again with a new store, which costs one more wishlist read for a signed-in customer.
-- The store's "one store for the page's life" (`components/wishlist/wishlist-product.tsx`) does not hold across such a re-render.
+**The hydration error, checked.** On the fixture-origin production build, without any logging added, no product page threw #418 in any of these:
+- `/e2e-simple`, `/e2e-config` and `/linen-wrap-dress`, as a guest and signed in, 8 loads and reloads each: 48 loads.
+- `/e2e-simple` and `/e2e-config` reloaded with a guest list kept, as a guest and signed in, 8 times each: 32.
+- The merge test's flow (guest page, the list kept, the session cookie, a reload) in 10 fresh contexts.
+
+`next dev` showed no hydration warning either, on the same three pages. So #418 was not reproduced without the temporary logging, and nothing here is filed.
