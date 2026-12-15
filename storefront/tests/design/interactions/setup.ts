@@ -48,9 +48,9 @@ function recorded(operation: string, file: string): Record<string, unknown> {
 /** Magento's refusal of a new choice it has no stock for (#547), as 2.4.9 words it. */
 const NO_STOCK = { code: "INSUFFICIENT_STOCK", message: "The requested qty is not available" };
 
-/** The Linen Wrap Dress's Sand and M (the demo catalogue's value UIDs). */
+/** The Linen Wrap Dress's Sand and S (the demo catalogue's value UIDs). */
 const SAND = "Y29uZmlndXJhYmxlLzkzLzc=";
-const SIZE_M = "Y29uZmlndXJhYmxlLzEzOC8zMg==";
+const SIZE_S = "Y29uZmlndXJhYmxlLzEzOC8zMQ==";
 
 /** The address the account boards draw. */
 const BOARD_EMAIL = "anna.berg@example.com";
@@ -151,13 +151,13 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await editor(page).locator("fieldset").first().waitFor();
     await page.mouse.move(0, 0);
   },
-  /** The dress's Sand in size M chosen in the open editor (#547). */
-  "edit-choose-sand-m": async (page) => {
+  /**
+   * The dress's Sand chosen in the open editor, in the line's size S (#547): in M, Black would show
+   * sold out (the demo's Black M), which the boards do not draw.
+   */
+  "edit-choose-sand": async (page) => {
     await editor(page)
       .getByRole("button", { name: /^Colour Sand/ })
-      .click();
-    await editor(page)
-      .getByRole("button", { name: /^Size M/ })
       .click();
     await editor(page)
       .getByRole("button", { name: "Save changes" })
@@ -200,8 +200,8 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
       : recorded("Cart", "8f4ccb9bf2047be2").cart;
     if (drawer) await injectData("Cart", { cartId }, { cart });
     for (const selected of [
-      [SAND, SIZE_M],
-      [SIZE_M, SAND],
+      [SAND, SIZE_S],
+      [SIZE_S, SAND],
     ]) {
       await injectData(
         "AddToCart",

@@ -3167,12 +3167,15 @@ const BOARD_EDITOR_PAGE = `${BOARD_CART_LINES} > ul > li:first-child [role="grou
 const PAGE_EDITOR_DRAWER = `${PAGE_CART_DRAWER} [data-slot="cart-line-editor"]`;
 const PAGE_EDITOR_PAGE = `${PAGE_CART_MAIN} [data-slot="cart-line-editor"]`;
 
-/** What each state has chosen: the line's own Olive S, else Sand M, or Black M (sold out). */
+/**
+ * What each state has chosen: the line's own Olive S ("Only 2 left" in the demo catalogue), Sand S,
+ * or Black M, the demo's one sold-out variant. Sand S, where M would mark Black sold out (Black M).
+ */
 const EDIT_CHOICE: Record<EditState, { colour: string; size: string; soldOut: boolean }> = {
   open: { colour: "Olive", size: "S", soldOut: false },
-  saving: { colour: "Sand", size: "M", soldOut: false },
+  saving: { colour: "Sand", size: "S", soldOut: false },
   unavailable: { colour: "Black", size: "M", soldOut: true },
-  error: { colour: "Sand", size: "M", soldOut: false },
+  error: { colour: "Sand", size: "S", soldOut: false },
 };
 
 function editorRegions(state: EditState, compact: boolean): Region[] {
@@ -3257,9 +3260,9 @@ function editorRegions(state: EditState, compact: boolean): Region[] {
 function editSetup(state: EditState): string[] {
   const choose = {
     open: [],
-    saving: ["edit-choose-sand-m", "edit-save-held"],
+    saving: ["edit-choose-sand", "edit-save-held"],
     unavailable: ["edit-choose-black-m"],
-    error: ["edit-choose-sand-m", "edit-save-refused"],
+    error: ["edit-choose-sand", "edit-save-refused"],
   }[state];
   return ["edit-first-line", ...choose];
 }
