@@ -17,6 +17,7 @@ import { ACCEPTANCE_TREE } from "@/tests/fixtures/cms/acceptance-tree";
 // page" box's links are the text link primitive, with its 2 px hover line and pointer (#537).
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({}) }));
