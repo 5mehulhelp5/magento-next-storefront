@@ -183,6 +183,9 @@ function ConfigurableEditor({
   onClose: () => void;
 }) {
   const t = useTranslator();
+  // The option the shopper chose last: a sold-out choice is named by it ("Size M is sold out in
+  // Black"), whatever Magento's order of the options.
+  const [lastChosen, setLastChosen] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(() =>
     initialSelection(options, line.choice),
   );
@@ -213,7 +216,9 @@ function ConfigurableEditor({
       ? { kind: "configurable", sku: product.sku, selected }
       : null;
   const blocked =
-    variant && variantStock && !variantStock.inStock ? soldOutMessage(options, selection, t) : null;
+    variant && variantStock && !variantStock.inStock
+      ? soldOutMessage(options, selection, lastChosen, t)
+      : null;
   const price = variant
     ? (product.prices?.variants.find((entry) => entry.sku === variant.sku)?.final ?? null)
     : null;
@@ -230,7 +235,10 @@ function ConfigurableEditor({
             selection={selection}
             soldOut={soldOut}
             stock={stock}
-            onChoose={(code, id) => setSelection((current) => choose(options, current, code, id))}
+            onChoose={(code, id) => {
+              setLastChosen(code);
+              setSelection((current) => choose(options, current, code, id));
+            }}
           />
         </div>
       }
@@ -243,21 +251,22 @@ function ConfigurableEditor({
 }
 
 /**
- * "Size L is sold out in Sand. Choose another size or colour.": the last option of the choice
- * with the values of the others, as the boards say it.
+ * "Size M is sold out in Black. Choose another size or colour.": the option chosen last (else the
+ * last of Magento's) with the values of the others, as the boards say it.
  */
 function soldOutMessage(
   options: ConfigurableOptions,
   selection: Selection,
+  lastChosen: string | null,
   t: ClientTranslate,
 ): string {
   const chosen = options.options.flatMap((option) => {
     const value = option.values.find((v) => v.id === selection[option.code]);
-    return value ? [{ option: option.label, value: value.label }] : [];
+    return value ? [{ code: option.code, option: option.label, value: value.label }] : [];
   });
-  const last = chosen.at(-1);
+  const last = chosen.find((entry) => entry.code === lastChosen) ?? chosen.at(-1);
   if (!last) return "";
-  const others = chosen.slice(0, -1);
+  const others = chosen.filter((entry) => entry !== last);
   const names = [last, ...others.toReversed()].map((entry) => entry.option.toLocaleLowerCase());
   const values = {
     option: last.option,
