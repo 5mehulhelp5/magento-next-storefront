@@ -6,7 +6,7 @@
 
 Logged at the fixture origin and in the browser (temporary logging, not committed): the guest's page mounted another wishlist store about 785 ms after it loaded. That was after the test had seen the first heart enabled and set the session cookie, so that store's read ran signed in and spent the first `[SIMPLE]`. With the answers shifted by one, the merge's read got `[SIMPLE, CONFIG]`. One run of the instrumented build also logged React's hydration error #418 on the reloaded page. The clean build never showed it: 0 in 90 product-page loads, the merge test's exact flow among them (see below).
 
-The second hypothesis in #611 (the count read before the add arrives) is ruled out by the code: `mergeGuestWishlistNow` empties the guest list only after the merge action has answered, so by the time the test sees an empty list the add has been sent. Production is not affected: against real Magento an extra read returns the same list, and the merge reads Magento's current state.
+The second hypothesis in #611 (the count read before the add arrives) is ruled out by the code: `mergeGuestWishlistNow` empties the guest list only after the merge action has answered, so by the time the test sees an empty list the add has been sent. An extra read on its own does no harm against real Magento: it returns the same list, and a merge reads Magento's current state. Two merges that overlap would both add the same products, though, and nothing stopped that. It is #616: not reproduced in 40 ordinary signed-in loads, and fixed in its own pull request.
 
 **The fix (the test only).**
 - **No guest page left behind:** the guest's page is closed before the session cookie is set, and the signed-in visit is a new page, so no guest-page store can read as the customer.
