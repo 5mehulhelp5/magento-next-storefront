@@ -65,6 +65,10 @@
   --text-2xl--line-height: 2.375rem;
   --text-3xl: 2.75rem;
   --text-3xl--line-height: 3rem;
+  --text-display-sm: 2.5rem;
+  --text-display-sm--line-height: 2.75rem;
+  --text-display: 4rem;
+  --text-display--line-height: 4rem;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* design:tokens end type-scale */
   --default-transition-duration: var(--duration-fast);
