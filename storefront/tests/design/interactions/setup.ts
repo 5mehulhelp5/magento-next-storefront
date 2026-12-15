@@ -174,6 +174,9 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
       .getByRole("button", { name: /^Size M/ })
       .click();
     await editor(page).getByRole("alert").waitFor();
+    // A click on the legend moves the browser's Tab starting point off Size M, back before the
+    // editor's controls, as the board's Tab order check starts from the region's first control.
+    await editor(page).locator("legend").first().click();
     await page.mouse.move(0, 0);
   },
   /** Save pressed, the change held unanswered, so the line and the totals read "Updating…" (#547). */
