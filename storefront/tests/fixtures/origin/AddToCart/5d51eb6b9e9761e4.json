@@ -12,7 +12,7 @@
       }
     ]
   },
-  "documentHash": "769f84e5039d8c8c",
+  "documentHash": "44d8da3b5079b46f",
   "response": {
     "data": {
       "addProductsToCart": {
@@ -45,9 +45,11 @@
                 },
                 "bundle_options": [
                   {
+                    "uid": "YnVuZGxlLzc=",
                     "label": "Part",
                     "values": [
                       {
+                        "uid": "YnVuZGxlLzcvMTUvMQ==",
                         "label": "E2E Part B",
                         "quantity": 1
                       }
