@@ -74,12 +74,7 @@ beforeEach(() => {
 
 describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
   it("sends one request at a time, then only the last quantity, and ends on it", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     const first = deferred<CartActionResult>();
     actions.updateLine
@@ -105,12 +100,7 @@ describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
   });
 
   it("rolls the line back with Magento's message when it refuses the quantity", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     actions.updateLine.mockResolvedValue(
       ok(cart({ ...line("A", 1), errors: ["Not enough items for sale"] })),
@@ -125,12 +115,7 @@ describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
   });
 
   it("rolls back with the general message when the action fails", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     actions.updateLine.mockRejectedValue(new Error("network"));
     store.setQuantity("A", 2);
@@ -141,12 +126,7 @@ describe("setQuantity: five quick clicks (spec 05 check 7)", () => {
 
 describe("add (D-087)", () => {
   it("opens the drawer at once with the line in it, then takes Magento's line", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     const answer = deferred<CartActionResult>();
     actions.addToCart.mockReturnValue(answer.promise);
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 2 }, product);
@@ -168,12 +148,7 @@ describe("add (D-087)", () => {
   });
 
   it("raises the line already in the cart instead of drawing a new one", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -182,12 +157,7 @@ describe("add (D-087)", () => {
   });
 
   it("drops the optimistic line and keeps Magento's message when it refuses the add", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1, "OTHER")), 0);
     actions.addToCart.mockResolvedValue({
       ok: false,
@@ -206,12 +176,7 @@ const BUY_BOX = { waitForCart: true };
 
 describe("the page's own read of the cart (#584)", () => {
   it("opens the drawer with the cart's lines when the read answered before the add", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     store.know(cart(line("A", 1, "OTHER")), 0);
     expect(store.get()).toMatchObject({ reading: false, open: false });
@@ -226,12 +191,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("holds the drawer for an add pressed while the read is on its way, then opens it with the cart", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
@@ -243,12 +203,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("raises the line the read found for an add pressed while it was on its way", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
@@ -259,12 +214,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("opens the drawer without the cart when the read failed", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
@@ -273,12 +223,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("opens the drawer on the add's answer when the read never answered", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockResolvedValue(ok(cart(line("A", 1))));
     await store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
@@ -289,12 +234,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("does not reopen, when the read answers, a drawer the shopper closed (#609)", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     // A cart view's read seeded the store before the page's own read answered.
     store.seed(cart(line("A", 1, "OTHER")), 0);
     store.startReading();
@@ -307,12 +247,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("opens the drawer at once for an add that does not wait for the cart (the wishlist's)", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -320,12 +255,7 @@ describe("the page's own read of the cart (#584)", () => {
   });
 
   it("does not open a drawer the shopper closed while the add was on its way", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.startReading();
     store.know(cart(), 0);
     const answer = deferred<CartActionResult>();
@@ -348,12 +278,7 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
   };
 
   it("marks the line that grew, with the cart known before the add", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("B", 1, "OTHER"), line("A", 1, "E2E-BUNDLE")), 0);
     actions.addToCart.mockResolvedValue(
       ok(cart(line("B", 1, "OTHER"), line("A", 2, "E2E-BUNDLE"))),
@@ -363,12 +288,7 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
   });
 
   it("marks a line of the SKU added, not the newest, when the cart was not read before (#447)", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     // Magento merged the set into its older line; another product's line is newer.
     actions.addToCart.mockResolvedValue(
       ok(cart(line("B", 1, "OTHER"), line("A", 2, "E2E-BUNDLE"))),
@@ -378,24 +298,14 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
   });
 
   it("marks a grouped product's child, and no line when none of its SKUs is there", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     const grouped = { kind: "grouped" as const, children: [{ sku: "E2E-PART-A", quantity: 2 }] };
     actions.addToCart.mockResolvedValue(
       ok(cart(line("B", 1, "OTHER"), line("A", 2, "E2E-PART-A"))),
     );
     await store.add(grouped, { ...product, sku: "E2E-GROUPED" });
     expect(store.get().added).toMatchObject({ ok: true, line: "A" });
-    const other = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const other = createCartStore({ unavailable: "Try again" });
     actions.addToCart.mockResolvedValue(ok(cart(line("B", 1, "OTHER"))));
     await other.add(grouped, { ...product, sku: "E2E-GROUPED" });
     expect(other.get().added).toMatchObject({ ok: true, line: null });
@@ -405,10 +315,7 @@ describe("the added line of a bundle, grouped or downloadable product (D-144)", 
 describe("an expired session (P5-3, spec 05 check 5)", () => {
   it("sends the browser to sign-in once an action answers `expired`, and back afterwards", async () => {
     const onExpired = vi.fn();
-    const store = createCartStore(
-      { unavailable: "Try again", kept: "Kept", raised: "Raised", stale: "Stale" },
-      onExpired,
-    );
+    const store = createCartStore({ unavailable: "Try again" }, onExpired);
     store.seed(cart(line("a", 1)), 0);
     actions.updateLine.mockResolvedValue({
       ok: false,
@@ -422,10 +329,7 @@ describe("an expired session (P5-3, spec 05 check 5)", () => {
   });
 
   it("shows no failure for a change the expired session stopped", async () => {
-    const store = createCartStore(
-      { unavailable: "Try again", kept: "Kept", raised: "Raised", stale: "Stale" },
-      vi.fn(),
-    );
+    const store = createCartStore({ unavailable: "Try again" }, vi.fn());
     store.seed(cart(line("a", 1)), 0);
     const expired = { ok: false, reason: "expired", cart: cart(), errors: [] } as const;
     actions.removeLine.mockResolvedValue(expired);
@@ -450,10 +354,7 @@ describe("an expired session (P5-3, spec 05 check 5)", () => {
 
   it("does not for any other refusal", async () => {
     const onExpired = vi.fn();
-    const store = createCartStore(
-      { unavailable: "Try again", kept: "Kept", raised: "Raised", stale: "Stale" },
-      onExpired,
-    );
+    const store = createCartStore({ unavailable: "Try again" }, onExpired);
     store.seed(cart(line("a", 1)), 0);
     actions.updateLine.mockResolvedValue({
       ok: false,
@@ -469,12 +370,7 @@ describe("an expired session (P5-3, spec 05 check 5)", () => {
 
 describe("totals", () => {
   it("read as updating while any change is on its way, and not otherwise", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     expect(isUpdating(store.get())).toBe(false);
     const answer = deferred<CartActionResult>();
@@ -488,12 +384,7 @@ describe("totals", () => {
   });
 
   it("are not replaced by a server read while a change is on its way", () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     actions.updateLine.mockReturnValue(new Promise(() => {}));
     store.setQuantity("A", 2);
@@ -504,12 +395,7 @@ describe("totals", () => {
 
 describe("review round (#336)", () => {
   it("does not let an older cart view's read replace a newer answer (Back to /cart)", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     // The cart page was rendered with one line; its read is taken in.
     const read = cart(line("A", 1));
     const seen = store.get().answers;
@@ -527,12 +413,7 @@ describe("review round (#336)", () => {
   });
 
   it("locks a line while an add raises it, so its quantity is not counted twice", () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 2)), 0);
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -545,12 +426,7 @@ describe("review round (#336)", () => {
   });
 
   it("ignores a second add while the first is on its way, keeping the first's pending line", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     const first = deferred<CartActionResult>();
     actions.addToCart.mockReturnValueOnce(first.promise);
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
@@ -563,12 +439,7 @@ describe("review round (#336)", () => {
   });
 
   it("keeps the cart unknown (not empty) when the first add on a page fails", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     actions.addToCart.mockResolvedValue({
       ok: false,
       reason: "unavailable",
@@ -583,38 +454,19 @@ describe("review round (#336)", () => {
   });
 
   it("counts an add on its way on the request's count before the page knows the cart", () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     actions.addToCart.mockReturnValue(new Promise(() => {}));
     void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 2 }, product);
     expect(viewCount(store.get(), 3)).toBe(5);
     // Neither Magento's count nor the one the browser read: the add on its way alone (D-112).
     expect(viewCount(store.get())).toBe(2);
-    expect(
-      viewCount(
-        createCartStore({
-          unavailable: "Try again",
-          kept: "Kept",
-          raised: "Raised",
-          stale: "Stale",
-        }).get(),
-      ),
-    ).toBeNull();
+    expect(viewCount(createCartStore({ unavailable: "Try again" }).get())).toBeNull();
   });
 });
 
 describe("applyCoupon (D-121)", () => {
   it("answers Magento's message for a refused code and null for an applied one", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     actions.applyCoupon.mockResolvedValueOnce({
       ok: false,
@@ -629,12 +481,7 @@ describe("applyCoupon (D-121)", () => {
   });
 
   it("clears its pending state when the bot check throws before the request (#346)", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("A", 1)), 0);
     const refusal = await store.applyCoupon("E2E10", () => {
       throw new Error("botid failed to load");
@@ -648,18 +495,17 @@ describe("applyCoupon (D-121)", () => {
 
 describe("change: a line's new options (#547)", () => {
   const CHOICE: LineChoiceInput = { kind: "configurable", sku: "DRESS", selected: ["sand", "m"] };
+  // The editor's request and its note for the old line (`line-editor.tsx`).
+  const send = () => actions.changeLine({ line: "old", choice: CHOICE });
+  const note = (result: CartActionResult) =>
+    !result.ok && result.reason === "kept" ? "Kept" : null;
 
   it("shows the line and the totals updating, then the new line highlighted", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("old", 2, "DRESS", "DRESS-OLIVE-S")), 0);
     const answer = deferred<CartActionResult>();
     actions.changeLine.mockReturnValue(answer.promise);
-    const done = store.change("old", CHOICE);
+    const done = store.change("old", send, note);
     expect(actions.changeLine).toHaveBeenCalledWith({ line: "old", choice: CHOICE });
     expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: true, locked: false });
     // Its quantity and Remove wait for the change, which replaces the line.
@@ -677,12 +523,7 @@ describe("change: a line's new options (#547)", () => {
   });
 
   it("answers Magento's message and keeps the line when the change is refused", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     const before = cart(line("old", 2, "DRESS", "DRESS-OLIVE-S"));
     store.seed(before, 0);
     actions.changeLine.mockResolvedValue({
@@ -691,17 +532,14 @@ describe("change: a line's new options (#547)", () => {
       cart: before,
       errors: ["The requested qty is not available"],
     });
-    await expect(store.change("old", CHOICE)).resolves.toBe("The requested qty is not available");
+    await expect(store.change("old", send, note)).resolves.toMatchObject({
+      errors: ["The requested qty is not available"],
+    });
     expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: false, failure: null });
   });
 
   it("closes the editor and marks the old line when the cart kept both", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("old", 2, "DRESS", "DRESS-OLIVE-S")), 0);
     actions.changeLine.mockResolvedValue({
       ok: false,
@@ -709,7 +547,7 @@ describe("change: a line's new options (#547)", () => {
       cart: cart(line("new", 2, "DRESS", "DRESS-SAND-M"), line("old", 2, "DRESS", "DRESS-OLIVE-S")),
       errors: [],
     });
-    await expect(store.change("old", CHOICE)).resolves.toBeNull();
+    await expect(store.change("old", send, note)).resolves.toBeNull();
     const lines = viewLines(store.get());
     expect(lines.map((entry) => [entry.uid, entry.failure])).toEqual([
       ["new", null],
@@ -717,27 +555,17 @@ describe("change: a line's new options (#547)", () => {
     ]);
   });
 
-  it("answers the store's message when Magento cannot be reached", async () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+  it("answers a refusal with no message when Magento cannot be reached", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
     store.seed(cart(line("old", 1)), 0);
     actions.changeLine.mockRejectedValue(new Error("network"));
-    await expect(store.change("old", CHOICE)).resolves.toBe("Try again");
+    await expect(store.change("old", send, note)).resolves.toMatchObject({ ok: false, errors: [] });
   });
 });
 
 describe("setEditing (#547)", () => {
   it("keeps one line's editor open, and closing the drawer closes the drawer's", () => {
-    const store = createCartStore({
-      unavailable: "Try again",
-      kept: "Kept",
-      raised: "Raised",
-      stale: "Stale",
-    });
+    const store = createCartStore({ unavailable: "Try again" });
     store.setEditing({ line: "a", compact: true });
     store.setEditing({ line: "b", compact: true });
     expect(store.get().editing).toEqual({ line: "b", compact: true });

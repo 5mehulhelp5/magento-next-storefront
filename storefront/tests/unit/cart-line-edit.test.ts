@@ -1,12 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { customOptionUpdates } from "@/lib/cart/input";
-import {
-  initialBundleChoice,
-  initialSelection,
-  lineEditing,
-  sameChoice,
-} from "@/lib/cart/line-edit";
+import { initialBundleChoice, initialSelection, sameChoice } from "@/lib/cart/line-edit";
+import { lineEditing } from "@/lib/cart/line-editing";
 import { NO_CHOICE } from "@/lib/cart/types";
 import type { CartLine } from "@/lib/cart/types";
 import type { BundleOptions, ConfigurableOptions } from "@/lib/catalog/types";

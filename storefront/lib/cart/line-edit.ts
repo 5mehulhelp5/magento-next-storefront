@@ -3,28 +3,12 @@ import type { BundleOptions, ConfigurableOptions } from "@/lib/catalog/types";
 import type { Selection } from "@/lib/catalog/variant-selection";
 
 import type { LineChoiceInput } from "./input";
-import type { CartLine, LineChoice } from "./types";
+import type { LineChoice } from "./types";
 
 // A cart line's editor (#547): where it starts from the line's choice, by Magento's UIDs, and
-// whether what the shopper chose differs from it. Pure, for the line editor and its tests.
-
-/** Whether a line has options to edit, and where: a bundle's are edited on the cart page only. */
-export function lineEditing(line: CartLine, compact: boolean): "editor" | "product" | null {
-  switch (line.kind) {
-    case "configurable":
-      return "editor";
-    case "downloadable":
-      // Links bought one by one, or custom options: else every link comes with it (#618's review).
-      return line.choice.links.length > 0 || Object.keys(line.choice.custom).length > 0
-        ? "editor"
-        : null;
-    case "bundle":
-      return compact ? "product" : "editor";
-    case "simple":
-      // A simple line has only its custom options to edit, and the line names only those it holds.
-      return Object.keys(line.choice.custom).length > 0 ? "editor" : null;
-  }
-}
+// whether what the shopper chose differs from it. Pure, for the line editor and its tests; only the
+// lazy editor imports it, so the cart's first load carries none of it (whether a line has an editor
+// is `line-editing.ts`).
 
 /** A configurable line's values as the option picker's selection, by attribute code. */
 export function initialSelection(options: ConfigurableOptions, choice: LineChoice): Selection {

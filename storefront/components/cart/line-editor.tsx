@@ -1,5 +1,5 @@
 import { CircleAlertIcon } from "lucide-react";
-import { use, useMemo, useState, useTransition } from "react";
+import { Suspense, use, useMemo, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useCart } from "@/components/cart/cart-provider";
@@ -17,10 +17,11 @@ import {
   useChoice,
 } from "@/components/product/purchase-choice";
 import { ProductSelectionProvider, PublishStock } from "@/components/product/product-selection";
-import { StockBadge } from "@/components/product/stock-badge";
+import { StockBadge } from "@/components/product/buy-box-view";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Spinner } from "@/components/ui/spinner";
+import { changeLine, loadLineEditor } from "@/lib/cart/action";
 import type { LineEditorData } from "@/lib/cart/action";
 import type { ViewLine } from "@/lib/cart/browser";
 import { bundleItem, downloadableItem } from "@/lib/cart/buy-item";
@@ -53,15 +54,36 @@ import type { ClientTranslate } from "@/lib/i18n/translate";
 type Props = {
   readonly line: ViewLine;
   readonly compact: boolean;
-  /** The line's product, read when Edit was pressed; null when it could not be read. */
-  readonly data: Promise<LineEditorData | null>;
   readonly onClose: () => void;
 };
 
 const NO_CUSTOM: CustomOptionsInput = { selected: [], entered: [] };
 const SOLD_OUT: StockState = { inStock: false, onlyLeft: null };
 
-export default function LineEditor({ line, compact, data, onClose }: Props) {
+/**
+ * The editor of one opening: it mounts when Edit is pressed and reads the line's product once,
+ * here rather than in the line, so the cart's first load carries none of the read either.
+ */
+export default function LineEditor({ line, compact, onClose }: Props) {
+  const [data] = useState(() => loadLineEditor({ urlKey: line.urlKey }).catch(() => null));
+  return (
+    // Nothing until the product's options arrive: no board draws a frame without them, and the
+    // read is a cached one.
+    <Suspense fallback={null}>
+      <LoadedEditor line={line} compact={compact} data={data} onClose={onClose} />
+    </Suspense>
+  );
+}
+
+function LoadedEditor({
+  line,
+  compact,
+  data,
+  onClose,
+}: Props & {
+  /** The line's product; null when it could not be read. */
+  readonly data: Promise<LineEditorData | null>;
+}) {
   const t = useTranslator();
   const product = use(data);
   if (!product) {
@@ -434,13 +456,30 @@ function Editor({
     const choice = withCustom(own, options.input);
     setFailure(null);
     startSaving(async () => {
-      const message = await store.change(line.uid, choice);
-      if (message === null) onClose();
+      const result = await store.change(
+        line.uid,
+        () => changeLine({ line: line.uid, choice }),
+        (answer) =>
+          answer.ok
+            ? null
+            : answer.reason === "kept"
+              ? t("cart.kept")
+              : answer.reason === "raised"
+                ? t("cart.raised")
+                : null,
+      );
+      if (result === null) {
+        onClose();
+        return;
+      }
+      const message =
+        !result.ok && result.reason === "stale"
+          ? t("cart.stale")
+          : (result.errors[0] ?? t("cart.unavailable"));
       // Magento's sentence, ended as the boards end it, then ours.
-      else
-        setFailure(
-          t("cart.lineUnchanged", { message: /[.!?]$/.test(message) ? message : `${message}.` }),
-        );
+      setFailure(
+        t("cart.lineUnchanged", { message: /[.!?]$/.test(message) ? message : `${message}.` }),
+      );
     });
   };
   const stateBadge = stock && (

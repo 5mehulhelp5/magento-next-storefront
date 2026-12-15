@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlertIcon } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 
 import { useCart, useCartSnapshot } from "@/components/cart/cart-provider";
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
@@ -11,10 +11,8 @@ import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Spinner } from "@/components/ui/spinner";
-import { loadLineEditor } from "@/lib/cart/action";
-import type { LineEditorData } from "@/lib/cart/action";
 import type { ViewLine } from "@/lib/cart/browser";
-import { lineEditing } from "@/lib/cart/line-edit";
+import { lineEditing } from "@/lib/cart/line-editing";
 import { MAX_LINE_QUANTITY } from "@/lib/cart/types";
 import { formatMoney } from "@/lib/format/money";
 import type { MoneyFormat } from "@/lib/format/money";
@@ -39,25 +37,16 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
   const href = line.urlKey ? `/${line.urlKey}` : null;
   const editable = line.optimistic || !line.urlKey ? null : lineEditing(line, compact);
   const open = editable === "editor" && editing?.line === line.uid && editing.compact === compact;
-  // The line's product, read once per opening: the editor suspends on it.
-  const [data, setData] = useState<Promise<LineEditorData | null> | null>(null);
-  const toggle = () => {
-    if (open) {
-      store.setEditing(null);
-      return;
-    }
-    setData(loadLineEditor({ urlKey: line.urlKey }).catch(() => null));
-    store.setEditing({ line: line.uid, compact });
-  };
+  const toggle = () => store.setEditing(open ? null : { line: line.uid, compact });
   // Only this line's editor: another line's may have opened while this one saved.
   const close = () => {
     if (store.get().editing?.line === line.uid) store.setEditing(null);
   };
-  const editor = open && data && (
-    // Nothing until the editor's code and the product's options arrive: no board draws a frame
-    // without them, and the read is a cached one.
+  const editor = open && (
+    // Nothing until the editor's code arrives (it then reads the product): no board draws a frame
+    // without them.
     <Suspense fallback={null}>
-      <LineEditor line={line} compact={compact} data={data} onClose={close} />
+      <LineEditor line={line} compact={compact} onClose={close} />
     </Suspense>
   );
   const editControl =

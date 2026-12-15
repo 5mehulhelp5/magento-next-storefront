@@ -1,13 +1,6 @@
-import {
-  addToCart,
-  applyCoupon,
-  changeLine,
-  removeCoupon,
-  removeLine,
-  updateLine,
-} from "@/lib/cart/action";
+import { addToCart, applyCoupon, removeCoupon, removeLine, updateLine } from "@/lib/cart/action";
 import { addedQuantity, raisesLine } from "@/lib/cart/buy-item";
-import type { AddToCartInput, LineChoiceInput } from "@/lib/cart/input";
+import type { AddToCartInput } from "@/lib/cart/input";
 import { EMPTY_CART_SUMMARY, NO_CHOICE } from "@/lib/cart/types";
 import type { AddedProduct, Cart, CartActionResult, CartLine, CartSummary } from "@/lib/cart/types";
 
@@ -84,12 +77,6 @@ export type CartSnapshot = {
 export type CartMessages = {
   /** Shown when Magento could not be reached or answered without a message. */
   readonly unavailable: string;
-  /** Shown on a line whose new choice was added while the line itself could not be removed. */
-  readonly kept: string;
-  /** Shown on a line whose quantity a change raised and could not put back. */
-  readonly raised: string;
-  /** Shown in a line's editor when the line's product no longer has the editor's options. */
-  readonly stale: string;
 };
 
 /**
@@ -469,36 +456,30 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
     },
 
     /**
-     * Changes a line's options (#547). The line and the totals read "Updating…" meanwhile, and the
-     * line takes no other change. Answers null when the change is made, else the message for the
-     * line's editor, which stays open with the shopper's choice. A change Magento made by adding
-     * the new choice while the old line stayed (`kept`) is made: the editor closes and the old line
-     * says so. The new line is highlighted until the next change.
+     * Changes a line's options (#547): `send` is the line editor's request, so the cart's first
+     * load carries none of it. The line and the totals read "Updating…" meanwhile, and the line
+     * takes no other change. Answers null when the change is made (`kept` and `raised` are: the
+     * new line is there) or the session ended, else the result, for the editor's message; `note`
+     * gives the old line's message for the answer. The new line is highlighted until the next
+     * change.
      */
-    async change(uid: string, choice: LineChoiceInput): Promise<string | null> {
+    async change(
+      uid: string,
+      send: () => Promise<CartActionResult>,
+      note: (result: CartActionResult) => string | null,
+    ): Promise<CartActionResult | null> {
       if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return null;
       const before = new Set((snapshot.cart?.lines ?? []).map((line) => line.uid));
       patchLine(uid, { changing: true, failure: null });
       set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
-      const result = await settle(changeLine({ line: uid, choice }));
+      const result = await settle(send());
       confirm(result);
       if (expired(result)) return null;
       const made = result.ok || result.reason === "kept" || result.reason === "raised";
       const fresh = made ? result.cart?.lines.find((line) => !before.has(line.uid)) : undefined;
-      if (snapshot.lines[uid]) {
-        patchLine(uid, {
-          changing: false,
-          failure:
-            !result.ok && result.reason === "kept"
-              ? messages.kept
-              : !result.ok && result.reason === "raised"
-                ? messages.raised
-                : null,
-        });
-      }
+      if (snapshot.lines[uid]) patchLine(uid, { changing: false, failure: note(result) });
       if (fresh) set({ ...snapshot, changed: fresh.uid });
-      if (!result.ok && result.reason === "stale") return messages.stale;
-      return made ? null : failureOf(result);
+      return made ? null : result;
     },
 
     /**
