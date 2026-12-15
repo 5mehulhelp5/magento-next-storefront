@@ -76,6 +76,7 @@ Every pair below is checked the way `tests/unit/design-tokens.test.ts` checks it
 
 - Set the interface and body in **Archivo** (variable, weight and width axes). Body text is `text-sm` (14/20).
 - Set headings in the same family, narrower and heavier: the `heading` utility applies `heading-stretch` (82 %) and `heading-weight` (700). Pair it with a `text-*` size (`heading` + `text-2xl` for a product name). No second display family.
+- One display step above the scale, `text-display` (64/64) from md and `text-display-sm` (40/44) on phones, for the Hero's title when its words sit in a panel over its photo (the overlay layout). Nothing else uses it, and a page has at most one; every other title stays on `text-3xl` and below.
 - Set digits and codes in **JetBrains Mono** with tabular figures: prices, SKUs, sizes, quantities, spec values, counts. Use `figure-xs`, `figure-sm`, `figure-lg` and `figure-xl`; never set running text in the mono face.
 - A locale whose script these families lack sets `--font-locale-sans` and `--font-locale-mono`; components do not change.
 - Let headings balance (`text-wrap: balance`) and let labels wrap (`wrap-label`); never truncate a product name.
