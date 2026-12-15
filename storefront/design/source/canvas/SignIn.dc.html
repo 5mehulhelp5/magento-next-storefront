@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sign in or create an account</title>
+<title>Account · desktop · sign in, error</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="nl-tokens.css">
 <link rel="stylesheet" href="ds/northloom/components/bundle.css">
@@ -14,53 +14,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap">
 <style>body{margin:0}</style>
 </helmet>
-<div class="wf {{notesClass}}" data-theme="{{theme}}" style="width: 100%; min-height: 100%; background: var(--background); color: var(--foreground);">
-<dc-import name="Header" notes="{{notes}}" hint-size="100%,100px"></dc-import>
-<main class="wf-page" style="display: flex; flex-direction: column; gap: 24px; padding-block: 40px 64px; max-width: 1040px;">
-<h1 class="heading h-page" style="margin: 0; font-size: 44px; line-height: 48px;">Your account</h1>
-<div class="cols-2" style="gap: 24px; align-items: start;">
-
-<section aria-labelledby="signin-title" style="display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--border); background: var(--card);">
-<h2 id="signin-title" class="heading" style="margin: 0; font-size: 24px; line-height: 30px;">Sign in</h2>
-<div role="alert" style="display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--destructive) 10%, var(--card)); color: var(--destructive); font-size: 13px; line-height: 18px;">
-<x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert"></x-import><span>The email or password is not correct. Check them and try again.</span>
-</div>
-<x-import component-from-global-scope="NorthLoom.Field" id="si-email" label="Email"><x-import component-from-global-scope="NorthLoom.Input" type="email" default-value="anna.berg@example.com" style="max-width: none;"></x-import></x-import>
-<x-import component-from-global-scope="NorthLoom.Field" id="si-pass" label="Password"><x-import component-from-global-scope="NorthLoom.Input" type="password" default-value="xxxxxxxxxx" style="max-width: none;"></x-import></x-import>
-<a href="#" class="wf-link" style="font-size: 13px;">Forgot your password?</a>
-<x-import component-from-global-scope="NorthLoom.Button" size="lg">Sign in</x-import>
-<span class="wf-tag">Bot check runs in the action, invisible unless it challenges (BotID or Turnstile, P4-1)</span>
-</section>
-
-<section aria-labelledby="reg-title" style="display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--border);">
-<h2 id="reg-title" class="heading" style="margin: 0; font-size: 24px; line-height: 30px;">Create an account</h2>
-<p class="wf-muted" style="margin: 0;">Follow your orders, save addresses and check out faster.</p>
-<div class="cols-2" style="gap: 12px;">
-<x-import component-from-global-scope="NorthLoom.Field" id="r-fn" label="First name"><x-import component-from-global-scope="NorthLoom.Input"></x-import></x-import>
-<x-import component-from-global-scope="NorthLoom.Field" id="r-ln" label="Last name"><x-import component-from-global-scope="NorthLoom.Input"></x-import></x-import>
-</div>
-<x-import component-from-global-scope="NorthLoom.Field" id="r-email" label="Email"><x-import component-from-global-scope="NorthLoom.Input" type="email" style="max-width: none;"></x-import></x-import>
-<x-import component-from-global-scope="NorthLoom.Field" id="r-pass" label="Password" description="At least 8 characters, with three of: lower case, upper case, digits, symbols."><x-import component-from-global-scope="NorthLoom.Input" type="password" style="max-width: none;"></x-import></x-import>
-<x-import component-from-global-scope="NorthLoom.Checkbox" label="Email me about new arrivals and offers"></x-import>
-<x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="secondary">Create account</x-import>
-<span class="wf-tag">Password rule text from Magento's configuration; with confirmation on, "Check your email" replaces sign-in</span>
-</section>
-</div>
-
-<section style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 16px 20px; border: 1px solid var(--border);">
-<x-import component-from-global-scope="NorthLoom.Icon" name="search"></x-import>
-<p style="margin: 0; flex: 1 1 280px;"><span style="font-weight: 500;">Ordered as a guest?</span> <span class="wf-muted">Find your order with its number, your email and your last name.</span></p>
-<x-import component-from-global-scope="NorthLoom.Button" variant="outline">Find a guest order</x-import>
-</section>
-</main>
-<dc-import name="Footer" notes="{{notes}}" hint-size="100%,400px"></dc-import>
+<div class="wf" data-theme="{{theme}}" style="width: 1440px; height: 1233px; overflow: hidden; background: var(--background);">
+<dc-import name="AuthCard" theme="{{theme}}" notes="{{notes}}" page="signin" state="error" hint-size="1440px,1233px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1350}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1233}}'>
 class Component extends DCLogic {
   renderVals() {
-    const notes = this.props.notes ?? true;
-    return { theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes' };
+    return { theme: this.props.theme ?? 'light', notes: this.props.notes ?? true };
   }
 }
 </script>
