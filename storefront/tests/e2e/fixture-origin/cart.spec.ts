@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
@@ -194,4 +194,145 @@ test("removing the last line leaves the empty drawer", async ({ page }) => {
   await expect(drawer(page).locator('[data-slot="cart-drawer-empty"]')).toBeVisible();
   await expect(drawer(page).getByRole("heading", { name: en.cart.empty })).toBeVisible();
   await expect(drawer(page).locator('[data-slot="cart-drawer-count"]')).toHaveText("0 items");
+});
+
+/** The layout-shift budget (spec 07 section 7). */
+const SHIFT_BUDGET = 0.01;
+/** How long the add's answer is held: Magento's add took 370–517 ms on staging (#546, #584). */
+const ANSWER_HELD_MS = 800;
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const DESKTOP = { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false };
+
+type Shift = { value: number; sources: string[] };
+
+/**
+ * A page of the board cart with its Server Actions held: the page's own read of the cart
+ * (`readMs`) and every later one, the add (`addMs`). The "Added to cart" notice's own push is
+ * #546's (a toast takes it out of the flow): it is taken out of the flow here, so only the cart's
+ * arrival is measured. Layout shifts are collected from the moment the page is loaded.
+ */
+async function heldPage(
+  browser: Browser,
+  options: typeof PHONE,
+  { readMs, addMs }: { readMs: number; addMs: number },
+) {
+  // While recording, the board cart is Magento's, and the drawer tests before this one added to
+  // it: each starts from the cart's own two lines again, as the recordings have it.
+  if (recording()) await fixtures.resetCarts(["e2e-board-drawer"]);
+  const context = await browser.newContext(options);
+  await setCartCookie(context, "e2e-board-drawer");
+  const page = await context.newPage();
+  let first = true;
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
+    const held = first ? readMs : addMs;
+    first = false;
+    await new Promise((resolve) => setTimeout(resolve, held));
+    await route.fallback();
+  });
+  await page.addInitScript(() => {
+    const shifts: Shift[] = [];
+    Object.assign(window, { __shifts: shifts });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as {
+        value: number;
+        sources: { node: Node | null }[];
+      }[]) {
+        shifts.push({
+          value: entry.value,
+          sources: entry.sources.map((source) =>
+            source.node instanceof Element
+              ? (source.node.closest("[data-slot]")?.getAttribute("data-slot") ?? "?")
+              : "?",
+          ),
+        });
+      }
+    }).observe({ type: "layout-shift" });
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent =
+        '[data-slot="cart-announcement"] { position: absolute !important; visibility: hidden !important; }';
+      document.head.append(style);
+    });
+  });
+  return { context, page };
+}
+
+/** The layout shifts since the drawer opened, once two more frames have reported theirs. */
+async function shiftsSince(page: Page, from: number): Promise<Shift[]> {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts);
+  return shifts.slice(from);
+}
+
+for (const [name, options] of [
+  ["a phone", PHONE],
+  ["the desktop", DESKTOP],
+] as const) {
+  test(`the drawer opens on Add to cart with the cart's lines, and Magento's answer moves nothing, on ${name} (#584)`, async ({
+    browser,
+  }) => {
+    const { context, page } = await heldPage(browser, options, {
+      readMs: 0,
+      addMs: ANSWER_HELD_MS,
+    });
+    try {
+      await page.goto(DRESS);
+      // The page's own read has answered: the badge shows the cart's count.
+      await expect(page.locator('[data-slot="cart-count"]').first()).toHaveText("3");
+      await page.locator('[data-slot="add-to-cart"]:visible').click();
+      // At once: the line being added on top of the cart's two, its figures "Updating…".
+      await expect(lines(page)).toHaveCount(3);
+      await expect(lines(page).first()).toHaveAttribute("data-pending", "true");
+      await expect(page.locator('[data-slot="cart-total"]')).toHaveText(en.cart.updatingFigure);
+      const before = await drawer(page).locator('[data-slot="coupon"]').boundingBox();
+      const opened = (await shiftsSince(page, 0)).length;
+      await expect(drawer(page).locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
+      await expect(page.locator('[data-slot="cart-total"]')).toHaveText("$219.60");
+      const after = await drawer(page).locator('[data-slot="coupon"]').boundingBox();
+      expect(before, "the coupon has a box while the add waits").not.toBeNull();
+      expect(after, "the coupon has a box once it has answered").not.toBeNull();
+      expect.soft(after?.y, "the coupon under the lines stays where it was").toBe(before?.y);
+      const shifts = await shiftsSince(page, opened);
+      const total = shifts.reduce((sum, entry) => sum + entry.value, 0);
+      expect(total, `layout shifts: ${JSON.stringify(shifts)}`).toBeLessThanOrEqual(SHIFT_BUDGET);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("Add to cart pressed before the page has read the cart shows its spinner, and the drawer opens with the cart (#584)", async ({
+  browser,
+}) => {
+  const { context, page } = await heldPage(browser, PHONE, { readMs: 1500, addMs: 0 });
+  try {
+    await page.goto(DRESS);
+    const button = page.locator('[data-slot="add-to-cart"]:visible');
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute("aria-busy", "true");
+    await expect(button.locator('[data-slot="spinner"]')).toBeVisible();
+    // Well inside the read's 1.5 s: long enough for the drawer's chunk to have drawn an open
+    // drawer (about 0.3 s after a press), so its absence shows the store held it.
+    await page.waitForTimeout(800);
+    await expect(drawer(page)).toHaveCount(0);
+    // Once the read has answered (and the add, which waited behind it): the whole cart.
+    await expect(drawer(page)).toBeVisible();
+    await expect(lines(page)).toHaveCount(3);
+    await expect(drawer(page).locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
+    await expect(button.locator('[data-slot="spinner"]')).toHaveCount(0);
+    await expect(button).not.toHaveAttribute("aria-busy");
+    const shifts = await shiftsSince(page, 0);
+    const inDrawer = shifts.filter((entry) =>
+      entry.sources.some((source) => source.startsWith("cart-") || source === "coupon"),
+    );
+    expect(inDrawer, `layout shifts in the drawer: ${JSON.stringify(inDrawer)}`).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });

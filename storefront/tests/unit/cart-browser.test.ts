@@ -166,6 +166,103 @@ describe("add (D-087)", () => {
   });
 });
 
+/** The buy box's add: its drawer waits for the page's own read of the cart. */
+const BUY_BOX = { waitForCart: true };
+
+describe("the page's own read of the cart (#584)", () => {
+  it("opens the drawer with the cart's lines when the read answered before the add", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    store.know(cart(line("A", 1, "OTHER")), 0);
+    expect(store.get()).toMatchObject({ reading: false, open: false });
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    expect(store.get().open).toBe(true);
+    expect(viewLines(store.get())).toMatchObject([
+      { optimistic: true, pending: true },
+      { uid: "A", pending: false },
+    ]);
+    expect(isUpdating(store.get())).toBe(true);
+  });
+
+  it("holds the drawer for an add pressed while the read is on its way, then opens it with the cart", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    expect(store.get().open).toBe(false);
+    expect(store.get().adding).not.toBeNull();
+    store.know(cart(line("A", 1, "OTHER")), 0);
+    expect(store.get().open).toBe(true);
+    expect(viewLines(store.get()).map((entry) => entry.uid)).toEqual(["", "A"]);
+  });
+
+  it("raises the line the read found for an add pressed while it was on its way", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    store.know(cart(line("A", 1)), 0);
+    expect(viewLines(store.get())).toMatchObject([
+      { uid: "A", quantity: 2, pending: true, locked: true },
+    ]);
+  });
+
+  it("opens the drawer without the cart when the read failed", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    store.know(null, 0);
+    expect(store.get()).toMatchObject({ open: true, cart: null, reading: false });
+  });
+
+  it("opens the drawer on the add's answer when the read never answered", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    actions.addToCart.mockResolvedValue(ok(cart(line("A", 1))));
+    await store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    expect(store.get()).toMatchObject({ open: true, reading: false });
+    // A read that answers after the add's answer is older: it is not taken in.
+    store.know(cart(), 0);
+    expect(viewLines(store.get())).toMatchObject([{ uid: "A" }]);
+  });
+
+  it("does not reopen, when the read answers, a drawer the shopper closed (#609)", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    // A cart view's read seeded the store before the page's own read answered.
+    store.seed(cart(line("A", 1, "OTHER")), 0);
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    expect(store.get().open).toBe(true);
+    store.setOpen(false);
+    store.know(cart(line("A", 1, "OTHER")), 0);
+    expect(store.get().open).toBe(false);
+  });
+
+  it("opens the drawer at once for an add that does not wait for the cart (the wishlist's)", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    actions.addToCart.mockReturnValue(new Promise(() => {}));
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product);
+    expect(store.get().open).toBe(true);
+  });
+
+  it("does not open a drawer the shopper closed while the add was on its way", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.startReading();
+    store.know(cart(), 0);
+    const answer = deferred<CartActionResult>();
+    actions.addToCart.mockReturnValue(answer.promise);
+    void store.add({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }, product, BUY_BOX);
+    store.setOpen(false);
+    answer.resolve(ok(cart(line("A", 1))));
+    await flush();
+    expect(store.get().open).toBe(false);
+  });
+});
+
 describe("the added line of a bundle, grouped or downloadable product (D-144)", () => {
   const bundle = { ...product, sku: "E2E-BUNDLE", name: "E2E Bundle", urlKey: "e2e-bundle" };
   const input = {

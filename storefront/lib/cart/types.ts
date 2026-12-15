@@ -1,11 +1,14 @@
 // Cart domain types. Pages and components use these, never GraphQL result types.
 
-/** What the header badge shows: Magento's item quantity of the visitor's cart. */
+/**
+ * The visitor's cart as the page reads it once it shows: the header badge's item quantity, and the
+ * cart itself for the drawer.
+ */
 export type CartSummary = {
   readonly itemCount: number;
   /**
-   * How many lines the cart has (Magento's `itemsV2.total_count`): the cart page's placeholder
-   * draws that many while the cart is read (D-113).
+   * How many lines the cart has: the cart page's placeholder draws that many while the cart is read
+   * (D-113).
    */
   readonly lineCount: number;
   /**
@@ -23,6 +26,11 @@ export type CartSummary = {
    * the cart page's placeholder, which it never does for a visitor with no cart (D-181).
    */
   readonly cart?: true;
+  /**
+   * The cart itself, as Magento answers it to every cart view (#584): the cart store takes it in,
+   * so the drawer opens on Add to cart with the cart's lines. Only when the cookie names a cart.
+   */
+  readonly contents?: Cart;
 };
 
 export const EMPTY_CART_SUMMARY: CartSummary = { itemCount: 0, lineCount: 0 };

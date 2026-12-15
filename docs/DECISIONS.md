@@ -2624,3 +2624,32 @@ Rejected:
 - **The copy becomes the canvas** (`source.json` moves to each approved copy): every approved change would leave the owner a new canvas to work in, and the one he works in would go stale.
 - **The owner copies the change into his canvas by hand:** it costs him the work it was meant to save, and the result can differ from the picture he approved. He chose against it ("u do it").
 - **Editing his artifact first and asking afterwards:** his artifact is the approved design, and D-185 has the code wait for his approval of a change, not of a change already made.
+
+## D-194 · 2026-12-14 · Accepted · Owner (the approach, 2026-12-14 on #584: "yes use this new suggestion"), Claude (the details; #584; the number the coordinator assigned)
+
+**The page's one cart read once it shows (`loadCartSummary`, D-112) reads the whole cart, not only its counts. The cart store takes it in, so Add to cart opens the drawer with the cart's lines and the new one in it, their figures "Updating…" until Magento answers (the state `CartDrawer-updating-mobile` draws), and Magento's answer moves nothing. A press of the buy box's Add to cart before that read has answered keeps the drawer closed until it has; meanwhile the button shows the design system's `Spinner` ("a button that is submitting"). Other adds (the wishlist's) open the drawer at once, as before.** Amends D-087 (the drawer opens on add with an optimistic line) and D-112 (the badge's read), spec 03 section 2, spec 05 section 4.1 and spec 07 section 4.1.
+
+- **Why:** on a page that had not read the cart, the drawer opened with only the line being added. Magento's answer then brought the cart's other lines and its totals.
+  - The coupon moved down 246 px and the foot rose 121 px: CLS 0.107 on a phone and 0.018 at 1440 px with the "Added to cart" notice out of the flow, against a 0.01 budget (#584, research 20 section 4).
+  - The owner rejected placeholder lines in the drawer (#590, closed) and chose this from the three approaches compared on #584.
+- **The read:** `cartSummary` asks Magento for `Cart` (the fragment every cart view reads) instead of `CartQuantity`, and carries it as `contents`, beside `itemCount` and `lineCount`, which now come from it.
+  - It is the same single request per full page load, made only when a cart cookie names a cart, and none on client navigations.
+  - On staging, from a cloud session: `Cart` 362 ms median against `CartQuantity` 306 ms, eight runs each, about 240 ms of each being the network; a 3-line cart's answer is 1.5 KB against 66 B.
+  - `repairCart` keeps `CartQuantity`, its check that the cookie still names a cart.
+- **The store:** the provider marks the read as started (`startReading`) and hands its answer to `know(cart, seen)`.
+  - The cart is the read's cart, an empty cart when there is none (no cookie, or one naming no usable cart), or null when it failed.
+  - It is taken in only when no action has answered since the read started.
+  - A buy-box add pressed before then (`add(…, { waitForCart: true })`) keeps the drawer closed. When the read answers, the drawer opens, and an add of a choice already in the cart raises that line. The wishlist's Add to cart does not wait: no board draws its button with a spinner, so its drawer opens at once, as before (#609's review).
+  - A failed read opens the drawer as before. If the add answers first, its answer opens the drawer.
+- **What moves:** with the notice out of the flow, the drawer's CLS is 0.001 on a phone and 0.000 at 1440 px, five runs each with the add's answer held 300, 500 and 800 ms. A press 0 ms after load with the read held 600 ms opens the drawer 585–871 ms after the press, with the same values. The notice's own push stays #546's.
+- **Costs:** script bytes grew by 248 B on the product page and 219 B on the cart and home pages (encoded, cold load). Nothing is cached, so rule 1 holds: the read is a Server Action, as before. Every figure is Magento's (rule 5).
+
+Rejected:
+- **Placeholder lines in the drawer** (#590): the owner did not approve them. They also left a 123 px move for an add into an existing line, and a smaller one for wrapped names and the discount row.
+- **A read on intent** (pointerdown, hover, focus or the button in view): Server Actions run one at a time, so a read started on pointerdown delays the add by its own time, and a phone's tap has no hover.
+- **The last cart kept in the browser** (`localStorage`): stale across devices and tabs, and it keeps a customer's cart on a shared device (spec 10's leak test).
+- **Opening the drawer only on Magento's answer for every add:** no shift, but every tap waits 0.6–0.9 s.
+
+Known limits:
+- A cart changed in another tab shows its old lines until the add answers, as the badge's count did before.
+- The read returns at most 100 lines (the fragment's `pageSize`), so `lineCount` counts at most 100.
