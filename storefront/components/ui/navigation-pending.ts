@@ -1,3 +1,5 @@
+import "client-only";
+
 // The navigation progress line (#553, D-193): which link's navigation waits for its page, if any,
 // and the line itself, one element added to `<body>` while one does. Browser-only, written only in
 // the Link wrapper's effects, and only the Link wrapper imports it (spec 00 rule 14). The line

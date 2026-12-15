@@ -80,7 +80,7 @@
 - **Headroom and pages:** D-193. The 404 page is already over 280 KB on `main` (289.2) and is not budget-checked.
 
 **The line in a closing drawer (#603's second review).** On a phone, the menu drawer closes on its link's click. The line was a child of that link, so it went with it about 20 ms after it appeared, the review measured. The cart drawer's links did the same.
-- **Fix:** each link now only reports while `useLinkStatus` says it is pending, to `components/ui/navigation-pending.ts`. That module adds the one line to `<body>` and removes it. A link removed while pending leaves the line until the address changes.
+- **Fix:** each link now only reports while `useLinkStatus` says it is pending, to `components/ui/navigation-pending.ts`. That module adds the one line to `<body>` and removes it. A link removed while pending leaves the line until the address changes (later also a new history state: the third review, below).
   - **First tried, then dropped:** a React component for the line in the store's layout and in the global not-found page. A layout that imports it gave its route its own copy of the Link wrapper's chunk: the 404 page went from 289.8 KB to 299.6 KB of script.
 - **Limit:** a site path that answers with a download leaves the page where it is, and Next.js keeps the link pending for good. Measured: the line stayed past 6 s. It now stops after 15 s.
 - **Docs:** the listing's filter, sort and page links never showed the line (they go through the listing's router), and the docs now say so. The stale `CategoryFramePlaceholder` names are fixed. The duplicate's cost is stated as measured.
@@ -98,13 +98,19 @@
   - Both fail with the address alone and pass with the fix.
   - The drawer tests now check that the link left the document.
   - A same-URL tap in the menu drawer sends no request: Next.js commits it from its cache within about 60 ms, while the drawer's closing still holds the link. Tested too.
-- **B2, the refine view's shell:** a static-shell test now checks that a refine request is answered from a shell with the frame's heading and trail and the refine view's own part (its grid's placeholder, or its grid once the URL's shell is stored; not the layout's fallback, which a request-time read in the page leaves).
+- **B2, the refine view's shell:** a static-shell test now checks that a refine request is answered from a shell with the frame's heading and trail and the refine view's own part (its grid's placeholder; not the layout's fallback, which a request-time read in the page leaves).
   - It fails with `await connection()` in the category layout, and with it in the refine page; `next build` passed both.
 - **N1:** the line is now removed after the commit's other effects (a microtask), so a second link starting in the same commit keeps it. Not tested: by reading React's effect order.
 - **N2:** `pagehide` drops the line (unit test).
 - **N3:** rule 14 now says "a client module (with `'use client'`, or one only such modules import)", in spec 00 and `storefront/CLAUDE.md`.
 - **N4:** a browser test shows the line above the open menu drawer.
 - **N6:** the line inside the product image's view transition is not checked. The morph runs only on a click whose prefetch had answered, and then Next.js reports no pending link, so no line.
+
+**The fourth review (#603).**
+- **`client-only`:** `components/ui/navigation-pending.ts` imports it, so the build fails if a server module imports the file (rule 14's client-module clause; Next.js's documented behaviour, not tried here). Vitest resolves it through an alias to Next.js's own copy (`vitest.config.mts`), as it has no browser condition.
+- **The count slot cannot be checked from the response.** With `await connection()` before the hole in `@count/refine/page.tsx`, the test still passed: the resolved count ("50 products") was in the prelude, before the cut. The refine prelude is rendered for the request (its count is the URL's), so no assertion on it can see that read. No count assertion was added; D-193 says the slot is not covered.
+- **The grid selector's second branch, explained and removed.** Sampled 80 refine responses: the grid never resolved before the cut. In one, the page's part finished after it, so the prelude held the layout's busy `<ul>` in its place, which is what full7's one failure saw. The branch `ul:not([aria-busy])` could not have matched that. Now one of up to three responses must hold the page's placeholder. It still fails with `connection()` in the refine page (Received 0, three times).
+- **Stale text:** spec 07's line now "stays until Next.js records the navigation in the history"; the same-page drawer test's comment names the regression tests (the removed link and the redirect).
 
 ## Later
 

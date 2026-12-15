@@ -146,18 +146,29 @@ test("a category page's static shell holds its CMS block", async ({ page, reques
 
 // A category's refine view (a page, sort or filter) has no shell built in advance, and its route is
 // blocking (`instant = false`, D-193), which turns `next build`'s own check of the shell off (spec 00
-// rule 8's build half). So this checks the shell a request is answered from: the frame written in
-// place, with its heading, and the page's own part: the refine view's placeholder, or its grid. A
-// request-time read outside a boundary (`cookies()`, `searchParams`, `connection()`) in the layout
-// takes the frame out of the shell, and in the refine page the grid: either fails this
-// (checked on #603 with `connection()` in each).
+// rule 8's build half). So this checks the response's prelude: the frame written in place, with its
+// heading, and the refine page's placeholder for its grid. A request-time read outside a boundary
+// (`cookies()`, `searchParams`, `connection()`) in the layout takes the frame out of it, and in the
+// refine page leaves the layout's fallback (a busy <ul>) in place of the page's busy <div>: each
+// fails this (checked on #603 with `connection()` in each). The prelude is rendered for the
+// request (its count is the URL's: 50 products for `?p=2`, 25 for `?color=4`), so it is not
+// exact: in 1 of 80 sampled responses the page's part finished after the cut, as with the read. One
+// of up to three responses must hold it; with the read, none does. The `count` slot cannot be
+// checked here: with `connection()` before its Hole, the resolved count was still before the cut.
 test("a category's refine view is answered from a shell holding its frame", async ({
   page,
   request,
 }) => {
+  const main = page.locator('main[data-template="category"]');
+  const grid = main
+    .locator('div[aria-busy="true"][data-slot="product-grid"]')
+    .filter({ visible: true });
   for (const path of ["/e2e/paging?p=2", "/e2e/paging?color=4"]) {
-    await loadStaticShell(page, request, path, { warm: true });
-    const main = page.locator('main[data-template="category"]');
+    for (let attempt = 1; ; attempt++) {
+      await loadStaticShell(page, request, path, { warm: attempt === 1 });
+      if ((await grid.count()) === 1 || attempt === 3) break;
+      await page.unrouteAll();
+    }
     await expect(main.getByRole("heading", { level: 1, name: "E2E paging" })).toBeVisible();
     await expect(
       main.getByRole("navigation", { name: en.category.breadcrumb }).getByRole("link", {
@@ -165,16 +176,7 @@ test("a category's refine view is answered from a shell holding its frame", asyn
         exact: true,
       }),
     ).toBeVisible();
-    // The page's own part: the refine view's placeholder (a busy <div>), or its grid (a <ul> that is
-    // not busy) once the URL's own shell is stored with it. Not the layout's fallback for a page
-    // that renders nothing in the shell (a busy <ul>).
-    await expect(
-      main
-        .locator(
-          'div[aria-busy="true"][data-slot="product-grid"], ul[data-slot="product-grid"]:not([aria-busy])',
-        )
-        .filter({ visible: true }),
-    ).toHaveCount(1);
+    await expect(grid).toHaveCount(1);
     await page.unrouteAll();
   }
 });

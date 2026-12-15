@@ -253,9 +253,11 @@ test.describe("a link in an overlay that closes on its click", () => {
     await expectLineUntilCommit(page, "/new-in");
   });
 
-  // The page's own link: Next.js commits it from its cache, with no request, recording it in the
-  // history's state (the address stays). The line ends with it, never shown, where a line waiting
-  // only for the address to change stood for its whole 15 s limit (#603's review).
+  // The page's own link in the drawer: Next.js commits it from its cache within about 60 ms, with no
+  // request, while the drawer's closing still holds the link, so the line ends the ordinary way and
+  // is never shown. Not a regression test for the orphaned line: the two after it are (a removed
+  // link whose same-address navigation asks the server, and a redirect back); both fail when the
+  // line waits only for the address to change (#603's third review).
   test("the menu drawer's link to the page it is on", async ({ page }) => {
     await page.goto("/new-in");
     const drawer = await openMenuDrawer(page);
