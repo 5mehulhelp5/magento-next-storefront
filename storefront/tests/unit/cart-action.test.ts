@@ -645,6 +645,18 @@ describe("changeLine (#547)", () => {
     });
   });
 
+  it("adds and removes a simple line whose custom options are all cleared", async () => {
+    answers.Cart = () => ({ data: { cart: cart(1, "old") } });
+    answers.AddToCart = () => ({
+      data: { addProductsToCart: { user_errors: [], cart: cart(1, "new") } },
+    });
+    await changeLine({
+      line: "old",
+      choice: { kind: "simple", sku: "E2E-SIMPLE", custom: { selected: [], entered: [] } },
+    });
+    expect(calls.map((call) => call.operation)).toEqual(["Cart", "AddToCart"]);
+  });
+
   it("adds and removes a simple line whose new options hold a date", async () => {
     answers.Cart = () => ({ data: { cart: cart(1, "old") } });
     answers.AddToCart = () => ({

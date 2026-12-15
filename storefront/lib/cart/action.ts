@@ -302,7 +302,11 @@ async function changeChoice(
   if (line.sku !== choice.sku || line.kind !== choice.kind) return { cart: null, errors: [] };
   if (choice.kind === "simple") {
     const updates = customOptionUpdates(choice.custom);
-    if (updates) return fetchUpdateLineOptions(access, cartId, uid, line.quantity, updates);
+    // An empty list is Magento's quantity-only update (`UpdateCartItem::execute`): clearing every
+    // option goes the add-and-remove way instead (#618's review).
+    if (updates && updates.length > 0) {
+      return fetchUpdateLineOptions(access, cartId, uid, line.quantity, updates);
+    }
   }
   const added = await fetchAddToCart(access, cartId, [changeItem(choice, line.quantity)]);
   if (!added.cart || added.errors.length > 0) return added;
