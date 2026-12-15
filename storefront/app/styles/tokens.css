@@ -48,8 +48,9 @@
   --text-*: initial;
   --radius-*: initial;
 
-  /* Type: the interface scale (12 14 16 20 24 32 44 px; body text is text-sm), and one easing
-     next to Tailwind's; the two durations are below, outside @theme. */
+  /* Type: the interface scale (12 14 16 20 24 32 44 px; body text is text-sm), the display step
+     (40 and 64 px, the overlay Hero's title only, D-196), and one easing next to Tailwind's; the
+     two durations are below, outside @theme. */
   /* design:tokens begin type-scale (generated from design/source/design-system/tokens.json by pnpm design:tokens) */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;

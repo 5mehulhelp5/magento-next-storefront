@@ -36,6 +36,7 @@ Format: ID · date · status · who.
 | D-098 (the check tiers) | D-103, D-104, D-109 |
 | D-103, D-104 (targeting) | D-104, D-109 |
 | D-106 (the BrandStrip's motion) | D-108 |
+| D-087, D-106, D-108 (#227: the BrandStrip's loop, its Pause button and its reduced motion) | D-196 |
 | D-111 (the cart badge's count) | D-112 |
 | D-113 (the general loader, no hint cookie) | D-123 |
 | D-116 (rule 4's one GET route) | D-136 |

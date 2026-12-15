@@ -73,7 +73,7 @@ Rules that come with the values:
 - **Focus is ink:** `--ring` is a solid 2 px outline with a 2 px offset, never a translucent `ring-ring/50`. In code it is the `focus-ring` utility (`focus-visible:focus-ring`, or `has-[input:focus-visible]:focus-ring` on a wrapper).
 - **Errors never borrow the signal colour:** `--destructive` is a darker, bluer crimson in light and a lighter pink in dark; every error carries the `circle-alert` icon and words; a destructive button is a 10 % `--destructive` tint with `--destructive` text, not a solid fill.
 - **Status** is text or a 10 % tint behind its own text, always with an icon and a word: `--success` (teal, `circle-check`), `--warning` (amber, `triangle-alert`). Out of stock is an outline badge with `circle-x`, not an error.
-- **Unchanged from P1-10:** the type scale, the figure scale, `--heading-stretch` 82 % and `--heading-weight` 700, the 4 px spacing base, `--radius` 4 px, Tailwind's shadows, `--duration-fast` 120 ms, `--duration-slow` 240 ms and `ease-standard`.
+- **Unchanged from P1-10:** the type scale (D-196 later added the display step above it, section 3), the figure scale, `--heading-stretch` 82 % and `--heading-weight` 700, the 4 px spacing base, `--radius` 4 px, Tailwind's shadows, `--duration-fast` 120 ms, `--duration-slow` 240 ms and `ease-standard`.
 - **Wordmark:** with no logo, "North Loom" is set in the heading style (Archivo at `--heading-stretch` and `--heading-weight`, tracking −0.01 em) in `--foreground`. The storefront header shows each shop's own name from Magento (D-058).
 
 ## 4. Components
