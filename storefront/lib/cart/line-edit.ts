@@ -12,8 +12,12 @@ import type { CartLine, LineChoice } from "./types";
 export function lineEditing(line: CartLine, compact: boolean): "editor" | "product" | null {
   switch (line.kind) {
     case "configurable":
-    case "downloadable":
       return "editor";
+    case "downloadable":
+      // Links bought one by one, or custom options: else every link comes with it (#618's review).
+      return line.choice.links.length > 0 || Object.keys(line.choice.custom).length > 0
+        ? "editor"
+        : null;
     case "bundle":
       return compact ? "product" : "editor";
     case "simple":

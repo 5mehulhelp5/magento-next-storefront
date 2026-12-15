@@ -225,7 +225,8 @@ const ENTERED_DATE = /^\d{4}-\d{2}-\d{2} 00:00:00$/;
 
 /**
  * A simple line's custom options as `updateCartItems` takes them, which changes them in place:
- * each option's ID with its typed text or its chosen values' IDs, comma-separated. Null when an
+ * each option's ID with its typed text or its chosen values' IDs (several in brackets,
+ * `[21,22]`). Null when an
  * option cannot go that way (a UID that is not a custom option's, a date, whose string Magento's
  * buy request does not read as the add's), and the change is made as an add and a remove instead.
  */
@@ -236,9 +237,11 @@ export function customOptionUpdates(custom: CustomOptionsInput): CustomOptionVal
     if (!ids || ids.value === null) return null;
     chosen.set(ids.option, [...(chosen.get(ids.option) ?? []), ids.value]);
   }
+  // Several values of one option (checkboxes, a multi-select) go in brackets, which Magento's
+  // `UpdateCartItem` reads as a list (#618's review); one value goes as it is.
   const updates: CustomOptionValue[] = [...chosen].map(([id, values]) => ({
     id,
-    value_string: values.join(","),
+    value_string: values.length > 1 ? `[${values.join(",")}]` : String(values[0]),
   }));
   for (const { uid, value } of custom.entered) {
     const ids = customOptionIds(uid);

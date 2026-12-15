@@ -35,11 +35,17 @@ function line(kind: CartLine["kind"], custom: CartLine["choice"]["custom"] = {})
 }
 
 describe("lineEditing", () => {
-  it("edits a configurable or downloadable line in both views", () => {
-    for (const kind of ["configurable", "downloadable"] as const) {
-      expect(lineEditing(line(kind), true)).toBe("editor");
-      expect(lineEditing(line(kind), false)).toBe("editor");
-    }
+  it("edits a configurable line in both views", () => {
+    expect(lineEditing(line("configurable"), true)).toBe("editor");
+    expect(lineEditing(line("configurable"), false)).toBe("editor");
+  });
+
+  it("edits a downloadable line only for links bought one by one or custom options", () => {
+    expect(lineEditing(line("downloadable"), true)).toBeNull();
+    expect(
+      lineEditing({ ...line("downloadable"), choice: { ...NO_CHOICE, links: ["l1"] } }, true),
+    ).toBe("editor");
+    expect(lineEditing(line("downloadable", { o: "AB" }), false)).toBe("editor");
   });
 
   it("edits a bundle on the cart page and sends the drawer's Edit to its product page", () => {
@@ -152,7 +158,7 @@ describe("customOptionUpdates", () => {
         entered: [{ uid: btoa("custom-option/7"), value: "AB" }],
       }),
     ).toEqual([
-      { id: 8, value_string: "21,22" },
+      { id: 8, value_string: "[21,22]" },
       { id: 7, value_string: "AB" },
     ]);
   });

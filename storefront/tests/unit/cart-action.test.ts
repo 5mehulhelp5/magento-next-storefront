@@ -606,9 +606,31 @@ describe("changeLine (#547)", () => {
     expect(calls[2]!.variables).toEqual({ cartId: "mine", uid: "old", quantity: 2 });
   });
 
+  it("says so when the raised quantity cannot be put back after two tries", async () => {
+    answers.AddToCart = () => ({
+      data: { addProductsToCart: { user_errors: [], cart: cartOf(dressLine("old", 4)) } },
+    });
+    answers.UpdateCartLine = () => graphqlError("graphql-input", "Could not update");
+    let reads = 0;
+    answers.Cart = () => ({ data: { cart: cartOf(dressLine("old", ++reads === 1 ? 2 : 4)) } });
+    const result = await changeLine({
+      line: "old",
+      choice: { kind: "configurable", sku: "LINEN-WRAP-DRESS", selected: ["olive", "s"] },
+    });
+    expect(result).toMatchObject({ ok: false, reason: "raised", cart: { quantity: 4 } });
+    expect(calls.map((call) => call.operation)).toEqual([
+      "Cart",
+      "AddToCart",
+      "UpdateCartLine",
+      "UpdateCartLine",
+      "Cart",
+    ]);
+  });
+
   it("changes a line only into a choice of its own product and type", async () => {
     const result = await changeLine({ line: "old", choice: { ...SAND_M, sku: "OTHER" } });
-    expect(result).toMatchObject({ ok: false, reason: "refused" });
+    expect(result).toMatchObject({ ok: false, reason: "stale" });
+    expect(result.cart?.lines.map((line) => line.uid)).toEqual(["old"]);
     expect(calls.map((call) => call.operation)).toEqual(["Cart"]);
   });
 

@@ -86,6 +86,10 @@ export type CartMessages = {
   readonly unavailable: string;
   /** Shown on a line whose new choice was added while the line itself could not be removed. */
   readonly kept: string;
+  /** Shown on a line whose quantity a change raised and could not put back. */
+  readonly raised: string;
+  /** Shown in a line's editor when the line's product no longer has the editor's options. */
+  readonly stale: string;
 };
 
 /**
@@ -473,15 +477,21 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       const result = await settle(changeLine({ line: uid, choice }));
       confirm(result);
       if (expired(result)) return null;
-      const made = result.ok || result.reason === "kept";
+      const made = result.ok || result.reason === "kept" || result.reason === "raised";
       const fresh = made ? result.cart?.lines.find((line) => !before.has(line.uid)) : undefined;
       if (snapshot.lines[uid]) {
         patchLine(uid, {
           changing: false,
-          failure: !result.ok && result.reason === "kept" ? messages.kept : null,
+          failure:
+            !result.ok && result.reason === "kept"
+              ? messages.kept
+              : !result.ok && result.reason === "raised"
+                ? messages.raised
+                : null,
         });
       }
       if (fresh) set({ ...snapshot, changed: fresh.uid });
+      if (!result.ok && result.reason === "stale") return messages.stale;
       return made ? null : failureOf(result);
     },
 

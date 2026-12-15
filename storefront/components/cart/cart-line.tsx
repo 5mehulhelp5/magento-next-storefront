@@ -49,7 +49,10 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
     setData(loadLineEditor({ urlKey: line.urlKey }).catch(() => null));
     store.setEditing({ line: line.uid, compact });
   };
-  const close = () => store.setEditing(null);
+  // Only this line's editor: another line's may have opened while this one saved.
+  const close = () => {
+    if (store.get().editing?.line === line.uid) store.setEditing(null);
+  };
   const editor = open && data && (
     // Nothing until the editor's code and the product's options arrive: no board draws a frame
     // without them, and the read is a cached one.

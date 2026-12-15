@@ -101,6 +101,11 @@ export const CART_FIELDS_FRAGMENT = graphql(`
             uid
             title
           }
+          product {
+            ... on DownloadableProduct {
+              links_purchased_separately
+            }
+          }
           customizable_options {
             customizable_option_uid
             label
@@ -285,6 +290,13 @@ export type CartMutation = {
   readonly errors: readonly string[];
   /** A line's new choice was added and its old line kept, after a remove failed twice (#547). */
   readonly kept?: true;
+  /**
+   * The line's quantity stayed raised: Magento took the new choice as the line's own and raised
+   * it, and putting the quantity back failed twice (#618's review).
+   */
+  readonly raised?: true;
+  /** The line's product or type is no longer the choice's (#618's review). */
+  readonly stale?: true;
 };
 
 function messages(errors: ReadonlyArray<{ message: string }>): string[] {

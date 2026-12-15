@@ -99,7 +99,12 @@ export function CartProvider({
 }) {
   const t = useTranslator();
   const [store] = useState(() =>
-    createCartStore({ unavailable: t("cart.unavailable"), kept: t("cart.kept") }),
+    createCartStore({
+      unavailable: t("cart.unavailable"),
+      kept: t("cart.kept"),
+      raised: t("cart.raised"),
+      stale: t("cart.stale"),
+    }),
   );
   const open = useSyncExternalStore(
     store.subscribe,

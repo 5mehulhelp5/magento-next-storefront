@@ -87,6 +87,11 @@ function typedDate(value: string): string | null {
   return match ? match[1] : null;
 }
 
+function separately(item: CartItem): boolean {
+  const product = item.product as { links_purchased_separately?: number | null } | null;
+  return Boolean(product?.links_purchased_separately);
+}
+
 /** What the line holds, by Magento's UIDs: where its editor starts (#547). */
 function lineChoice(item: CartItem): LineChoice {
   const custom: Record<string, string | readonly string[]> = {};
@@ -127,8 +132,12 @@ function lineChoice(item: CartItem): LineChoice {
               : [],
           )
         : [],
+    // A downloadable line's links only when they are bought one by one: otherwise every link
+    // comes with the product and there is nothing to choose (#618's review).
     links:
-      "links" in item ? (item.links ?? []).flatMap((link) => (link?.uid ? [link.uid] : [])) : [],
+      "links" in item && separately(item)
+        ? (item.links ?? []).flatMap((link) => (link?.uid ? [link.uid] : []))
+        : [],
     custom,
   };
 }

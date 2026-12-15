@@ -225,6 +225,8 @@ async function mutate(
     if (outcome.kept && outcome.cart) {
       return { ok: false, reason: "kept", cart: outcome.cart, errors: [] };
     }
+    if (outcome.raised) return { ok: false, reason: "raised", cart: outcome.cart, errors: [] };
+    if (outcome.stale) return { ok: false, reason: "stale", cart: outcome.cart, errors: [] };
     // Magento answers an add it refused (not enough stock) with the cart unchanged and a message.
     if (!outcome.cart || outcome.errors.length > 0) {
       return { ok: false, reason: "refused", cart: outcome.cart, errors: outcome.errors };
@@ -299,7 +301,8 @@ async function changeChoice(
   // Gone meanwhile (another tab removed it): the cart as it is now.
   if (!cart || !line) return { cart, errors: [] };
   // A line is changed only into a choice of its own product and type.
-  if (line.sku !== choice.sku || line.kind !== choice.kind) return { cart: null, errors: [] };
+  if (line.sku !== choice.sku || line.kind !== choice.kind)
+    return { cart, errors: [], stale: true };
   if (choice.kind === "simple") {
     const updates = customOptionUpdates(choice.custom);
     // An empty list is Magento's quantity-only update (`UpdateCartItem::execute`): clearing every
@@ -313,11 +316,45 @@ async function changeChoice(
   const same = added.cart.lines.find((candidate) => candidate.uid === uid);
   if (!same) return added;
   if (same.quantity > line.quantity) {
-    return fetchUpdateLine(access, cartId, uid, line.quantity);
+    const back =
+      (await putBackOnce(access, cartId, uid, line.quantity)) ??
+      (await putBackOnce(access, cartId, uid, line.quantity));
+    return (
+      back ?? { cart: (await cartOrNull(access, cartId)) ?? added.cart, errors: [], raised: true }
+    );
   }
   const removed =
     (await removeOnce(access, cartId, uid)) ?? (await removeOnce(access, cartId, uid));
   return removed ?? { cart: added.cart, errors: [], kept: true };
+}
+
+/** The line's quantity put back, or null when that failed; an expired session still ends it. */
+async function putBackOnce(
+  access: CartAccess,
+  cartId: string,
+  uid: string,
+  quantity: number,
+): Promise<CartMutation | null> {
+  try {
+    const back = await fetchUpdateLine(access, cartId, uid, quantity);
+    return back.cart && back.errors.length === 0 ? back : null;
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    console.error("cart: putting the line's quantity back failed", { error: String(error) });
+    return null;
+  }
+}
+
+/** The cart as Magento has it now, or null when it cannot be read. */
+async function cartOrNull(access: CartAccess, cartId: string): Promise<Cart | null> {
+  try {
+    return await fetchCart(access, cartId);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    return null;
+  }
 }
 
 /** A remove of the old line, or null when it failed; an expired session still ends the action. */

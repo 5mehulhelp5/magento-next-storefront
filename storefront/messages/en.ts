@@ -232,6 +232,8 @@ export const en = {
     choiceSoldOut: "{option} {value} is sold out in {others}. Choose another {options}.",
     choiceSoldOutAlone: "{option} {value} is sold out. Choose another {options}.",
     kept: "Your new choice was added, but this line could not be removed. Remove it to keep only the new one.",
+    raised: "This line's quantity changed while saving. Check it and set it again.",
+    stale: "This item's options have changed. Remove it and add it again from its page.",
   },
   account: {
     pageTitle: "Your account",

@@ -131,9 +131,19 @@ export type CartActionResult =
        * `bot`: the bot check failed; `expired`: Magento refused the customer's token, so the
        * session and cart cookies were cleared and the browser goes to sign-in (spec 05 section 3);
        * `kept`: a line's new choice was added but its old line could not be removed, so the cart
-       * holds both (#547), and says so.
+       * holds both (#547), and says so; `raised`: Magento took a line's new choice as its own and
+       * its raised quantity could not be put back; `stale`: the line's product or type is no longer
+       * the editor's.
        */
-      readonly reason: "refused" | "unavailable" | "invalid" | "bot" | "expired" | "kept";
+      readonly reason:
+        | "refused"
+        | "unavailable"
+        | "invalid"
+        | "bot"
+        | "expired"
+        | "kept"
+        | "raised"
+        | "stale";
       readonly cart: Cart | null;
       readonly errors: readonly string[];
     };

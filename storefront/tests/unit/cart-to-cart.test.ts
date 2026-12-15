@@ -106,12 +106,23 @@ describe("toCart: a line's kind and choice", () => {
     expect(line.choice.bundle).toEqual([{ option: "b1", values: [{ uid: "v1", quantity: 2 }] }]);
   });
 
-  it("are a downloadable line's links", () => {
-    const line = toCart(
-      cartWith({ links: [{ uid: "l1", title: "Track 1" }], customizable_options: [] }),
-    ).lines[0]!;
+  it("are a downloadable line's links, when they are bought one by one", () => {
+    const item = (separately: number) =>
+      cartWith({
+        product: {
+          sku: "SKU",
+          name: "Name",
+          url_key: "name",
+          small_image: null,
+          links_purchased_separately: separately,
+        },
+        links: [{ uid: "l1", title: "Track 1" }],
+        customizable_options: [],
+      });
+    const line = toCart(item(1)).lines[0]!;
     expect(line.kind).toBe("downloadable");
     expect(line.choice.links).toEqual(["l1"]);
+    expect(toCart(item(0)).lines[0]!.choice.links).toEqual([]);
   });
 
   it("are a line's custom options as the product form keeps them", () => {
