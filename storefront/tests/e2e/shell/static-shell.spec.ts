@@ -152,8 +152,11 @@ test("a category page's static shell holds its CMS block", async ({ page, reques
 // refine page leaves the layout's fallback (a busy <ul>) in place of the page's busy <div>: each
 // fails this (checked on #603 with `connection()` in each). The prelude is rendered for the
 // request (its count is the URL's: 50 products for `?p=2`, 25 for `?color=4`), so it is not
-// exact: in 1 of 80 sampled responses the page's part finished after the cut, as with the read. One
-// of up to three responses must hold it; with the read, none does. The `count` slot cannot be
+// exact: in 1 of 60 to 80 sampled responses the page's part finished after the cut, and that
+// response shows what the read's does (no page placeholder anywhere in the prelude, the layout's busy
+// <ul> in its place); nothing this test can see tells them apart. So the page's part is asserted on one of up to three responses: the
+// read failed 60 of 60 sampled responses, so it fails this; a fault that spoiled only some
+// responses would pass it. The frame is asserted on every response. The `count` slot cannot be
 // checked here: with `connection()` before its Hole, the resolved count was still before the cut.
 test("a category's refine view is answered from a shell holding its frame", async ({
   page,
@@ -166,16 +169,18 @@ test("a category's refine view is answered from a shell holding its frame", asyn
   for (const path of ["/e2e/paging?p=2", "/e2e/paging?color=4"]) {
     for (let attempt = 1; ; attempt++) {
       await loadStaticShell(page, request, path, { warm: attempt === 1 });
+      // The frame: on every response.
+      await expect(main.getByRole("heading", { level: 1, name: "E2E paging" })).toBeVisible();
+      await expect(
+        main.getByRole("navigation", { name: en.category.breadcrumb }).getByRole("link", {
+          name: "E2E fixtures",
+          exact: true,
+        }),
+      ).toBeVisible();
+      // The page's part: on one of up to three.
       if ((await grid.count()) === 1 || attempt === 3) break;
       await page.unrouteAll();
     }
-    await expect(main.getByRole("heading", { level: 1, name: "E2E paging" })).toBeVisible();
-    await expect(
-      main.getByRole("navigation", { name: en.category.breadcrumb }).getByRole("link", {
-        name: "E2E fixtures",
-        exact: true,
-      }),
-    ).toBeVisible();
     await expect(grid).toHaveCount(1);
     await page.unrouteAll();
   }
