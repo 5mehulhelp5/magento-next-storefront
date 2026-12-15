@@ -3169,7 +3169,8 @@ const PAGE_EDITOR_PAGE = `${PAGE_CART_MAIN} [data-slot="cart-line-editor"]`;
 
 /**
  * What each state has chosen: the line's own Olive S ("Only 2 left" in the demo catalogue), Sand S,
- * or Black M, the demo's one sold-out variant. Sand S, where M would mark Black sold out (Black M).
+ * or Black M, the demo's one sold-out variant, drawn as the shop marks it ("Sold out" beside Black and
+ * on M). Sand S, where M would mark Black sold out (Black M).
  */
 const EDIT_CHOICE: Record<EditState, { colour: string; size: string; soldOut: boolean }> = {
   open: { colour: "Olive", size: "S", soldOut: false },
@@ -3183,13 +3184,28 @@ function editorRegions(state: EditState, compact: boolean): Region[] {
   const page = compact ? PAGE_EDITOR_DRAWER : PAGE_EDITOR_PAGE;
   const { colour, size, soldOut } = EDIT_CHOICE[state];
   const colours = ["Sand", "Olive", "Black"].map((name): Region => {
-    const label = `Colour ${name}${name === colour ? ", chosen" : ""}`;
-    return {
+    const chosenSoldOut = name === colour && soldOut;
+    const label = `Colour ${name}${name === colour ? ", chosen" : ""}${chosenSoldOut ? ", sold out" : ""}`;
+    const region: Region = {
       name: `edit-colour-${name.toLowerCase()}`,
       board: `${board} fieldset button[aria-label="${label}"]`,
-      page: `${page} [data-option="color"] button[aria-label="${label}"]`,
+      page: chosenSoldOut
+        ? `${page} [data-option="color"] button[aria-pressed="true"][data-state="sold-out"]`
+        : `${page} [data-option="color"] button[aria-label="${label}"]`,
       owner: EDIT_LINE,
       status: "enforced",
+    };
+    if (!chosenSoldOut) return region;
+    return {
+      ...region,
+      pairs: [
+        {
+          board: `button "${label}"`,
+          page: `button "Colour ${name} Sold out"`,
+          reason:
+            "the name holds the visible note (WCAG 2.5.3, label in name); chosen is aria-pressed",
+        },
+      ],
     };
   });
   const sizeNote = state === "open" ? " Only 2 left" : soldOut ? " Sold out" : "";
