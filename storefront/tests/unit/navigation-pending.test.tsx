@@ -50,7 +50,7 @@ describe("the navigation progress line", () => {
     );
   });
 
-  it("is drawn once, outside the link, while a link is pending, and removed after", () => {
+  it("is drawn once, outside the link, while a link is pending, and removed after", async () => {
     status.pending = true;
     render();
     const shown = line();
@@ -73,6 +73,8 @@ describe("the navigation progress line", () => {
 
     status.pending = false;
     render();
+    // Removed after the commit's effects, so a link that starts waiting in the same commit keeps it.
+    await frame();
     expect(line()).toBeNull();
   });
 
@@ -88,6 +90,17 @@ describe("the navigation progress line", () => {
     history.pushState(null, "", "/women");
     await frame();
     await frame();
+    expect(line()).toBeNull();
+  });
+
+  it("is removed when the page is hidden for another document, so Back never restores it", () => {
+    status.pending = true;
+    render();
+    expect(line()).not.toBeNull();
+    // A hard navigation: the page may go to the back-forward cache as it is.
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
     expect(line()).toBeNull();
   });
 

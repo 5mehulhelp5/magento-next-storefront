@@ -144,6 +144,41 @@ test("a category page's static shell holds its CMS block", async ({ page, reques
   await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(1);
 });
 
+// A category's refine view (a page, sort or filter) has no shell built in advance, and its route is
+// blocking (`instant = false`, D-193), which turns `next build`'s own check of the shell off (spec 00
+// rule 8's build half). So this checks the shell a request is answered from: the frame written in
+// place, with its heading, and the page's own part: the refine view's placeholder, or its grid. A
+// request-time read outside a boundary (`cookies()`, `searchParams`, `connection()`) in the layout
+// takes the frame out of the shell, and in the refine page the grid: either fails this
+// (checked on #603 with `connection()` in each).
+test("a category's refine view is answered from a shell holding its frame", async ({
+  page,
+  request,
+}) => {
+  for (const path of ["/e2e/paging?p=2", "/e2e/paging?color=4"]) {
+    await loadStaticShell(page, request, path, { warm: true });
+    const main = page.locator('main[data-template="category"]');
+    await expect(main.getByRole("heading", { level: 1, name: "E2E paging" })).toBeVisible();
+    await expect(
+      main.getByRole("navigation", { name: en.category.breadcrumb }).getByRole("link", {
+        name: "E2E fixtures",
+        exact: true,
+      }),
+    ).toBeVisible();
+    // The page's own part: the refine view's placeholder (a busy <div>), or its grid (a <ul> that is
+    // not busy) once the URL's own shell is stored with it. Not the layout's fallback for a page
+    // that renders nothing in the shell (a busy <ul>).
+    await expect(
+      main
+        .locator(
+          'div[aria-busy="true"][data-slot="product-grid"], ul[data-slot="product-grid"]:not([aria-busy])',
+        )
+        .filter({ visible: true }),
+    ).toHaveCount(1);
+    await page.unrouteAll();
+  }
+});
+
 // Spec 03 section 4: a configurable product's options are in the shell, with nothing chosen (the
 // selection is read from the URL in its own boundary), and so are its price range and gallery.
 test("a configurable product's static shell holds its options with nothing chosen", async ({

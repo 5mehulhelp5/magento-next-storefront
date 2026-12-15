@@ -55,7 +55,7 @@
 - **Stale text fixed:** spec 03's placeholder bullet, and the count page's comment.
 
 **The navigation progress line (2026-12-14).** The owner approved it in words, with no board, after reading the correction ("Okay got it. lets try ur suggested approach and I will see how it goes"): D-193, spec 07 section 4.2.
-- **Built:** `PendingLine` in `components/ui/link.tsx`, Next.js's `useLinkStatus`, drawn into `<body>`. Its animations are in `tokens.css`: shown after 200 ms, grows while it waits, stands still at full width under reduced motion. The colour is `primary`, the brand colour; `accent` is the grey hover surface.
+- **Built (first version, replaced below):** `PendingLine` in `components/ui/link.tsx`, Next.js's `useLinkStatus`, drawn into `<body>` by each link. Its animations are in `tokens.css`: shown after 200 ms, grows while it waits, stands still at full width under reduced motion. The colour is `primary`, the brand colour; `accent` is the grey hover surface.
 - **Where it shows:** a navigation by a link through the Link wrapper to a site path, in the page or in a drawer. Not the listing's filter, sort and page links (they go through the listing's router; the grid dims), `router.push`, back and forward, or hard navigations.
 - **Verified** (fixture origin, local Chromium through an uncommitted config change):
   - `tests/e2e/navigation-pending.spec.ts`: 20/20 (4 cases × 5 runs, fresh server).
@@ -63,7 +63,7 @@
     - On a held click it shows from 200 ms until the page commits, for a category and a product, and moves.
     - Under reduced motion it stands still at full width.
   - The whole fixture-origin suite: 320 passed.
-  - `tests/unit/navigation-pending.test.tsx`: 3 cases.
+  - `tests/unit/navigation-pending.test.tsx`: 3 cases at the time; 5 now.
   - The `next/link` mocks of nine unit test files gained `useLinkStatus`.
   - `check:local --commit` passed (1804 tests).
 - **Bytes:** the Link wrapper's chunk is +147 gzipped (9,460 → 9,607). The stylesheet is about +128 gzipped (its rules stripped from the built stylesheet and recompressed). I first reported "about 280 bytes" for the whole change; that missed the duplicate below.
@@ -91,6 +91,20 @@
   - The unit test has 4 cases.
   - The whole suite and the byte measurements are in the pull request.
 - **Rule 14:** its example in spec 00 and in `storefront/CLAUDE.md`, a guarded path, now names the line's waiting link beside the scroll-settle listeners.
+
+**The third review (#603).**
+- **B1, a line left standing:** once its link was gone, the line waited only for the address to change. A navigation ending on the same address left it for its 15 s limit. Now a new history state also ends it: Next.js writes one when the page commits.
+  - Two new browser tests: a removed link to the page it is on, whose navigation asks the server (test page `orphan-link.test`), and a drawer link whose request is redirected back to the page it is on.
+  - Both fail with the address alone and pass with the fix.
+  - The drawer tests now check that the link left the document.
+  - A same-URL tap in the menu drawer sends no request: Next.js commits it from its cache within about 60 ms, while the drawer's closing still holds the link. Tested too.
+- **B2, the refine view's shell:** a static-shell test now checks that a refine request is answered from a shell with the frame's heading and trail and the refine view's own part (its grid's placeholder, or its grid once the URL's shell is stored; not the layout's fallback, which a request-time read in the page leaves).
+  - It fails with `await connection()` in the category layout, and with it in the refine page; `next build` passed both.
+- **N1:** the line is now removed after the commit's other effects (a microtask), so a second link starting in the same commit keeps it. Not tested: by reading React's effect order.
+- **N2:** `pagehide` drops the line (unit test).
+- **N3:** rule 14 now says "a client module (with `'use client'`, or one only such modules import)", in spec 00 and `storefront/CLAUDE.md`.
+- **N4:** a browser test shows the line above the open menu drawer.
+- **N6:** the line inside the product image's view transition is not checked. The morph runs only on a click whose prefetch had answered, and then Next.js reports no pending link, so no line.
 
 ## Later
 

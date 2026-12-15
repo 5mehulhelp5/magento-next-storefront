@@ -202,22 +202,117 @@ async function expectLineUntilCommit(page: Page, path: string) {
   await expect(page.locator(LINE)).toHaveCount(0);
 }
 
+async function openMenuDrawer(page: Page) {
+  await page.locator('[data-slot="mobile-nav-trigger"]').click();
+  const drawer = page.getByRole("dialog", { name: en.header.menu });
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
+// The link clicked in an overlay is gone from the document once the overlay has closed.
+async function expectUnmounted(page: Page, link: ReturnType<Page["locator"]>) {
+  const handle = await link.elementHandle();
+  return async () => {
+    await expect.poll(() => handle!.evaluate((element) => element.isConnected)).toBe(false);
+  };
+}
+
+// A navigation that ends on the address it started from (the page's own link, a redirect back to
+// it): the line shows while it waits and goes when it is done, long before its 15 s limit.
+async function expectLineWhileHeld(page: Page) {
+  await page.waitForTimeout(HOLD_MS + 700);
+  const seen = await frames(page);
+  const shown = seen.filter((frame) => frame.line);
+  expect(shown.length, "the line is shown while the page is held").toBeGreaterThan(0);
+  expect(shown[0]!.at).toBeGreaterThanOrEqual(195);
+  expect(shown[0]!.at).toBeLessThan(400);
+  expect(shown.at(-1)!.at, "shown until the held page arrives").toBeGreaterThan(HOLD_MS - 100);
+  expect(shown.at(-1)!.at, "gone once it is done").toBeLessThan(HOLD_MS + 600);
+  const first = seen.indexOf(shown[0]!);
+  const last = seen.indexOf(shown.at(-1)!);
+  expect(seen.slice(first, last + 1).every((frame) => frame.line)).toBe(true);
+  await expect(page.locator(LINE)).toHaveCount(0);
+}
+
 test.describe("a link in an overlay that closes on its click", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
   test("the menu drawer on a phone", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(CATEGORY);
-    await page.locator('[data-slot="mobile-nav-trigger"]').click();
-    const drawer = page.getByRole("dialog", { name: en.header.menu });
-    await expect(drawer).toBeVisible();
+    const drawer = await openMenuDrawer(page);
     // "New In" is also listed under a closed category; the top-level row is the shown one.
     const link = drawer.locator('a[href="/new-in"]').filter({ visible: true }).first();
     await expect(link).toBeVisible();
+    const unmounted = await expectUnmounted(page, link);
     await holdNavigation(page, "/new-in");
     await recordFrames(page);
     // Dispatched: no hover or touch, so the drawer's links (prefetch on hover) are not prefetched.
     await link.dispatchEvent("click");
     await expect(drawer).toBeHidden();
+    await unmounted();
     await expectLineUntilCommit(page, "/new-in");
+  });
+
+  // The page's own link: Next.js commits it from its cache, with no request, recording it in the
+  // history's state (the address stays). The line ends with it, never shown, where a line waiting
+  // only for the address to change stood for its whole 15 s limit (#603's review).
+  test("the menu drawer's link to the page it is on", async ({ page }) => {
+    await page.goto("/new-in");
+    const drawer = await openMenuDrawer(page);
+    const link = drawer.locator('a[href="/new-in"]').filter({ visible: true }).first();
+    const unmounted = await expectUnmounted(page, link);
+    await recordFrames(page);
+    await link.dispatchEvent("click");
+    await expect(drawer).toBeHidden();
+    await unmounted();
+    await page.waitForTimeout(1000);
+    expect((await frames(page)).filter((frame) => frame.line)).toEqual([]);
+    await expect(page.locator(LINE)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/new-in$/);
+  });
+
+  // A link to the page it is on that is gone at the click, on a page with a request-time part: the
+  // navigation asks the server and ends on the same address. Next.js records it in the history's
+  // state, and the line ends with it; waiting only for the address to change, it stood for 15 s.
+  test("a removed link to the page it is on, whose navigation asks the server", async ({
+    page,
+  }) => {
+    const path = "/default/e2e/orphan-link.test";
+    await page.goto(path);
+    const before = await page.getByTestId("rendered-at").textContent();
+    await holdNavigation(page, path);
+    await recordFrames(page);
+    await page.getByRole("link", { name: "This page again" }).dispatchEvent("click");
+    await expect(page.getByTestId("link-gone")).toBeVisible();
+    await expect(page.getByTestId("rendered-at")).not.toHaveText(before!, { timeout: 5000 });
+    await expectLineWhileHeld(page);
+    await expect(page).toHaveURL(new RegExp(`${path.replace(".", "\\.")}$`));
+  });
+
+  test("a menu drawer link whose page redirects back to the one it is on", async ({ page }) => {
+    await page.goto("/new-in");
+    const drawer = await openMenuDrawer(page);
+    const link = drawer.locator('a[href="/sale"]').filter({ visible: true }).first();
+    const unmounted = await expectUnmounted(page, link);
+    // The navigation's request answers, after the hold, with a redirect to the page already shown.
+    await page.route(
+      (url) => url.pathname === "/sale" && url.searchParams.has("_rsc"),
+      async (route) => {
+        if (route.request().headers()["next-router-prefetch"] !== undefined) {
+          return route.continue();
+        }
+        await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
+        const target = new URL(route.request().url());
+        target.pathname = "/new-in";
+        return route.fulfill({ status: 307, headers: { location: target.toString() } });
+      },
+    );
+    await recordFrames(page);
+    await link.dispatchEvent("click");
+    await expect(drawer).toBeHidden();
+    await unmounted();
+    await expectLineWhileHeld(page);
+    await expect(page).toHaveURL(/\/new-in$/);
   });
 
   test("the cart drawer", async ({ page, context }) => {
@@ -231,11 +326,32 @@ test.describe("a link in an overlay that closes on its click", () => {
     await expect(drawer.locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
     const view = drawer.getByRole("link", { name: en.cart.viewCart });
     await expect(view).toBeVisible();
+    const unmounted = await expectUnmounted(page, view);
     await holdNavigation(page, "/cart");
     await recordFrames(page);
     await view.dispatchEvent("click");
     await expect(drawer).toBeHidden();
+    await unmounted();
     await expectLineUntilCommit(page, "/cart");
+  });
+
+  // The line sits above the drawers and their overlay (z-index 60 against their 50).
+  test("the line shows above an open drawer", async ({ page }) => {
+    await page.goto(CATEGORY);
+    await holdNavigation(page, PARENT);
+    await parentCrumb(page).dispatchEvent("click");
+    await expect(page.locator(LINE)).toHaveCount(1);
+    await openMenuDrawer(page);
+    await page.waitForTimeout(300);
+    // Hit-testing finds no element with `pointer-events: none`, so the line takes them for the probe.
+    const top = await page.evaluate(() => {
+      const line = document.querySelector<HTMLElement>('[data-slot="navigation-pending"]');
+      if (!line) return "no line";
+      line.style.pointerEvents = "auto";
+      // Near the left edge: the line grows from there, a tenth of the width at first.
+      return document.elementFromPoint(4, 1)?.getAttribute("data-slot") ?? "";
+    });
+    expect(top).toBe("navigation-pending");
   });
 });
 
