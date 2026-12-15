@@ -2653,3 +2653,21 @@ Rejected:
 Known limits:
 - A cart changed in another tab shows its old lines until the add answers, as the badge's count did before.
 - The read returns at most 100 lines (the fragment's `pageSize`), so `lineCount` counts at most 100.
+
+## D-195 · 2026-12-14 · Accepted · Owner (direction B of #555's proposal, 2026-12-14: "recommended for all three designs"), Claude (the rest; the number the coordinator assigned)
+
+**Sign-in, registration, forgot password, the new password and "check your email" are drawn and built as one centred account card: sign-in and registration are two pages, each linking to the other with the page's `next`; each page has one vermilion action; the form is 360 px wide; a form that is sending keeps its button's colour, with a spinner and words.** Supersedes D-116's "`/register` renders the sign-in page, whose second card is the registration form"; the rest of D-116 stands. Builds the AuthCard boards (the canvas's components `AuthCard` and `AuthForm`; the SignIn, Register and Account-forgot, -newpassword and -checkemail boards), chosen by the owner from two directions on #555.
+
+- **The frame** (`components/account/account-card.tsx`): a card 442 px wide on the page's centre line, 40 px of padding round a 360 px form (the design system's Field width, so every field and button shares one right edge), and "Ordered as a guest? Find a guest order" under it. Below `md` the card's frame goes and the form sits on the page, so the first screen of a phone holds the form and its button.
+- **Two pages:** `/sign-in` holds the sign-in form, its arrival notices (confirmed, created, password set, address changed, signed out), and "New here?" with an outline "Create an account"; `/register` holds the registration form and "Already have an account?" with an outline "Sign in". Each link carries the page's `next` (`?next=`, the same `nextFrom` limit as the actions), so a shopper sent to sign in from the cart comes back there either way. With account confirmation on, "Check your email" takes the registration form's place in the same card.
+- **One vermilion action per page:** Sign in, Create account, Send the link, Save and sign in. Today's grey "Create account", "Send the link" and "Save and sign in" become the primary button; the other page's way in is an outline button.
+- **Sending:** the submit stays disabled (it cannot be sent twice) and carries `aria-busy`; the button primitive's new `busy` variant keeps its colour (it overrides the base's 50 % dimming by specificity, `:disabled[aria-busy]`, so the joined classes need no merge, and adds no class when not busy), and the button shows the Spinner and words ("Signing in…", "Creating your account…", "Sending the link…", "Saving…").
+- **Notices:** a form's own refusal sits above its fields (the new password's expired link included, which was under the form), a success under the button; the account card's notices are the compact ones (13 px, 10 by 12 px), tinted on the page's background.
+- **Unchanged:** every action, its schema and its answers; the bot check; the password rule from Magento; one refusal for a wrong address or password; the pages stay static; the 290 KB budget of the account form routes (D-121) holds, since nothing new loads (no new dependency; the card is markup). Nothing in Magento changes.
+
+Rejected:
+- **Direction A, a split card with a ruled panel** (what an account gives, the reset's steps): copy each shop writes and translates, grey text beside the form until the design system has photography, and only more scrolling on a phone (#555's proposal).
+- **Keeping both forms on one page:** a shopper who chose "Create account" saw the sign-in form first, and on a phone the registration form started below the first screen.
+- **`aria-disabled` in place of `disabled` while sending:** the button would stay pressable, and a second registration would be refused as a taken address.
+
+Known limits: the design system's Field caps at 360 px, so the form's width is that cap, not a token of its own. `AccountPages.dc.html`'s forgot, new-password and check-email sections are imported by no board once the canvas has B; taking them out of the canvas is a later clean-up.
