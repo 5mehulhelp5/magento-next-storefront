@@ -48,8 +48,9 @@
   --text-*: initial;
   --radius-*: initial;
 
-  /* Type: the interface scale (12 14 16 20 24 32 44 px; body text is text-sm), and one easing
-     next to Tailwind's; the two durations are below, outside @theme. */
+  /* Type: the interface scale (12 14 16 20 24 32 44 px; body text is text-sm), the display step
+     (40 and 64 px, the overlay Hero's title only, D-196), and one easing next to Tailwind's; the
+     two durations are below, outside @theme. */
   /* design:tokens begin type-scale (generated from design/source/design-system/tokens.json by pnpm design:tokens) */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -65,6 +66,10 @@
   --text-2xl--line-height: 2.375rem;
   --text-3xl: 2.75rem;
   --text-3xl--line-height: 3rem;
+  --text-display-sm: 2.5rem;
+  --text-display-sm--line-height: 2.75rem;
+  --text-display: 4rem;
+  --text-display--line-height: 4rem;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   /* design:tokens end type-scale */
   --default-transition-duration: var(--duration-fast);
@@ -285,6 +290,17 @@
   ::view-transition-new(.product-image-morph) {
     animation: none;
   }
+}
+
+/*
+ * The footer waits for a page's content where the placeholder cannot have the content's height
+ * (#570, #576, the owner's choice): the search's page of placeholder cards and the cart's
+ * placeholder (one line in the static shell, which cannot know the cart). While one is in the page,
+ * the footer keeps its box but is not painted, so the content's arrival moves nothing a shopper
+ * sees; it appears with the content. Only a placeholder marked `data-footer-waits` hides it.
+ */
+:root:has(main [data-footer-waits]) footer[data-slot="footer"] {
+  visibility: hidden;
 }
 
 /*

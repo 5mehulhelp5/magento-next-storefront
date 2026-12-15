@@ -67,10 +67,18 @@ export function HeroView({
   const Heading = level === 1 ? "h1" : heading.level;
   const centred = heading.align === "center";
   const frame = chosenFrame(image, HERO_ASPECTS);
+  // The overlay's title is the display step (D-196): a plain class string, never through cn(),
+  // which reads text-display as a colour (spec 07 section 3).
+  const overlay = layout === "overlay" && image !== null;
   const words = (
     <>
       {eyebrow ? <p className="text-xs text-muted-foreground">{eyebrow}</p> : null}
-      <Heading id={headingId} className="heading text-2xl md:text-3xl">
+      <Heading
+        id={headingId}
+        className={
+          overlay ? "heading text-display-sm md:text-display" : "heading text-2xl md:text-3xl"
+        }
+      >
         {title}
       </Heading>
       {subtitle ? <p className="max-w-[46ch] text-base">{subtitle}</p> : null}
@@ -82,7 +90,7 @@ export function HeroView({
       ) : null}
     </>
   );
-  if (layout === "overlay" && image) {
+  if (overlay && image) {
     const across = placement?.width === "full" || placement?.width === "bleed";
     return (
       <section

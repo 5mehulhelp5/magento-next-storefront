@@ -290,6 +290,7 @@ describe("Hero", () => {
     );
     expect(markup).toContain('data-block="hero"');
     expect(markup).toMatch(/<h2[^>]*>The Linen Edit<\/h2>/);
+    expect(markup).toMatch(/<h2[^>]*class="heading text-2xl md:text-3xl"/);
     expect(markup).not.toContain("<h1");
     expect(text(markup)).toBe("Collection The Linen Edit Cut for warm days. Shop More");
     expect(markup).toContain('data-image="https://media.example/media/a.png"');
@@ -392,6 +393,8 @@ describe("Hero, layout overlay (D-196)", () => {
     expect(markup).toMatch(/data-slot="hero-image" class="[^"]*md:aspect-\[21\/9\]/);
     expect(markup).toMatch(/data-slot="hero-panel" class="[^"]*bg-background[^"]*md:border/);
     expect(markup).toMatch(/<h1[^>]*>The Linen Edit<\/h1>/);
+    // The display step (D-196), as a plain class string: 40/44 on phones, 64/64 from md.
+    expect(markup).toMatch(/<h1[^>]*class="heading text-display-sm md:text-display"/);
     // 2:1 in a 21:9 frame crops top and bottom only: the window's width from md, and on phones.
     expect(markup).toContain('data-sizes="(min-width: 768px) 100vw, 100vw"');
     expect(text(markup)).toBe("The Linen Edit Cut for warm days. Shop");

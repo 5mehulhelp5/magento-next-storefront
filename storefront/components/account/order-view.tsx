@@ -96,7 +96,9 @@ function Total({
   return (
     <>
       <dt className={rule}>{label}</dt>
-      <dd className={`figure m-0 text-right ${last ? "border-t pt-1.5 font-medium" : ""}`}>
+      <dd
+        className={`figure m-0 text-right ${last ? "-ms-4 border-t ps-4 pt-1.5 font-medium" : ""}`}
+      >
         {value}
       </dd>
     </>
@@ -233,6 +235,7 @@ export function OrderView({
             )}
           </p>
         </section>
+        {/* gap-x-4 is the last Total's -ms-4 ps-4: the two change together, or the rule splits (#545). */}
         <dl data-slot="order-totals" className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
           <Total
             label={t("accountPages.subtotal")}

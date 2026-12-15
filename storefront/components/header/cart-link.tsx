@@ -9,27 +9,29 @@ import { useCartSummary, useOptionalCartSnapshot } from "@/components/cart/cart-
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
+import { PlaceholderCount } from "@/components/ui/placeholder";
 import { viewCount } from "@/lib/cart/browser";
 
 /**
  * The count beside the bag, as the Shell boards draw it: always shown, "0" for an empty cart.
- * `count` null is the static page's placeholder, the same size and invisible, so nothing shifts
- * when the browser has read the count.
+ * `count` null is the static page's placeholder, a `muted` pill of the same size (D-192), so nothing
+ * shifts when the browser has read the count.
  */
 export function CartBadge({ count }: { count: number | null }) {
   const t = useTranslator();
   return (
     <>
-      <span
-        aria-hidden="true"
-        data-slot="cart-count"
-        className={cn(
-          "min-w-5 rounded-[9999px] bg-foreground px-[5px] py-px text-center figure text-xs leading-4 text-background",
-          count === null && "invisible",
-        )}
-      >
-        {count ?? 0}
-      </span>
+      {count === null ? (
+        <PlaceholderCount data-slot="cart-count" />
+      ) : (
+        <span
+          aria-hidden="true"
+          data-slot="cart-count"
+          className="min-w-5 rounded-[9999px] bg-foreground px-[5px] py-px text-center figure text-xs leading-4 text-background"
+        >
+          {count}
+        </span>
+      )}
       <span className="sr-only">
         {count === null
           ? t("header.cart")
