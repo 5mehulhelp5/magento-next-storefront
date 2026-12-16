@@ -120,6 +120,8 @@ class DefinitionTest extends TestCase
         $columns = (new Definition())->home()['content'][4]['props'];
         $this->assertSame('halves', $columns['layout']);
         $this->assertSame([], $columns['third']);
+        // Padded to the page column, as the board draws its box.
+        $this->assertSame('full', $columns['width']);
         foreach (['first', 'second'] as $slot) {
             $this->assertCount(1, $columns[$slot]);
             $this->assertSame('Image', $columns[$slot][0]['type']);

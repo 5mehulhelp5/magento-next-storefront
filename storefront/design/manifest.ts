@@ -2582,6 +2582,31 @@ function homeRegions(mobile: boolean): Region[] {
       owner: D196,
       status: "enforced",
       mask: imageMask('[data-block="image"] img'),
+      // The board's image slots carry their placeholder's label; the page's links hold only the
+      // photo, named by its alt, which the layout does not key them by.
+      pairs: [
+        {
+          board: 'link "Image · its own proportions (4:5 here) · lazy"',
+          page: "link",
+          reason:
+            "the board names its slot's link by the placeholder's label; the page's holds the photo",
+        },
+        {
+          board: 'link "Image · 4:5 · lazy"',
+          page: "link #2",
+          reason:
+            "the board names its slot's link by the placeholder's label; the page's holds the photo",
+        },
+      ],
+      waived: [
+        {
+          element: 'region "Lookbook"',
+          reason:
+            "the board names its section for the reader of the canvas; the Columns block has no name to give. Its root is not compared, its images, captions and links are",
+          decision:
+            "#549 (D-196): a test mapping of a role, listed under the pull request's loosened checks",
+        },
+      ],
     },
     homeRegion("sale", "sale-title", "banner", { pairs: actionPairs(["Shop the sale"]) }),
     homeRegion("studio", "studio-title", "media-text", {

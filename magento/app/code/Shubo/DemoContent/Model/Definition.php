@@ -205,6 +205,8 @@ class Definition
                 'first' => [$look('home-lookbook-1', 'cms-lookbook-1', 'Wool wrap coat and fisherman jumper.')],
                 'second' => [$look('home-lookbook-2', 'cms-lookbook-2', 'Layers in camel and charcoal.')],
                 'third' => [],
+                // Full width: padded to the page column, the box the board draws (a non-band block).
+                'width' => 'full',
                 'spaceAbove' => 'none',
             ]],
             ['type' => 'Banner', 'props' => [
