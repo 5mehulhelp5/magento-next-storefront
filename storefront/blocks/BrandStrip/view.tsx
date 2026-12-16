@@ -73,9 +73,9 @@ export function BrandStripView({
             COLUMNS[Math.min(shown.length, COLUMNS.length) - 1],
           )}
         >
-          {shown.map((brand) => (
+          {shown.map((brand, index) => (
             <li
-              key={brand.label}
+              key={`${index}-${brand.label}`}
               className="flex min-h-20 items-center justify-center border-r border-b md:min-h-28"
             >
               {brand.href ? (

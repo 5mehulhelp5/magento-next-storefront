@@ -394,6 +394,12 @@ describe("Hero, layout overlay (D-196)", () => {
     expect(markup).toContain('data-layout="overlay"');
     expect(markup).toMatch(/data-slot="hero-image" class="[^"]*md:aspect-\[21\/9\]/);
     expect(markup).toMatch(/data-slot="hero-panel" class="[^"]*bg-background[^"]*md:border/);
+    // From md the image and the panel share one grid cell, the panel at its foot: a taller panel
+    // grows the section instead of spilling over the block above (#621's review).
+    expect(markup).toMatch(/data-layout="overlay"[^>]*class="[^"]*md:grid md:grid-cols-1/);
+    expect(markup).toMatch(/data-slot="hero-image" class="[^"]*md:row-start-1 md:self-stretch/);
+    expect(markup).toContain("md:col-start-1 md:row-start-1 md:self-end md:py-8");
+    expect(markup).not.toContain("md:absolute md:inset-x-0");
     expect(markup).toMatch(/<h1[^>]*>The Linen Edit<\/h1>/);
     // The display step (D-196), as a plain class string: 40/44 on phones, 64/64 from md.
     expect(markup).toMatch(/<h1[^>]*class="heading text-display-sm md:text-display"/);

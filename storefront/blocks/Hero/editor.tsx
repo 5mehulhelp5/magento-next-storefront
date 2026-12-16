@@ -31,7 +31,7 @@ export const heroEditor: ComponentConfig<Placed<Omit<HeroProps, "id">>> = {
       options: HERO_LAYOUTS.map((value) => ({ value, label: m.layouts[value] })),
     },
     image: imageField({ label: m.image, frame: "4:3", aspects: HERO_ASPECTS }),
-    phoneImage: imageField({ label: m.phoneImage }),
+    phoneImage: imageField({ label: m.phoneImage, focus: false }),
     video: videoField({ label: m.video }),
     primary: buttonField(m.primary, "primary"),
     secondary: buttonField(m.secondary, "secondary"),

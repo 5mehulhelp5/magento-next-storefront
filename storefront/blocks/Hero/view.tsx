@@ -99,12 +99,12 @@ export function HeroView({
         data-band=""
         data-width={placement?.width}
         aria-label={title || undefined}
-        className={cn(placement?.className, "relative border-b")}
+        className={cn(placement?.className, "border-b md:grid md:grid-cols-1")}
       >
         <div
           data-slot="hero-image"
           className={cn(
-            "relative w-full bg-muted",
+            "relative w-full bg-muted md:col-start-1 md:row-start-1 md:self-stretch",
             OVERLAY_FRAMES[frame === "16:9" ? "16:9" : "21:9"],
           )}
         >
@@ -129,12 +129,14 @@ export function HeroView({
             }
           />
         </div>
-        <div className="md:pointer-events-none md:absolute md:inset-x-0 md:bottom-8">
+        {/* From md the image and the panel share one cell, the panel at its foot: a panel taller than
+            the frame grows the section, and the image covers it, never spilling over the block above. */}
+        <div className="md:relative md:col-start-1 md:row-start-1 md:self-end md:py-8">
           <div className={cn(BLOCK_COLUMN, BLOCK_EDGE_GUTTER, "max-md:band:px-0 max-md:edge:px-0")}>
             <div
               data-slot="hero-panel"
               className={cn(
-                "flex flex-col gap-5 bg-background px-4 pt-6 pb-8 md:pointer-events-auto md:max-w-150 md:border md:p-8",
+                "flex flex-col gap-5 bg-background px-4 pt-6 pb-8 md:max-w-150 md:border md:p-8",
                 centred && "items-center text-center",
               )}
             >

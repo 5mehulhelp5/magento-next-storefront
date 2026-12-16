@@ -390,11 +390,11 @@ describe("a carousel right under the BrandStrip (the demo home page's order)", (
         placement={resolvePlacement("ProductCarousel", {}, "home")}
       />,
     );
-  it("gives up its space above from md only at the page's background, as the Main board draws it", () => {
-    expect(carousel("default")).toContain("[[data-block=brand-strip]+&amp;]:md:top:pt-0");
-    // A coloured one keeps it, so its heading never sits on its edge (#415's review).
-    expect(carousel("muted")).not.toContain("brand-strip");
-    expect(carousel("inverse")).not.toContain("brand-strip");
+  it("keeps its own space above under the BrandStrip, whatever its background (D-198)", () => {
+    for (const background of ["default", "muted", "inverse"] as const) {
+      expect(carousel(background)).not.toContain("brand-strip");
+      expect(carousel(background)).toContain("top:pt-8 md:top:pt-12");
+    }
   });
 });
 

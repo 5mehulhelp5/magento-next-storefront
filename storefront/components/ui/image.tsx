@@ -10,6 +10,21 @@ import { imageProps } from "@/lib/image/props";
 function loaded(_event: SyntheticEvent<HTMLImageElement>) {}
 
 /**
+ * Art direction (D-196): another file for the windows `media` matches, drawn as a `<picture>`
+ * source with its own srcset, sizes and dimensions; the `<img>` serves `otherwise`, the exact
+ * complement of `media`. A preloaded image preloads each file for its own media only, so a window
+ * fetches one of them.
+ */
+export type ImageArt = {
+  readonly media: string;
+  readonly otherwise: string;
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly sizes: string;
+};
+
+/**
  * The shop's image (spec 03, section 7; D-110): the `<img>` next/image would render, without
  * next/image's code. Its props come from `lib/image/props.ts`, a mirror of next/image's
  * `getImageProps` for the props the shop uses, which `tests/unit/image-paths.test.tsx` holds equal to
@@ -26,21 +41,6 @@ function loaded(_event: SyntheticEvent<HTMLImageElement>) {}
  * `<img>`'s own srcset and sizes, so React keys it as the image and the page keeps one preload.
  * `placeholder` and `blurDataURL` are not taken yet (a later task, if the owner chooses one).
  */
-/**
- * Art direction (D-196): another file for the windows `media` matches, drawn as a `<picture>`
- * source with its own srcset, sizes and dimensions; the `<img>` serves `otherwise`, the exact
- * complement of `media`. A preloaded image preloads each file for its own media only, so a window
- * fetches one of them.
- */
-export type ImageArt = {
-  readonly media: string;
-  readonly otherwise: string;
-  readonly src: string;
-  readonly width: number;
-  readonly height: number;
-  readonly sizes: string;
-};
-
 export function Image({
   preload = false,
   fetchPriority,

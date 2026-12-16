@@ -37,6 +37,7 @@ Format: ID · date · status · who.
 | D-103, D-104 (targeting) | D-104, D-109 |
 | D-106 (the BrandStrip's motion) | D-108 |
 | D-087, D-106, D-108 (#227: the BrandStrip's loop, its Pause button and its reduced motion) | D-196 |
+| D-137 (a carousel right under the BrandStrip gives up its space above from md) | D-198 |
 | D-111 (the cart badge's count) | D-112 |
 | D-113 (the general loader, no hint cookie) | D-123 |
 | D-116 (rule 4's one GET route) | D-136 |
@@ -2750,3 +2751,7 @@ Rejected:
 Known limits: not checked against Magento yet (the Magento lane: a local-Magento spec per editable type, recordings, the Magento check). `updateCartItems` with custom options, its comma-separated value IDs for a choice and its new line UID are read in Magento's code, not run; a date option goes the add-and-remove way, since Magento's buy request may not read the add's date string. A date Magento formatted in the cart is not the form's `YYYY-MM-DD`, so the editor asks for it again. The add and the remove are two requests, not one transaction: between them the cart briefly holds both lines.
 
 Approved in words, with no board (the owner, 2026-12-14, #547: "yes to both states"): while the editor's product is read, nothing shows (no loading frame); a failed read shows "The options of this item could not be loaded just now. Try again." in the editor's frame, with Cancel.
+
+## D-198 · 2026-12-16 · Accepted · Claude (#549's review)
+
+**A carousel right under the BrandStrip keeps its own space above, like any other block: the rule that took it away from md is removed.** D-137 kept it because the BrandStrip was a flush band with no space of its own, as the old Main board drew it. Since D-196 the strip is a still grid with a section's space, and no board puts a carousel under it. Kept, the rule would have given that carousel one section's space from md and two on phones. Now two blocks with a section's space each are as far apart there as anywhere else on the home page; an editor who wants them closer sets `spaceAbove` (D-133), as the demo's home tree does.

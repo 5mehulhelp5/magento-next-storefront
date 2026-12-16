@@ -83,25 +83,16 @@ test.describe("the options' defaults (the look before #331)", () => {
     );
   });
 
-  test("a carousel right under the BrandStrip gives up its space above from md; a coloured one keeps it", async ({
+  test("a carousel right under the BrandStrip keeps its section space above (D-198)", async ({
     page,
   }) => {
-    // The demo home page's order (#415's review): the BrandStrip, then the carousel.
-    await page.goto("/default/e2e/cms-bleed.test");
-    const plain = page.locator(
-      'main > [data-block="brand-strip"] + [data-block="product-carousel"]',
-    );
-    await expect(plain).toHaveCSS("padding-top", "0px");
-    await page.goto("/default/e2e/cms-bleed-surface.test");
-    const muted = page.locator(
-      'main > [data-block="brand-strip"] + [data-block="product-carousel"]',
-    );
-    await expect(muted).toHaveAttribute("data-surface", "muted");
-    await expect(muted).toHaveCSS("padding-top", "48px");
-    const heading = (await muted
-      .getByRole("heading", { name: ACCEPTANCE.carouselHeading })
-      .boundingBox())!;
-    expect(heading.y - (await muted.boundingBox())!.y).toBe(48);
+    for (const path of ["/default/e2e/cms-bleed.test", "/default/e2e/cms-bleed-surface.test"]) {
+      await page.goto(path);
+      const carousel = page.locator(
+        'main > [data-block="brand-strip"] + [data-block="product-carousel"]',
+      );
+      await expect(carousel).toHaveCSS("padding-top", "48px");
+    }
   });
 
   test.describe("on a phone", () => {
