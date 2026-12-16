@@ -119,6 +119,8 @@ test("a facet the shopper opened stays open while a filter in it is chosen and r
   // A facet with an active filter keeps the default listing's options, so the first stays first.
   const option = sixth.locator('[data-slot="filter-option"]').first();
   const href = await option.getAttribute("href");
+  // A click before hydration follows the plain link: a full page load, which closes the facet.
+  await hydrated(option);
   await option.click();
   await expect(page).toHaveURL((url) => url.pathname + url.search === href);
   await expect(option).toHaveAttribute("aria-current", "true");
