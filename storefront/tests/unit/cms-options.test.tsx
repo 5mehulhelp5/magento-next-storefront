@@ -15,6 +15,7 @@ import { ACCEPTANCE_TREE } from "@/tests/fixtures/cms/acceptance-tree";
 // design system's values validate, and only where the block draws them.
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () => ({}) }));

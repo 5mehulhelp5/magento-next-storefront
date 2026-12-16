@@ -17,6 +17,13 @@
 // fallback shell, with `[param]` in the path, which carries no entity tags), so a build whose
 // warm-up lists nothing cannot pass by checking nothing.
 //
+// And it fails when a concrete shell of a route kind of IN_PLACE_ROUTES does not hold its page's
+// heading written in place: inside its `<main data-template>`, before any segment React writes out of
+// place (`<div hidden id="S:…">`, shown only after its batched reveal, never without JavaScript).
+// Those routes are blocking (`instant = false`, D-193), which turns off `next build`'s own check of
+// their static shell (spec 00 rule 8's build half): a request-time read outside a boundary there
+// would leave the shell empty and still build.
+//
 // `scripts/e2e.mjs` runs it on its own build (`.next-e2e`) right after `next build`, so CI's
 // `test:e2e --origin=fixtures` checks the shells built from the fixture origin without a second
 // build.
@@ -41,6 +48,10 @@ export const REQUIRED_ROUTES = {
   // app/global-not-found.tsx, prerendered whole with the shop's header, footer and menu (#232).
   notFound: "/_not-found/page",
 };
+
+// The route kinds whose frame is written in place in the static shell (#553, D-193), with their
+// page's `data-template`.
+export const IN_PLACE_ROUTES = { category: "category", product: "product" };
 
 const TAGS_HEADER = "x-next-cache-tags";
 const SOFT_TAG = "_N_T_";
@@ -101,14 +112,28 @@ export function readShells(distDir) {
 }
 
 /**
+ * Whether a shell's HTML holds its page's heading written in place: an `<h1` after its
+ * `<main data-template="…">` and before the first out-of-place segment.
+ * @param {string} html
+ * @param {string} template
+ */
+export function headingInPlace(html, template) {
+  const main = html.indexOf(`<main data-template="${template}"`);
+  if (main < 0) return false;
+  const hidden = html.indexOf('<div hidden id="S:');
+  const heading = html.indexOf("<h1", main);
+  return heading >= 0 && (hidden < 0 || heading < hidden);
+}
+
+/**
  * Checks the shells against the limit and the required route kinds.
  * @param {ReturnType<typeof readShells>["shells"]} shells
- * @param {{ limit?: number, required?: Record<string, string> }} [options]
+ * @param {{ limit?: number, required?: Record<string, string>, inPlace?: Record<string, string> }} [options]
  * @returns {string[]} the failures, empty when the build passes
  */
 export function checkShells(
   shells,
-  { limit = MAX_TAGS_PER_SHELL, required = REQUIRED_ROUTES } = {},
+  { limit = MAX_TAGS_PER_SHELL, required = REQUIRED_ROUTES, inPlace = IN_PLACE_ROUTES } = {},
 ) {
   const errors = [];
   for (const shell of shells) {
@@ -124,6 +149,20 @@ export function checkShells(
     );
     if (!concrete)
       errors.push(`no prerendered shell of a ${kind} page (${route}) in the build output`);
+  }
+  for (const [kind, template] of Object.entries(inPlace)) {
+    const route = required[kind];
+    for (const shell of shells) {
+      if (shell.sourceRoute !== route || shell.path.includes("[")) continue;
+      const file = shell.file.replace(/\.meta$/, ".html");
+      const html = statSync(file, { throwIfNoEntry: false })?.isFile()
+        ? readFileSync(file, "utf8")
+        : "";
+      if (!headingInPlace(html, template))
+        errors.push(
+          `${shell.path} (${route}): its static shell does not hold the ${kind} heading in place (D-193)`,
+        );
+    }
   }
   return errors;
 }

@@ -27,7 +27,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/[store]/s
       <Suspense>
         <ShownQuery searchParams={searchParams} />
       </Suspense>
-      {/* The prompt is static; its categories wait for the menu in their own hole. */}
+      {/* The prompt and its categories, read in place from the cached menu (#585); the categories'
+          hole only after that read failed. */}
       <SearchPrompt store={store} t={t} />
     </>
   );
