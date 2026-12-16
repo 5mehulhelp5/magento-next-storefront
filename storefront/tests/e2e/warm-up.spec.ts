@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { instant } from "@next/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -50,4 +53,45 @@ test("a first-row card's full prefetch carries its product (#153)", async ({ pag
     await page.waitForURL((url) => url.pathname === href);
     await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   });
+});
+
+// #553, D-198: every product and category of the store is built in advance, not only the menu's and
+// their first rows. The build's prerender manifest says what it built (a request never changes it),
+// and the shell read with no request before holds the page. E2E Paging 49 is in no first row (the
+// paging category's first row is its first four products), and no other test requests it. Every
+// category of the fixture catalogue is in the menu, so a sub-category stands for the rest (one that
+// other tests visit, so its route is recorded).
+
+const DIST = path.join(process.cwd(), ".next-e2e");
+
+function builtRoutes(): Set<string> {
+  const manifest = JSON.parse(readFileSync(path.join(DIST, "prerender-manifest.json"), "utf8")) as {
+    routes: Record<string, unknown>;
+  };
+  return new Set(Object.keys(manifest.routes));
+}
+
+/** A category's internal path segment from the recorded menu: its UID in base64url, no padding. */
+function categorySegment(urlPath: string): string {
+  const folder = path.join(process.cwd(), "tests/fixtures/origin/Navigation");
+  for (const file of readdirSync(folder)) {
+    const text = readFileSync(path.join(folder, file), "utf8");
+    const match = new RegExp(`"uid": ?"([^"]+)",[^{}]*"url_path": ?"${urlPath}"`).exec(text);
+    if (match) return match[1]!.replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  }
+  throw new Error(`no recorded menu entry for ${urlPath}`);
+}
+
+test("a product outside every first row is built in advance (#553)", async ({ request }) => {
+  expect(builtRoutes()).toContain("/default/x-product/e2e-page-49");
+  const shell = await readStaticShell(request, "/e2e-page-49");
+  expect(shell.html).toMatch(/<main[^>]*data-template="product"/);
+  expect(shell.html).toContain("E2E Paging 49");
+});
+
+test("a sub-category is built in advance (#553)", async ({ request }) => {
+  expect(builtRoutes()).toContain(`/default/x-category/${categorySegment("e2e/types")}`);
+  const shell = await readStaticShell(request, "/e2e/types");
+  expect(shell.html).toMatch(/<main[^>]*data-template="category"/);
+  expect(shell.html).toContain("E2E product types");
 });

@@ -26,13 +26,15 @@ for (const { hole, path, name, operation } of CASES) {
   }) => {
     const sku = name.replace("E2E Paging ", "E2E-PAGE-");
     const variables = { sku };
+    // The origin's counts are never reset, and the build read this product's holes: count from here.
+    const before = await requestCount(operation, variables);
     await injectError(operation, variables, 100);
     try {
       // The product's own tag is on both holes' entries (lib/catalog/server.ts).
       await revalidateTags(request, [productTagOf(sku)]);
       for (let i = 0; i < 4; i++) expect((await request.get(path)).status()).toBe(200);
       // The refresh's read really reached the origin, so the hole really failed.
-      await expect.poll(() => requestCount(operation, variables)).toBeGreaterThanOrEqual(1);
+      await expect.poll(() => requestCount(operation, variables)).toBeGreaterThan(before);
       const bot = await request.get(path, { headers: { "user-agent": GOOGLEBOT } });
       expect(bot.status()).toBe(200);
 
@@ -40,10 +42,12 @@ for (const { hole, path, name, operation } of CASES) {
       const shell = await readStaticShell(request, path);
       expect(shell.html).toContain(name);
 
+      // The 200s above may all be the stale page's: this one is the refreshed page's, with the error.
       await expect(async () => {
-        await page.goto(path);
+        const response = await page.goto(path);
         await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
         await expect(page.locator('[data-region-error="error"]')).toBeVisible({ timeout: 1000 });
+        expect(response?.status()).toBe(200);
       }).toPass({ timeout: 15_000 });
     } finally {
       await removeInjection(operation, variables);
