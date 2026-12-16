@@ -43,7 +43,9 @@ type Check = "visual" | "layout" | "interaction" | "axe";
 const CHECKS: Check[] = ["visual", "layout", "interaction", "axe"];
 
 async function visual(page: Page, entry: Board, scheme: Scheme, region: Region) {
-  const actual = await regionScreenshot(page, entry, region);
+  // A region with `alignSubpixel` is shot on its board region's sub-pixel phase (spec 11 §6).
+  const boardY = region.alignSubpixel ? referenceLayout(entry, scheme, region).origin.y : undefined;
+  const actual = await regionScreenshot(page, entry, region, boardY);
   const reference = readFileSync(path.join(referenceDir(entry, scheme), `${region.name}.png`));
   const result = compareImages(reference, actual);
   const id = `${entry.board}-${scheme}-${region.name}`;

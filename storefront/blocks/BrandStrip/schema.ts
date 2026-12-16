@@ -2,7 +2,7 @@ import { z } from "zod";
 import { headingLevelShape } from "@/blocks/shared/options";
 
 /**
- * The shop's brands in an endless strip (spec 04, section 4.4; #227, D-087): the options of the
+ * The shop's brands (spec 04, section 4.4; #227, D-087; a still grid since D-196): the options of the
  * product attribute `brand`, read at render, never stored. Only the heading is the editor's.
  */
 export const brandStripSchema = z.strictObject({
@@ -13,11 +13,5 @@ export const brandStripSchema = z.strictObject({
 
 export type BrandStripProps = z.infer<typeof brandStripSchema>;
 
-/** At most this many brands show, so a shop with hundreds keeps a bounded strip. */
+/** At most this many brands show, so a shop with hundreds keeps a bounded grid. */
 export const BRAND_STRIP_MAX = 48;
-
-/**
- * One copy of the strip holds at least this many entries (brands repeated in order), so a copy is
- * wider than a wide screen and the loop never shows a gap.
- */
-export const BRAND_STRIP_MIN_ENTRIES = 12;

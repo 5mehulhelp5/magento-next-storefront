@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
 import { anchorId } from "@/lib/html/anchor";
-import type { BannerProps } from "@/blocks/Banner/schema";
+import type { BannerProps, BannerSize } from "@/blocks/Banner/schema";
 import { ActionLink } from "@/blocks/shared/action-link";
 import type { ResolvedAction } from "@/blocks/shared/action-link";
 import { FigureText } from "@/blocks/shared/figure-text";
@@ -37,6 +37,7 @@ export function BannerView({
   text,
   action,
   tone,
+  size = "default",
   headingStyle = DEFAULT_HEADING,
   placement,
 }: {
@@ -44,6 +45,7 @@ export function BannerView({
   text: string;
   action: ResolvedAction | null;
   tone: BannerProps["tone"];
+  size?: BannerSize;
   headingStyle?: HeadingOptions;
   placement?: BlockPlacement;
 }) {
@@ -58,6 +60,7 @@ export function BannerView({
       data-block="banner"
       data-band=""
       data-tone={tone}
+      data-size={size === "large" ? size : undefined}
       data-width={placement?.width}
       aria-label={heading || undefined}
       className={cn(placement?.className, "border-y", TONES[tone])}
@@ -66,12 +69,18 @@ export function BannerView({
         className={cn(
           BLOCK_COLUMN,
           BLOCK_EDGE_GUTTER,
-          "flex flex-col items-stretch gap-x-8 gap-y-4 py-10 inset:px-6 md:flex-row md:flex-wrap md:items-center md:justify-between md:inset:px-10",
+          "flex flex-col items-stretch gap-x-8 gap-y-4 py-10 inset:px-6 md:flex-row md:flex-wrap",
+          size === "large" && !centred ? "md:items-end" : "md:items-center",
+          "md:justify-between md:inset:px-10",
+          size === "large" && "md:py-16",
           centred && "text-center md:flex-col md:justify-center",
         )}
       >
         <div className="flex min-w-0 flex-col gap-2">
-          <Heading id={headingId} className="heading text-2xl">
+          <Heading
+            id={headingId}
+            className={cn("heading text-2xl", size === "large" && "md:text-3xl")}
+          >
             {heading}
           </Heading>
           {text ? (

@@ -38,13 +38,7 @@ export const brandStripEditor: ComponentConfig<Placed<Omit<BrandStripProps, "id"
         heading={heading.trim()}
         brands={brands}
         headingLevel={headingOptions(props).level}
-        labels={{
-          list: m.list,
-          pause: m.pause,
-          play: m.play,
-          pauseName: m.pauseName,
-          playName: m.playName,
-        }}
+        labels={{ list: m.list }}
       />
     );
   },

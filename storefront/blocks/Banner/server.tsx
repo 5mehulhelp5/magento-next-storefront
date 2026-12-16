@@ -12,6 +12,7 @@ export async function BannerServer({
   text,
   action,
   tone,
+  size,
   headingLevel,
   headingAlign,
 }: ServerBlockProps<BannerProps>) {
@@ -22,6 +23,7 @@ export async function BannerServer({
       text={text}
       action={await resolveAction(storeOf(puck), action)}
       tone={tone}
+      size={size}
       headingStyle={headingOptions({ headingLevel, headingAlign })}
     />
   );

@@ -37,6 +37,7 @@ Format: ID · date · status · who.
 | D-103, D-104 (targeting) | D-104, D-109 |
 | D-106 (the BrandStrip's motion) | D-108 |
 | D-087, D-106, D-108 (#227: the BrandStrip's loop, its Pause button and its reduced motion) | D-196 |
+| D-137 (a carousel right under the BrandStrip gives up its space above from md) | D-199 |
 | D-111 (the cart badge's count) | D-112 |
 | D-113 (the general loader, no hint cookie) | D-123 |
 | D-116 (rule 4's one GET route) | D-136 |
@@ -2760,3 +2761,7 @@ Approved in words, with no board (the owner, 2026-12-14, #547: "yes to both stat
 - **No build measured yet, at the bounds or at staging's size.** Only staging's catalogue was counted: 35 categories and 161 products (2026-12-16), so about 200 catalogue pages there, against the 130 prerendered pages D-080 measured on local Magento at its bounds. The staging release after #619 merges builds against staging Magento and is the first measurement; the coordinator records its build time on #553. A failed build there leaves the previous deployment serving.
 - **The menu's listings:** `menuListings` reads the default listing of up to 500 menu categories (it was 40), since the menu's categories are bounded by `WARM_UP_LIMITS.categories` too.
 - **Known limit:** not every read that fails between the list and its page's prerender fails the build. A product that disappears in between renders not found, and that 404 is stored; a failed prices or rails read leaves its hole to request time (#189). What fails the whole `next build` (D-080's case) is a failed read written in place, outside any boundary: since D-193, a product's content and a category's frame. That case was not run with these lists. The more pages are listed, the more such reads, so the more chances of a failed build per deploy; build time and deployment output grow with the pages too. **A shop with a large catalogue** (thousands of products) lowers the bounds in `WARM_UP_LIMITS` (`storefront/lib/warm-up/select.ts`): the menu's categories and their first rows still come first, and every page beyond the bounds is rendered on its first visit and stored for the next.
+
+## D-199 · 2026-12-16 · Accepted · Claude (#549's review)
+
+**A carousel right under the BrandStrip keeps its own space above, like any other block: the rule that took it away from md is removed.** D-137 kept it because the BrandStrip was a flush band with no space of its own, as the old Main board drew it. Since D-196 the strip is a still grid with a section's space, and no board puts a carousel under it. Kept, the rule would have given that carousel one section's space from md and two on phones. Now two blocks with a section's space each are as far apart there as anywhere else on the home page; an editor who wants them closer sets `spaceAbove` (D-133), as the demo's home tree does.

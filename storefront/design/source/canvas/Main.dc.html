@@ -13,16 +13,48 @@
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap">
 <style>body{margin:0}
-.nl-marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 64px,#000 calc(100% - 64px),transparent)}
-.nl-marquee-track{display:flex;width:max-content;animation:nl-marquee 40s linear infinite}
-.nl-marquee:hover .nl-marquee-track,.nl-marquee:focus-within .nl-marquee-track,.nl-marquee.is-paused .nl-marquee-track{animation-play-state:paused}
-@keyframes nl-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion: reduce){.nl-marquee-track{animation:none}}
+.hero-bleed{position:relative;border-bottom:1px solid var(--border)}
+.hero-bleed .hero-media{aspect-ratio:21 / 9}
+.hero-bleed .hero-panel{position:absolute;left:32px;bottom:32px;width:min(600px,calc(100% - 64px));display:flex;flex-direction:column;gap:20px;padding:32px;background:var(--background);border:1px solid var(--border)}
+.hero-bleed .hero-title{margin:0;font-size:64px;line-height:64px;letter-spacing:-0.01em}
+.brand-grid li{display:flex;align-items:center;justify-content:center;min-height:112px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+.look-pair{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--border)}
+.look-pair figure{margin:0;display:flex;flex-direction:column}
+.look-pair figure + figure{border-left:1px solid var(--border)}
+.band-lg{padding-block:64px}
+.wf section.pad-section.no-top{padding-top:0 !important}
+.wf ul.brand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container (max-width: 767px){
+.hero-bleed .hero-media{aspect-ratio:4 / 5}
+.hero-bleed .hero-panel{position:static;width:auto;padding:24px 16px 32px;border:0}
+.hero-bleed .hero-title{font-size:40px;line-height:44px}
+.brand-grid li{min-height:80px}
+.look-pair{grid-template-columns:1fr}
+.look-pair figure + figure{border-left:0;border-top:1px solid var(--border)}
+.band-lg{padding-block:40px}
+}
 </style>
 </helmet>
 <div class="wf {{notesClass}}" data-theme="{{theme}}" style="width: 100%; min-height: 100%; background: var(--background); color: var(--foreground);">
 <dc-import name="Header" notes="{{notes}}" hint-size="100%,100px"></dc-import>
 <main>
+
+<section aria-labelledby="hero-title" class="hero-bleed">
+<div class="wf-img hero-media">
+<span class="wf-img-label">{{heroLabel}}</span>
+</div>
+<div class="hero-panel">
+<span class="wf-tag">{{heroTag}}</span>
+<p class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px;">Collection</p>
+<h1 id="hero-title" class="heading hero-title">The Linen Edit</h1>
+<p style="margin: 0; max-width: 46ch; font-size: 16px; line-height: 24px;">Dresses, shirts and trousers in linen, cut for warm days.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+<x-import component-from-global-scope="NorthLoom.Button" size="lg">Shop the collection</x-import>
+<x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="outline">New In</x-import>
+</div>
+<span class="wf-tag">Phones: the optional upright image (4:5); without one, the wide image at its own proportions</span>
+</div>
+</section>
 
 <section aria-label="Shop promises" style="border-bottom: 1px solid var(--border);">
 <div class="wf-page">
@@ -34,28 +66,6 @@
 </li>
 </sc-for>
 </ul>
-</div>
-</section>
-
-<section aria-labelledby="hero-title" style="border-bottom: 1px solid var(--border);">
-<div class="wf-page" style="display: flex; flex-wrap: wrap-reverse; align-items: stretch;">
-<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-block: 40px;" class="pr-wide">
-<span class="wf-tag">Block · Hero (CMS page, P3-9)</span>
-<p class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px;">Collection</p>
-<h1 id="hero-title" class="heading h-page" style="margin: 0; font-size: 44px; line-height: 48px;">The Linen Edit</h1>
-<p style="margin: 0; max-width: 46ch; font-size: 16px; line-height: 24px;">Dresses, shirts and trousers in linen, cut for warm days.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 8px;">
-<x-import component-from-global-scope="NorthLoom.Button" size="lg">Shop the collection</x-import>
-<x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="outline">New In</x-import>
-</div>
-</div>
-<div style="flex: 1 1 640px; min-width: 0; border-left: 1px solid var(--border);" class="bl-wide">
-<div class="wf-img" style="position: relative; aspect-ratio: 4 / 3; height: 100%;">
-<span class="wf-img-label">Hero video loop · 6–10 s, muted · poster image first · DS-4</span>
-<button type="button" aria-label="Pause background video" class="nl-btn nl-btn--outline nl-btn--size-icon-sm" style="position: absolute; left: 12px; bottom: 12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14"></path><path d="M16 5v14"></path></svg></button>
-<span class="wf-tag" style="position: absolute; left: 52px; right: 12px; bottom: 14px; background: var(--background);">Hero with a background video: the poster is the LCP image; still under reduced motion</span>
-</div>
-</div>
 </div>
 </section>
 
@@ -78,32 +88,12 @@
 </div>
 </section>
 
-<section aria-labelledby="brands-title" style="border-block: 1px solid var(--border); background: var(--card);">
-<div class="wf-page" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 12px 0;">
-<h2 id="brands-title" class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 500;">Our brands</h2>
-<span class="wf-tag">New block · BrandStrip (not in spec 04's first set): brands from the brand attribute; conflicts with spec 07 §6, see note</span>
-<button type="button" aria-pressed="{{paused}}" onClick="{{togglePause}}" class="nl-btn nl-btn--ghost nl-btn--size-sm" style="margin-left: auto;">
-<span class="nl-btn-label">{{pauseLabel}}</span>
-</button>
-</div>
-<div class="nl-marquee {{pausedClass}}">
-<ul class="wf-list nl-marquee-track" aria-label="Brands">
-<sc-for list="{{brands}}" as="b" hint-placeholder-count="12">
-<li aria-hidden="{{b.hidden}}" style="display: flex; align-items: center;">
-<a href="#" tabindex="{{b.tab}}" class="heading" style="display: block; padding: 20px 40px; font-size: 24px; line-height: 30px; letter-spacing: -0.01em; text-decoration: none; color: var(--foreground); white-space: nowrap;">{{b.name}}</a>
-<span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 9999px; background: var(--input);"></span>
-</li>
-</sc-for>
-</ul>
-</div>
-</section>
-
-<section aria-labelledby="new-title" class="pad-section" style="padding-top: 0;">
+<section aria-labelledby="new-title" class="pad-section no-top">
 <div class="wf-page" style="display: flex; flex-direction: column; gap: 20px;">
 <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between;">
 <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;">
 <h2 id="new-title" class="heading" style="margin: 0; font-size: 24px; line-height: 30px;">New in</h2>
-<span class="wf-tag">Block · ProductCarousel, category New In</span>
+<span class="wf-tag">Block · ProductCarousel</span>
 </div>
 <a href="#" class="wf-link">View all</a>
 </div>
@@ -112,22 +102,49 @@
 <x-import component-from-global-scope="NorthLoom.ProductCard" name="{{c.name}}" href="#" attributes="{{c.attrs}}" price="{{c.price}}" swatches="{{c.swatches}}" swatches-label="Colours" image-caption="4:5 · DS-4"></x-import>
 </sc-for>
 </div>
-<p class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px;">A carousel scrolls sideways with the native scroll and arrow buttons; it never rotates by itself (spec 07 §6).</p>
 </div>
 </section>
 
-<section aria-labelledby="sale-title" style="border-block: 1px solid var(--border); background: var(--muted);">
-<div class="wf-page stack-narrow" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding-block: 40px;">
+<section aria-label="Lookbook" class="pad-section no-top">
+<div class="wf-page cols-2" style="gap: 32px;">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+<a href="#" style="display: block;"><div class="wf-img" style="aspect-ratio: 4 / 5;"><span class="wf-img-label">Image · its own proportions (4:5 here) · lazy</span></div></a>
+<figcaption class="wf-muted" style="font-size: 14px; line-height: 20px;">Wool wrap coat and fisherman jumper.</figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+<a href="#" style="display: block;"><div class="wf-img" style="aspect-ratio: 4 / 5;"><span class="wf-img-label">Image · 4:5 · lazy</span></div></a>
+<figcaption class="wf-muted" style="font-size: 14px; line-height: 20px;">Layers in camel and charcoal.</figcaption>
+</figure>
+</div>
+<span class="wf-tag" style="margin: 8px 32px 0;">Block · Columns (halves) with two Image blocks, each linked</span>
+</section>
+
+<section aria-labelledby="sale-title" style="border-block: 1px solid var(--border); background: var(--foreground); color: var(--background);">
+<div class="wf-page stack-narrow band-lg" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px;">
 <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;">
-<span class="wf-tag">Block · Banner</span>
-<h2 id="sale-title" class="heading" style="margin: 0; font-size: 32px; line-height: 38px;">Sale</h2>
+<span class="wf-tag" style="color: var(--background); border-color: var(--background);">Block · Banner, tone inverse, size large (D-196)</span>
+<h2 id="sale-title" class="heading h-page" style="margin: 0; font-size: 44px; line-height: 48px;">Sale</h2>
 <p style="margin: 0; font-size: 16px; line-height: 24px;">Up to <span class="figure">40 %</span> off selected styles, while stock lasts.</p>
 </div>
 <x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="outline" icon-end="chevron-right">Shop the sale</x-import>
 </div>
 </section>
 
-<section aria-labelledby="studio-title" class="pad-section">
+<section aria-labelledby="brands-title" class="pad-section">
+<div class="wf-page" style="display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between;">
+<h2 id="brands-title" class="heading" style="margin: 0; font-size: 24px; line-height: 30px;">Our brands</h2>
+<span class="wf-tag">Block · BrandStrip: a still grid of the brands, the title above like every section (D-196)</span>
+</div>
+<ul class="wf-list cols-6 brand-grid" style="border-left: 1px solid var(--border); border-top: 1px solid var(--border);">
+<sc-for list="{{brands}}" as="b" hint-placeholder-count="3">
+<li><a href="#" class="heading" style="padding: 12px; font-size: 24px; line-height: 30px; letter-spacing: -0.01em; text-decoration: none; color: var(--foreground); text-align: center;">{{b.name}}</a></li>
+</sc-for>
+</ul>
+</div>
+</section>
+
+<section aria-labelledby="studio-title" class="pad-section no-top">
 <div class="wf-page" style="display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center;">
 <div style="flex: 1 1 480px; min-width: 0;">
 <div class="wf-img" style="aspect-ratio: 3 / 2;"><span class="wf-img-label">Image · DS-4</span></div>
@@ -146,27 +163,25 @@
 <dc-import name="Footer" notes="{{notes}}" hint-size="100%,400px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":3280}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":4150}}'>
 class Component extends DCLogic {
   renderVals() {
     const notes = this.props.notes ?? true;
-    const paused = Boolean(this.state && this.state.paused);
-    const names = ['Northlane', 'Atelier Vale', 'Common Thread'];
-    const set = [].concat(names, names, names, names);
-    const brands = set.concat(set).map((n, i) => ({ name: n, hidden: i >= set.length ? 'true' : undefined, tab: i >= set.length ? '-1' : undefined }));
     const pattern = 'repeating-conic-gradient(var(--foreground) 0 25%, var(--background) 0 50%) 0 0 / 6px 6px';
     return {
       theme: this.props.theme ?? 'light',
       notes: notes,
       notesClass: notes ? '' : 'wf-hide-notes',
+      heroLabel: 'Photo = LCP · 21:9 wide, 4:5 phone (the upright image) · preloaded, high priority',
+      heroTag: 'Block · Hero, layout "overlay": the image edge to edge, the words in a panel (D-196)',
       usps: [
         { icon: 'check', text: 'Free shipping on orders over $100' },
         { icon: 'check', text: 'Pay by bank transfer, cash on delivery or card' },
         { icon: 'check', text: '[Returns promise from the CMS]' }
       ],
-      brands, paused: paused ? 'true' : 'false', pausedClass: paused ? 'is-paused' : '',
-      pauseLabel: paused ? 'Play' : 'Pause',
-      togglePause: () => this.setState({ paused: !paused }),
+      brands: [
+        { name: 'Northlane' }, { name: 'Atelier Vale' }, { name: 'Common Thread' }
+      ],
       categories: [
         { name: 'Women' }, { name: 'Men' }, { name: 'Accessories' },
         { name: 'Studio' }, { name: 'New In' }, { name: 'Sale' }

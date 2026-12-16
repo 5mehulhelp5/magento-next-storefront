@@ -10,6 +10,21 @@ import { imageProps } from "@/lib/image/props";
 function loaded(_event: SyntheticEvent<HTMLImageElement>) {}
 
 /**
+ * Art direction (D-196): another file for the windows `media` matches, drawn as a `<picture>`
+ * source with its own srcset, sizes and dimensions; the `<img>` serves `otherwise`, the exact
+ * complement of `media`. A preloaded image preloads each file for its own media only, so a window
+ * fetches one of them.
+ */
+export type ImageArt = {
+  readonly media: string;
+  readonly otherwise: string;
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly sizes: string;
+};
+
+/**
  * The shop's image (spec 03, section 7; D-110): the `<img>` next/image would render, without
  * next/image's code. Its props come from `lib/image/props.ts`, a mirror of next/image's
  * `getImageProps` for the props the shop uses, which `tests/unit/image-paths.test.tsx` holds equal to
@@ -26,9 +41,27 @@ function loaded(_event: SyntheticEvent<HTMLImageElement>) {}
  * `<img>`'s own srcset and sizes, so React keys it as the image and the page keeps one preload.
  * `placeholder` and `blurDataURL` are not taken yet (a later task, if the owner chooses one).
  */
-export function Image({ preload = false, fetchPriority, onLoad, ...rest }: ImageInput) {
+export function Image({
+  preload = false,
+  fetchPriority,
+  onLoad,
+  art,
+  ...rest
+}: ImageInput & { art?: ImageArt | undefined }) {
   const props = imageProps({ ...rest, preload, fetchPriority: preload ? "high" : fetchPriority });
+  const source = art
+    ? imageProps({ src: art.src, alt: "", width: art.width, height: art.height, sizes: art.sizes })
+    : null;
   if (preload) {
+    if (art && source) {
+      preloadResource(source.src, {
+        as: "image",
+        imageSrcSet: source.srcSet,
+        imageSizes: source.sizes,
+        fetchPriority: "high",
+        media: art.media,
+      });
+    }
     preloadResource(props.src, {
       as: "image",
       imageSrcSet: props.srcSet,
@@ -36,8 +69,22 @@ export function Image({ preload = false, fetchPriority, onLoad, ...rest }: Image
       fetchPriority: "high",
       crossOrigin: props.crossOrigin,
       referrerPolicy: props.referrerPolicy,
+      ...(art ? { media: art.otherwise } : {}),
     });
   }
   // oxlint-disable-next-line nextjs/no-img-element, jsx-a11y/alt-text -- next/image's <img> props without its client code (#276, D-110); `alt` is required in ImageInput
-  return <img {...props} onLoad={onLoad ?? loaded} />;
+  const img = <img {...props} onLoad={onLoad ?? loaded} />;
+  if (!art || !source) return img;
+  return (
+    <picture>
+      <source
+        media={art.media}
+        srcSet={source.srcSet}
+        sizes={source.sizes}
+        width={art.width}
+        height={art.height}
+      />
+      {img}
+    </picture>
+  );
 }

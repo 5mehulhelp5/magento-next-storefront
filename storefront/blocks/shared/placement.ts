@@ -33,8 +33,8 @@ const BLEEDS: ReadonlySet<string> = new Set(["Hero", "Banner", "Image", "Video"]
 
 /**
  * Blocks that draw their own content column inside a full-width band (`BLOCK_COLUMN` with the
- * `band` variant), such as the BrandStrip, whose track spans the window under a heading in the
- * column. On the home page they are full width by default (D-108).
+ * `band` variant), such as CategoryTiles, whose grid keeps to the column inside a band that spans
+ * the window. On the home page they are full width by default (D-108).
  */
 const BANDS: ReadonlySet<string> = new Set([
   "Hero",
@@ -55,7 +55,6 @@ const FLUSH: ReadonlySet<string> = new Set([
   "Hero",
   "UspBar",
   "Banner",
-  "BrandStrip",
   "Notice",
   "LinkList",
   "Video",

@@ -59,6 +59,19 @@ function stylesDiffer(property, board, page, tolerance) {
  * - `waived`: `{ element, property?, reason }`; without `property` the element is not compared.
  * - `stats`: an object that receives the largest box and colour differences seen (for calibration).
  */
+/**
+ * The vertical shift (px) that puts a page region on its board region's sub-pixel phase (a
+ * region's `alignSubpixel`): the fraction of the board's top less the page's, wrapped into
+ * [-0.5, 0.5) so the region never moves by more than half a pixel. Both tops are in their own
+ * page's coordinates, where a screenshot's pixel grid starts at a whole pixel.
+ */
+export function subpixelShift(boardY, pageY) {
+  const fraction = (value) => value - Math.floor(value);
+  const shift = fraction(boardY) - fraction(pageY);
+  const wrapped = shift >= 0.5 ? shift - 1 : shift < -0.5 ? shift + 1 : shift;
+  return Math.round(wrapped * 1000) / 1000;
+}
+
 export function compareLayout(boardLayout, pageLayout, options = {}) {
   const tolerance = { ...TOLERANCE, ...options.tolerance };
   const pairs = options.pairs ?? [];

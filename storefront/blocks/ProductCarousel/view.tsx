@@ -15,8 +15,8 @@ import type { Translate } from "@/lib/i18n/messages";
 import { IMAGE_SIZES } from "@/lib/image/sizes";
 
 /**
- * The carousel (the Home boards, DS-11): its heading row, then the cards in one sideways row. On a
- * full-width page it has no space above from md right under the brand strip, as the board draws it.
+ * The carousel (the Home boards, DS-11): its heading row, then the cards in one sideways row. Its
+ * space is its placement's, under the BrandStrip too (D-199).
  * Nothing at all when none of its products is left (spec 04, section 4.3).
  */
 export function ProductCarouselView({
@@ -50,15 +50,7 @@ export function ProductCarouselView({
       data-width={placement?.width}
       data-surface={fill["data-surface"]}
       aria-label={heading || undefined}
-      className={cn(
-        placement?.className,
-        fill.className,
-        // Right under the BrandStrip its section space above goes from md, as the Main board draws it;
-        // a coloured carousel keeps it, so its words never touch its edge (D-137, #415's review).
-        placement?.above === "m" &&
-          background === "default" &&
-          "[[data-block=brand-strip]+&]:md:top:pt-0",
-      )}
+      className={cn(placement?.className, fill.className)}
     >
       <div className={cn(BLOCK_COLUMN, "flex flex-col gap-5")}>
         <ProductsHeader

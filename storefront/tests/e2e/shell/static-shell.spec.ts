@@ -35,12 +35,24 @@ test("the home page's static shell holds its CMS content and the global slots", 
   await expect(newIn.getByRole("heading", { level: 2, name: "New in" })).toBeVisible();
   await expect(newIn.getByRole("link", { name: "Linen Chore Jacket" }).first()).toBeVisible();
   // The Hero's image is the page's one preloaded image, its LCP, although the promises bar comes
-  // first: the demo's copy of the catalogue slot cms-home-1 (Shubo_DemoContent, #291).
+  // first: the demo's copy of the catalogue slot cms-home-1 (Shubo_DemoContent, #291). The overlay
+  // Hero's upright phone image (cms-home-2, D-196) is its own file, so each is preloaded for its own
+  // media only, and a window fetches one of them.
   const preloads = page.locator('link[rel="preload"][as="image"]');
-  await expect(preloads).toHaveCount(1);
-  expect(
-    (await preloads.getAttribute("imagesrcset")) ?? (await preloads.getAttribute("href")),
-  ).toMatch(/wysiwyg\/storefront\/demo\/cms-home-1-[0-9a-f]{8}\.(jpg|png)/);
+  await expect(preloads).toHaveCount(2);
+  const files = await preloads.evaluateAll((links) =>
+    links.map((link) => ({
+      media: link.getAttribute("media"),
+      src: link.getAttribute("imagesrcset") ?? link.getAttribute("href") ?? "",
+    })),
+  );
+  const phone = files.find((file) => /cms-home-2-[0-9a-f]{8}\./.test(file.src));
+  const wide = files.find((file) => /cms-home-1-[0-9a-f]{8}\./.test(file.src));
+  expect(phone?.media).toBe("not all and (min-width: 48rem)");
+  expect(wide?.media).toBe("(min-width: 48rem)");
+  for (const file of files) {
+    expect(file.src).toMatch(/wysiwyg\/storefront\/demo\/cms-home-[12]-[0-9a-f]{8}\.(jpg|png)/);
+  }
 
   // The global slots (spec 04 section 2): the announcement bar, and the footer's columns after the
   // shop's own.

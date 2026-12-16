@@ -2,7 +2,7 @@
 
 import type { ComponentConfig } from "@puckeditor/core";
 
-import { HERO_ASPECTS } from "@/blocks/Hero/schema";
+import { HERO_ASPECTS, HERO_LAYOUTS } from "@/blocks/Hero/schema";
 import type { HeroProps } from "@/blocks/Hero/schema";
 import { HeroView } from "@/blocks/Hero/view";
 import { cmsImageSrc } from "@/blocks/fields/schema";
@@ -25,7 +25,13 @@ export const heroEditor: ComponentConfig<Placed<Omit<HeroProps, "id">>> = {
     title: { type: "text", label: m.title },
     ...HEADING_FIELDS,
     subtitle: { type: "textarea", label: m.subtitle },
+    layout: {
+      type: "radio",
+      label: m.layout,
+      options: HERO_LAYOUTS.map((value) => ({ value, label: m.layouts[value] })),
+    },
     image: imageField({ label: m.image, frame: "4:3", aspects: HERO_ASPECTS }),
+    phoneImage: imageField({ label: m.phoneImage, focus: false }),
     video: videoField({ label: m.video }),
     primary: buttonField(m.primary, "primary"),
     secondary: buttonField(m.secondary, "secondary"),
@@ -38,9 +44,11 @@ export const heroEditor: ComponentConfig<Placed<Omit<HeroProps, "id">>> = {
     primary: noButton("primary"),
     secondary: noButton("secondary"),
     video: null,
+    layout: "split",
+    phoneImage: null,
     ...HEADING_DEFAULTS,
   },
-  render: ({ puck, image, primary, secondary, video, placement, ...props }) => {
+  render: ({ puck, image, primary, secondary, video, placement, layout, phoneImage, ...props }) => {
     const metadata = editorMetadata(puck);
     return (
       <HeroView
@@ -49,11 +57,13 @@ export const heroEditor: ComponentConfig<Placed<Omit<HeroProps, "id">>> = {
         title={props.title}
         subtitle={props.subtitle}
         image={blockImage(image ?? null, metadata.mediaOrigin)}
+        layout={layout}
+        phoneImage={blockImage(phoneImage ?? null, metadata.mediaOrigin)}
         headingStyle={headingOptions(props)}
         primary={previewAction(primary)}
         secondary={previewAction(secondary)}
         video={
-          video && image
+          video && image && layout !== "overlay"
             ? {
                 src: cmsImageSrc(metadata.mediaOrigin, video.path),
                 pause: m.pauseVideo,

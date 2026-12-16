@@ -45,13 +45,7 @@ export async function BrandStripServer({
       heading={heading.trim()}
       brands={strip}
       headingLevel={headingOptions({ headingLevel }).level}
-      labels={{
-        list: t("blocks.brandStrip.list"),
-        pause: t("blocks.brandStrip.pause"),
-        play: t("blocks.brandStrip.play"),
-        pauseName: t("blocks.brandStrip.pauseName"),
-        playName: t("blocks.brandStrip.playName"),
-      }}
+      labels={{ list: t("blocks.brandStrip.list") }}
     />
   );
 }

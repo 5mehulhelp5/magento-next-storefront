@@ -109,7 +109,7 @@ describe("the stored placement", () => {
 describe("the page's default (the look before #330)", () => {
   it("on the home page: the bands across the window, the rest in the column with a section's space", () => {
     const home = (type: string) => resolvePlacement(type, {}, "home");
-    for (const type of ["Hero", "UspBar", "Banner", "BrandStrip"]) {
+    for (const type of ["Hero", "UspBar", "Banner"]) {
       expect(home(type), type).toEqual({
         width: "full",
         above: "none",
@@ -117,7 +117,8 @@ describe("the page's default (the look before #330)", () => {
         className: "",
       });
     }
-    for (const type of ["CategoryTiles", "ProductCarousel", "MediaText"]) {
+    // The BrandStrip has its section space since it became a still grid under its heading (D-196).
+    for (const type of ["CategoryTiles", "ProductCarousel", "MediaText", "BrandStrip"]) {
       expect(home(type), type).toMatchObject({ width: "full", above: "m", below: "m" });
       expect(home(type).className).toBe(SECTION);
     }

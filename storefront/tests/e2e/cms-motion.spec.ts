@@ -8,7 +8,8 @@ import { serveHeroMedia } from "./support/media";
 
 // The two blocks that move (#227; spec 04, section 4.4; spec 07, section 6; spec 11, section 1.1;
 // D-087, D-097), in both projects, on the test page that renders the acceptance tree with the live
-// renderer: the BrandStrip's loop and its pauses, and the Hero's background video after its poster.
+// renderer: the Hero's background video after its poster, and the BrandStrip, which no longer moves
+// (D-196).
 
 const PAGE = "/default/e2e/cms-acceptance.test";
 const DESKTOP = { width: 1440, height: 900 };
@@ -18,125 +19,34 @@ function strip(page: Page): Locator {
   return page.locator('[data-block="brand-strip"]');
 }
 
-/** The test page with the strip on screen: below the fold it stands still (spec 11, section 1.1). */
-async function openStrip(page: Page): Promise<void> {
-  await page.goto(PAGE);
-  await strip(page).scrollIntoViewIfNeeded();
-}
-
-/** The track's loop: `running`, `paused`, or `none` when it has no animation. */
-function loopState(page: Page): Promise<string> {
-  return strip(page)
-    .locator('[data-slot="brand-strip-track"]')
-    .evaluate((track) => track.getAnimations()[0]?.playState ?? "none");
-}
-
 test.describe("BrandStrip", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESKTOP);
   });
 
-  test("loops the store's brands from Magento, each once for assistive technology, linking to its search", async ({
+  test("shows the store's brands from Magento once each, still, linking to its search (D-196)", async ({
     page,
   }) => {
-    await openStrip(page);
+    await page.goto(PAGE);
+    await strip(page).scrollIntoViewIfNeeded();
     await expect(strip(page).getByRole("heading", { level: 2 })).toHaveText(
       ACCEPTANCE.brandsHeading,
     );
-    const list = strip(page).getByRole("list", { name: m.brandStrip.list });
+    const list = strip(page).getByRole("list");
     await expect(list.getByRole("link")).toHaveText(["Northlane", "Atelier Vale", "Common Thread"]);
     await expect(list.getByRole("link", { name: "Atelier Vale" })).toHaveAttribute(
       "href",
       /^\/search\?q=Atelier%20Vale&brand=\d+$/,
     );
-    await expect.poll(() => loopState(page)).toBe("running");
-    const transform = () =>
-      strip(page)
-        .locator('[data-slot="brand-strip-track"]')
-        .evaluate((track) => getComputedStyle(track).transform);
-    const before = await transform();
-    await expect.poll(transform).not.toBe(before);
-  });
-
-  test("pauses while hovered, and stops at its start while it holds keyboard focus", async ({
-    page,
-  }) => {
-    await openStrip(page);
-    await expect.poll(() => loopState(page)).toBe("running");
-    await strip(page).locator('[data-slot="brand-strip-frame"]').hover();
-    await expect.poll(() => loopState(page)).toBe("paused");
-    await page.mouse.move(0, 0);
-    await expect.poll(() => loopState(page)).toBe("running");
-
-    // Late in the loop the first copy's links have moved off the frame's left edge; keyboard focus
-    // puts the track back at its start, so the focused brand is on screen.
-    await strip(page)
-      .locator('[data-slot="brand-strip-track"]')
-      .evaluate((track) => {
-        const loop = track.getAnimations()[0]!;
-        loop.currentTime = 30_000;
-      });
-    const northlane = strip(page).getByRole("link", { name: "Northlane" });
-    await northlane.focus();
-    await expect.poll(() => loopState(page)).toBe("none");
-    await expect(northlane).toBeInViewport({ ratio: 1 });
-    // Tab moves through each brand once; the repeats are not in the tab order.
+    // Nothing moves, so nothing needs pausing (WCAG 2.2.2).
+    expect(
+      await strip(page).evaluate((element) => element.getAnimations({ subtree: true }).length),
+    ).toBe(0);
+    await expect(strip(page).getByRole("button")).toHaveCount(0);
+    // Tab reaches each brand once, in order.
+    await list.getByRole("link", { name: "Northlane" }).focus();
     await page.keyboard.press("Tab");
-    await expect(strip(page).getByRole("link", { name: "Atelier Vale" })).toBeFocused();
-    await expect(strip(page).getByRole("link", { name: "Atelier Vale" })).toBeInViewport({
-      ratio: 1,
-    });
-    await page.keyboard.press("Tab");
-    await expect(strip(page).getByRole("link", { name: "Common Thread" })).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(strip(page).locator(":focus")).toHaveCount(0);
-    await expect.poll(() => loopState(page)).toBe("running");
-    await expect(strip(page).locator('[data-slot="brand-strip-frame"]')).toHaveJSProperty(
-      "scrollLeft",
-      0,
-    );
-  });
-
-  test("its Pause button stops the loop until pressed again (WCAG 2.2.2)", async ({ page }) => {
-    await openStrip(page);
-    const pause = strip(page).getByRole("button", { name: m.brandStrip.pauseName });
-    await expect(pause).toHaveText(m.brandStrip.pause);
-    await pause.click();
-    const play = strip(page).getByRole("button", { name: m.brandStrip.playName });
-    await expect(play).toHaveText(m.brandStrip.play);
-    await page.mouse.move(0, 0);
-    await expect.poll(() => loopState(page)).toBe("paused");
-    await page.waitForTimeout(300);
-    expect(await loopState(page)).toBe("paused");
-    await play.click();
-    await page.mouse.move(0, 0);
-    await expect.poll(() => loopState(page)).toBe("running");
-  });
-
-  test("pauses while off screen", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 500 });
-    await openStrip(page);
-    await expect.poll(() => loopState(page)).toBe("running");
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(strip(page).locator('[data-slot="brand-strip-frame"]')).toHaveAttribute(
-      "data-paused",
-      "",
-    );
-    await expect.poll(() => loopState(page)).toBe("paused");
-  });
-
-  test("stands still under reduced motion, at its start, and scrolls sideways by hand (D-108)", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(PAGE);
-    await expect(strip(page).getByRole("link", { name: "Northlane" })).toBeVisible();
-    expect(await loopState(page)).toBe("none");
-    const frame = strip(page).locator('[data-slot="brand-strip-frame"]');
-    const room = await frame.evaluate((element) => element.scrollWidth - element.clientWidth);
-    expect(room).toBeGreaterThan(0);
-    await frame.evaluate((element) => element.scrollBy({ left: 200 }));
-    await expect(frame).toHaveJSProperty("scrollLeft", 200);
+    await expect(list.getByRole("link", { name: "Atelier Vale" })).toBeFocused();
   });
 });
 

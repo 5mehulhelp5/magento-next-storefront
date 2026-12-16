@@ -60,6 +60,13 @@ export type Region = {
    * do this: a waived element still takes its room, and everything after it would differ.
    */
   omit?: { page: string[]; reason: string; decision: string };
+  /**
+   * The visual check puts the page region on the board region's sub-pixel phase before its
+   * screenshot (a relative shift of under half a pixel, undone right after), for a region that
+   * follows an area the board draws at another height than the page (spec 11 section 6). The
+   * tolerance stays the same; off by default.
+   */
+  alignSubpixel?: { reason: string };
 };
 
 /** Board element ↔ storefront element where role or accessible name differ (keys, spec 11 §5.2). */
@@ -139,6 +146,7 @@ const DS8: Owner = { task: "DS-8", issue: 250 };
 const DS9: Owner = { task: "DS-9", issue: 251 };
 const DS10: Owner = { task: "DS-10", issue: 252 };
 const DS11: Owner = { task: "DS-11", issue: 253 };
+const D196: Owner = { task: "#549 (D-196)", issue: 549 };
 const P5_1: Owner = { task: "P5-1", issue: 53 };
 const P5_8: Owner = { task: "P5-8", issue: 58 };
 const P5_2: Owner = { task: "P5-2", issue: 54 };
@@ -220,7 +228,12 @@ const HEADER_MASK = {
 };
 
 function shellRegions(
-  options: { header?: boolean; footer?: boolean; cartCount?: number } = {},
+  options: {
+    header?: boolean;
+    footer?: boolean;
+    cartCount?: number;
+    footerCrop?: Region["crop"];
+  } = {},
 ): Region[] {
   // A state with a cart names the badge with its count (the cart boards, P5-1).
   const headerPairs =
@@ -270,6 +283,7 @@ function shellRegions(
           reason: "the board writes the terms link as a placeholder, [Terms and conditions] (P3-9)",
         },
         ...TERMS,
+        ...(options.footerCrop ? { crop: options.footerCrop } : {}),
       },
       {
         name: "footer-columns",
@@ -2516,7 +2530,7 @@ const NEW_IN_DESKTOP: Partial<Region> = {
 const NEW_IN_MOBILE: Partial<Region> = {
   ...CAROUSEL_NOTE,
   crop: {
-    height: 420,
+    height: 386,
     reason: "the first row of cards: the board's second row is the carousel's scroll",
   },
   omit: {
@@ -2525,6 +2539,14 @@ const NEW_IN_MOBILE: Partial<Region> = {
     decision: "spec 04 §4.4 and spec 11 §1.1: a carousel scrolls sideways natively",
   },
 };
+
+/**
+ * On phones the board draws New In as two rows of cards and a note, the page as one sideways row,
+ * so every region below lands on another sub-pixel phase (measured: 0.125 px): the visual check
+ * puts the page region on the board's phase (spec 11 section 6).
+ */
+const SUBPIXEL_BELOW_NEW_IN =
+  "below New In, which the board draws as two rows and a note and the page as one sideways row: 0.125 px of sub-pixel phase";
 
 function homeRegions(mobile: boolean): Region[] {
   return [
@@ -2545,14 +2567,6 @@ function homeRegions(mobile: boolean): Region[] {
     homeRegion("hero", "hero-title", "hero", {
       mask: imageMask('[data-slot="hero-image"]'),
       pairs: actionPairs(["Shop the collection", "New In"]),
-      waived: [
-        {
-          element: 'button "Pause background video"',
-          reason:
-            "the demo home has no background video (#227, D-106): the player and its button are checked by cms-motion.spec.ts",
-          decision: "#227 (D-106)",
-        },
-      ],
     }),
     homeRegion("categories", "cats-title", "category-tiles", {
       mask: imageMask('[data-slot="category-tile-image"]'),
@@ -2564,13 +2578,12 @@ function homeRegions(mobile: boolean): Region[] {
         })),
       ),
     }),
-    homeRegion("brands", "brands-title", "brand-strip", {
-      pairs: ["Pause", "Play"].map((label) => ({
-        board: `button "${label}"`,
-        page: `button "${label} the brands"`,
-        reason: "the button's name says what it pauses; its visible text is the board's (D-106)",
-      })),
-    }),
+    homeRegion(
+      "brands",
+      "brands-title",
+      "brand-strip",
+      mobile ? { alignSubpixel: { reason: SUBPIXEL_BELOW_NEW_IN } } : {},
+    ),
     homeRegion("new-in", "new-title", "product-carousel", {
       mask: CARD_MASK,
       pairs: SWATCH_PAIRS,
@@ -2588,12 +2601,60 @@ function homeRegions(mobile: boolean): Region[] {
       ],
       ...(mobile ? NEW_IN_MOBILE : NEW_IN_DESKTOP),
     }),
+    {
+      name: "lookbook",
+      board: 'main > section[aria-label="Lookbook"]',
+      page: `${HOME_PAGE} [data-block="columns"]`,
+      owner: D196,
+      status: "enforced",
+      mask: imageMask('[data-block="image"] img'),
+      ...(mobile ? { alignSubpixel: { reason: SUBPIXEL_BELOW_NEW_IN } } : {}),
+      // The board's image slots carry their placeholder's label; the page's links hold only the
+      // photo, named by its alt, which the layout does not key them by.
+      pairs: [
+        {
+          board: 'link "Image · its own proportions (4:5 here) · lazy"',
+          page: "link",
+          reason:
+            "the board names its slot's link by the placeholder's label; the page's holds the photo",
+        },
+        {
+          board: 'link "Image · 4:5 · lazy"',
+          page: "link #2",
+          reason:
+            "the board names its slot's link by the placeholder's label; the page's holds the photo",
+        },
+      ],
+      waived: [
+        {
+          element: 'region "Lookbook"',
+          reason:
+            "the board names its section for the reader of the canvas; the Columns block has no name to give. Its root is not compared, its images, captions and links are",
+          decision:
+            "#549 (D-196): a test mapping of a role, listed under the pull request's loosened checks",
+        },
+      ],
+    },
     homeRegion("sale", "sale-title", "banner", { pairs: actionPairs(["Shop the sale"]) }),
     homeRegion("studio", "studio-title", "media-text", {
       mask: imageMask('[data-slot="media-text-image"]'),
       pairs: actionPairs(["Visit Studio"]),
     }),
-    ...shellRegions({ header: false, footer: true }),
+    ...shellRegions({
+      header: false,
+      footer: true,
+      // The 21:9 hero leaves every section below it on a fractional y; the footer's last pixel row
+      // is then a blend of its colour and what lies under the page, which differs board to page.
+      ...(mobile
+        ? {}
+        : {
+            footerCrop: {
+              height: 365,
+              reason:
+                "all but the last pixel row: the Home boards end on a fractional y (the 21:9 hero), and that row blends with what lies under the page",
+            },
+          }),
+    }),
   ];
 }
 
@@ -3318,19 +3379,9 @@ function cartPageEdit(state: EditState): Partial<Board> {
 }
 
 export const BOARDS: Board[] = [
-  board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 3280, "light", true, {
-    ...HOME,
-    interactions: [
-      {
-        name: "brand-strip",
-        status: "enforced",
-        route: "/",
-        viewport: { width: 1440, height: 900 },
-      },
-    ],
-  }),
-  board("Home-dark.dc.html", "home", "Home · desktop · dark", DS11, 1440, 3280, "dark", true, HOME),
-  board("Home-mobile.dc.html", "home", "Home · mobile", DS11, 390, 4260, "light", true, {
+  board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 4150, "light", true, HOME),
+  board("Home-dark.dc.html", "home", "Home · desktop · dark", DS11, 1440, 4150, "dark", true, HOME),
+  board("Home-mobile.dc.html", "home", "Home · mobile", DS11, 390, 5185, "light", true, {
     ...HOME_MOBILE,
     interactions: [
       { name: "carousel", status: "enforced", route: "/", viewport: { width: 390, height: 844 } },
@@ -3342,7 +3393,7 @@ export const BOARDS: Board[] = [
     "Home · mobile · dark",
     DS11,
     390,
-    4260,
+    5185,
     "dark",
     true,
     HOME_MOBILE,

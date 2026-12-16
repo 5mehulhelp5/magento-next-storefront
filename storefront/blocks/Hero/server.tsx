@@ -27,9 +27,11 @@ export async function HeroServer({
   video,
   headingLevel,
   headingAlign,
+  layout,
+  phoneImage,
 }: ServerBlockProps<HeroProps>) {
   const store = storeOf(puck);
-  const withVideo = Boolean(video && image);
+  const withVideo = Boolean(video && image && layout !== "overlay");
   const [main, second, config] = await Promise.all([
     // A failed lookup leaves the button out, as a link that no longer resolves does: the Hero and
     // its image, preloaded when it leads the page, stay (#273).
@@ -46,13 +48,15 @@ export async function HeroServer({
       title={title}
       subtitle={subtitle}
       image={blockImage(image, env.magentoMediaOrigin)}
+      layout={layout}
+      phoneImage={blockImage(phoneImage, env.magentoMediaOrigin)}
       primary={main}
       secondary={second}
       preload={leadsPage(puck, id)}
       level={headsPage(puck, id) ? 1 : 2}
       headingStyle={headingOptions({ headingLevel, headingAlign })}
       video={
-        video && t
+        withVideo && video && t
           ? {
               src: cmsImageSrc(env.magentoMediaOrigin, video.path),
               pause: t("blocks.hero.pauseVideo"),

@@ -15,10 +15,10 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="wf" data-theme="{{theme}}" style="width: 390px; background: var(--background);">
-<dc-import name="Main" theme="{{theme}}" notes="{{notes}}" hint-size="390px,4260px"></dc-import>
+<dc-import name="Main" theme="{{theme}}" notes="{{notes}}" hint-size="390px,5185px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":390,"height":4260}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":390,"height":5185}}'>
 class Component extends DCLogic {
   renderVals() {
     return { theme: this.props.theme ?? 'light', notes: this.props.notes ?? true };
