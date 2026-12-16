@@ -83,7 +83,7 @@ test.describe("the options' defaults (the look before #331)", () => {
     );
   });
 
-  test("a carousel right under the BrandStrip keeps its section space above (D-198)", async ({
+  test("a carousel right under the BrandStrip keeps its section space above (D-199)", async ({
     page,
   }) => {
     for (const path of ["/default/e2e/cms-bleed.test", "/default/e2e/cms-bleed-surface.test"]) {

@@ -43,10 +43,24 @@
 
 **The design pull (2026-12-16).** The coordinator published the four Home boards and `canvas.json` into the owner's canvas (version `1797424496-68a6`). Against main's pin (`1797417088-eea5`, #618), the canvas differed by exactly those five files, and `canvas.json` only by the four boards' heights. They are pinned with `design:source --record`, and the manifest's Home boards are 4150 px (desktop) and 5330 px (phone). The Design type's own `dc-runtime.js` has also changed since it was pinned (a rebuild of its minified code, 197 599 → 197 795 bytes); it is not a canvas file, main's pin kept the older one too, and it stays as main has it. `design:source --check` passes; `check:local --commit`: every step ok, 1875 unit tests.
 
+**The phone boards' height.** The first `design-export.yml` run on #621 stopped: in CI's pinned browser the phone boards render 5345 px tall, not the 5330 the canvas gave them. The second run, of Home-mobile-dark alone, measured 5345 too; the desktop boards passed at 4150. My 5330 had been measured outside the pinned image. The two phone files (only `hint-size` and `$preview`) and `canvas.json` (only the two `h`) were set to 5345 on the copy (version `1797425338-656c`). The coordinator published them (canvas `1797425367-7f34`), and they are pinned again with the manifest at 5345.
+
+**The review (#621).** The Claude review found seven things:
+- Five are fixed:
+  - From md, the overlay's panel could rise above the Hero when it was taller than the 21:9 frame (768 to 1024 px). The image and the panel now share one grid cell, and a taller panel grows the section.
+  - A centred large Banner pushed its words to the end. `md:items-end` now applies only when the banner is not centred.
+  - The carousel under the BrandStrip got a doubled space on phones. D-137's rule is removed: **D-199**.
+  - The brand list's keys.
+  - `Image`'s doc comment.
+  - `phoneImage` takes no focal point.
+- Two are under "Later".
+
+`check:local --commit`: every step ok, 1876 unit tests.
+
 **Still to run, on the pull request:**
 1. `design-export.yml` for the `home` page, then CI's design job, the home route's bundle budgets included.
 2. When the coordinator frees the Magento lane: `magento-record.yml` for the branch (the home tree changed), then `magento-pr-check.yml` (PHPUnit for `Shubo_DemoContent` and the local-Magento specs the diff selects).
 
 The lab timing budgets run in the release check.
 
-**Later.** The Design type's newer `dc-runtime.js` is not pinned; pinning it re-renders every board's reference, so it belongs to its own change. `canvas.designSystemVersion` in `source.json` still names an older design-system version (left as it was, as the coordinator asked).
+**Later.** The overlay Hero's image field offers the split layout's frames; making them follow `layout` changes what the editor shows, to be proposed first. An overlay Hero below the top level (in Columns, a category or a slot) gets the window's `sizes`, the limit D-155 records for the split layout. The Design type's newer `dc-runtime.js` is not pinned; pinning it re-renders every board's reference, so it belongs to its own change. `canvas.designSystemVersion` in `source.json` still names an older design-system version (left as it was, as the coordinator asked).

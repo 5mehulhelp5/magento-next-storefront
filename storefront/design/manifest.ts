@@ -3315,7 +3315,7 @@ function cartPageEdit(state: EditState): Partial<Board> {
 export const BOARDS: Board[] = [
   board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 4150, "light", true, HOME),
   board("Home-dark.dc.html", "home", "Home · desktop · dark", DS11, 1440, 4150, "dark", true, HOME),
-  board("Home-mobile.dc.html", "home", "Home · mobile", DS11, 390, 5330, "light", true, {
+  board("Home-mobile.dc.html", "home", "Home · mobile", DS11, 390, 5345, "light", true, {
     ...HOME_MOBILE,
     interactions: [
       { name: "carousel", status: "enforced", route: "/", viewport: { width: 390, height: 844 } },
@@ -3327,7 +3327,7 @@ export const BOARDS: Board[] = [
     "Home · mobile · dark",
     DS11,
     390,
-    5330,
+    5345,
     "dark",
     true,
     HOME_MOBILE,

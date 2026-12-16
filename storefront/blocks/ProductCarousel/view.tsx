@@ -16,7 +16,7 @@ import { IMAGE_SIZES } from "@/lib/image/sizes";
 
 /**
  * The carousel (the Home boards, DS-11): its heading row, then the cards in one sideways row. Its
- * space is its placement's, under the BrandStrip too (D-198).
+ * space is its placement's, under the BrandStrip too (D-199).
  * Nothing at all when none of its products is left (spec 04, section 4.3).
  */
 export function ProductCarouselView({

@@ -390,7 +390,7 @@ describe("a carousel right under the BrandStrip (the demo home page's order)", (
         placement={resolvePlacement("ProductCarousel", {}, "home")}
       />,
     );
-  it("keeps its own space above under the BrandStrip, whatever its background (D-198)", () => {
+  it("keeps its own space above under the BrandStrip, whatever its background (D-199)", () => {
     for (const background of ["default", "muted", "inverse"] as const) {
       expect(carousel(background)).not.toContain("brand-strip");
       expect(carousel(background)).toContain("top:pt-8 md:top:pt-12");
