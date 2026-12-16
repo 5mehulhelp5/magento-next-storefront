@@ -252,13 +252,14 @@ function ConfigurableEditor({
       own={own}
       fields={
         // On the cart page the options share a row as the board draws them: each grows from its
-        // basis (the first 260 px, the others 280 px) and wraps below when the row is too narrow.
-        // The picker's fieldsets sit in its `contents` wrapper, so they are this row's items.
+        // basis (a row of swatches 260 px, a grid of values 280 px) and wraps below when the row
+        // is too narrow. The picker's fieldsets sit in its `contents` wrapper, so they are this
+        // row's items, in Magento's order of the options.
         <div
           className={
             compact
               ? "contents"
-              : "flex flex-wrap items-start gap-x-8 gap-y-4 [&>*>*]:flex-[1_1_280px] [&>*>:first-child]:flex-[1_1_260px]"
+              : "flex flex-wrap items-start gap-x-8 gap-y-4 [&>*>*]:flex-[1_1_260px] [&>*>:has(>.grid)]:flex-[1_1_280px]"
           }
         >
           <OptionPickerView
