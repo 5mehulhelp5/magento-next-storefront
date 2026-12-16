@@ -1,0 +1,352 @@
+{
+  "operationName": "ProductRails",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-DRS-04"
+  },
+  "documentHash": "2e98a98debd65717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "uid": "Mzkw",
+            "sku": "W-DRS-04",
+            "related_products": [
+              {
+                "uid": "NDE4",
+                "sku": "W-DRS-07",
+                "name": "Pinafore Dress",
+                "url_key": "pinafore-dress",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Denim"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Relaxed"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-07-denim-blue-front-b2c7177b_5.jpg",
+                  "label": "Pinafore Dress"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 85
+                    },
+                    "final_price": {
+                      "value": 85
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 95
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                        "label": "Black",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#1C1C1C"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                        "label": "Denim blue",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#4A6FA5"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                        "label": "XS",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XS"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "NDAx",
+                "sku": "W-DRS-05",
+                "name": "Tiered Maxi Dress",
+                "url_key": "tiered-maxi-dress",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Viscose"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Relaxed"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-05-floral-front-1729043e_5.jpg",
+                  "label": "Tiered Maxi Dress"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 89
+                    },
+                    "final_price": {
+                      "value": 66.75
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 74.25
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzIw",
+                        "label": "Terracotta",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#C96F4A"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzI3",
+                        "label": "Floral",
+                        "swatch_data": {
+                          "__typename": "ImageSwatchData",
+                          "value": "/s/w/sw-color-floral-2ec08a27.png",
+                          "thumbnail": "http://api.shop.test:8180/media/attribute/swatch/swatch_thumb/110x90/s/w/sw-color-floral-2ec08a27.png"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                        "label": "XS",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XS"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "NDQw",
+                "sku": "W-DRS-09",
+                "name": "Pleated Midi Dress",
+                "url_key": "pleated-midi-dress",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Recycled polyester"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Regular"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-drs-09-forest-front-9606b1ba_5.jpg",
+                  "label": "Pleated Midi Dress"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 159
+                    },
+                    "final_price": {
+                      "value": 159
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 169
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzEy",
+                        "label": "Forest",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#2F4F3A"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzEz",
+                        "label": "Navy",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#1F2A44"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                        "label": "XS",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XS"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "upsell_products": []
+          }
+        ]
+      }
+    }
+  }
+}

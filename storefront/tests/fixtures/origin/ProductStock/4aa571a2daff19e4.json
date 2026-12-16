@@ -1,0 +1,146 @@
+{
+  "operationName": "ProductStock",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-TOP-06"
+  },
+  "documentHash": "4ab7c3b9ce44f6a1",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NTMy",
+            "sku": "W-TOP-06",
+            "stock_status": "IN_STOCK",
+            "only_x_left_in_stock": null,
+            "variants": [
+              {
+                "product": {
+                  "uid": "NTE3",
+                  "sku": "W-TOP-06-BLACK-XS",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTE4",
+                  "sku": "W-TOP-06-BLACK-S",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTE5",
+                  "sku": "W-TOP-06-BLACK-M",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTIw",
+                  "sku": "W-TOP-06-BLACK-L",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTIx",
+                  "sku": "W-TOP-06-BLACK-XL",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTIy",
+                  "sku": "W-TOP-06-WHITE-XS",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTIz",
+                  "sku": "W-TOP-06-WHITE-S",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTI0",
+                  "sku": "W-TOP-06-WHITE-M",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTI1",
+                  "sku": "W-TOP-06-WHITE-L",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTI2",
+                  "sku": "W-TOP-06-WHITE-XL",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTI3",
+                  "sku": "W-TOP-06-MUSTARD-XS",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTI4",
+                  "sku": "W-TOP-06-MUSTARD-S",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTI5",
+                  "sku": "W-TOP-06-MUSTARD-M",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTMw",
+                  "sku": "W-TOP-06-MUSTARD-L",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              },
+              {
+                "product": {
+                  "uid": "NTMx",
+                  "sku": "W-TOP-06-MUSTARD-XL",
+                  "stock_status": "IN_STOCK",
+                  "only_x_left_in_stock": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

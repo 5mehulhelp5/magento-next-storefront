@@ -1,0 +1,60 @@
+{
+  "operationName": "CategoryListing",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "uid": "MzI=",
+    "pageSize": 24
+  },
+  "documentHash": "bbe1adf062b5bab1",
+  "response": {
+    "data": {
+      "categories": {
+        "items": [
+          {
+            "uid": "MzI=",
+            "name": "Collections",
+            "url_path": "collections",
+            "description": null,
+            "meta_title": null,
+            "meta_description": null,
+            "display_mode": "PAGE",
+            "landing_page": 3,
+            "breadcrumbs": null
+          }
+        ]
+      },
+      "products": {
+        "total_count": 0,
+        "page_info": {
+          "current_page": 1,
+          "page_size": 24,
+          "total_pages": 0
+        },
+        "sort_fields": {
+          "default": "position",
+          "options": [
+            {
+              "label": "Position",
+              "value": "position"
+            },
+            {
+              "label": "Product Name",
+              "value": "name"
+            },
+            {
+              "label": "Price",
+              "value": "price"
+            },
+            {
+              "label": "Brand",
+              "value": "brand"
+            }
+          ]
+        },
+        "aggregations": [],
+        "items": []
+      }
+    }
+  }
+}

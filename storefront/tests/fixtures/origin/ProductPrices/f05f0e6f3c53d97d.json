@@ -1,0 +1,169 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "M-TEE-02"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NTk=",
+            "sku": "M-TEE-02",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 55
+                },
+                "final_price": {
+                  "value": 44
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 44
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "M-TEE-02-NAVY-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-NAVY-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-NAVY-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-NAVY-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-WHITE-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-WHITE-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-WHITE-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-TEE-02-WHITE-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 55
+                      },
+                      "final_price": {
+                        "value": 44
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

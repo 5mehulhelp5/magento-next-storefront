@@ -1,0 +1,201 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-OUT-01"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NjU5",
+            "sku": "W-OUT-01",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 349
+                },
+                "final_price": {
+                  "value": 279.2
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 287.2
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "W-OUT-01-CAMEL-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CAMEL-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CAMEL-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CAMEL-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CAMEL-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 359
+                      },
+                      "final_price": {
+                        "value": 287.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CHARCOAL-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CHARCOAL-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CHARCOAL-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CHARCOAL-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 349
+                      },
+                      "final_price": {
+                        "value": 279.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-OUT-01-CHARCOAL-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 359
+                      },
+                      "final_price": {
+                        "value": 287.2
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

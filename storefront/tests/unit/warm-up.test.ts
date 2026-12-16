@@ -4,8 +4,10 @@ import type { NavCategory, ProductTile } from "@/lib/catalog/types";
 import {
   cmsIdentifierSegments,
   firstRowUrlKeys,
+  firstThenRest,
   isPathSafe,
   menuCategoryUids,
+  productUrlKey,
 } from "@/lib/warm-up/select";
 
 vi.mock("next/navigation", () => ({
@@ -171,5 +173,32 @@ describe("isPathSafe", () => {
       { path: "help/50%-off", lastmod: null },
     ];
     expect(cmsIdentifierSegments(entries, 10)).toEqual([["about-us"]]);
+  });
+});
+
+describe("productUrlKey (#553)", () => {
+  it("takes the store's suffix off a product's path", () => {
+    expect(productUrlKey("wool-mini-skirt", "")).toBe("wool-mini-skirt");
+    expect(productUrlKey("wool-mini-skirt.html", ".html")).toBe("wool-mini-skirt");
+    // A suffix the path does not end with is not removed from it.
+    expect(productUrlKey("wool-mini-skirt", ".html")).toBe("wool-mini-skirt");
+  });
+
+  it("refuses a path that is not a plain key, or one that needs escaping (D-080)", () => {
+    expect(productUrlKey("women/wool-mini-skirt.html", ".html")).toBeNull();
+    expect(productUrlKey("café-skirt", "")).toBeNull();
+    expect(productUrlKey("", "")).toBeNull();
+    expect(productUrlKey(".html", ".html")).toBeNull();
+  });
+});
+
+describe("firstThenRest (#553)", () => {
+  it("keeps the first list's order, then adds the rest's new values in order, each once", () => {
+    expect(firstThenRest(["b", "a"], ["a", "c", "b", "d"], 10)).toEqual(["b", "a", "c", "d"]);
+  });
+
+  it("stops at the limit, the first list before the rest", () => {
+    expect(firstThenRest(["b", "a"], ["c", "d"], 3)).toEqual(["b", "a", "c"]);
+    expect(firstThenRest(["b", "a", "e"], ["c"], 2)).toEqual(["b", "a"]);
   });
 });

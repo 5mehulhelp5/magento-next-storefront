@@ -171,6 +171,9 @@ const ENV_FIXTURE_PORT = origin === "fixtures" ? portFromEnv("E2E_FIXTURE_PORT")
 let fixtureOrigin = "";
 // The editor's signing secret shared by the fixture origin and `next start` in fixtures mode.
 const fixtureEditorSecret = randomBytes(32).toString("hex");
+// The revalidation webhook's secret for `next start` and the specs in fixtures mode, so a spec can
+// refresh a page built in advance (tests/e2e/support/revalidate.ts; #619). Made per run, never printed.
+const fixtureRevalidateSecret = randomBytes(32).toString("hex");
 
 /**
  * Kills the `next-server` this run started if it still listens on `port` (Playwright stops it
@@ -445,6 +448,7 @@ try {
       FIXTURES_ORIGIN: fixtureOrigin,
       MAGENTO_ORIGIN: fixtureOrigin,
       EDITOR_HMAC_SECRET: fixtureEditorSecret,
+      REVALIDATE_HMAC_SECRET: fixtureRevalidateSecret,
     });
     // Recording: specs that change Magento's state put it back first through the control routes
     // of local Magento itself (the board carts, P5-1), so what they record is the same every run.

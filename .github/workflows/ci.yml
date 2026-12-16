@@ -12,7 +12,7 @@
 # - "test": Vitest, unit and integration, with a Valkey service for tests/integration/redis.test.ts.
 # - "browser": the build fixtures and every static-shell test against the fixture origin (spec 10
 #   section 2), which replays recorded Magento answers, with the bundle and shell-tag checks on its
-#   build.
+#   build, and a Valkey service for the revalidation webhook a spec sends (#619).
 # - "design": the design boards and bundle budgets the diff selects (scripts/design/targets.mjs,
 #   `check:local --design-args`): a shared foundation's main boards in light, and at most 15 minutes
 #   of boards, never every board (D-142); in the pinned Playwright image (spec 11), on an ARM runner
@@ -174,6 +174,18 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    services:
+      # The revalidation webhook's replay check and token bucket (shell-hole-error.spec.ts, #619).
+      # The same image as the local kv (magento/compose.yaml).
+      valkey:
+        image: valkey/valkey:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     defaults:
       run:
         working-directory: storefront
@@ -192,7 +204,8 @@ jobs:
       - name: Build fixtures (test:build-fixtures)
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         env:
-          # Checked at start-up (spec 09 section 5); nothing contacts them in this job.
+          # Checked at start-up (spec 09 section 5); nothing contacts them in this step. The next
+          # step's revalidation webhook uses REDIS_URL, the valkey service.
           SESSION_SEAL_SECRET: ci-placeholder-not-a-secret-0123456789abcdef
           REDIS_URL: redis://127.0.0.1:6379
         run: |

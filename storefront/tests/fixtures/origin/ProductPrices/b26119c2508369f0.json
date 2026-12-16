@@ -1,0 +1,121 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-TOP-02"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NDc4",
+            "sku": "W-TOP-02",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 45
+                },
+                "final_price": {
+                  "value": 45
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 45
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "W-TOP-02-BRETON-STRIPE-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 45
+                      },
+                      "final_price": {
+                        "value": 45
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-02-BRETON-STRIPE-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 45
+                      },
+                      "final_price": {
+                        "value": 45
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-02-BRETON-STRIPE-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 45
+                      },
+                      "final_price": {
+                        "value": 45
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-02-BRETON-STRIPE-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 45
+                      },
+                      "final_price": {
+                        "value": 45
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-02-BRETON-STRIPE-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 45
+                      },
+                      "final_price": {
+                        "value": 45
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}
