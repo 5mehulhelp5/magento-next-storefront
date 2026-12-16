@@ -76,7 +76,9 @@ export function HeroView({
       <Heading
         id={headingId}
         className={
-          overlay ? "heading text-display-sm md:text-display" : "heading text-2xl md:text-3xl"
+          overlay
+            ? "heading text-display-sm tracking-[-0.01em] md:text-display"
+            : "heading text-2xl md:text-3xl"
         }
       >
         {title}

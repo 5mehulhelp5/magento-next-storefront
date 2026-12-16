@@ -402,7 +402,9 @@ describe("Hero, layout overlay (D-196)", () => {
     expect(markup).not.toContain("md:absolute md:inset-x-0");
     expect(markup).toMatch(/<h1[^>]*>The Linen Edit<\/h1>/);
     // The display step (D-196), as a plain class string: 40/44 on phones, 64/64 from md.
-    expect(markup).toMatch(/<h1[^>]*class="heading text-display-sm md:text-display"/);
+    expect(markup).toMatch(
+      /<h1[^>]*class="heading text-display-sm tracking-\[-0.01em\] md:text-display"/,
+    );
     // 2:1 in a 21:9 frame crops top and bottom only: the window's width from md, and on phones.
     expect(markup).toContain('data-sizes="(min-width: 768px) 100vw, 100vw"');
     expect(text(markup)).toBe("The Linen Edit Cut for warm days. Shop");
