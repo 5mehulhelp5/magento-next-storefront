@@ -111,7 +111,7 @@ export function BuyBoxView({
  * classes are the Badge primitive's (`badgeVariants`), on a plain `<span>`: this view is client
  * code, and the label needs no render hook.
  */
-function StockBadge({
+export function StockBadge({
   state,
   stock,
   locale,

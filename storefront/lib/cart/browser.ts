@@ -1,7 +1,7 @@
 import { addToCart, applyCoupon, removeCoupon, removeLine, updateLine } from "@/lib/cart/action";
 import { addedQuantity, raisesLine } from "@/lib/cart/buy-item";
 import type { AddToCartInput } from "@/lib/cart/input";
-import { EMPTY_CART_SUMMARY } from "@/lib/cart/types";
+import { EMPTY_CART_SUMMARY, NO_CHOICE } from "@/lib/cart/types";
 import type { AddedProduct, Cart, CartActionResult, CartLine, CartSummary } from "@/lib/cart/types";
 
 // The cart's client state (spec 05, section 4.2): the confirmed cart from the last action's answer,
@@ -31,6 +31,8 @@ type LineState = {
   readonly wanted: number | null;
   readonly inFlight: boolean;
   readonly removing: boolean;
+  /** A new choice of the line's options is on its way (#547). */
+  readonly changing: boolean;
   readonly failure: string | null;
 };
 
@@ -55,6 +57,10 @@ export type CartSnapshot = {
     | { readonly ok: true; readonly line: string | null; readonly product: AddedProduct }
     | { readonly ok: false; readonly product: AddedProduct; readonly message: string }
     | null;
+  /** The line a change of options made (#547), highlighted until the next change. */
+  readonly changed: string | null;
+  /** The line whose editor is open, and in which view: one line edits at a time (#547). */
+  readonly editing: { readonly line: string; readonly compact: boolean } | null;
   readonly coupon: { readonly pending: boolean; readonly failure: string | null };
   /** Changes on their way to Magento. */
   readonly inFlight: number;
@@ -86,13 +92,21 @@ function goToSignIn(): void {
   window.location.assign(expiredSignInPath(window.location.pathname + window.location.search));
 }
 
-const IDLE_LINE: LineState = { wanted: null, inFlight: false, removing: false, failure: null };
+const IDLE_LINE: LineState = {
+  wanted: null,
+  inFlight: false,
+  removing: false,
+  changing: false,
+  failure: null,
+};
 
 export const INITIAL_SNAPSHOT: CartSnapshot = {
   cart: null,
   lines: {},
   adding: null,
   added: null,
+  changed: null,
+  editing: null,
   coupon: { pending: false, failure: null },
   inFlight: 0,
   answers: 0,
@@ -155,16 +169,18 @@ export function viewLines(snapshot: CartSnapshot): ViewLine[] {
     if (state.removing) return [];
     const raised = adding?.line === line.uid ? adding.quantity : 0;
     const quantity = (state.wanted ?? line.quantity) + raised;
-    const pending = state.wanted !== null || raised > 0;
+    const pending = state.wanted !== null || raised > 0 || state.changing;
     return [
       {
         ...line,
         quantity,
         pending,
         optimistic: false,
+        // A line whose new choice is on its way looks as it was (the edit boards); the store
+        // ignores its quantity and Remove meanwhile.
         locked: raised > 0,
         failure: state.failure,
-        added: line.uid === addedLine,
+        added: line.uid === addedLine || line.uid === snapshot.changed,
       },
     ];
   });
@@ -178,6 +194,8 @@ export function viewLines(snapshot: CartSnapshot): ViewLine[] {
       urlKey: product.urlKey,
       image: product.image,
       options: product.options,
+      kind: "simple",
+      choice: NO_CHOICE,
       quantity: adding.quantity,
       unitPrice: 0,
       rowTotal: 0,
@@ -197,7 +215,9 @@ export function isUpdating(snapshot: CartSnapshot): boolean {
   return (
     snapshot.inFlight > 0 ||
     snapshot.adding !== null ||
-    Object.values(snapshot.lines).some((line) => line.wanted !== null || line.removing)
+    Object.values(snapshot.lines).some(
+      (line) => line.wanted !== null || line.removing || line.changing,
+    )
   );
 }
 
@@ -346,8 +366,24 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
     },
 
     setOpen(open: boolean) {
-      // Closing ends the last add's announcement and highlight.
-      set({ ...snapshot, open, ...(!open && { added: null }) });
+      // Closing ends the last add's announcement and highlight, and the drawer's open editor.
+      set({
+        ...snapshot,
+        open,
+        ...(!open && {
+          added: null,
+          changed: null,
+          editing: snapshot.editing?.compact ? null : snapshot.editing,
+        }),
+      });
+    },
+
+    /**
+     * Opens a line's editor in one view, closing any other; null closes it. Opening one ends the
+     * last add's announcement and highlight, as the edit boards draw it (#547).
+     */
+    setEditing(editing: { readonly line: string; readonly compact: boolean } | null) {
+      set({ ...snapshot, editing, ...(editing && { added: null, changed: null }) });
     },
 
     /**
@@ -399,23 +435,51 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
     },
 
     setQuantity(uid: string, quantity: number) {
-      // The line an add is raising waits for that add (its quantity would count the add twice).
-      if (snapshot.adding?.line === uid) return;
+      // The line an add is raising waits for that add (its quantity would count the add twice);
+      // a line being changed waits for its change (#547), which replaces it.
+      if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return;
       patchLine(uid, { wanted: quantity, failure: null });
-      set({ ...snapshot, added: null });
+      set({ ...snapshot, added: null, changed: null });
       void sendQuantity(uid);
     },
 
     async remove(uid: string) {
-      if (snapshot.adding?.line === uid) return;
+      if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return;
       patchLine(uid, { removing: true, failure: null });
-      set({ ...snapshot, added: null, inFlight: snapshot.inFlight + 1 });
+      set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
       const result = await settle(removeLine({ line: uid }));
       confirm(result);
       if (expired(result)) return;
       if (!result.ok && snapshot.lines[uid]) {
         patchLine(uid, { removing: false, failure: failureOf(result) });
       }
+    },
+
+    /**
+     * Changes a line's options (#547): `send` is the line editor's request, so the cart's first
+     * load carries none of it. The line and the totals read "Updating…" meanwhile, and the line
+     * takes no other change. Answers null when the change is made (`kept` and `raised` are: the
+     * new line is there) or the session ended, else the result, for the editor's message; `note`
+     * gives the old line's message for the answer. The new line is highlighted until the next
+     * change.
+     */
+    async change(
+      uid: string,
+      send: () => Promise<CartActionResult>,
+      note: (result: CartActionResult) => string | null,
+    ): Promise<CartActionResult | null> {
+      if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return null;
+      const before = new Set((snapshot.cart?.lines ?? []).map((line) => line.uid));
+      patchLine(uid, { changing: true, failure: null });
+      set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
+      const result = await settle(send());
+      confirm(result);
+      if (expired(result)) return null;
+      const made = result.ok || result.reason === "kept" || result.reason === "raised";
+      const fresh = made ? result.cart?.lines.find((line) => !before.has(line.uid)) : undefined;
+      if (snapshot.lines[uid]) patchLine(uid, { changing: false, failure: note(result) });
+      if (fresh) set({ ...snapshot, changed: fresh.uid });
+      return made ? null : result;
     },
 
     /**

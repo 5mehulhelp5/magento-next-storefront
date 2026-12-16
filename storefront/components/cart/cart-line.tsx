@@ -1,8 +1,9 @@
 "use client";
 
 import { CircleAlertIcon } from "lucide-react";
+import { lazy, Suspense } from "react";
 
-import { useCart } from "@/components/cart/cart-provider";
+import { useCart, useCartSnapshot } from "@/components/cart/cart-provider";
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Image } from "@/components/ui/image";
@@ -10,24 +11,66 @@ import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Spinner } from "@/components/ui/spinner";
-import { textLinkVariants } from "@/components/ui/text-link-variants";
 import type { ViewLine } from "@/lib/cart/browser";
+import { lineEditing } from "@/lib/cart/line-editing";
 import { MAX_LINE_QUANTITY } from "@/lib/cart/types";
 import { formatMoney } from "@/lib/format/money";
 import type { MoneyFormat } from "@/lib/format/money";
 import type { ClientTranslate } from "@/lib/i18n/translate";
 
+// First needed when the shopper presses Edit (#547), and absent from the server's HTML: the cart
+// route's first load carries none of the editor (spec 00 section 3.1, Lazy loading).
+const LineEditor = lazy(() => import("@/components/cart/line-editor"));
+
 /**
  * One cart line as the Cart boards draw it, in the drawer (`compact`, a 72 px image) or on the cart
  * page (96 px): the name linking to the product, the options and Magento's unit price, Magento's
- * message when the line needs attention, the quantity stepper and Remove. Its total is Magento's
+ * message when the line needs attention, the quantity stepper, Edit where the line has options to
+ * change (#547; its editor opens inside the line) and Remove. Its total is Magento's
  * row total; while its quantity is on its way it reads "Updating…" (spec 00 rule 5). The line the
  * last add went to is highlighted, as the drawer board draws it.
  */
 export function CartLineItem({ line, compact }: { line: ViewLine; compact: boolean }) {
   const t = useTranslator();
   const { store, money } = useCart();
+  const { editing } = useCartSnapshot();
   const href = line.urlKey ? `/${line.urlKey}` : null;
+  const editable = line.optimistic || !line.urlKey ? null : lineEditing(line, compact);
+  const open = editable === "editor" && editing?.line === line.uid && editing.compact === compact;
+  const toggle = () => store.setEditing(open ? null : { line: line.uid, compact });
+  // Only this line's editor: another line's may have opened while this one saved.
+  const close = () => {
+    if (store.get().editing?.line === line.uid) store.setEditing(null);
+  };
+  const editor = open && (
+    // Nothing until the editor's code arrives (it then reads the product): no board draws a frame
+    // without them.
+    <Suspense fallback={null}>
+      <LineEditor line={line} compact={compact} onClose={close} />
+    </Suspense>
+  );
+  const editControl =
+    editable === "editor" ? (
+      <button
+        type="button"
+        aria-label={t("cart.editLine", { name: line.name })}
+        aria-expanded={open}
+        disabled={line.locked}
+        onClick={toggle}
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
+      >
+        {t("cart.edit")}
+      </button>
+    ) : editable === "product" && href ? (
+      <Link
+        href={href}
+        prefetch="hover"
+        aria-label={t("cart.editLine", { name: line.name })}
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
+      >
+        {t("cart.edit")}
+      </Link>
+    ) : null;
   const messages = line.failure ? [line.failure] : line.errors;
   const detailText = (
     <>
@@ -122,7 +165,8 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
             max={MAX_LINE_QUANTITY}
             disabled={line.locked}
           />
-          {compact && line.pending && (
+          {/* While the line's editor is open, its own spinner shows the change (the edit boards). */}
+          {compact && line.pending && !open && (
             <span
               role="status"
               aria-label={t("cart.updating")}
@@ -131,26 +175,22 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
               <Spinner />
             </span>
           )}
-          {!compact && href && line.variantSku && line.options.length > 0 && (
-            <Link href={href} prefetch="hover" className={textLinkVariants({ size: "sm" })}>
-              {changeOptions(line, t)}
-            </Link>
-          )}
-          <button
-            type="button"
-            aria-label={t("cart.removeLine", { name: line.name })}
-            disabled={line.locked}
-            onClick={() => void store.remove(line.uid)}
-            className={
-              compact
-                ? buttonVariants({ variant: "ghost", size: "sm" })
-                : textLinkVariants({ size: "sm", className: "ml-auto" })
-            }
-          >
-            {t("cart.remove")}
-          </button>
+          <span className={`inline-flex gap-1 ${compact ? "" : "ml-auto"}`}>
+            {editControl}
+            <button
+              type="button"
+              aria-label={t("cart.removeLine", { name: line.name })}
+              disabled={line.locked}
+              onClick={() => void store.remove(line.uid)}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              {t("cart.remove")}
+            </button>
+          </span>
         </div>
+        {!compact && editor}
       </div>
+      {compact && editor}
     </li>
   );
 }
@@ -194,12 +234,6 @@ function optionText(line: ViewLine): string {
   return line.options
     .map((option) => (option.label ? `${option.label}: ${option.value}` : option.value))
     .join(" · ");
-}
-
-/** "Change colour or size": the line's option names, back on the product page. */
-function changeOptions(line: ViewLine, t: ClientTranslate): string {
-  const names = line.options.map((option) => option.label.toLocaleLowerCase());
-  return t("cart.changeOptions", { options: names.join(t("cart.optionsJoin")) });
 }
 
 /** The line's image in a 4:5 frame, through the resizer (the image loader). */

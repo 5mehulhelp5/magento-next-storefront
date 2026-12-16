@@ -42,6 +42,28 @@ export type CartLineOption = {
 };
 
 /**
+ * What a line holds of its product's options, by Magento's UIDs (#547): what the line's editor
+ * starts from. A configurable line's chosen values; a bundle line's selections per bundle option
+ * (Magento's `SelectedBundleOption.uid`), each with its quantity; a downloadable line's links; and
+ * the product's custom options as the product form keeps them, a typed option's text or a choice's
+ * value UIDs by the option's UID. Empty lists for what the line's type does not have.
+ */
+export type LineChoice = {
+  readonly selected: readonly string[];
+  readonly bundle: readonly {
+    readonly option: string;
+    readonly values: readonly { readonly uid: string; readonly quantity: number }[];
+  }[];
+  readonly links: readonly string[];
+  readonly custom: Readonly<Record<string, string | readonly string[]>>;
+};
+
+export const NO_CHOICE: LineChoice = { selected: [], bundle: [], links: [], custom: {} };
+
+/** A line's product type, as far as the line's editor needs it (#547). */
+export type LineKind = "simple" | "configurable" | "bundle" | "downloadable";
+
+/**
  * One line of the cart, as Magento answers it. Prices are Magento's figures: the storefront never
  * multiplies or adds them (spec 00 rule 5).
  */
@@ -56,6 +78,10 @@ export type CartLine = {
   readonly urlKey: string | null;
   readonly image: { readonly url: string; readonly label: string } | null;
   readonly options: readonly CartLineOption[];
+  /** Its product type: a grouped product's child is a simple line. */
+  readonly kind: LineKind;
+  /** What it holds of its product's options, by Magento's UIDs (#547). */
+  readonly choice: LineChoice;
   readonly quantity: number;
   /** Magento's unit price, tax as the store displays it. */
   readonly unitPrice: number;
@@ -103,9 +129,21 @@ export type CartActionResult =
        * `refused`: Magento refused the change (its message in `errors`, the cart unchanged);
        * `unavailable`: Magento could not be reached; `invalid`: the input failed the schema;
        * `bot`: the bot check failed; `expired`: Magento refused the customer's token, so the
-       * session and cart cookies were cleared and the browser goes to sign-in (spec 05 section 3).
+       * session and cart cookies were cleared and the browser goes to sign-in (spec 05 section 3);
+       * `kept`: a line's new choice was added but its old line could not be removed, so the cart
+       * holds both (#547), and says so; `raised`: Magento took a line's new choice as its own and
+       * its raised quantity could not be put back; `stale`: the line's product or type is no longer
+       * the editor's.
        */
-      readonly reason: "refused" | "unavailable" | "invalid" | "bot" | "expired";
+      readonly reason:
+        | "refused"
+        | "unavailable"
+        | "invalid"
+        | "bot"
+        | "expired"
+        | "kept"
+        | "raised"
+        | "stale";
       readonly cart: Cart | null;
       readonly errors: readonly string[];
     };
