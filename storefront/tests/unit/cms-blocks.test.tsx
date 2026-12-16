@@ -7,6 +7,7 @@ import { translator } from "@/lib/i18n/messages";
 import { storeFromCode } from "@/lib/store/request";
 import { en } from "@/messages/en";
 import { ACCEPTANCE, ACCEPTANCE_TREE, PAGING, TYPES } from "@/tests/fixtures/cms/acceptance-tree";
+import { DEFAULT_HEADING } from "@/blocks/shared/options";
 
 // The blocks of spec 04, section 4.4 (task P3-6, and #227's BrandStrip and Hero video): each view's markup, the schemas against the
 // acceptance examples, the live site's renders with Magento's reads mocked, and the editor's renders
@@ -467,6 +468,23 @@ describe("Banner, size large (D-196)", () => {
     expect(markup).toContain("md:items-end");
     expect(markup).toContain("md:py-16");
     expect(markup).not.toContain("md:items-center");
+  });
+
+  it("keeps a centred heading's words and action centred from md", () => {
+    const markup = html(
+      <BannerView
+        heading="Sale"
+        text="Up to 40 % off."
+        action={action}
+        tone="inverse"
+        size="large"
+        headingStyle={{ ...DEFAULT_HEADING, align: "center" }}
+      />,
+    );
+    expect(markup).toContain("md:items-center");
+    expect(markup).not.toContain("md:items-end");
+    expect(markup).toContain("md:flex-col");
+    expect(markup).toContain("md:py-16");
   });
 
   it("stores the standard size by default, so a saved banner looks as before", () => {

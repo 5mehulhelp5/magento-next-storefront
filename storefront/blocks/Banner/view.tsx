@@ -70,7 +70,7 @@ export function BannerView({
           BLOCK_COLUMN,
           BLOCK_EDGE_GUTTER,
           "flex flex-col items-stretch gap-x-8 gap-y-4 py-10 inset:px-6 md:flex-row md:flex-wrap",
-          size === "large" ? "md:items-end" : "md:items-center",
+          size === "large" && !centred ? "md:items-end" : "md:items-center",
           "md:justify-between md:inset:px-10",
           size === "large" && "md:py-16",
           centred && "text-center md:flex-col md:justify-center",
