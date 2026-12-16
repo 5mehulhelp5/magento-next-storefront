@@ -56,16 +56,21 @@ export function removeGuestSku(sku: string): void {
 /**
  * Sends the guest's wishlist into the signed-in customer's, and empties it once Magento has taken
  * it (or refused it as a whole, which a retry would not change). Nothing is sent when it is empty,
- * and a merge already running in this browser goes first. Waits at most `MERGE_WAIT_MS`; a failure
- * keeps the list for the next try (the wishlist page and the product page's heart try again). True
- * when the list is empty afterwards.
+ * and a merge already running in this browser goes first. Waits at most `MERGE_WAIT_MS`, the wait
+ * for that merge included, and one that gave up while waiting sends nothing later; a failure keeps
+ * the list for the next try (the wishlist page and the product page's heart try again). True when
+ * the list is empty afterwards.
  */
 export async function mergeGuestWishlistNow(): Promise<boolean> {
   if (readGuestWishlist().length === 0) return true;
+  const gaveUp = new AbortController();
   const waited = new Promise<false>((resolve) =>
-    window.setTimeout(() => resolve(false), MERGE_WAIT_MS),
+    window.setTimeout(() => {
+      gaveUp.abort();
+      resolve(false);
+    }, MERGE_WAIT_MS),
   );
-  return Promise.race([oneMergeAtATime(mergeOnce), waited]);
+  return Promise.race([oneMergeAtATime(mergeOnce, gaveUp.signal), waited]);
 }
 
 /**
@@ -73,11 +78,16 @@ export async function mergeGuestWishlistNow(): Promise<boolean> {
  * the customer's wishlist before either added, and each add the same products, which Magento then
  * counts twice. The next one reads the list again and finds what the first took gone. Without the
  * Web Locks API, or when it refuses the lock (an opaque origin, a document no longer active), the
- * merge runs as it comes: a sign-in must still navigate.
+ * merge runs as it comes: a sign-in must still navigate. A caller that gave up leaves the queue
+ * (`signal`). The lock stays held until the merge's answer comes, however long: letting the next
+ * merge in while one is still on its way would send the same products twice again.
  */
-function oneMergeAtATime(merge: () => Promise<boolean>): Promise<boolean> {
+function oneMergeAtATime(merge: () => Promise<boolean>, signal: AbortSignal): Promise<boolean> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  return locks ? locks.request(MERGE_LOCK, merge).catch(() => merge()) : merge();
+  if (!locks) return merge();
+  return locks
+    .request(MERGE_LOCK, { signal }, merge)
+    .catch(() => (signal.aborted ? false : merge()));
 }
 
 async function mergeOnce(): Promise<boolean> {

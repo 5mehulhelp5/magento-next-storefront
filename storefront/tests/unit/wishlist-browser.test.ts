@@ -29,6 +29,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * The Web Locks API as browsers grant one lock: each request runs after the one before ends, and
+ * one whose signal aborts before its turn leaves the queue with an `AbortError`.
+ */
+function stubOneLockAtATime(): void {
+  let tail: Promise<unknown> = Promise.resolve();
+  vi.stubGlobal("navigator", {
+    locks: {
+      request: (
+        _name: string,
+        { signal }: { signal: AbortSignal },
+        run: () => Promise<unknown>,
+      ) => {
+        const turn = tail;
+        const ran = new Promise((resolve, reject) => {
+          const leave = () => reject(new DOMException("Aborted", "AbortError"));
+          signal.addEventListener("abort", leave, { once: true });
+          void turn.then(() => {
+            signal.removeEventListener("abort", leave);
+            if (signal.aborted) return;
+            run().then(resolve, reject);
+          });
+        });
+        tail = turn.then(() => ran).catch(() => undefined);
+        return ran;
+      },
+    },
+  });
+}
+
 describe("the guest's wishlist", () => {
   it("keeps each product once, newest last, and lets one go", () => {
     addGuestSku("A");
@@ -94,18 +124,31 @@ describe("the merge at sign-in", () => {
     expect(readGuestWishlist()).toEqual([]);
   });
 
+  it("sends nothing later for a merge that gave up waiting for the one before", async () => {
+    vi.useFakeTimers();
+    try {
+      stubOneLockAtATime();
+      addGuestSku("A");
+      let answer!: (result: unknown) => void;
+      mergeGuestWishlist.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+      mergeGuestWishlist.mockResolvedValue({ ok: true, items: [] });
+      const first = mergeGuestWishlistNow();
+      const second = mergeGuestWishlistNow();
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await second).toBe(false);
+      addGuestSku("B");
+      answer({ ok: true, items: [] });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(mergeGuestWishlist).toHaveBeenCalledTimes(1);
+      expect(readGuestWishlist()).toEqual(["B"]);
+      await first;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("sends the list once when a second merge starts while the first runs (#616)", async () => {
-    // The Web Locks API as browsers grant one lock: each request runs after the one before ends.
-    let tail: Promise<unknown> = Promise.resolve();
-    vi.stubGlobal("navigator", {
-      locks: {
-        request: (_name: string, run: () => Promise<unknown>) => {
-          const ran = tail.then(run);
-          tail = ran.catch(() => undefined);
-          return ran;
-        },
-      },
-    });
+    stubOneLockAtATime();
     addGuestSku("A");
     let answer!: (result: unknown) => void;
     mergeGuestWishlist.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
