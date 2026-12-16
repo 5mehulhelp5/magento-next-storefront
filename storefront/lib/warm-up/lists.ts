@@ -90,7 +90,7 @@ async function menuListings(store: StoreContext): Promise<CategoryListing[]> {
  */
 export async function warmUpCategoryUids(store: StoreContext): Promise<string[]> {
   const menu = (await menuListings(store)).map((category) => category.uid);
-  const all = await storeUrls("category", () =>
+  const all = await storeUrls(store, "category", () =>
     getWarmUpCategoryUrls(store, WARM_UP_LIMITS.categories),
   );
   const listed = firstThenRest(
@@ -120,7 +120,7 @@ export async function warmUpProductUrlKeys(store: StoreContext): Promise<string[
     LISTING_FIRST_ROW,
     WARM_UP_LIMITS.products,
   );
-  const all = await storeUrls("product", () =>
+  const all = await storeUrls(store, "product", () =>
     getWarmUpProductUrls(store, WARM_UP_LIMITS.products),
   );
   const keys = firstThenRest(
@@ -136,16 +136,21 @@ export async function warmUpProductUrlKeys(store: StoreContext): Promise<string[
 
 /** The store's list of URLs of a kind, or null (logged) when it cannot be read. */
 async function storeUrls(
+  store: StoreContext,
   kind: string,
   read: () => Promise<WarmUpUrls>,
 ): Promise<WarmUpUrls | null> {
   try {
     return await read();
   } catch (error) {
-    console.warn("Warm-up: the store's URL list could not be read; the menu's alone", {
-      kind,
-      error,
-    });
+    console.warn(
+      "Warm-up: the store's URL list could not be read; only the menu and its first rows",
+      {
+        store: store.code,
+        kind,
+        error,
+      },
+    );
     return null;
   }
 }

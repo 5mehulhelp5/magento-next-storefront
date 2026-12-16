@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 
 import { readStaticShell } from "./support/static-shell";
 
-// The warm-up (spec 01, section 6; D-080): generateStaticParams lists the menu's categories and
-// the products in the first row of each, so after a deploy their first request is served from the
+// The warm-up (spec 01, section 6; D-080, #553): generateStaticParams lists the menu's categories and
+// the products in the first row of each first (then every other category and product), so after a deploy their first request is served from the
 // build's prerender, and a category page's full prefetch of a first-row card carries the product
 // (#153). Nothing is requested first: an unlisted URL would answer its first request with the
 // route's generic App Shell. Sale is a menu category of the demo catalogue (Shubo_SampleCatalog)
