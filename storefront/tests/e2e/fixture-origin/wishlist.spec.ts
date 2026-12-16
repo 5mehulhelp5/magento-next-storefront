@@ -153,23 +153,27 @@ test("a guest's list is merged once the visitor is signed in, adding only what i
   baseURL,
 }) => {
   await page.goto("/e2e-simple");
-  // The guest's first read runs once the page has loaded, which can be after `goto` returns: let
-  // it end before signing in, or it spends the answers injected below for the reload's reads.
   await expect(heart(page)).not.toHaveAttribute("aria-disabled");
   await page.evaluate(
     ([key, value]) => localStorage.setItem(key!, value!),
     [STORAGE_KEY, JSON.stringify(["E2E-SIMPLE", "E2E-CONFIG"])],
   );
+  // The guest's page goes before the visitor signs in: it can still mount another heart's state
+  // after its first read (a boundary rendered again), whose read would then run signed in (#611).
+  await page.close();
   await setSessionCookie(page.context(), baseURL);
-  // The heart's first read, the merge's read, then the read after the merge.
-  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([SIMPLE]), 2);
-  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([SIMPLE, CONFIG]), 3);
+  // Every read of the wishlist answers as Magento does before the merge, however many the page
+  // makes (a boundary rendered again reads once more, #611): the merge must add E2E-CONFIG alone,
+  // once, and E2E-SIMPLE stays kept.
+  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([SIMPLE]), 20);
   const add = { wishlistId: "0", items: [{ sku: "E2E-CONFIG", quantity: 1 }], ...WISHLIST_PAGE };
   await injectData("AddProductsToWishlist", add, {
     addProductsToWishlist: { wishlist: wishlistData([SIMPLE, CONFIG]), user_errors: [] },
   });
-  await page.reload();
-  await expect.poll(() => guestList(page)).toEqual([]);
+  const signedIn = await page.context().newPage();
+  await signedIn.goto("/e2e-simple");
+  await expect.poll(() => guestList(signedIn)).toEqual([]);
+  // The browser empties its list only once the merge's answer is back, so its add has been sent.
   expect(await requestCount("AddProductsToWishlist", add)).toBe(1);
-  await expectHeart(heart(page), true);
+  await expectHeart(heart(signedIn), true);
 });

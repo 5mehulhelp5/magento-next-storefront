@@ -8,19 +8,15 @@ import { ProductPriceView } from "@/components/product/product-price-view";
 import { ProductPurchase } from "@/components/product/product-purchase";
 import { ProductSelectionProvider } from "@/components/product/product-selection";
 import { ProductRails, ProductRailsPlaceholder } from "@/components/product/product-rails";
-import { BuyBoxView } from "@/components/product/buy-box-view";
 import { ProductDetails, ProductDetailsView } from "@/components/product/spec-table";
 import { WishlistProduct } from "@/components/wishlist/wishlist-product";
 import { Hole } from "@/components/shell/hole";
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb";
-import { Placeholder } from "@/components/ui/placeholder";
 import type { Product } from "@/lib/catalog/types";
 import { SanitizedHtml } from "@/lib/html/sanitized-html";
 import { productBrand } from "@/lib/catalog/product";
 import type { SlotNotice } from "@/lib/cms/slots";
 import { blockSource } from "@/lib/cms/tree";
 import { translator } from "@/lib/i18n/messages";
-import type { Translate } from "@/lib/i18n/messages";
 import type { StoreContext } from "@/lib/store/request";
 
 /**
@@ -141,48 +137,5 @@ export function ProductView({
         <ProductRails store={store} sku={product.sku} />
       </Hole>
     </>
-  );
-}
-
-/**
- * A product page never rendered, while the product is read (D-123): the gallery's image box, then
- * the buy column in its own order (the trail, the name, the SKU, the price, the short description
- * and the neutral buy box), names and figures as placeholders.
- */
-export function ProductViewPlaceholder({ locale, t }: { locale: string; t: Translate }) {
-  return (
-    <article aria-busy="true" className="flex flex-col gap-12">
-      <div className="grid items-start gap-x-12 gap-y-6 md:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-2">
-          <span className="relative block aspect-[4/5] bg-muted" />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <BreadcrumbTrail
-            label={t("product.breadcrumb")}
-            home={t("header.home")}
-            crumbs={[]}
-            current={<Placeholder chars={16} />}
-          />
-          <header className="flex flex-col gap-1.5">
-            <div className="heading text-[32px] leading-[38px] md:text-[44px] md:leading-[48px]">
-              <Placeholder chars={14} />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("product.sku")}{" "}
-              <span className="figure">
-                <Placeholder chars={8} />
-              </span>
-            </p>
-          </header>
-          <ProductPriceView prices={null} t={t} />
-          <p className="max-w-[60ch]">
-            <Placeholder chars={36} lines={2} />
-          </p>
-          <div className="max-w-[440px]">
-            <BuyBoxView stock={null} locale={locale} t={t} />
-          </div>
-        </div>
-      </div>
-    </article>
   );
 }

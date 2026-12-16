@@ -5,6 +5,7 @@ import { isSitePath, Link } from "@/components/ui/link";
 
 // The Link wrapper decides between next/link and a plain anchor (#346): callers pass any href.
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch, ...props }: Record<string, unknown>) => (
     <a data-next-link={String(prefetch)} {...props} />
   ),

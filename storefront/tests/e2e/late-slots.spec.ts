@@ -22,10 +22,9 @@ type Viewport = (typeof VIEWPORTS)[keyof typeof VIEWPORTS];
 type Selectors = { slot: string; follower: string; after?: string };
 
 /**
- * The category's frame once revealed (its heading; the frame's own placeholder has none). Before
- * that, the layout's `CategoryFramePlaceholder` draws the grid for every view of the category, a
- * filtered one too, since the layout cannot see the URL: that placeholder is #553's, so the chips'
- * cases are checked from the frame's reveal on.
+ * The category's frame, by its heading. Since #553 (D-193) the frame is written in place, with no
+ * placeholder of its own, so its heading is there from the first paint; the chips' cases are
+ * checked from it on.
  */
 const CATEGORY_FRAME = 'main[data-template="category"] h1';
 
@@ -80,6 +79,28 @@ const CASES = [
     follower: '[data-slot="product-grid"]',
     after: SEARCH_FRAME,
   },
+  {
+    // The menu's top categories under the 404 page's search box (#585): their names wrap to a
+    // second row on a phone, which the placeholder chips did not.
+    name: "the 404 page's category chips",
+    path: "/e2e-no-such-page",
+    status: 404,
+    slot: '[data-slot="top-categories"]:not([aria-busy])',
+    follower: '[data-slot="footer"]',
+  },
+  {
+    name: "the search prompt's category chips",
+    path: "/search",
+    slot: '[data-slot="top-categories"]:not([aria-busy])',
+    follower: '[data-slot="footer"]',
+  },
+  {
+    name: "the category chips under no results",
+    path: "/search?q=qqzzxx",
+    slot: '[data-slot="top-categories"]:not([aria-busy])',
+    follower: '[data-slot="footer"]',
+    after: '[data-slot="search-empty"]',
+  },
 ] as const;
 
 /**
@@ -105,12 +126,18 @@ function measure(page: Page, { slot, follower, after }: Selectors) {
 }
 
 /** Each reveal state of `path`'s document, measured. */
-async function held(browser: Browser, viewport: Viewport, path: string, selectors: Selectors) {
+async function held(
+  browser: Browser,
+  viewport: Viewport,
+  path: string,
+  selectors: Selectors,
+  status = 200,
+) {
   const context = await browser.newContext({ viewport, javaScriptEnabled: false });
   // Twice, so a page generated on its first request is judged by its generated shell.
   await context.request.get(path);
   const response = await context.request.get(path);
-  expect(response.status()).toBe(200);
+  expect(response.status()).toBe(status);
   const steps = revealSteps(await response.text());
   const page = await context.newPage();
   let body = "";
@@ -152,10 +179,17 @@ async function loaded(browser: Browser, viewport: Viewport, path: string, select
 for (const [device, viewport] of Object.entries(VIEWPORTS)) {
   for (const { name, path, slot, follower, ...rest } of CASES) {
     const shownAfter = "after" in rest ? rest.after : undefined;
+    const status = "status" in rest ? rest.status : 200;
     test(`${name} moves nothing when the page is revealed (${device})`, async ({ browser }) => {
       const after = await loaded(browser, viewport, path, { slot, follower, after: shownAfter });
       expect(after.follower, "what follows the slot is on the loaded page").not.toBeNull();
-      const states = await held(browser, viewport, path, { slot, follower, after: shownAfter });
+      const states = await held(
+        browser,
+        viewport,
+        path,
+        { slot, follower, after: shownAfter },
+        status,
+      );
       const shown = states.filter((state) => state.follower !== null);
       expect(shown.length, "a reveal state that shows what follows the slot").toBeGreaterThan(0);
       const moved = shown
