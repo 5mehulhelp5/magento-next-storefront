@@ -57,6 +57,17 @@
 
 `check:local --commit`: every step ok, 1876 unit tests.
 
+**The design run on the new recordings, and the owner's answer (2026-12-16).** The first `design` run on the refreshed recordings failed 48 checks, all on the four Home boards.
+- The overlay title lacked the boards' −0.01em tracking. Fixed in code.
+- The lookbook's box was contained, where the board draws a full-width section padded to the column. The demo tree's Columns is now `width: "full"`. The manifest pairs the board's two placeholder-labelled links to the page's, and does not compare the region's name (the pull request's "Loosened checks").
+- Two board details the code could not match:
+  - the board's six brands against the demo's three;
+  - a stylesheet rule on phones that overrode the boards' inline spacing above New In and Studio and under the lookbook.
+
+  Both fixes were drawn on the copy, with before/after pictures: https://claude.ai/artifact/D6MNRnn7TSpANvfFN3SyWH. The owner answered "u can decide these". The coordinator chose the copy's versions and published them (canvas `1797453873-5b7b`), and they are pinned. The phone boards are now 5185 px (160 px shorter; desktop stays 4150).
+- The owner also accepted the three changes no board draws, shown at https://claude.ai/artifact/Xr2HfNyGjBVgm5EVov3zZT.
+- Two listing tests (`listing-canvas.spec.ts`, the announcer and an open facet) failed now and then in full-suite runs. They clicked a filter link before hydration, so the click was a plain page load. They now wait for hydration.
+
 **Still to run, on the pull request:**
 1. `design-export.yml` for the `home` page, then CI's design job, the home route's bundle budgets included.
 2. When the coordinator frees the Magento lane: `magento-record.yml` for the branch (the home tree changed), then `magento-pr-check.yml` (PHPUnit for `Shubo_DemoContent` and the local-Magento specs the diff selects).
