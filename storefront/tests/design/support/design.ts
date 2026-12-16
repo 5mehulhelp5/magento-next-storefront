@@ -6,7 +6,12 @@ import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 
 import type { Board, Region } from "@/design/manifest";
 import { BOARDS } from "@/design/manifest";
-import { compareImages, compareLayout, diffClusters } from "@/scripts/design/compare.mjs";
+import {
+  compareImages,
+  compareLayout,
+  diffClusters,
+  subpixelShift,
+} from "@/scripts/design/compare.mjs";
 import { connectOptions, MASK_COLOUR } from "@/scripts/design/common.mjs";
 import { extractInPage, normaliseLayout, STYLE_PROPERTIES } from "@/scripts/design/extract.mjs";
 
@@ -308,7 +313,18 @@ function pageSlots(entry: Board, region: Region): string[] {
   return [...PAGE_SLOTS, ...(entry.mask?.page ?? []), ...(region.mask?.page ?? [])];
 }
 
-export async function regionScreenshot(page: Page, entry: Board, region: Region): Promise<Buffer> {
+/**
+ * The region's screenshot. With `boardY` (the board region's top, for a region with
+ * `alignSubpixel`), the region is first moved by under half a pixel onto the board region's
+ * sub-pixel phase (`subpixelShift`), as a relative offset that moves nothing else, and put back
+ * right after.
+ */
+export async function regionScreenshot(
+  page: Page,
+  entry: Board,
+  region: Region,
+  boardY?: number,
+): Promise<Buffer> {
   const locator = page.locator(region.page).first();
   await expect(locator, `${region.name}: ${region.page} is not on the page`).toBeVisible();
   const options = {
@@ -320,11 +336,38 @@ export async function regionScreenshot(page: Page, entry: Board, region: Region)
   // Clipped to the region's box as the export clips the board (a fractional edge rounds the same
   // way on both sides; an element screenshot would round it outward).
   await locator.scrollIntoViewIfNeeded();
-  const box = (await locator.boundingBox())!;
-  return page.screenshot({
-    ...options,
-    clip: region.crop ? { ...box, height: Math.min(box.height, region.crop.height) } : box,
-  });
+  const before = (await locator.boundingBox())!;
+  const shift = boardY === undefined ? 0 : subpixelShift(boardY, before.y);
+  const restore =
+    shift === 0
+      ? null
+      : await locator.evaluate((element: HTMLElement, by: number) => {
+          const style = getComputedStyle(element);
+          if (style.position !== "static" && style.position !== "relative") {
+            throw new Error(
+              `alignSubpixel needs a static or relative region, not ${style.position}`,
+            );
+          }
+          const saved = { position: element.style.position, top: element.style.top };
+          const top = style.position === "relative" ? Number.parseFloat(style.top) || 0 : 0;
+          element.style.position = "relative";
+          element.style.top = `${top + by}px`;
+          return saved;
+        }, shift);
+  try {
+    const box = (await locator.boundingBox())!;
+    return await page.screenshot({
+      ...options,
+      clip: region.crop ? { ...box, height: Math.min(box.height, region.crop.height) } : box,
+    });
+  } finally {
+    if (restore) {
+      await locator.evaluate((element: HTMLElement, saved: { position: string; top: string }) => {
+        element.style.position = saved.position;
+        element.style.top = saved.top;
+      }, restore);
+    }
+  }
 }
 
 export async function regionLayout(page: Page, entry: Board, region: Region): Promise<Layout> {

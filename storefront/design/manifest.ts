@@ -60,6 +60,13 @@ export type Region = {
    * do this: a waived element still takes its room, and everything after it would differ.
    */
   omit?: { page: string[]; reason: string; decision: string };
+  /**
+   * The visual check puts the page region on the board region's sub-pixel phase before its
+   * screenshot (a relative shift of under half a pixel, undone right after), for a region that
+   * follows an area the board draws at another height than the page (spec 11 section 6). The
+   * tolerance stays the same; off by default.
+   */
+  alignSubpixel?: { reason: string };
 };
 
 /** Board element ↔ storefront element where role or accessible name differ (keys, spec 11 §5.2). */
@@ -2533,6 +2540,14 @@ const NEW_IN_MOBILE: Partial<Region> = {
   },
 };
 
+/**
+ * On phones the board draws New In as two rows of cards and a note, the page as one sideways row,
+ * so every region below lands on another sub-pixel phase (measured: 0.125 px): the visual check
+ * puts the page region on the board's phase (spec 11 section 6).
+ */
+const SUBPIXEL_BELOW_NEW_IN =
+  "below New In, which the board draws as two rows and a note and the page as one sideways row: 0.125 px of sub-pixel phase";
+
 function homeRegions(mobile: boolean): Region[] {
   return [
     ...shellRegions(),
@@ -2567,19 +2582,7 @@ function homeRegions(mobile: boolean): Region[] {
       "brands",
       "brands-title",
       "brand-strip",
-      mobile
-        ? {
-            // On phones the board draws New In as two rows and a note, the page as one sideways row,
-            // so everything below lands 0.125 px apart on the pixel grid: the names' anti-aliasing
-            // differs. Their boxes, font and spacing are still compared by the layout check.
-            mask: {
-              board: [".brand-grid a"],
-              page: ['[data-slot="brand-strip-grid"] a'],
-              reason:
-                "a sub-pixel offset from the carousel above (two rows on the board, one on the page) changes only the names' anti-aliasing",
-            },
-          }
-        : {},
+      mobile ? { alignSubpixel: { reason: SUBPIXEL_BELOW_NEW_IN } } : {},
     ),
     homeRegion("new-in", "new-title", "product-carousel", {
       mask: CARD_MASK,
@@ -2605,6 +2608,7 @@ function homeRegions(mobile: boolean): Region[] {
       owner: D196,
       status: "enforced",
       mask: imageMask('[data-block="image"] img'),
+      ...(mobile ? { alignSubpixel: { reason: SUBPIXEL_BELOW_NEW_IN } } : {}),
       // The board's image slots carry their placeholder's label; the page's links hold only the
       // photo, named by its alt, which the layout does not key them by.
       pairs: [

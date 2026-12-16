@@ -12,7 +12,12 @@ import {
   budgetsFor,
 } from "@/design/manifest";
 import { colourDistance, toOklab } from "@/scripts/design/colour.mjs";
-import { compareImages, compareLayout, TOLERANCE } from "@/scripts/design/compare.mjs";
+import {
+  compareImages,
+  compareLayout,
+  subpixelShift,
+  TOLERANCE,
+} from "@/scripts/design/compare.mjs";
 import { elementKey, normaliseFamily, normaliseLayout } from "@/scripts/design/extract.mjs";
 import { readBuildFonts } from "@/scripts/design/fonts.mjs";
 import { findOrphans } from "@/scripts/design-export.mjs";
@@ -709,5 +714,47 @@ describe("the scroll lock's wheel point (#409)", () => {
       y: 422,
     });
     expect(wheelPoint(null, viewport)).toEqual({ x: 195, y: 422 });
+  });
+});
+
+describe("subpixelShift (a region's alignSubpixel, spec 11 §6)", () => {
+  it("moves the page region onto the board region's fraction of a pixel", () => {
+    // The phone Home boards: the brands start at 3868.875 on the board, 3581 on the page.
+    expect(subpixelShift(3868.875, 3581)).toBe(-0.125);
+    expect(subpixelShift(2641.88, 2354)).toBe(-0.12);
+    expect(subpixelShift(100.25, 50.5)).toBe(-0.25);
+    expect(subpixelShift(100.75, 50.5)).toBe(0.25);
+  });
+
+  it("never moves by half a pixel or more, and not at all on the same phase", () => {
+    expect(subpixelShift(10.9, 20.1)).toBe(-0.2);
+    expect(subpixelShift(10.1, 20.9)).toBe(0.2);
+    expect(subpixelShift(10.5, 20)).toBe(-0.5);
+    expect(subpixelShift(10, 20.5)).toBe(-0.5);
+    expect(subpixelShift(42.375, 7.375)).toBe(0);
+    expect(subpixelShift(3, 9)).toBe(0);
+    for (const [board, page] of [
+      [0.999, 0.001],
+      [0.001, 0.999],
+      [5.4, 2.6],
+    ]) {
+      const shift = subpixelShift(board, page);
+      expect(shift).toBeGreaterThanOrEqual(-0.5);
+      expect(shift).toBeLessThan(0.5);
+    }
+  });
+
+  it("is used only on the phone Home boards' brands and lookbook", () => {
+    const aligned = BOARDS.flatMap((board) =>
+      (board.regions ?? [])
+        .filter((region) => region.alignSubpixel)
+        .map((region) => `${board.board} ${region.name}`),
+    );
+    expect(aligned.toSorted()).toEqual([
+      "Home-mobile-dark.dc.html brands",
+      "Home-mobile-dark.dc.html lookbook",
+      "Home-mobile.dc.html brands",
+      "Home-mobile.dc.html lookbook",
+    ]);
   });
 });
