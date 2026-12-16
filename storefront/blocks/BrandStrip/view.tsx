@@ -75,7 +75,7 @@ export function BrandStripView({
           {shown.map((brand, index) => (
             <li
               key={`${index}-${brand.label}`}
-              className="flex min-h-[81px] items-center justify-center border-r border-b md:min-h-28"
+              className="flex min-h-20 items-center justify-center border-r border-b md:min-h-28"
             >
               {brand.href ? (
                 <Link href={brand.href} prefetch="hover" className={ENTRY}>
