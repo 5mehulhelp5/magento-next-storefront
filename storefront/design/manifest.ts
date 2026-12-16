@@ -3237,9 +3237,9 @@ function editorRegions(state: EditState, compact: boolean): Region[] {
     });
   }
   const spinner: Pair = {
-    board: 'status "Saving"',
+    board: "status",
     page: 'status "Saving…"',
-    reason: "the spinner named as the button reads",
+    reason: "the spinner named for assistive technology, as the button reads",
   };
   if (compact) {
     regions.push(

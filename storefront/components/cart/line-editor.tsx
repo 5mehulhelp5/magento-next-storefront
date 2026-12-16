@@ -251,7 +251,16 @@ function ConfigurableEditor({
       product={product}
       own={own}
       fields={
-        <div className={compact ? "contents" : "grid items-start gap-x-8 gap-y-4 sm:grid-cols-2"}>
+        // On the cart page the options share a row as the board draws them: each grows from its
+        // basis (the first 260 px, the others 280 px) and wraps below when the row is too narrow.
+        // The picker's fieldsets sit in its `contents` wrapper, so they are this row's items.
+        <div
+          className={
+            compact
+              ? "contents"
+              : "flex flex-wrap items-start gap-x-8 gap-y-4 [&>*>*]:flex-[1_1_280px] [&>*>:first-child]:flex-[1_1_260px]"
+          }
+        >
           <OptionPickerView
             options={options}
             selection={selection}
@@ -584,7 +593,7 @@ function EditorFrame({
 function Alert({ message }: { message: string }) {
   return (
     <p role="alert" className="m-0 flex items-start gap-1.5 text-xs font-medium text-destructive">
-      <CircleAlertIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+      <CircleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
       <span>{message}</span>
     </p>
   );
