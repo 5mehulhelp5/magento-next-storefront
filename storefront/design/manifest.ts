@@ -221,7 +221,12 @@ const HEADER_MASK = {
 };
 
 function shellRegions(
-  options: { header?: boolean; footer?: boolean; cartCount?: number } = {},
+  options: {
+    header?: boolean;
+    footer?: boolean;
+    cartCount?: number;
+    footerCrop?: Region["crop"];
+  } = {},
 ): Region[] {
   // A state with a cart names the badge with its count (the cart boards, P5-1).
   const headerPairs =
@@ -271,6 +276,7 @@ function shellRegions(
           reason: "the board writes the terms link as a placeholder, [Terms and conditions] (P3-9)",
         },
         ...TERMS,
+        ...(options.footerCrop ? { crop: options.footerCrop } : {}),
       },
       {
         name: "footer-columns",
@@ -2517,7 +2523,7 @@ const NEW_IN_DESKTOP: Partial<Region> = {
 const NEW_IN_MOBILE: Partial<Region> = {
   ...CAROUSEL_NOTE,
   crop: {
-    height: 420,
+    height: 386,
     reason: "the first row of cards: the board's second row is the carousel's scroll",
   },
   omit: {
@@ -2557,7 +2563,24 @@ function homeRegions(mobile: boolean): Region[] {
         })),
       ),
     }),
-    homeRegion("brands", "brands-title", "brand-strip"),
+    homeRegion(
+      "brands",
+      "brands-title",
+      "brand-strip",
+      mobile
+        ? {
+            // On phones the board draws New In as two rows and a note, the page as one sideways row,
+            // so everything below lands 0.125 px apart on the pixel grid: the names' anti-aliasing
+            // differs. Their boxes, font and spacing are still compared by the layout check.
+            mask: {
+              board: [".brand-grid a"],
+              page: ['[data-slot="brand-strip-grid"] a'],
+              reason:
+                "a sub-pixel offset from the carousel above (two rows on the board, one on the page) changes only the names' anti-aliasing",
+            },
+          }
+        : {},
+    ),
     homeRegion("new-in", "new-title", "product-carousel", {
       mask: CARD_MASK,
       pairs: SWATCH_PAIRS,
@@ -2613,7 +2636,21 @@ function homeRegions(mobile: boolean): Region[] {
       mask: imageMask('[data-slot="media-text-image"]'),
       pairs: actionPairs(["Visit Studio"]),
     }),
-    ...shellRegions({ header: false, footer: true }),
+    ...shellRegions({
+      header: false,
+      footer: true,
+      // The 21:9 hero leaves every section below it on a fractional y; the footer's last pixel row
+      // is then a blend of its colour and what lies under the page, which differs board to page.
+      ...(mobile
+        ? {}
+        : {
+            footerCrop: {
+              height: 365,
+              reason:
+                "all but the last pixel row: the Home boards end on a fractional y (the 21:9 hero), and that row blends with what lies under the page",
+            },
+          }),
+    }),
   ];
 }
 
