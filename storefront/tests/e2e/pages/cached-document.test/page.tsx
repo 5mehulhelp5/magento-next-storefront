@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { getProduct } from "@/lib/catalog/server";
-import { NotFoundError } from "@/lib/magento/not-found";
+import { isNotFoundError } from "@/lib/magento/not-found";
 import { storeFromRootParams } from "@/lib/store/root";
 
 // tests/e2e/fixture-origin/cached-document.spec.ts (spec 01 check 2): the product of `?key=` read
@@ -18,7 +18,7 @@ async function ProductRead({ searchParams }: Props) {
   const store = await storeFromRootParams();
   const state = await getProduct(store, key).then(
     (product) => product.name,
-    (error: unknown) => (error instanceof NotFoundError ? null : error),
+    (error: unknown) => (isNotFoundError(error) ? null : error),
   );
   if (typeof state === "string") return <p data-state="found">{state}</p>;
   return <p data-state={state === null ? "none" : "failed"} />;
