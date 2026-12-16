@@ -1,0 +1,622 @@
+{
+  "operationName": "Product",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "urlKey": "organic-cotton-tee"
+  },
+  "documentHash": "5a02adb662aa38b4",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NDcy",
+            "sku": "W-TOP-01",
+            "name": "Organic Cotton Tee",
+            "url_key": "organic-cotton-tee",
+            "image": {
+              "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc_5.jpg",
+              "label": "Organic Cotton Tee"
+            },
+            "media_gallery": [
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc_5.jpg",
+                "label": "Organic Cotton Tee, white, front view",
+                "position": 1,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-back-c571d631_5.png",
+                "label": "Organic Cotton Tee, white, back view",
+                "position": 2,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-detail-e7d54fcc_5.png",
+                "label": "Organic Cotton Tee, white, close-up of the fabric",
+                "position": 3,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-model-c94056b9_5.png",
+                "label": "Organic Cotton Tee, white, worn by a model",
+                "position": 4,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-black-front-59dbdd35_5.jpg",
+                "label": "Organic Cotton Tee, black, front view",
+                "position": 5,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-sage-front-d438513f_5.jpg",
+                "label": "Organic Cotton Tee, sage, front view",
+                "position": 6,
+                "disabled": false
+              }
+            ],
+            "description": {
+              "html": "<p>The Organic Cotton Tee by Common Thread, made in organic cotton with a regular fit. Designed to be worn often and kept for years.</p><ul><li>Organic cotton</li><li>Designed in-house</li><li>Fictional demo product</li></ul>"
+            },
+            "short_description": {
+              "html": "Organic Cotton Tee in organic cotton."
+            },
+            "meta_title": "Organic Cotton Tee",
+            "meta_description": "Organic Cotton Tee in organic cotton.",
+            "stock_status": "IN_STOCK",
+            "content_block": null,
+            "categories": [
+              {
+                "uid": "Mw==",
+                "name": "Women",
+                "url_path": "women",
+                "level": 2,
+                "breadcrumbs": null
+              },
+              {
+                "uid": "NA==",
+                "name": "Clothing",
+                "url_path": "women/clothing",
+                "level": 3,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "Mw==",
+                    "category_name": "Women",
+                    "category_url_path": "women"
+                  }
+                ]
+              },
+              {
+                "uid": "Ng==",
+                "name": "Tops",
+                "url_path": "women/clothing/tops",
+                "level": 4,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "Mw==",
+                    "category_name": "Women",
+                    "category_url_path": "women"
+                  },
+                  {
+                    "category_uid": "NA==",
+                    "category_name": "Clothing",
+                    "category_url_path": "women/clothing"
+                  }
+                ]
+              },
+              {
+                "uid": "MzQ=",
+                "name": "Essentials",
+                "url_path": "collections/essentials",
+                "level": 3,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "MzI=",
+                    "category_name": "Collections",
+                    "category_url_path": "collections"
+                  }
+                ]
+              }
+            ],
+            "custom_attributesV2": {
+              "items": [
+                {
+                  "code": "brand",
+                  "selected_options": [
+                    {
+                      "label": "Common Thread"
+                    }
+                  ]
+                },
+                {
+                  "code": "material",
+                  "selected_options": [
+                    {
+                      "label": "Organic cotton"
+                    }
+                  ]
+                },
+                {
+                  "code": "season",
+                  "selected_options": [
+                    {
+                      "label": "Spring"
+                    },
+                    {
+                      "label": "Summer"
+                    },
+                    {
+                      "label": "Autumn"
+                    }
+                  ]
+                },
+                {
+                  "code": "fit",
+                  "selected_options": [
+                    {
+                      "label": "Regular"
+                    }
+                  ]
+                },
+                {
+                  "code": "pattern",
+                  "selected_options": [
+                    {
+                      "label": "Plain"
+                    }
+                  ]
+                },
+                {
+                  "code": "sleeve_length",
+                  "selected_options": [
+                    {
+                      "label": "Short"
+                    }
+                  ]
+                },
+                {
+                  "code": "neckline",
+                  "selected_options": [
+                    {
+                      "label": "Crew"
+                    }
+                  ]
+                },
+                {
+                  "code": "sustainable",
+                  "value": "1"
+                },
+                {
+                  "code": "care",
+                  "value": "Machine wash at 30 °C. Tumble dry low."
+                }
+              ]
+            },
+            "configurable_options": [
+              {
+                "attribute_code": "color",
+                "label": "Colour",
+                "position": 1,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "label": "Black",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#1C1C1C"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                    "label": "White",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#F7F7F5"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzEx",
+                    "label": "Sage",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#A3B18A"
+                    }
+                  }
+                ]
+              },
+              {
+                "attribute_code": "size",
+                "label": "Size",
+                "position": 0,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "label": "XS",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XS"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "label": "S",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "S"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "label": "M",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "M"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "label": "L",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "L"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "label": "XL",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XL"
+                    }
+                  }
+                ]
+              }
+            ],
+            "variants": [
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                    "value_index": 5
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "value_index": 30
+                  }
+                ],
+                "product": {
+                  "uid": "NDU3",
+                  "sku": "W-TOP-01-WHITE-XS",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc.jpg",
+                    "label": "Organic Cotton Tee, white, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                    "value_index": 5
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "value_index": 31
+                  }
+                ],
+                "product": {
+                  "uid": "NDU4",
+                  "sku": "W-TOP-01-WHITE-S",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc_1.jpg",
+                    "label": "Organic Cotton Tee - White / S"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                    "value_index": 5
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "value_index": 32
+                  }
+                ],
+                "product": {
+                  "uid": "NDU5",
+                  "sku": "W-TOP-01-WHITE-M",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc_2.jpg",
+                    "label": "Organic Cotton Tee - White / M"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                    "value_index": 5
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "value_index": 33
+                  }
+                ],
+                "product": {
+                  "uid": "NDYw",
+                  "sku": "W-TOP-01-WHITE-L",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc_3.jpg",
+                    "label": "Organic Cotton Tee - White / L"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                    "value_index": 5
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "value_index": 34
+                  }
+                ],
+                "product": {
+                  "uid": "NDYx",
+                  "sku": "W-TOP-01-WHITE-XL",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-white-front-a5b098bc_4.jpg",
+                    "label": "Organic Cotton Tee - White / XL"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "value_index": 30
+                  }
+                ],
+                "product": {
+                  "uid": "NDYy",
+                  "sku": "W-TOP-01-BLACK-XS",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-black-front-59dbdd35.jpg",
+                    "label": "Organic Cotton Tee, black, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "value_index": 31
+                  }
+                ],
+                "product": {
+                  "uid": "NDYz",
+                  "sku": "W-TOP-01-BLACK-S",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-black-front-59dbdd35_1.jpg",
+                    "label": "Organic Cotton Tee - Black / S"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "value_index": 32
+                  }
+                ],
+                "product": {
+                  "uid": "NDY0",
+                  "sku": "W-TOP-01-BLACK-M",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-black-front-59dbdd35_2.jpg",
+                    "label": "Organic Cotton Tee - Black / M"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "value_index": 33
+                  }
+                ],
+                "product": {
+                  "uid": "NDY1",
+                  "sku": "W-TOP-01-BLACK-L",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-black-front-59dbdd35_3.jpg",
+                    "label": "Organic Cotton Tee - Black / L"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "value_index": 34
+                  }
+                ],
+                "product": {
+                  "uid": "NDY2",
+                  "sku": "W-TOP-01-BLACK-XL",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-black-front-59dbdd35_4.jpg",
+                    "label": "Organic Cotton Tee - Black / XL"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzEx",
+                    "value_index": 11
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "value_index": 30
+                  }
+                ],
+                "product": {
+                  "uid": "NDY3",
+                  "sku": "W-TOP-01-SAGE-XS",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-sage-front-d438513f.jpg",
+                    "label": "Organic Cotton Tee, sage, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzEx",
+                    "value_index": 11
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "value_index": 31
+                  }
+                ],
+                "product": {
+                  "uid": "NDY4",
+                  "sku": "W-TOP-01-SAGE-S",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-sage-front-d438513f_1.jpg",
+                    "label": "Organic Cotton Tee - Sage / S"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzEx",
+                    "value_index": 11
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "value_index": 32
+                  }
+                ],
+                "product": {
+                  "uid": "NDY5",
+                  "sku": "W-TOP-01-SAGE-M",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-sage-front-d438513f_2.jpg",
+                    "label": "Organic Cotton Tee - Sage / M"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzEx",
+                    "value_index": 11
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "value_index": 33
+                  }
+                ],
+                "product": {
+                  "uid": "NDcw",
+                  "sku": "W-TOP-01-SAGE-L",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-sage-front-d438513f_3.jpg",
+                    "label": "Organic Cotton Tee - Sage / L"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzEx",
+                    "value_index": 11
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "value_index": 34
+                  }
+                ],
+                "product": {
+                  "uid": "NDcx",
+                  "sku": "W-TOP-01-SAGE-XL",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-top-01-sage-front-d438513f_4.jpg",
+                    "label": "Organic Cotton Tee - Sage / XL"
+                  }
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

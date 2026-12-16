@@ -23,7 +23,8 @@ import { warmUpCategoryUids } from "@/lib/warm-up/lists";
 // The default view (spec 03, section 3.1): page 1 of the default listing, fully static. A URL
 // with listing parameters is rewritten to the refine view by the proxy.
 
-// The warm-up: the menu's categories (spec 01, section 6).
+// The warm-up: the menu's categories first, then every other category of the store, within its
+// bound (spec 01, section 6; #553).
 export async function generateStaticParams(parent: StoreStaticParams) {
   const uids = await warmUpParams("category", parent, warmUpCategoryUids, PLACEHOLDER_PARAM);
   return uids.map((uid) => ({ uid: categoryParam(uid) }));

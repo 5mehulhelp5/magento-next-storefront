@@ -1,0 +1,201 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-DRS-02"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "MzY4",
+            "sku": "W-DRS-02",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 149
+                },
+                "final_price": {
+                  "value": 149
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 159
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "W-DRS-02-IVORY-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-IVORY-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-IVORY-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-IVORY-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-IVORY-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 159
+                      },
+                      "final_price": {
+                        "value": 159
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-BLACK-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-BLACK-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-BLACK-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-BLACK-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 149
+                      },
+                      "final_price": {
+                        "value": 149
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-02-BLACK-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 159
+                      },
+                      "final_price": {
+                        "value": 159
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

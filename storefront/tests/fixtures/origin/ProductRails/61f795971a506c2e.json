@@ -1,0 +1,327 @@
+{
+  "operationName": "ProductRails",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "M-KNT-01"
+  },
+  "documentHash": "2e98a98debd65717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "uid": "MTU5",
+            "sku": "M-KNT-01",
+            "related_products": [
+              {
+                "uid": "MTg2",
+                "sku": "M-KNT-04",
+                "name": "Cashmere Roll-neck",
+                "url_key": "cashmere-roll-neck",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Cashmere"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Slim"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-knt-04-black-front-caa79900_4.jpg",
+                  "label": "Cashmere Roll-neck"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 249
+                    },
+                    "final_price": {
+                      "value": 249
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 259
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                        "label": "Black",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#1C1C1C"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzg=",
+                        "label": "Camel",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#B58A5A"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "MTc3",
+                "sku": "M-KNT-03",
+                "name": "Shawl-collar Cardigan",
+                "url_key": "shawl-collar-cardigan",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Wool"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Relaxed"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-knt-03-ivory-front-20dbd39a_4.jpg",
+                  "label": "Shawl-collar Cardigan"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 189
+                    },
+                    "final_price": {
+                      "value": 189
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 199
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                        "label": "Ivory",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#EFE8DA"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                        "label": "Charcoal",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#3A3A3A"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "MTk1",
+                "sku": "M-KNT-05",
+                "name": "Cotton Zip Sweatshirt",
+                "url_key": "cotton-zip-sweatshirt",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Organic cotton"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Relaxed"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-knt-05-grey-melange-front-42cd28df_4.jpg",
+                  "label": "Cotton Zip Sweatshirt"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 69
+                    },
+                    "final_price": {
+                      "value": 69
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 69
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzEz",
+                        "label": "Navy",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#1F2A44"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzE2",
+                        "label": "Grey melange",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#9A9A9A"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "upsell_products": []
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,497 @@
+{
+  "operationName": "Product",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "urlKey": "merino-cardigan"
+  },
+  "documentHash": "5a02adb662aa38b4",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NTkz",
+            "sku": "W-KNT-02",
+            "name": "Merino Cardigan",
+            "url_key": "merino-cardigan",
+            "image": {
+              "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70_5.jpg",
+              "label": "Merino Cardigan"
+            },
+            "media_gallery": [
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70_5.jpg",
+                "label": "Merino Cardigan, charcoal, front view",
+                "position": 1,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-back-52b1eba6_5.png",
+                "label": "Merino Cardigan, charcoal, back view",
+                "position": 2,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-detail-9b4a068b_5.png",
+                "label": "Merino Cardigan, charcoal, close-up of the fabric",
+                "position": 3,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-ivory-front-26ff29fb_5.jpg",
+                "label": "Merino Cardigan, ivory, front view",
+                "position": 4,
+                "disabled": false
+              }
+            ],
+            "description": {
+              "html": "<p>The Merino Cardigan by Northlane, made in merino with a regular fit. Designed to be worn often and kept for years.</p><ul><li>Merino</li><li>Designed in-house</li><li>Fictional demo product</li></ul>"
+            },
+            "short_description": {
+              "html": "Merino Cardigan in merino."
+            },
+            "meta_title": "Merino Cardigan",
+            "meta_description": "Merino Cardigan in merino.",
+            "stock_status": "IN_STOCK",
+            "content_block": null,
+            "categories": [
+              {
+                "uid": "Mw==",
+                "name": "Women",
+                "url_path": "women",
+                "level": 2,
+                "breadcrumbs": null
+              },
+              {
+                "uid": "NA==",
+                "name": "Clothing",
+                "url_path": "women/clothing",
+                "level": 3,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "Mw==",
+                    "category_name": "Women",
+                    "category_url_path": "women"
+                  }
+                ]
+              },
+              {
+                "uid": "Nw==",
+                "name": "Knitwear",
+                "url_path": "women/clothing/knitwear",
+                "level": 4,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "Mw==",
+                    "category_name": "Women",
+                    "category_url_path": "women"
+                  },
+                  {
+                    "category_uid": "NA==",
+                    "category_name": "Clothing",
+                    "category_url_path": "women/clothing"
+                  }
+                ]
+              },
+              {
+                "uid": "MzA=",
+                "name": "New In",
+                "url_path": "new-in",
+                "level": 2,
+                "breadcrumbs": null
+              },
+              {
+                "uid": "MzQ=",
+                "name": "Essentials",
+                "url_path": "collections/essentials",
+                "level": 3,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "MzI=",
+                    "category_name": "Collections",
+                    "category_url_path": "collections"
+                  }
+                ]
+              }
+            ],
+            "custom_attributesV2": {
+              "items": [
+                {
+                  "code": "brand",
+                  "selected_options": [
+                    {
+                      "label": "Northlane"
+                    }
+                  ]
+                },
+                {
+                  "code": "material",
+                  "selected_options": [
+                    {
+                      "label": "Merino"
+                    }
+                  ]
+                },
+                {
+                  "code": "season",
+                  "selected_options": [
+                    {
+                      "label": "Spring"
+                    },
+                    {
+                      "label": "Autumn"
+                    },
+                    {
+                      "label": "Winter"
+                    }
+                  ]
+                },
+                {
+                  "code": "fit",
+                  "selected_options": [
+                    {
+                      "label": "Regular"
+                    }
+                  ]
+                },
+                {
+                  "code": "pattern",
+                  "selected_options": [
+                    {
+                      "label": "Plain"
+                    }
+                  ]
+                },
+                {
+                  "code": "sleeve_length",
+                  "selected_options": [
+                    {
+                      "label": "Long"
+                    }
+                  ]
+                },
+                {
+                  "code": "neckline",
+                  "selected_options": [
+                    {
+                      "label": "V-neck"
+                    }
+                  ]
+                },
+                {
+                  "code": "sustainable",
+                  "value": "0"
+                },
+                {
+                  "code": "care",
+                  "value": "Machine wash at 30 °C on a wool cycle. Dry flat."
+                }
+              ]
+            },
+            "configurable_options": [
+              {
+                "attribute_code": "color",
+                "label": "Colour",
+                "position": 1,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                    "label": "Ivory",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#EFE8DA"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                    "label": "Charcoal",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#3A3A3A"
+                    }
+                  }
+                ]
+              },
+              {
+                "attribute_code": "size",
+                "label": "Size",
+                "position": 0,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "label": "XS",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XS"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "label": "S",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "S"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "label": "M",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "M"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "label": "L",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "L"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "label": "XL",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "XL"
+                    }
+                  }
+                ]
+              }
+            ],
+            "variants": [
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                    "value_index": 17
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "value_index": 30
+                  }
+                ],
+                "product": {
+                  "uid": "NTgz",
+                  "sku": "W-KNT-02-CHARCOAL-XS",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70.jpg",
+                    "label": "Merino Cardigan, charcoal, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                    "value_index": 17
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "value_index": 31
+                  }
+                ],
+                "product": {
+                  "uid": "NTg0",
+                  "sku": "W-KNT-02-CHARCOAL-S",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70_1.jpg",
+                    "label": "Merino Cardigan - Charcoal / S"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                    "value_index": 17
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "value_index": 32
+                  }
+                ],
+                "product": {
+                  "uid": "NTg1",
+                  "sku": "W-KNT-02-CHARCOAL-M",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70_2.jpg",
+                    "label": "Merino Cardigan - Charcoal / M"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                    "value_index": 17
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "value_index": 33
+                  }
+                ],
+                "product": {
+                  "uid": "NTg2",
+                  "sku": "W-KNT-02-CHARCOAL-L",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70_3.jpg",
+                    "label": "Merino Cardigan - Charcoal / L"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                    "value_index": 17
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "value_index": 34
+                  }
+                ],
+                "product": {
+                  "uid": "NTg3",
+                  "sku": "W-KNT-02-CHARCOAL-XL",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-charcoal-front-526c3e70_4.jpg",
+                    "label": "Merino Cardigan - Charcoal / XL"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                    "value_index": 6
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMA==",
+                    "value_index": 30
+                  }
+                ],
+                "product": {
+                  "uid": "NTg4",
+                  "sku": "W-KNT-02-IVORY-XS",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-ivory-front-26ff29fb.jpg",
+                    "label": "Merino Cardigan, ivory, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                    "value_index": 6
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                    "value_index": 31
+                  }
+                ],
+                "product": {
+                  "uid": "NTg5",
+                  "sku": "W-KNT-02-IVORY-S",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-ivory-front-26ff29fb_1.jpg",
+                    "label": "Merino Cardigan - Ivory / S"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                    "value_index": 6
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                    "value_index": 32
+                  }
+                ],
+                "product": {
+                  "uid": "NTkw",
+                  "sku": "W-KNT-02-IVORY-M",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-ivory-front-26ff29fb_2.jpg",
+                    "label": "Merino Cardigan - Ivory / M"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                    "value_index": 6
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                    "value_index": 33
+                  }
+                ],
+                "product": {
+                  "uid": "NTkx",
+                  "sku": "W-KNT-02-IVORY-L",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-ivory-front-26ff29fb_3.jpg",
+                    "label": "Merino Cardigan - Ivory / L"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzY=",
+                    "value_index": 6
+                  },
+                  {
+                    "code": "size",
+                    "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                    "value_index": 34
+                  }
+                ],
+                "product": {
+                  "uid": "NTky",
+                  "sku": "W-KNT-02-IVORY-XL",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-w-knt-02-ivory-front-26ff29fb_4.jpg",
+                    "label": "Merino Cardigan - Ivory / XL"
+                  }
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

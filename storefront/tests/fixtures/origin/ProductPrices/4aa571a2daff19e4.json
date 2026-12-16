@@ -1,0 +1,281 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-TOP-06"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NTMy",
+            "sku": "W-TOP-06",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 25
+                },
+                "final_price": {
+                  "value": 25
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 25
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "W-TOP-06-BLACK-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-BLACK-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-BLACK-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-BLACK-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-BLACK-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-WHITE-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-WHITE-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-WHITE-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-WHITE-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-WHITE-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-MUSTARD-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-MUSTARD-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-MUSTARD-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-MUSTARD-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-06-MUSTARD-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 25
+                      },
+                      "final_price": {
+                        "value": 25
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

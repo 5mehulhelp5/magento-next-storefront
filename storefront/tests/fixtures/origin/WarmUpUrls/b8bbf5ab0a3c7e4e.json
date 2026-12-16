@@ -1,0 +1,668 @@
+{
+  "operationName": "WarmUpUrls",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "type": "PRODUCT",
+    "after": 0,
+    "size": 1000
+  },
+  "documentHash": "3973c2cfe179e035",
+  "response": {
+    "data": {
+      "storeConfig": {
+        "product_url_suffix": null
+      },
+      "storefrontUrls": {
+        "last_id": 216,
+        "has_more": false,
+        "items": [
+          {
+            "entity_uid": "MQ==",
+            "relative_url": "leather-tote"
+          },
+          {
+            "entity_uid": "Mg==",
+            "relative_url": "canvas-weekender"
+          },
+          {
+            "entity_uid": "Mw==",
+            "relative_url": "mini-crossbody-bag"
+          },
+          {
+            "entity_uid": "NA==",
+            "relative_url": "merino-hiking-socks"
+          },
+          {
+            "entity_uid": "NQ==",
+            "relative_url": "cotton-ankle-socks"
+          },
+          {
+            "entity_uid": "Ng==",
+            "relative_url": "striped-crew-socks"
+          },
+          {
+            "entity_uid": "Nw==",
+            "relative_url": "arc-earrings"
+          },
+          {
+            "entity_uid": "OA==",
+            "relative_url": "signet-ring"
+          },
+          {
+            "entity_uid": "MTM=",
+            "relative_url": "wrap-dress-sewing-pattern"
+          },
+          {
+            "entity_uid": "MTQ=",
+            "relative_url": "chore-jacket-sewing-pattern"
+          },
+          {
+            "entity_uid": "MTU=",
+            "relative_url": "alterations-service"
+          },
+          {
+            "entity_uid": "MTY=",
+            "relative_url": "personal-styling-session"
+          },
+          {
+            "entity_uid": "MjE=",
+            "relative_url": "leather-belt"
+          },
+          {
+            "entity_uid": "MjU=",
+            "relative_url": "woven-belt"
+          },
+          {
+            "entity_uid": "Mjk=",
+            "relative_url": "wool-beanie"
+          },
+          {
+            "entity_uid": "MzM=",
+            "relative_url": "cashmere-scarf"
+          },
+          {
+            "entity_uid": "Mzc=",
+            "relative_url": "silk-square-scarf"
+          },
+          {
+            "entity_uid": "NTA=",
+            "relative_url": "heavyweight-tee"
+          },
+          {
+            "entity_uid": "NTk=",
+            "relative_url": "piqu-polo"
+          },
+          {
+            "entity_uid": "NjQ=",
+            "relative_url": "striped-tee"
+          },
+          {
+            "entity_uid": "NzM=",
+            "relative_url": "long-sleeve-henley"
+          },
+          {
+            "entity_uid": "ODI=",
+            "relative_url": "knitted-polo"
+          },
+          {
+            "entity_uid": "OTE=",
+            "relative_url": "pocket-tee"
+          },
+          {
+            "entity_uid": "MTAw",
+            "relative_url": "oversized-graphic-free-tee"
+          },
+          {
+            "entity_uid": "MTA5",
+            "relative_url": "oxford-shirt"
+          },
+          {
+            "entity_uid": "MTE4",
+            "relative_url": "linen-camp-shirt"
+          },
+          {
+            "entity_uid": "MTI3",
+            "relative_url": "flannel-check-shirt"
+          },
+          {
+            "entity_uid": "MTMy",
+            "relative_url": "denim-western-shirt"
+          },
+          {
+            "entity_uid": "MTM3",
+            "relative_url": "pinstripe-shirt"
+          },
+          {
+            "entity_uid": "MTQ2",
+            "relative_url": "corduroy-overshirt"
+          },
+          {
+            "entity_uid": "MTU5",
+            "relative_url": "merino-crew"
+          },
+          {
+            "entity_uid": "MTY4",
+            "relative_url": "lambswool-v-neck"
+          },
+          {
+            "entity_uid": "MTc3",
+            "relative_url": "shawl-collar-cardigan"
+          },
+          {
+            "entity_uid": "MTg2",
+            "relative_url": "cashmere-roll-neck"
+          },
+          {
+            "entity_uid": "MTk1",
+            "relative_url": "cotton-zip-sweatshirt"
+          },
+          {
+            "entity_uid": "MjA0",
+            "relative_url": "wool-overcoat"
+          },
+          {
+            "entity_uid": "MjEz",
+            "relative_url": "waxed-field-jacket"
+          },
+          {
+            "entity_uid": "MjIy",
+            "relative_url": "harrington-jacket"
+          },
+          {
+            "entity_uid": "MjMx",
+            "relative_url": "down-parka"
+          },
+          {
+            "entity_uid": "MjQ4",
+            "relative_url": "slim-selvedge-jeans"
+          },
+          {
+            "entity_uid": "MjY1",
+            "relative_url": "relaxed-taper-jeans"
+          },
+          {
+            "entity_uid": "Mjc4",
+            "relative_url": "pleated-chinos"
+          },
+          {
+            "entity_uid": "Mjg3",
+            "relative_url": "wool-trousers"
+          },
+          {
+            "entity_uid": "Mjk2",
+            "relative_url": "linen-trousers"
+          },
+          {
+            "entity_uid": "MzEx",
+            "relative_url": "leather-derbies"
+          },
+          {
+            "entity_uid": "MzI2",
+            "relative_url": "suede-desert-boots"
+          },
+          {
+            "entity_uid": "MzQx",
+            "relative_url": "court-trainers"
+          },
+          {
+            "entity_uid": "MzU3",
+            "relative_url": "linen-wrap-dress"
+          },
+          {
+            "entity_uid": "MzY4",
+            "relative_url": "slip-midi-dress"
+          },
+          {
+            "entity_uid": "Mzc5",
+            "relative_url": "shirt-dress"
+          },
+          {
+            "entity_uid": "Mzkw",
+            "relative_url": "knit-column-dress"
+          },
+          {
+            "entity_uid": "NDAx",
+            "relative_url": "tiered-maxi-dress"
+          },
+          {
+            "entity_uid": "NDA3",
+            "relative_url": "gingham-sundress"
+          },
+          {
+            "entity_uid": "NDE4",
+            "relative_url": "pinafore-dress"
+          },
+          {
+            "entity_uid": "NDI5",
+            "relative_url": "smock-mini-dress"
+          },
+          {
+            "entity_uid": "NDQw",
+            "relative_url": "pleated-midi-dress"
+          },
+          {
+            "entity_uid": "NDU2",
+            "relative_url": "jersey-t-shirt-dress"
+          },
+          {
+            "entity_uid": "NDcy",
+            "relative_url": "organic-cotton-tee"
+          },
+          {
+            "entity_uid": "NDc4",
+            "relative_url": "breton-long-sleeve-top"
+          },
+          {
+            "entity_uid": "NDk0",
+            "relative_url": "silk-camisole"
+          },
+          {
+            "entity_uid": "NTA1",
+            "relative_url": "poplin-shirt"
+          },
+          {
+            "entity_uid": "NTE2",
+            "relative_url": "linen-blouse"
+          },
+          {
+            "entity_uid": "NTMy",
+            "relative_url": "ribbed-tank"
+          },
+          {
+            "entity_uid": "NTQz",
+            "relative_url": "boxy-pocket-tee"
+          },
+          {
+            "entity_uid": "NTQ5",
+            "relative_url": "floral-tea-blouse"
+          },
+          {
+            "entity_uid": "NTU1",
+            "relative_url": "pinstripe-overshirt"
+          },
+          {
+            "entity_uid": "NTY2",
+            "relative_url": "mock-neck-jersey-top"
+          },
+          {
+            "entity_uid": "NTgy",
+            "relative_url": "cashmere-crew-jumper"
+          },
+          {
+            "entity_uid": "NTkz",
+            "relative_url": "merino-cardigan"
+          },
+          {
+            "entity_uid": "NjA0",
+            "relative_url": "chunky-roll-neck"
+          },
+          {
+            "entity_uid": "NjE1",
+            "relative_url": "cotton-knit-vest"
+          },
+          {
+            "entity_uid": "NjI2",
+            "relative_url": "fisherman-jumper"
+          },
+          {
+            "entity_uid": "NjM3",
+            "relative_url": "fine-knit-polo"
+          },
+          {
+            "entity_uid": "NjQ4",
+            "relative_url": "mohair-blend-cardigan"
+          },
+          {
+            "entity_uid": "NjU5",
+            "relative_url": "wool-wrap-coat"
+          },
+          {
+            "entity_uid": "Njcw",
+            "relative_url": "classic-trench"
+          },
+          {
+            "entity_uid": "Njgx",
+            "relative_url": "quilted-liner-jacket"
+          },
+          {
+            "entity_uid": "Njky",
+            "relative_url": "denim-jacket"
+          },
+          {
+            "entity_uid": "Njk4",
+            "relative_url": "houndstooth-blazer"
+          },
+          {
+            "entity_uid": "NzE0",
+            "relative_url": "puffer-jacket"
+          },
+          {
+            "entity_uid": "NzI1",
+            "relative_url": "linen-chore-jacket"
+          },
+          {
+            "entity_uid": "NzQy",
+            "relative_url": "straight-leg-jeans"
+          },
+          {
+            "entity_uid": "NzU5",
+            "relative_url": "high-rise-wide-jeans"
+          },
+          {
+            "entity_uid": "Nzcw",
+            "relative_url": "pleated-wide-trousers"
+          },
+          {
+            "entity_uid": "Nzg2",
+            "relative_url": "linen-drawstring-trousers"
+          },
+          {
+            "entity_uid": "Nzk3",
+            "relative_url": "cigarette-trousers"
+          },
+          {
+            "entity_uid": "ODA4",
+            "relative_url": "cargo-trousers"
+          },
+          {
+            "entity_uid": "ODE0",
+            "relative_url": "tartan-trousers"
+          },
+          {
+            "entity_uid": "ODI1",
+            "relative_url": "jersey-joggers"
+          },
+          {
+            "entity_uid": "ODQx",
+            "relative_url": "satin-slip-skirt"
+          },
+          {
+            "entity_uid": "ODQ3",
+            "relative_url": "denim-midi-skirt"
+          },
+          {
+            "entity_uid": "ODU4",
+            "relative_url": "pleated-maxi-skirt"
+          },
+          {
+            "entity_uid": "ODY5",
+            "relative_url": "wool-mini-skirt"
+          },
+          {
+            "entity_uid": "ODgy",
+            "relative_url": "leather-loafers"
+          },
+          {
+            "entity_uid": "ODk1",
+            "relative_url": "canvas-trainers"
+          },
+          {
+            "entity_uid": "OTA4",
+            "relative_url": "chelsea-boots"
+          },
+          {
+            "entity_uid": "OTIx",
+            "relative_url": "strappy-sandals"
+          },
+          {
+            "entity_uid": "OTIy",
+            "relative_url": "sock-trio"
+          },
+          {
+            "entity_uid": "OTIz",
+            "relative_url": "gentleman-s-gift-box"
+          },
+          {
+            "entity_uid": "OTI0",
+            "relative_url": "weekend-capsule-set"
+          },
+          {
+            "entity_uid": "OTI1",
+            "relative_url": "e2e-simple"
+          },
+          {
+            "entity_uid": "OTI2",
+            "relative_url": "e2e-soldout"
+          },
+          {
+            "entity_uid": "OTI3",
+            "relative_url": "e2e-lowstock"
+          },
+          {
+            "entity_uid": "OTI4",
+            "relative_url": "e2e-virtual"
+          },
+          {
+            "entity_uid": "OTI5",
+            "relative_url": "e2e-download"
+          },
+          {
+            "entity_uid": "OTM2",
+            "relative_url": "e2e-config"
+          },
+          {
+            "entity_uid": "OTM3",
+            "relative_url": "e2e-grouped"
+          },
+          {
+            "entity_uid": "OTM4",
+            "relative_url": "e2e-bundle"
+          },
+          {
+            "entity_uid": "OTM5",
+            "relative_url": "e2e-custom"
+          },
+          {
+            "entity_uid": "OTQw",
+            "relative_url": "e2e-custom-file"
+          },
+          {
+            "entity_uid": "OTQx",
+            "relative_url": "e2e-page-01"
+          },
+          {
+            "entity_uid": "OTQy",
+            "relative_url": "e2e-page-02"
+          },
+          {
+            "entity_uid": "OTQz",
+            "relative_url": "e2e-page-03"
+          },
+          {
+            "entity_uid": "OTQ0",
+            "relative_url": "e2e-page-04"
+          },
+          {
+            "entity_uid": "OTQ1",
+            "relative_url": "e2e-page-05"
+          },
+          {
+            "entity_uid": "OTQ2",
+            "relative_url": "e2e-page-06"
+          },
+          {
+            "entity_uid": "OTQ3",
+            "relative_url": "e2e-page-07"
+          },
+          {
+            "entity_uid": "OTQ4",
+            "relative_url": "e2e-page-08"
+          },
+          {
+            "entity_uid": "OTQ5",
+            "relative_url": "e2e-page-09"
+          },
+          {
+            "entity_uid": "OTUw",
+            "relative_url": "e2e-page-10"
+          },
+          {
+            "entity_uid": "OTUx",
+            "relative_url": "e2e-page-11"
+          },
+          {
+            "entity_uid": "OTUy",
+            "relative_url": "e2e-page-12"
+          },
+          {
+            "entity_uid": "OTUz",
+            "relative_url": "e2e-page-13"
+          },
+          {
+            "entity_uid": "OTU0",
+            "relative_url": "e2e-page-14"
+          },
+          {
+            "entity_uid": "OTU1",
+            "relative_url": "e2e-page-15"
+          },
+          {
+            "entity_uid": "OTU2",
+            "relative_url": "e2e-page-16"
+          },
+          {
+            "entity_uid": "OTU3",
+            "relative_url": "e2e-page-17"
+          },
+          {
+            "entity_uid": "OTU4",
+            "relative_url": "e2e-page-18"
+          },
+          {
+            "entity_uid": "OTU5",
+            "relative_url": "e2e-page-19"
+          },
+          {
+            "entity_uid": "OTYw",
+            "relative_url": "e2e-page-20"
+          },
+          {
+            "entity_uid": "OTYx",
+            "relative_url": "e2e-page-21"
+          },
+          {
+            "entity_uid": "OTYy",
+            "relative_url": "e2e-page-22"
+          },
+          {
+            "entity_uid": "OTYz",
+            "relative_url": "e2e-page-23"
+          },
+          {
+            "entity_uid": "OTY0",
+            "relative_url": "e2e-page-24"
+          },
+          {
+            "entity_uid": "OTY1",
+            "relative_url": "e2e-page-25"
+          },
+          {
+            "entity_uid": "OTY2",
+            "relative_url": "e2e-page-26"
+          },
+          {
+            "entity_uid": "OTY3",
+            "relative_url": "e2e-page-27"
+          },
+          {
+            "entity_uid": "OTY4",
+            "relative_url": "e2e-page-28"
+          },
+          {
+            "entity_uid": "OTY5",
+            "relative_url": "e2e-page-29"
+          },
+          {
+            "entity_uid": "OTcw",
+            "relative_url": "e2e-page-30"
+          },
+          {
+            "entity_uid": "OTcx",
+            "relative_url": "e2e-page-31"
+          },
+          {
+            "entity_uid": "OTcy",
+            "relative_url": "e2e-page-32"
+          },
+          {
+            "entity_uid": "OTcz",
+            "relative_url": "e2e-page-33"
+          },
+          {
+            "entity_uid": "OTc0",
+            "relative_url": "e2e-page-34"
+          },
+          {
+            "entity_uid": "OTc1",
+            "relative_url": "e2e-page-35"
+          },
+          {
+            "entity_uid": "OTc2",
+            "relative_url": "e2e-page-36"
+          },
+          {
+            "entity_uid": "OTc3",
+            "relative_url": "e2e-page-37"
+          },
+          {
+            "entity_uid": "OTc4",
+            "relative_url": "e2e-page-38"
+          },
+          {
+            "entity_uid": "OTc5",
+            "relative_url": "e2e-page-39"
+          },
+          {
+            "entity_uid": "OTgw",
+            "relative_url": "e2e-page-40"
+          },
+          {
+            "entity_uid": "OTgx",
+            "relative_url": "e2e-page-41"
+          },
+          {
+            "entity_uid": "OTgy",
+            "relative_url": "e2e-page-42"
+          },
+          {
+            "entity_uid": "OTgz",
+            "relative_url": "e2e-page-43"
+          },
+          {
+            "entity_uid": "OTg0",
+            "relative_url": "e2e-page-44"
+          },
+          {
+            "entity_uid": "OTg1",
+            "relative_url": "e2e-page-45"
+          },
+          {
+            "entity_uid": "OTg2",
+            "relative_url": "e2e-page-46"
+          },
+          {
+            "entity_uid": "OTg3",
+            "relative_url": "e2e-page-47"
+          },
+          {
+            "entity_uid": "OTg4",
+            "relative_url": "e2e-page-48"
+          },
+          {
+            "entity_uid": "OTg5",
+            "relative_url": "e2e-page-49"
+          },
+          {
+            "entity_uid": "OTkw",
+            "relative_url": "e2e-page-50"
+          },
+          {
+            "entity_uid": "OTkx",
+            "relative_url": "e2e-backorder"
+          }
+        ]
+      }
+    }
+  }
+}

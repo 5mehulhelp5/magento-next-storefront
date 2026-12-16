@@ -2474,6 +2474,15 @@ export type AddressFormQuery = { storeConfig: { default_country: string | null, 
       | { multiline_count: number | null, code: string }
      | null> } };
 
+export type WarmUpUrlsQueryVariables = Exact<{
+  type: StorefrontUrlTypeEnum;
+  after: number;
+  size: number;
+}>;
+
+
+export type WarmUpUrlsQuery = { storeConfig: { product_url_suffix: string | null } | null, storefrontUrls: { last_id: number | null, has_more: boolean, items: Array<{ entity_uid: string, relative_url: string } | null> } };
+
 export type WishlistItemsFieldsFragment = { items_v2: { items: Array<
       | { id: string, product:
           | { __typename: 'BundleProduct', stock_status: ProductStockStatus | null, only_x_left_in_stock: number | null, uid: string, sku: string | null, name: string | null, url_key: string | null, options: Array<
@@ -6525,6 +6534,21 @@ export const AddressFormDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AddressFormQuery, AddressFormQueryVariables>;
+export const WarmUpUrlsDocument = new TypedDocumentString(`
+    query WarmUpUrls($type: StorefrontUrlTypeEnum!, $after: Int!, $size: Int!) {
+  storeConfig {
+    product_url_suffix
+  }
+  storefrontUrls(type: $type, after_id: $after, page_size: $size) {
+    last_id
+    has_more
+    items {
+      entity_uid
+      relative_url
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<WarmUpUrlsQuery, WarmUpUrlsQueryVariables>;
 export const CustomerWishlistEntriesDocument = new TypedDocumentString(`
     query CustomerWishlistEntries($pageSize: Int!) {
   customer {

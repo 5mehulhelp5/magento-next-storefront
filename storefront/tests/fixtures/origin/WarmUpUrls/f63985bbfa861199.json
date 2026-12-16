@@ -1,0 +1,164 @@
+{
+  "operationName": "WarmUpUrls",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "type": "CATEGORY",
+    "after": 0,
+    "size": 1000
+  },
+  "documentHash": "3973c2cfe179e035",
+  "response": {
+    "data": {
+      "storeConfig": {
+        "product_url_suffix": null
+      },
+      "storefrontUrls": {
+        "last_id": 146,
+        "has_more": false,
+        "items": [
+          {
+            "entity_uid": "Mw==",
+            "relative_url": "women"
+          },
+          {
+            "entity_uid": "NA==",
+            "relative_url": "women/clothing"
+          },
+          {
+            "entity_uid": "NQ==",
+            "relative_url": "women/clothing/dresses"
+          },
+          {
+            "entity_uid": "Ng==",
+            "relative_url": "women/clothing/tops"
+          },
+          {
+            "entity_uid": "Nw==",
+            "relative_url": "women/clothing/knitwear"
+          },
+          {
+            "entity_uid": "OA==",
+            "relative_url": "women/clothing/outerwear"
+          },
+          {
+            "entity_uid": "OQ==",
+            "relative_url": "women/clothing/trousers-jeans"
+          },
+          {
+            "entity_uid": "MTA=",
+            "relative_url": "women/clothing/skirts"
+          },
+          {
+            "entity_uid": "MTE=",
+            "relative_url": "women/shoes"
+          },
+          {
+            "entity_uid": "MTI=",
+            "relative_url": "men"
+          },
+          {
+            "entity_uid": "MTM=",
+            "relative_url": "men/clothing"
+          },
+          {
+            "entity_uid": "MTQ=",
+            "relative_url": "men/clothing/t-shirts-polos"
+          },
+          {
+            "entity_uid": "MTU=",
+            "relative_url": "men/clothing/shirts"
+          },
+          {
+            "entity_uid": "MTY=",
+            "relative_url": "men/clothing/knitwear"
+          },
+          {
+            "entity_uid": "MTc=",
+            "relative_url": "men/clothing/outerwear"
+          },
+          {
+            "entity_uid": "MTg=",
+            "relative_url": "men/clothing/trousers-jeans"
+          },
+          {
+            "entity_uid": "MTk=",
+            "relative_url": "men/shoes"
+          },
+          {
+            "entity_uid": "MjA=",
+            "relative_url": "accessories"
+          },
+          {
+            "entity_uid": "MjE=",
+            "relative_url": "accessories/bags"
+          },
+          {
+            "entity_uid": "MjI=",
+            "relative_url": "accessories/belts"
+          },
+          {
+            "entity_uid": "MjM=",
+            "relative_url": "accessories/scarves-hats"
+          },
+          {
+            "entity_uid": "MjQ=",
+            "relative_url": "accessories/socks"
+          },
+          {
+            "entity_uid": "MjU=",
+            "relative_url": "accessories/jewellery"
+          },
+          {
+            "entity_uid": "MjY=",
+            "relative_url": "accessories/sunglasses"
+          },
+          {
+            "entity_uid": "Mjc=",
+            "relative_url": "studio"
+          },
+          {
+            "entity_uid": "Mjg=",
+            "relative_url": "studio/sewing-patterns"
+          },
+          {
+            "entity_uid": "Mjk=",
+            "relative_url": "studio/services"
+          },
+          {
+            "entity_uid": "MzA=",
+            "relative_url": "new-in"
+          },
+          {
+            "entity_uid": "MzE=",
+            "relative_url": "sale"
+          },
+          {
+            "entity_uid": "MzI=",
+            "relative_url": "collections"
+          },
+          {
+            "entity_uid": "MzM=",
+            "relative_url": "collections/the-linen-edit"
+          },
+          {
+            "entity_uid": "MzQ=",
+            "relative_url": "collections/essentials"
+          },
+          {
+            "entity_uid": "MzY=",
+            "relative_url": "e2e"
+          },
+          {
+            "entity_uid": "Mzc=",
+            "relative_url": "e2e/types"
+          },
+          {
+            "entity_uid": "Mzg=",
+            "relative_url": "e2e/paging"
+          }
+        ]
+      }
+    }
+  }
+}

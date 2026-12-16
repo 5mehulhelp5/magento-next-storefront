@@ -9,10 +9,16 @@ import type { SitemapEntry } from "@/lib/sitemap/types";
  * prerendered page in the deployment.
  */
 export const WARM_UP_LIMITS = {
-  /** Menu categories, top level first, in menu order. */
-  categories: 40,
-  /** Products from the first rows of the listed categories, in that order. */
-  products: 100,
+  /**
+   * Categories: the menu's first, top level first, in menu order, then every other one in Magento's
+   * order (#553: the category route is blocking, so a category not built waits on its first visit).
+   */
+  categories: 500,
+  /**
+   * Products: the first rows of the listed categories first, in that order, then every other one in
+   * Magento's order (#553, as categories). A store with more builds the rest on their first visits.
+   */
+  products: 2000,
   /** CMS pages, in Magento's ID order. */
   cmsPages: 50,
 } as const;
@@ -76,4 +82,32 @@ export function cmsIdentifierSegments(entries: readonly SitemapEntry[], limit: n
     .map((entry) => entry.path.split("/").filter((segment) => segment !== ""))
     .filter((segments) => segments.length > 0 && segments.every(isPathSafe))
     .slice(0, limit);
+}
+
+/**
+ * A product's URL key from its canonical path (`storefrontUrls`, which never holds a category
+ * path): the path without the store's product URL suffix; null when it is not a plain key or needs
+ * escaping in a path (D-080).
+ */
+export function productUrlKey(path: string, suffix: string): string | null {
+  const key = suffix !== "" && path.endsWith(suffix) ? path.slice(0, -suffix.length) : path;
+  if (key.includes("/") || !isPathSafe(key)) return null;
+  return key;
+}
+
+/** `first`, then every value of `rest` not already in it, each once, at most `limit`. */
+export function firstThenRest(
+  first: readonly string[],
+  rest: readonly string[],
+  limit: number,
+): string[] {
+  const values: string[] = [];
+  const seen = new Set<string>();
+  for (const value of [...first, ...rest]) {
+    if (values.length >= limit) break;
+    if (seen.has(value)) continue;
+    seen.add(value);
+    values.push(value);
+  }
+  return values;
 }

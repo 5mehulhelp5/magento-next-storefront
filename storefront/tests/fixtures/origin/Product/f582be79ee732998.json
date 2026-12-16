@@ -1,0 +1,688 @@
+{
+  "operationName": "Product",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "urlKey": "slim-selvedge-jeans"
+  },
+  "documentHash": "5a02adb662aa38b4",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "MjQ4",
+            "sku": "M-TRS-01",
+            "name": "Slim Selvedge Jeans",
+            "url_key": "slim-selvedge-jeans",
+            "image": {
+              "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_8.jpg",
+              "label": "Slim Selvedge Jeans"
+            },
+            "media_gallery": [
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_8.jpg",
+                "label": "Slim Selvedge Jeans, denim blue, front view",
+                "position": 1,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-back-cf488f58_8.png",
+                "label": "Slim Selvedge Jeans, denim blue, back view",
+                "position": 2,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-detail-b7ba19d8_8.png",
+                "label": "Slim Selvedge Jeans, denim blue, close-up of the fabric",
+                "position": 3,
+                "disabled": false
+              },
+              {
+                "__typename": "ProductImage",
+                "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_8.jpg",
+                "label": "Slim Selvedge Jeans, black, front view",
+                "position": 4,
+                "disabled": false
+              }
+            ],
+            "description": {
+              "html": "<p>The Slim Selvedge Jeans by Atelier Vale, made in denim with a slim fit. Designed to be worn often and kept for years.</p><ul><li>Denim</li><li>Designed in-house</li><li>Fictional demo product</li></ul>"
+            },
+            "short_description": {
+              "html": "Slim Selvedge Jeans in denim."
+            },
+            "meta_title": "Slim Selvedge Jeans",
+            "meta_description": "Slim Selvedge Jeans in denim.",
+            "stock_status": "IN_STOCK",
+            "content_block": null,
+            "categories": [
+              {
+                "uid": "MTI=",
+                "name": "Men",
+                "url_path": "men",
+                "level": 2,
+                "breadcrumbs": null
+              },
+              {
+                "uid": "MTM=",
+                "name": "Clothing",
+                "url_path": "men/clothing",
+                "level": 3,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "MTI=",
+                    "category_name": "Men",
+                    "category_url_path": "men"
+                  }
+                ]
+              },
+              {
+                "uid": "MTg=",
+                "name": "Trousers & jeans",
+                "url_path": "men/clothing/trousers-jeans",
+                "level": 4,
+                "breadcrumbs": [
+                  {
+                    "category_uid": "MTI=",
+                    "category_name": "Men",
+                    "category_url_path": "men"
+                  },
+                  {
+                    "category_uid": "MTM=",
+                    "category_name": "Clothing",
+                    "category_url_path": "men/clothing"
+                  }
+                ]
+              }
+            ],
+            "custom_attributesV2": {
+              "items": [
+                {
+                  "code": "brand",
+                  "selected_options": [
+                    {
+                      "label": "Atelier Vale"
+                    }
+                  ]
+                },
+                {
+                  "code": "material",
+                  "selected_options": [
+                    {
+                      "label": "Denim"
+                    }
+                  ]
+                },
+                {
+                  "code": "season",
+                  "selected_options": [
+                    {
+                      "label": "Spring"
+                    },
+                    {
+                      "label": "Autumn"
+                    },
+                    {
+                      "label": "Winter"
+                    }
+                  ]
+                },
+                {
+                  "code": "fit",
+                  "selected_options": [
+                    {
+                      "label": "Slim"
+                    }
+                  ]
+                },
+                {
+                  "code": "pattern",
+                  "selected_options": [
+                    {
+                      "label": "Plain"
+                    }
+                  ]
+                },
+                {
+                  "code": "sustainable",
+                  "value": "0"
+                },
+                {
+                  "code": "care",
+                  "value": "Wash inside out at 30 °C. Line dry."
+                }
+              ]
+            },
+            "configurable_options": [
+              {
+                "attribute_code": "color",
+                "label": "Colour",
+                "position": 2,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "label": "Black",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#1C1C1C"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "label": "Denim blue",
+                    "swatch_data": {
+                      "__typename": "ColorSwatchData",
+                      "value": "#4A6FA5"
+                    }
+                  }
+                ]
+              },
+              {
+                "attribute_code": "waist",
+                "label": "Waist",
+                "position": 0,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC80OQ==",
+                    "label": "30",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "30"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MA==",
+                    "label": "32",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "32"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MQ==",
+                    "label": "34",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "34"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81Mg==",
+                    "label": "36",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "36"
+                    }
+                  }
+                ]
+              },
+              {
+                "attribute_code": "length",
+                "label": "Length",
+                "position": 1,
+                "values": [
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "label": "32",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "32"
+                    }
+                  },
+                  {
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "label": "34",
+                    "swatch_data": {
+                      "__typename": "TextSwatchData",
+                      "value": "34"
+                    }
+                  }
+                ]
+              }
+            ],
+            "variants": [
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC80OQ==",
+                    "value_index": 49
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjMy",
+                  "sku": "M-TRS-01-DENIM-BLUE-30-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0.jpg",
+                    "label": "Slim Selvedge Jeans, denim blue, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC80OQ==",
+                    "value_index": 49
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjMz",
+                  "sku": "M-TRS-01-DENIM-BLUE-30-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_1.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 30 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MA==",
+                    "value_index": 50
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjM0",
+                  "sku": "M-TRS-01-DENIM-BLUE-32-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_2.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 32 / 32"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MA==",
+                    "value_index": 50
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjM1",
+                  "sku": "M-TRS-01-DENIM-BLUE-32-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_3.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 32 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MQ==",
+                    "value_index": 51
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjM2",
+                  "sku": "M-TRS-01-DENIM-BLUE-34-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_4.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 34 / 32"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MQ==",
+                    "value_index": 51
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjM3",
+                  "sku": "M-TRS-01-DENIM-BLUE-34-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_5.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 34 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81Mg==",
+                    "value_index": 52
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjM4",
+                  "sku": "M-TRS-01-DENIM-BLUE-36-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_6.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 36 / 32"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                    "value_index": 14
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81Mg==",
+                    "value_index": 52
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjM5",
+                  "sku": "M-TRS-01-DENIM-BLUE-36-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-denim-blue-front-08de87b0_7.jpg",
+                    "label": "Slim Selvedge Jeans - Denim blue / 36 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC80OQ==",
+                    "value_index": 49
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjQw",
+                  "sku": "M-TRS-01-BLACK-30-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf.jpg",
+                    "label": "Slim Selvedge Jeans, black, front view"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC80OQ==",
+                    "value_index": 49
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjQx",
+                  "sku": "M-TRS-01-BLACK-30-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_1.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 30 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MA==",
+                    "value_index": 50
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjQy",
+                  "sku": "M-TRS-01-BLACK-32-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_2.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 32 / 32"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MA==",
+                    "value_index": 50
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjQz",
+                  "sku": "M-TRS-01-BLACK-32-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_3.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 32 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MQ==",
+                    "value_index": 51
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjQ0",
+                  "sku": "M-TRS-01-BLACK-34-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_4.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 34 / 32"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81MQ==",
+                    "value_index": 51
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjQ1",
+                  "sku": "M-TRS-01-BLACK-34-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_5.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 34 / 34"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81Mg==",
+                    "value_index": 52
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                    "value_index": 54
+                  }
+                ],
+                "product": {
+                  "uid": "MjQ2",
+                  "sku": "M-TRS-01-BLACK-36-32",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_6.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 36 / 32"
+                  }
+                }
+              },
+              {
+                "attributes": [
+                  {
+                    "code": "color",
+                    "uid": "Y29uZmlndXJhYmxlLzkzLzQ=",
+                    "value_index": 4
+                  },
+                  {
+                    "code": "waist",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MC81Mg==",
+                    "value_index": 52
+                  },
+                  {
+                    "code": "length",
+                    "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                    "value_index": 55
+                  }
+                ],
+                "product": {
+                  "uid": "MjQ3",
+                  "sku": "M-TRS-01-BLACK-36-34",
+                  "image": {
+                    "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-01-black-front-b67393cf_7.jpg",
+                    "label": "Slim Selvedge Jeans - Black / 36 / 34"
+                  }
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -19,7 +19,8 @@ import { warmUpProductUrlKeys } from "@/lib/warm-up/lists";
 // The product page (spec 03, section 4). Everything but the stock and the buy button's state is
 // in the static shell; P2-6 adds the stock hole, P2-5 the configurable product's options.
 
-// The warm-up: the first row of each listed category (spec 01, section 6; #153).
+// The warm-up: the first row of each menu category first (#153), then every other product of the
+// store, within its bound (spec 01, section 6; #553).
 export async function generateStaticParams(parent: StoreStaticParams) {
   const keys = await warmUpParams("product", parent, warmUpProductUrlKeys, PLACEHOLDER_PARAM);
   return keys.map((urlKey) => ({ urlKey }));
@@ -27,8 +28,7 @@ export async function generateStaticParams(parent: StoreStaticParams) {
 
 // The product section is written in place in the static shell, with no Suspense boundary around it
 // (as the category frame, #553, D-193): a blocking route, so a product not built in advance waits for
-// its render on its first request; the warm-up lists the first row of each menu category (every
-// product after #553's follow-up). Its request-time parts (stock, the buy box's state, the rails)
+// its render on its first request; the warm-up lists every product within its bound. Its request-time parts (stock, the buy box's state, the rails)
 // keep their own holes.
 export const instant = false;
 
