@@ -27,7 +27,7 @@
 <x-import component-from-global-scope="NorthLoom.Button" variant="ghost" size="icon" icon="x" aria-label="Close cart" style="margin-left: auto;"></x-import>
 </div>
 
-<sc-if value="{{hasLines}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
 <div style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;">
 <sc-if value="{{added}}" hint-placeholder-val="{{ true }}">
 <div role="status" style="display: flex; gap: 8px; align-items: center; margin: 12px 16px 0; padding: 8px 10px; border-radius: var(--radius); background: color-mix(in oklab, var(--success) 10%, var(--popover)); color: var(--success); font-size: 13px; line-height: 18px;">
@@ -50,9 +50,46 @@
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
 <x-import component-from-global-scope="NorthLoom.QuantityStepper" label="Quantity of {{l.name}}" decrease-label="Decrease quantity" increase-label="Increase quantity" default-value="{{l.qty}}"></x-import>
 <sc-if value="{{l.pending}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="NorthLoom.Spinner" label="Updating"></x-import></sc-if>
+<span style="display: inline-flex; gap: 4px;">
+<sc-if value="{{l.editable}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="NorthLoom.Button" variant="ghost" size="sm" aria-label="Edit {{l.name}}" aria-expanded="{{l.expanded}}">Edit</x-import></sc-if>
 <x-import component-from-global-scope="NorthLoom.Button" variant="ghost" size="sm" aria-label="Remove {{l.name}}">Remove</x-import>
+</span>
 </div>
 </div>
+<sc-if value="{{l.editing}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Edit {{l.name}}" style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); opacity: {{ed.opacity}};">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+<legend style="padding: 0; margin-bottom: 8px; font-weight: 500;">Colour: <span style="font-weight: 400;">{{ed.colourChosen}}</span></legend>
+<div style="display: flex; flex-wrap: wrap; gap: 8px;">
+<sc-for list="{{ed.colours}}" as="c" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{c.pressed}}" aria-label="{{c.aria}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 6px; border-radius: var(--radius-md); border: {{c.border}}; background: var(--background); color: var(--foreground); font: inherit; cursor: pointer;">
+<span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 9999px; border: 1px solid var(--input); background: {{c.hex}};"></span>{{c.label}}<sc-if value="{{c.note}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 14px; color: var(--muted-foreground);">{{c.note}}</span></sc-if></button>
+</sc-for>
+</div>
+</fieldset>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+<legend style="padding: 0; margin-bottom: 8px; font-weight: 500;">Size: <span style="font-weight: 400;">{{ed.sizeChosen}}</span></legend>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;">
+<sc-for list="{{ed.sizes}}" as="z" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{z.pressed}}" aria-label="{{z.aria}}" style="{{z.style}}"><span class="figure">{{z.label}}</span><sc-if value="{{z.note}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 14px;">{{z.note}}</span></sc-if></button>
+</sc-for>
+</div>
+</fieldset>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;">
+<x-import component-from-global-scope="NorthLoom.StockBadge" status="{{ed.stock}}" label="{{ed.stockLabel}}"></x-import>
+<span class="figure" style="margin-left: auto; font-size: 13px;">{{ed.price}} each</span>
+</div>
+<sc-if value="{{ed.message}}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--destructive);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert" size="{{s14}}"></x-import><span>{{ed.message}}</span></p>
+</sc-if>
+<div style="display: flex; gap: 8px; align-items: center;">
+<x-import component-from-global-scope="NorthLoom.Button" disabled="{{ed.saveDisabled}}" style="flex: 1;">{{ed.saveLabel}}</x-import>
+<sc-if value="{{ed.saving}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="NorthLoom.Spinner" label="Saving"></x-import></sc-if>
+<x-import component-from-global-scope="NorthLoom.Button" variant="ghost" disabled="{{ed.saving}}">Cancel</x-import>
+</div>
+<span class="wf-tag">{{ed.note}}</span>
+</div>
+</sc-if>
 </li>
 </sc-for>
 </ul>
@@ -94,26 +131,51 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["filled","updating","empty"],"default":"filled"},"vh":{"editor":"int","default":900,"min":600,"max":1200,"unit":"px"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["filled","updating","empty"],"default":"filled"},"edit":{"editor":"enum","options":["none","open","saving","unavailable","error"],"default":"none"},"vh":{"editor":"int","default":900,"min":600,"max":1200,"unit":"px"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const notes = this.props.notes ?? true;
     const st = this.props.state ?? 'filled';
     const upd = st === 'updating';
+    const edit = this.props.edit ?? 'none';
+    const editing = edit !== 'none';
+    const saving = edit === 'saving';
+    const ink = 'var(--foreground)';
+    const base = 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 44px; padding: 4px; border-radius: var(--radius-md); font: inherit; cursor: pointer; ';
+    const sizeBtn = (label, state, chosen) => {
+      if (chosen && state === 'out') return { label, pressed: 'true', aria: 'Size ' + label + ', chosen, sold out', note: 'Sold out', style: base + 'background: ' + ink + '; color: var(--background); border: 1px solid ' + ink + '; text-decoration: line-through;' };
+      if (chosen) return { label, pressed: 'true', aria: 'Size ' + label + ', chosen', note: state === 'low' ? 'Only 2 left' : '', style: base + 'background: ' + ink + '; color: var(--background); border: 1px solid ' + ink + ';' };
+      if (state === 'out') return { label, pressed: 'false', aria: 'Size ' + label + ', sold out', note: 'Sold out', style: base + 'background: var(--background); color: var(--muted-foreground); border: 1px dashed var(--input); text-decoration: line-through;' };
+      return { label, pressed: 'false', aria: 'Size ' + label, note: '', style: base + 'background: var(--background); color: var(--foreground); border: 1px solid var(--input);' };
+    };
+    const colour = edit === 'unavailable' ? 'Black' : (edit === 'error' || edit === 'saving' ? 'Sand' : 'Olive');
+    const size = edit === 'unavailable' ? 'M' : 'S';
+    const colours = [['Sand', '#D8C3A0'], ['Olive', '#6B6B3A'], ['Black', '#1C1C1C']].map((c) => ({ label: c[0], hex: c[1], pressed: c[0] === colour ? 'true' : 'false', aria: 'Colour ' + c[0] + (c[0] === colour ? (edit === 'unavailable' ? ', chosen, sold out' : ', chosen') : ''), note: c[0] === colour && edit === 'unavailable' ? 'Sold out' : '', border: c[0] === colour ? '2px solid ' + ink : '1px solid var(--input)' }));
+    const stockIn = { Olive: { S: 'low' }, Black: { M: 'out' }, Sand: {} }[colour];
+    const sizes = ['XS', 'S', 'M', 'L', 'XL'].map((z) => sizeBtn(z, stockIn[z] || 'in', z === size));
+    const ed = {
+      colours, sizes, colourChosen: edit === 'unavailable' ? 'Black, sold out' : colour, sizeChosen: edit === 'unavailable' ? 'M, sold out' : size,
+      stock: edit === 'unavailable' ? 'out' : (edit === 'open' ? 'low' : 'in'), stockLabel: edit === 'unavailable' ? 'Sold out' : (edit === 'open' ? 'Only 2 left' : 'In stock'),
+      price: '$129.00',
+      message: edit === 'unavailable' ? 'Size M is sold out in Black. Choose another size or colour.' : (edit === 'error' ? 'The requested qty is not available. Your line is unchanged.' : ''),
+      saveDisabled: edit === 'unavailable' || edit === 'open' || saving, saving, saveLabel: saving ? 'Saving…' : 'Save changes',
+      opacity: '1',
+      note: edit === 'error' ? "Magento's message, word for word; the line keeps Olive · S until a save succeeds" : (saving ? 'One Server Action: Magento adds Sand · S, then removes Olive · S; totals read Updating… meanwhile' : (edit === 'unavailable' ? "Stock per variant from Magento's product data, as on the product page" : 'Opens inside the line; one line edits at a time; Escape or Cancel closes it; Save waits for a different choice'))
+    };
     const lines = [
-      { name: 'Linen Wrap Dress', options: 'Colour: Olive · Size: S', qty: 1, total: '$129.00', unit: '$129.00', bg: st === 'filled' ? 'var(--accent)' : 'transparent' },
-      { name: 'Wool Mini Skirt', options: 'Colour: Charcoal · Size: M', qty: upd ? 3 : 1, total: upd ? 'Updating…' : '$79.00', unit: '$79.00', pending: upd, opacity: upd ? '0.6' : '1' },
+      { name: 'Linen Wrap Dress', options: 'Colour: Olive · Size: S', qty: 1, total: saving ? 'Updating…' : '$129.00', unit: '$129.00', bg: st === 'filled' && edit === 'none' ? 'var(--accent)' : 'transparent', editable: true, editing, expanded: editing ? 'true' : 'false' },
+      { name: 'Wool Mini Skirt', options: 'Colour: Charcoal · Size: M', editable: true, qty: upd ? 3 : 1, total: upd ? 'Updating…' : '$79.00', unit: '$79.00', pending: upd, opacity: upd ? '0.6' : '1' },
       { name: 'Merino Hiking Socks', options: 'One size', qty: 2, total: '$36.00', unit: '$18.00', error: upd ? 'The requested qty is not available' : '' }
-    ].map((l) => Object.assign({ pending: false, error: '', opacity: '1', bg: 'transparent' }, l));
+    ].map((l) => Object.assign({ pending: false, error: '', opacity: '1', bg: 'transparent', editable: false, editing: false, expanded: 'false' }, l));
     return {
       theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes', no: false,
       vh: (this.props.vh ?? 900) + 'px',
-      hasLines: st !== 'empty', empty: st === 'empty', added: st === 'filled',
+      hasLines: st !== 'empty', listView: st !== 'empty', ed, empty: st === 'empty', added: st === 'filled' && edit === 'none',
       countLabel: st === 'empty' ? '0 items' : '4 items',
-      lines, pending: upd,
-      subtotal: upd ? 'Updating…' : '$244.00',
-      discount: upd ? 'Updating…' : '−$24.40',
-      total: upd ? 'Updating…' : '$219.60',
+      lines, pending: upd || saving,
+      subtotal: upd || saving ? 'Updating…' : '$244.00',
+      discount: upd || saving ? 'Updating…' : '−$24.40',
+      total: upd || saving ? 'Updating…' : '$219.60',
       tops: ['Women', 'Men', 'Accessories', 'New In'],
       s14: 14, s24: 24
     };

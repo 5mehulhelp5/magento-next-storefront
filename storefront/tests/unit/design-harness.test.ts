@@ -338,8 +338,8 @@ describe("design:source", () => {
 });
 
 describe("the manifest", () => {
-  it("lists the 98 boards; the shell, P3-9's areas included, enforced on every active board", () => {
-    expect(BOARDS).toHaveLength(98);
+  it("lists the 106 boards; the shell, P3-9's areas included, enforced on every active board", () => {
+    expect(BOARDS).toHaveLength(106);
     const notFound = BOARDS.find((entry) => entry.board === "NotFound.dc.html")!;
     expect(notFound.status).toBe("active");
     expect(notFound.regions?.map((region) => [region.name, region.status, region.issue])).toEqual([
@@ -371,11 +371,19 @@ describe("the manifest", () => {
       "Account-wishlist-empty-mobile.dc.html",
       "Account-wishlist.dc.html",
       "Account.dc.html",
+      "CartDrawer-edit-error-mobile.dc.html",
+      "CartDrawer-edit-mobile.dc.html",
+      "CartDrawer-edit-saving-mobile.dc.html",
+      "CartDrawer-edit-unavailable-mobile.dc.html",
       "CartDrawer-empty-mobile.dc.html",
       "CartDrawer-mobile.dc.html",
       "CartDrawer-updating-mobile.dc.html",
       "CartDrawer.dc.html",
       "CartPage-coupon-mobile.dc.html",
+      "CartPage-edit-error.dc.html",
+      "CartPage-edit-saving.dc.html",
+      "CartPage-edit-unavailable.dc.html",
+      "CartPage-edit.dc.html",
       "CartPage-empty-mobile.dc.html",
       "CartPage-empty.dc.html",
       "CartPage-filled.dc.html",

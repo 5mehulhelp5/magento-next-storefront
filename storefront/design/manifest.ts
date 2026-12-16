@@ -157,6 +157,8 @@ const P7_7: Owner = { task: "P7-7", issue: 81 };
 const P7_8: Owner = { task: "P7-8", issue: 82 };
 
 const P3_9: Owner = { task: "P3-9", issue: 50 };
+/** A line's options edited in place (#547, D-197): not a roadmap task, its issue owns its boards. */
+const EDIT_LINE: Owner = { task: "#547", issue: 547 };
 
 // The shell regions every shop board shares (DS-6, spec 11). The header board is one component on
 // every page board (`[data-sc-name="Header"]`), drawn with the announcement bar above the header:
@@ -2776,18 +2778,18 @@ const CART_ROUTE = "/cart";
 /** The boards' line items, by board: their names are their data, so they are matched by content. */
 const BOARD_LINE_ITEMS: Record<string, string[]> = {
   drawer: [
-    "Linen Wrap Dress $129.00 Colour: Olive · Size: S · $129.00 each Remove",
-    "Wool Mini Skirt $79.00 Colour: Charcoal · Size: M · $79.00 each Remove",
+    "Linen Wrap Dress $129.00 Colour: Olive · Size: S · $129.00 each Edit Remove",
+    "Wool Mini Skirt $79.00 Colour: Charcoal · Size: M · $79.00 each Edit Remove",
     "Merino Hiking Socks $36.00 One size · $18.00 each Remove",
   ],
   updating: [
-    "Linen Wrap Dress $129.00 Colour: Olive · Size: S · $129.00 each Remove",
-    "Wool Mini Skirt Updating… Colour: Charcoal · Size: M · $79.00 each Updating Remove",
+    "Linen Wrap Dress $129.00 Colour: Olive · Size: S · $129.00 each Edit Remove",
+    "Wool Mini Skirt Updating… Colour: Charcoal · Size: M · $79.00 each Updating Edit Remove",
     "Merino Hiking Socks $36.00 One size · $18.00 each The requested qty is not available Remove",
   ],
   page: [
-    "Linen Wrap Dress Colour: Olive · Size: S · $129.00 each $129.00 Change colour or size Remove",
-    "Wool Mini Skirt Colour: Charcoal · Size: M · $79.00 each $79.00 Change colour or size Remove",
+    "Linen Wrap Dress Colour: Olive · Size: S · $129.00 each $129.00 Edit Remove",
+    "Wool Mini Skirt Colour: Charcoal · Size: M · $79.00 each $79.00 Edit Remove",
     "Merino Hiking Socks One size · $18.00 each $36.00 Only 1 left. Lower the quantity to 1 to check out. Remove",
   ],
 };
@@ -2825,22 +2827,11 @@ function cartLineChecks(
         reason: LOW_STOCK_REASON,
       });
     }
-    if (layout !== "page") {
-      pairs.push({
-        board: 'button "Remove Merino Hiking Socks"',
-        page: 'button "Remove E2E Low stock"',
-        reason: LOW_STOCK_REASON,
-      });
-    }
-  }
-  if (layout === "page") {
-    const names = ["Linen Wrap Dress", "Wool Mini Skirt", ...(lowStock ? ["E2E Low stock"] : [])];
-    names.forEach((name, index) => {
-      pairs.push({
-        board: `link "Remove"${index ? ` #${index + 1}` : ""}`,
-        page: `button "Remove ${name}"`,
-        reason: "Remove is a button named after its line, where the board draws a link",
-      });
+    // The approved boards draw Remove as a button named after its line in every view (#547).
+    pairs.push({
+      board: 'button "Remove Merino Hiking Socks"',
+      page: 'button "Remove E2E Low stock"',
+      reason: LOW_STOCK_REASON,
     });
   }
   if (layout === "updating") {
@@ -3159,6 +3150,172 @@ const CART_PAGE_EMPTY: Partial<Board> = {
     ...shellRegions({ header: false, footer: true }),
   ],
 };
+
+// ---- A line's options edited in place (#547, D-197) ---------------------------------------------
+
+// The editor opens inside the board cart's first line, the Linen Wrap Dress in Olive, size S: in the
+// drawer over the product page (the dress added, as on the drawer boards) and on the cart page.
+// Magento lists the dress's sizes before its colours and its colours Black, Sand, Olive, where the
+// boards draw the colours first and Sand, Olive, Black: as on the Product boards, each colour is a
+// region of its own, and the sizes another. The saving state holds the change unanswered; Magento's
+// refusal is the fixture origin's answer to the add (a refusal is never recorded).
+
+type EditState = "open" | "saving" | "unavailable" | "error";
+
+const BOARD_EDITOR_DRAWER = `${BOARD_CART_DRAWER} ul > li:first-child > [role="group"]`;
+const BOARD_EDITOR_PAGE = `${BOARD_CART_LINES} > ul > li:first-child [role="group"]`;
+const PAGE_EDITOR_DRAWER = `${PAGE_CART_DRAWER} [data-slot="cart-line-editor"]`;
+const PAGE_EDITOR_PAGE = `${PAGE_CART_MAIN} [data-slot="cart-line-editor"]`;
+
+/**
+ * What each state has chosen: the line's own Olive S ("Only 2 left" in the demo catalogue), Sand S,
+ * or Black M, the demo's one sold-out variant, drawn as the shop marks it ("Sold out" beside Black and
+ * on M). Sand S, where M would mark Black sold out (Black M).
+ */
+const EDIT_CHOICE: Record<EditState, { colour: string; size: string; soldOut: boolean }> = {
+  open: { colour: "Olive", size: "S", soldOut: false },
+  saving: { colour: "Sand", size: "S", soldOut: false },
+  unavailable: { colour: "Black", size: "M", soldOut: true },
+  error: { colour: "Sand", size: "S", soldOut: false },
+};
+
+function editorRegions(state: EditState, compact: boolean): Region[] {
+  const board = compact ? BOARD_EDITOR_DRAWER : BOARD_EDITOR_PAGE;
+  const page = compact ? PAGE_EDITOR_DRAWER : PAGE_EDITOR_PAGE;
+  const { colour, size, soldOut } = EDIT_CHOICE[state];
+  const colours = ["Sand", "Olive", "Black"].map((name): Region => {
+    const chosenSoldOut = name === colour && soldOut;
+    const label = `Colour ${name}${name === colour ? ", chosen" : ""}${chosenSoldOut ? ", sold out" : ""}`;
+    const region: Region = {
+      name: `edit-colour-${name.toLowerCase()}`,
+      board: `${board} fieldset button[aria-label="${label}"]`,
+      page: chosenSoldOut
+        ? `${page} [data-option="color"] button[aria-pressed="true"][data-state="sold-out"]`
+        : `${page} [data-option="color"] button[aria-label="${label}"]`,
+      owner: EDIT_LINE,
+      status: "enforced",
+    };
+    if (!chosenSoldOut) return region;
+    return {
+      ...region,
+      pairs: [
+        {
+          board: `button "${label}"`,
+          page: `button "Colour ${name} Sold out"`,
+          reason:
+            "the name holds the visible note (WCAG 2.5.3, label in name); chosen is aria-pressed",
+        },
+      ],
+    };
+  });
+  const sizeNote = state === "open" ? " Only 2 left" : soldOut ? " Sold out" : "";
+  const regions: Region[] = [
+    ...colours,
+    {
+      name: "edit-sizes",
+      board: `${board} fieldset:nth-of-type(2) > div`,
+      page: `${page} [data-option="size"] > div`,
+      owner: EDIT_LINE,
+      status: "enforced",
+      pairs: [
+        {
+          board: `button "Size ${size}, chosen${soldOut ? ", sold out" : ""}"`,
+          page: `button "Size ${size}${sizeNote}"`,
+          reason:
+            "the name holds the visible note (WCAG 2.5.3, label in name); chosen is aria-pressed",
+        },
+      ],
+    },
+  ];
+  if (state === "unavailable" || state === "error") {
+    regions.push({
+      name: "edit-message",
+      board: `${board} > p[role="alert"]`,
+      page: `${page} > p[role="alert"]`,
+      owner: EDIT_LINE,
+      status: "enforced",
+    });
+  }
+  const spinner: Pair = {
+    board: "status",
+    page: 'status "Saving…"',
+    reason: "the spinner named for assistive technology, as the button reads",
+  };
+  if (compact) {
+    regions.push(
+      {
+        name: "edit-stock",
+        board: `${board} > div:nth-of-type(1)`,
+        page: `${page} [data-slot="line-editor-stock"]`,
+        owner: EDIT_LINE,
+        status: "enforced",
+      },
+      {
+        name: "edit-actions",
+        board: `${board} > div:nth-of-type(2)`,
+        page: `${page} [data-slot="line-editor-actions"]`,
+        owner: EDIT_LINE,
+        status: "enforced",
+        ...(state === "saving" && { pairs: [spinner] }),
+      },
+    );
+  } else {
+    regions.push({
+      name: "edit-row",
+      board: `${board} > div:nth-of-type(2)`,
+      page: `${page} [data-slot="line-editor-row"]`,
+      owner: EDIT_LINE,
+      status: "enforced",
+      ...(state === "saving" && { pairs: [spinner] }),
+    });
+  }
+  return regions;
+}
+
+/** The setup that brings a board cart's first line into the state. */
+function editSetup(state: EditState): string[] {
+  const choose = {
+    open: [],
+    saving: ["edit-choose-sand", "edit-save-held"],
+    unavailable: ["edit-choose-black-m"],
+    error: ["edit-choose-sand", "edit-save-refused"],
+  }[state];
+  return ["edit-first-line", ...choose];
+}
+
+/** "Cart drawer · mobile · edit …": the drawer's editor, its header and foot (#547). */
+function cartDrawerEdit(state: EditState): Partial<Board> {
+  return {
+    ...CART_DRAWER,
+    setup: ["add-to-cart", ...editSetup(state)],
+    regions: [
+      drawerRegions("filled", true)[0]!,
+      ...editorRegions(state, true),
+      {
+        name: "drawer-foot",
+        board: `${BOARD_CART_DRAWER} > div:nth-child(3)`,
+        page: `${PAGE_CART_DRAWER} > div:last-child`,
+        owner: EDIT_LINE,
+        status: "enforced",
+        ...(state !== "saving" && { pairs: [CHECKOUT_LINK] }),
+      },
+    ],
+  };
+}
+
+/** "Cart page · desktop · edit …": the page's editor, heading and totals (#547). */
+function cartPageEdit(state: EditState): Partial<Board> {
+  return {
+    ...CART_PAGE_FILLED,
+    setup: editSetup(state),
+    regions: [
+      ...cartPageRegions("filled").filter((region) =>
+        ["heading", "attention", "totals"].includes(region.name),
+      ),
+      ...editorRegions(state, false),
+    ],
+  };
+}
 
 export const BOARDS: Board[] = [
   board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 3280, "light", true, {
@@ -3519,6 +3676,94 @@ export const BOARDS: Board[] = [
     "light",
     true,
     CART_PAGE_EMPTY,
+  ),
+  board(
+    "CartDrawer-edit-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit open",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    cartDrawerEdit("open"),
+  ),
+  board(
+    "CartDrawer-edit-saving-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit saving",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    cartDrawerEdit("saving"),
+  ),
+  board(
+    "CartDrawer-edit-unavailable-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit, choice sold out",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    cartDrawerEdit("unavailable"),
+  ),
+  board(
+    "CartDrawer-edit-error-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · edit, Magento error",
+    EDIT_LINE,
+    390,
+    844,
+    "light",
+    true,
+    cartDrawerEdit("error"),
+  ),
+  board(
+    "CartPage-edit.dc.html",
+    "cart",
+    "Cart page · desktop · edit open",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    cartPageEdit("open"),
+  ),
+  board(
+    "CartPage-edit-saving.dc.html",
+    "cart",
+    "Cart page · desktop · edit saving",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    cartPageEdit("saving"),
+  ),
+  board(
+    "CartPage-edit-unavailable.dc.html",
+    "cart",
+    "Cart page · desktop · edit, choice sold out",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    cartPageEdit("unavailable"),
+  ),
+  board(
+    "CartPage-edit-error.dc.html",
+    "cart",
+    "Cart page · desktop · edit, Magento error",
+    EDIT_LINE,
+    1440,
+    1400,
+    "light",
+    true,
+    cartPageEdit("error"),
   ),
   board(
     "SearchPalette.dc.html",

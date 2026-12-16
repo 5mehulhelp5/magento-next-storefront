@@ -839,6 +839,70 @@
       "h": 700,
       "title": "Template · account form",
       "page": "templates"
+    },
+    "CartDrawer-edit-mobile.dc.html": {
+      "x": 0,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit open",
+      "page": "cart"
+    },
+    "CartDrawer-edit-saving-mobile.dc.html": {
+      "x": 470,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit saving",
+      "page": "cart"
+    },
+    "CartDrawer-edit-unavailable-mobile.dc.html": {
+      "x": 940,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit, choice sold out",
+      "page": "cart"
+    },
+    "CartDrawer-edit-error-mobile.dc.html": {
+      "x": 1410,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · edit, Magento error",
+      "page": "cart"
+    },
+    "CartPage-edit.dc.html": {
+      "x": 0,
+      "y": 4640,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit open",
+      "page": "cart"
+    },
+    "CartPage-edit-saving.dc.html": {
+      "x": 1520,
+      "y": 4640,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit saving",
+      "page": "cart"
+    },
+    "CartPage-edit-unavailable.dc.html": {
+      "x": 0,
+      "y": 6120,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit, choice sold out",
+      "page": "cart"
+    },
+    "CartPage-edit-error.dc.html": {
+      "x": 1520,
+      "y": 6120,
+      "w": 1440,
+      "h": 1400,
+      "title": "Cart page · desktop · edit, Magento error",
+      "page": "cart"
     }
   },
   "order": [
@@ -871,6 +935,14 @@
     "CartPage-empty.dc.html",
     "CartPage-coupon-mobile.dc.html",
     "CartPage-empty-mobile.dc.html",
+    "CartDrawer-edit-mobile.dc.html",
+    "CartDrawer-edit-saving-mobile.dc.html",
+    "CartDrawer-edit-unavailable-mobile.dc.html",
+    "CartDrawer-edit-error-mobile.dc.html",
+    "CartPage-edit.dc.html",
+    "CartPage-edit-saving.dc.html",
+    "CartPage-edit-unavailable.dc.html",
+    "CartPage-edit-error.dc.html",
     "SearchPalette.dc.html",
     "Search.dc.html",
     "SearchPalette-mobile.dc.html",

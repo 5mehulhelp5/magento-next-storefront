@@ -5,7 +5,7 @@
   "variables": {
     "cartId": "e2e-board-cart-nocoupon"
   },
-  "documentHash": "6345cf3bca60e3ce",
+  "documentHash": "45ca7c56de074f46",
   "response": {
     "data": {
       "cart": {
@@ -36,10 +36,12 @@
               },
               "configurable_options": [
                 {
+                  "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzkzLzEw",
                   "option_label": "Colour",
                   "value_label": "Olive"
                 },
                 {
+                  "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                   "option_label": "Size",
                   "value_label": "S"
                 }
@@ -76,10 +78,12 @@
               },
               "configurable_options": [
                 {
+                  "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzkzLzE3",
                   "option_label": "Colour",
                   "value_label": "Charcoal"
                 },
                 {
+                  "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                   "option_label": "Size",
                   "value_label": "M"
                 }

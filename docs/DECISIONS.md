@@ -2736,6 +2736,21 @@ Cost, measured on staging's resizer with the demo's photos (WebP, the widths the
 
 Rejected: a muted video over the photo on desktop (about 1 MB per desktop visit and a Pause control, for a look phones never see); the loop kept as an editor's option; text straight on the photo (its contrast cannot be guaranteed).
 
+## D-197 · 2026-12-14 · Accepted · Owner (the design of #547, approved on 2026-12-14 with his four answers), Claude (how it is built; #547)
+
+**A cart line's options are edited in place, in the drawer and on the cart page, by one Server Action, `changeLine`: a simple line's custom options through Magento's `updateCartItems`, every other change as an add of the new choice followed by a remove of the old line.** Magento 2.4.9's GraphQL changes nothing of a line but its quantity and its custom options (`CartItemUpdateInput`: `quantity`, `customizable_options`), so a configurable line's variant, a bundle's selections and a downloadable line's links have no in-place change. The add goes first, with the line's quantity as Magento's cart has it (read by the action, never sent by the browser), so a refused add leaves the cart as it was. A remove that fails is tried once more, and when it fails again the cart holds both lines and says so on the old one (`reason: "kept"`): a line is never lost, and nothing is charged twice without the shopper seeing it. A new choice Magento finds equal to the line's own raises that line, and its quantity is put back. The new line has a new UID and comes first, as the newest (the owner: an edited line may move to the top). The editor is the product page's own option controls, loaded with `React.lazy` on the first Edit, and reads the product's options, stock and prices through the cached catalogue reads (`loadLineEditor`; no customer data enters them). Bundles are edited on the cart page; the drawer's Edit of a bundle goes to its product page (the owner). A grouped product's children (each its own simple line), lines without options and a simple line holding no custom options have no Edit.
+
+The cart document now carries what a line holds by Magento's UIDs (`configurable_product_option_value_uid`, the bundle options' and values' `uid`, the links' `uid`, the custom options' `customizable_option_uid`, `type` and `customizable_option_value_uid`): `CartLine.kind` and `CartLine.choice`, where the editor starts.
+
+Rejected:
+- **Our own Magento mutation that changes a line in one save (`Quote::updateItem` with a whole buy request, as Luma's cart Edit does):** atomic, and the line would keep its place, but it is Magento-lane work on a module of our own; the owner chose not now.
+- **Remove first, then add:** a refused add would lose the line.
+- **A panel that replaces the list in the drawer:** drawn as the alternative; the owner chose the editor inside the line.
+
+Known limits: not checked against Magento yet (the Magento lane: a local-Magento spec per editable type, recordings, the Magento check). `updateCartItems` with custom options, its comma-separated value IDs for a choice and its new line UID are read in Magento's code, not run; a date option goes the add-and-remove way, since Magento's buy request may not read the add's date string. A date Magento formatted in the cart is not the form's `YYYY-MM-DD`, so the editor asks for it again. The add and the remove are two requests, not one transaction: between them the cart briefly holds both lines.
+
+Approved in words, with no board (the owner, 2026-12-14, #547: "yes to both states"): while the editor's product is read, nothing shows (no loading frame); a failed read shows "The options of this item could not be loaded just now. Try again." in the editor's frame, with Cancel.
+
 ## D-198 · 2026-12-16 · Accepted · Claude (#553's follow-up, #619; the bounds kept by the coordinator, 2026-12-16; the number the coordinator assigned)
 
 **The warm-up lists every category and product of the store, from the store's own list, after the menu's categories and their first rows, at most 500 categories and 2000 products.** Supersedes D-080's bounds (40 and 100) and its choice of the pages' cached reads over `storefrontUrls` as the source of categories and products. The rest of D-080 stands: the fallback to the placeholder, each candidate listed only once its shell's reads answer, the escaping and the base64url segment.

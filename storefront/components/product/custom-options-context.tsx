@@ -37,13 +37,16 @@ const NO_PROBLEMS: ReadonlyMap<string, CustomOptionProblem> = new Map();
 
 export function CustomOptionsProvider({
   options,
+  initial,
   children,
 }: {
   options: readonly CustomOption[];
+  /** What is filled in to begin with: a cart line's options in its editor (#547); else nothing. */
+  initial?: CustomValues;
   children: ReactNode;
 }) {
   const id = useId();
-  const [values, setValues] = useState<CustomValues>({});
+  const [values, setValues] = useState<CustomValues>(initial ?? {});
   const [checked, setChecked] = useState(false);
   const setValue = useCallback(
     (uid: string, value: string | readonly string[]) =>

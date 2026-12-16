@@ -18,7 +18,7 @@
       }
     ]
   },
-  "documentHash": "769f84e5039d8c8c",
+  "documentHash": "44d8da3b5079b46f",
   "response": {
     "data": {
       "addProductsToCart": {
@@ -51,18 +51,24 @@
                 },
                 "customizable_options": [
                   {
+                    "customizable_option_uid": "Y3VzdG9tLW9wdGlvbi8z",
                     "label": "Monogram",
+                    "type": "field",
                     "values": [
                       {
+                        "customizable_option_value_uid": "Y3VzdG9tLW9wdGlvbi8z",
                         "label": "",
                         "value": "ABC"
                       }
                     ]
                   },
                   {
+                    "customizable_option_uid": "Y3VzdG9tLW9wdGlvbi81",
                     "label": "Gift wrap",
+                    "type": "drop_down",
                     "values": [
                       {
+                        "customizable_option_value_uid": "Y3VzdG9tLW9wdGlvbi81LzU=",
                         "label": "Linen pouch",
                         "value": "5"
                       }
