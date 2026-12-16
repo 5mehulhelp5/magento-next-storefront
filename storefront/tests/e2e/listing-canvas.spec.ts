@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
+import { hydrated } from "./support/hydration";
 
 // The listing as the canvas's Category boards draw it (#225): the card's attributes (the demo lists
 // material and fit, D-091), the facets as disclosures with colour swatches, and the drawer's footer. The demo catalogue's `/women` (Shubo_SampleCatalog)
@@ -275,7 +276,10 @@ test("the toolbar's one live region announces the count after a filter, and only
     (element as HTMLElement & { __kept?: boolean }).__kept = true;
   });
   const panel = page.locator('aside [data-slot="filter-panel"]');
-  await panel.getByRole("link", { name: /^Black\b/ }).click();
+  const black = panel.getByRole("link", { name: /^Black\b/ });
+  // A click before hydration follows the plain link: a full page load, whose new region is silent.
+  await hydrated(black);
+  await black.click();
   await expect(page).toHaveURL((url) => url.pathname + url.search === `${CATEGORY}?color=4`);
   await expect(announcer).toHaveText(count(en.listing.countOther, 25));
   expect(
