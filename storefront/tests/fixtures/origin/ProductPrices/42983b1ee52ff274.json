@@ -1,0 +1,201 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-TOP-04"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NTA1",
+            "sku": "W-TOP-04",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 69
+                },
+                "final_price": {
+                  "value": 69
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 69
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "W-TOP-04-WHITE-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-WHITE-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-WHITE-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-WHITE-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-WHITE-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-SKY-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-SKY-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-SKY-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-SKY-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-TOP-04-SKY-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,459 @@
+{
+  "operationName": "ProductRails",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "M-TRS-01"
+  },
+  "documentHash": "2e98a98debd65717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "uid": "MjQ4",
+            "sku": "M-TRS-01",
+            "related_products": [
+              {
+                "uid": "Mjc4",
+                "sku": "M-TRS-03",
+                "name": "Pleated Chinos",
+                "url_key": "pleated-chinos",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Cotton"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Regular"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-03-sand-front-a6577470_4.jpg",
+                  "label": "Pleated Chinos"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 79
+                    },
+                    "final_price": {
+                      "value": 63.2
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 63.2
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzc=",
+                        "label": "Sand",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#D8C3A0"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzEw",
+                        "label": "Olive",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#6B6B3A"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzEz",
+                        "label": "Navy",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#1F2A44"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "Mjg3",
+                "sku": "M-TRS-04",
+                "name": "Wool Trousers",
+                "url_key": "wool-trousers",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Wool"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Slim"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-04-charcoal-front-3fb6edbb_4.jpg",
+                  "label": "Wool Trousers"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 149
+                    },
+                    "final_price": {
+                      "value": 149
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 159
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzEz",
+                        "label": "Navy",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#1F2A44"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                        "label": "Charcoal",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#3A3A3A"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "Mjk2",
+                "sku": "M-TRS-05",
+                "name": "Linen Trousers",
+                "url_key": "linen-trousers",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Linen"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Relaxed"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-05-sand-front-a4762b34_4.jpg",
+                  "label": "Linen Trousers"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 69
+                    },
+                    "final_price": {
+                      "value": 69
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 69
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzU=",
+                        "label": "White",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#F7F7F5"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzc=",
+                        "label": "Sand",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#D8C3A0"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "size",
+                    "label": "Size",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
+                        "label": "S",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "S"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
+                        "label": "M",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "M"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zMw==",
+                        "label": "L",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "L"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzEzOC8zNA==",
+                        "label": "XL",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "XL"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "uid": "MjY1",
+                "sku": "M-TRS-02",
+                "name": "Relaxed Taper Jeans",
+                "url_key": "relaxed-taper-jeans",
+                "listing_attributes": [
+                  {
+                    "code": "material",
+                    "label": "Material",
+                    "value": "Denim"
+                  },
+                  {
+                    "code": "fit",
+                    "label": "Fit",
+                    "value": "Relaxed"
+                  }
+                ],
+                "small_image": {
+                  "url": "http://api.shop.test:8180/media/catalog/product/cache/74c1057f7991b4edb2bc7bdaa94de933/p/-/p-m-trs-02-denim-blue-front-d7c9aaf0_8.jpg",
+                  "label": "Relaxed Taper Jeans"
+                },
+                "price_range": {
+                  "minimum_price": {
+                    "regular_price": {
+                      "value": 85
+                    },
+                    "final_price": {
+                      "value": 85
+                    }
+                  },
+                  "maximum_price": {
+                    "final_price": {
+                      "value": 85
+                    }
+                  }
+                },
+                "configurable_options": [
+                  {
+                    "attribute_code": "color",
+                    "label": "Colour",
+                    "position": 2,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzE0",
+                        "label": "Denim blue",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#4A6FA5"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzkzLzE3",
+                        "label": "Charcoal",
+                        "swatch_data": {
+                          "__typename": "ColorSwatchData",
+                          "value": "#3A3A3A"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "waist",
+                    "label": "Waist",
+                    "position": 0,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzE0MC80OQ==",
+                        "label": "30",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "30"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzE0MC81MA==",
+                        "label": "32",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "32"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzE0MC81MQ==",
+                        "label": "34",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "34"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzE0MC81Mg==",
+                        "label": "36",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "36"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "attribute_code": "length",
+                    "label": "Length",
+                    "position": 1,
+                    "values": [
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzE0MS81NA==",
+                        "label": "32",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "32"
+                        }
+                      },
+                      {
+                        "uid": "Y29uZmlndXJhYmxlLzE0MS81NQ==",
+                        "label": "34",
+                        "swatch_data": {
+                          "__typename": "TextSwatchData",
+                          "value": "34"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "upsell_products": []
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "W-DRS-06"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "NDA3",
+            "sku": "W-DRS-06",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 69
+                },
+                "final_price": {
+                  "value": 69
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 69
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "W-DRS-06-GINGHAM-XS",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-06-GINGHAM-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-06-GINGHAM-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-06-GINGHAM-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "W-DRS-06-GINGHAM-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 69
+                      },
+                      "final_price": {
+                        "value": 69
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "operationName": "ProductPrices",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "sku": "M-KNT-01"
+  },
+  "documentHash": "f01214423d64a717",
+  "response": {
+    "data": {
+      "products": {
+        "items": [
+          {
+            "__typename": "ConfigurableProduct",
+            "uid": "MTU5",
+            "sku": "M-KNT-01",
+            "price_range": {
+              "minimum_price": {
+                "regular_price": {
+                  "value": 99
+                },
+                "final_price": {
+                  "value": 99
+                }
+              },
+              "maximum_price": {
+                "final_price": {
+                  "value": 109
+                }
+              }
+            },
+            "price_tiers": [],
+            "variants": [
+              {
+                "product": {
+                  "sku": "M-KNT-01-NAVY-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-NAVY-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-NAVY-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-NAVY-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 109
+                      },
+                      "final_price": {
+                        "value": 109
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-CHARCOAL-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-CHARCOAL-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-CHARCOAL-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-CHARCOAL-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 109
+                      },
+                      "final_price": {
+                        "value": 109
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-BURGUNDY-S",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-BURGUNDY-M",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-BURGUNDY-L",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 99
+                      },
+                      "final_price": {
+                        "value": 99
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              },
+              {
+                "product": {
+                  "sku": "M-KNT-01-BURGUNDY-XL",
+                  "price_range": {
+                    "minimum_price": {
+                      "regular_price": {
+                        "value": 109
+                      },
+                      "final_price": {
+                        "value": 109
+                      }
+                    }
+                  },
+                  "price_tiers": []
+                }
+              }
+            ],
+            "options": null
+          }
+        ]
+      }
+    }
+  }
+}

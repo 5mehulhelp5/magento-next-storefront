@@ -1,0 +1,23 @@
+{
+  "operationName": "CmsBlock",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "identifier": "3"
+  },
+  "documentHash": "3c230ac374acf5f8",
+  "response": {
+    "data": {
+      "cmsBlocks": {
+        "items": [
+          {
+            "block_id": 3,
+            "identifier": "collections-landing",
+            "blocks_json": "{\"root\":{\"props\":{}},\"content\":[{\"type\":\"Image\",\"props\":{\"id\":\"collections-landing-image\",\"image\":{\"path\":\"wysiwyg/storefront/demo/cms-collections-landing-1-605bf42c.png\",\"width\":2400,\"height\":1200,\"alt\":\"\"},\"caption\":\"\",\"link\":null}},{\"type\":\"RichText\",\"props\":{\"id\":\"collections-landing-text\",\"body\":\"<h2>Collections</h2><p><a target=\\\"\\\" rel=\\\"noopener noreferrer nofollow\\\" href=\\\"/collections/the-linen-edit\\\">The Linen Edit</a> · <a target=\\\"\\\" rel=\\\"noopener noreferrer nofollow\\\" href=\\\"/collections/essentials\\\">Essentials</a></p>\"}}]}",
+            "blocks_version": 1
+          }
+        ]
+      }
+    }
+  }
+}
