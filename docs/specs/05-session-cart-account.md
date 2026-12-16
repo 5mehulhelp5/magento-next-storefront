@@ -1,6 +1,6 @@
 # 05 — Session, cart and customer account
 
-Decisions: D-007, D-048, D-087, D-111, D-116, D-128, D-132, D-135, D-136, D-138, D-139, D-144, D-146, D-150, D-151, D-165, D-177, D-178, D-181, D-182, D-183, D-195. Research: `research/06-cart-checkout-auth.md` (operations, known Magento bugs, the edge-case checklist in its section 9), `research/10-integration-gaps.md` (G2, G5), `research/11-vercel-shop.md` (section 9), `research/14-magento-headless-modules.md` (sections 3.2, 3.3).
+Decisions: D-007, D-048, D-087, D-111, D-116, D-128, D-132, D-135, D-136, D-138, D-139, D-144, D-146, D-150, D-151, D-165, D-177, D-178, D-181, D-182, D-183, D-195, D-197. Research: `research/06-cart-checkout-auth.md` (operations, known Magento bugs, the edge-case checklist in its section 9), `research/10-integration-gaps.md` (G2, G5), `research/11-vercel-shop.md` (section 9), `research/14-magento-headless-modules.md` (sections 3.2, 3.3).
 
 ## 1. Principles
 
@@ -71,12 +71,14 @@ These paths are code-owned in the proxy and are exempt from case and trailing-sl
 
 ### 4.2 Mutations
 
-Server Actions in `lib/cart/action.ts`: `addToCart`, `updateLine`, `removeLine`, `applyCoupon`, `removeCoupon`. Each:
+Server Actions in `lib/cart/action.ts`: `addToCart`, `updateLine`, `removeLine`, `changeLine`, `applyCoupon`, `removeCoupon`. Each:
 
 1. Validates arguments (strict Zod), reads the session and cart cookie.
 2. Creates the cart lazily on first add (`createGuestCart`, or `customerCart` when signed in) and writes `sf_cart`.
 3. Calls Magento with the browser context forwarded (`browserContext()` from `lib/session/`; spec 01, section 1.3).
 4. Returns the **full cart** plus any user errors. It does not use cache tags, `updateTag` or `refresh`.
+
+**Editing a line's options** (#547, D-197): Edit beside Remove opens the product page's own option controls inside the line, in the drawer and on the cart page (a bundle's on the cart page only; the drawer's Edit of a bundle goes to its product page). The editor's code loads on the first Edit (`React.lazy`), and its product (options, stock, prices) comes from the cached catalogue reads through `loadLineEditor`. Save changes waits for a choice that differs from the line's and is off while what is chosen is sold out. `changeLine` takes the line's UID and its new choice, without a quantity: a simple line's custom options change in place (`updateCartItems` with `customizable_options`); every other change adds the new choice with the line's quantity as Magento's cart has it, then removes the old line, once more if that fails, and answers `kept` when the cart holds both lines, which the old line then says. A refused add leaves the cart as it was and the editor open with Magento's message. The new line comes first, as the newest. Not editable: a grouped product's children, a line without options, a simple line holding no custom options.
 
 Client state (`lib/cart/browser.ts`): the confirmed cart from the server, an optimistic overlay, and a **pending set per line**. While any mutation is in flight, totals read "Updating…" and the checkout button is disabled. Rapid clicks on the same line are coalesced to the last quantity: one request per line at a time, then the last quantity chosen meanwhile. A failed mutation rolls the line back and shows Magento's message inline. Details, and what the cart does not show, in D-111.
 

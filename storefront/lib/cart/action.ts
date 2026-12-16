@@ -3,6 +3,13 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 
+import { getProduct, getProductPrices, getProductStock } from "@/lib/catalog/server";
+import type {
+  CustomOption,
+  ProductOptions,
+  ProductPrices,
+  ProductStock,
+} from "@/lib/catalog/types";
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import type { MagentoGraphQLError } from "@/lib/magento/magento";
 import { isHuman } from "@/lib/platform/bot-check";
@@ -19,7 +26,17 @@ import type { CartCookie, CustomerSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
 import { isCartGone, isCartRefusal } from "./errors";
-import { addToCartSchema, couponCodeSchema, quantitySchema, toCartItems } from "./input";
+import {
+  addToCartSchema,
+  changeItem,
+  changeLineSchema,
+  couponCodeSchema,
+  customOptionUpdates,
+  lineUidSchema,
+  quantitySchema,
+  toCartItems,
+} from "./input";
+import type { LineChoiceInput } from "./input";
 import {
   fetchAddToCart,
   fetchApplyCoupon,
@@ -30,6 +47,7 @@ import {
   fetchRemoveCoupon,
   fetchRemoveLine,
   fetchUpdateLine,
+  fetchUpdateLineOptions,
 } from "./operations";
 import type { CartAccess, CartMutation } from "./operations";
 import { takeCartAtSignIn } from "./sign-in";
@@ -43,13 +61,9 @@ import type { Cart, CartActionResult, CartSummary } from "./types";
 // `refresh` (spec 00 rule 3). The cookie is written when the cart is new or another one, and at
 // most once a day otherwise: every write re-renders the current page in the action's answer (D-111).
 
-const LINE_UID = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z0-9+/=]+$/);
-const UpdateLineInput = z.strictObject({ line: LINE_UID, quantity: quantitySchema });
-const RemoveLineInput = z.strictObject({ line: LINE_UID });
+const UpdateLineInput = z.strictObject({ line: lineUidSchema, quantity: quantitySchema });
+const RemoveLineInput = z.strictObject({ line: lineUidSchema });
+const LineEditorInput = z.strictObject({ urlKey: z.string().trim().min(1).max(255) });
 const CouponInput = z.strictObject({ code: couponCodeSchema });
 
 type Visitor = {
@@ -208,6 +222,11 @@ async function mutate(
       }
     }
     await keepCookie(holder, cartId);
+    if (outcome.kept && outcome.cart) {
+      return { ok: false, reason: "kept", cart: outcome.cart, errors: [] };
+    }
+    if (outcome.raised) return { ok: false, reason: "raised", cart: outcome.cart, errors: [] };
+    if (outcome.stale) return { ok: false, reason: "stale", cart: outcome.cart, errors: [] };
     // Magento answers an add it refused (not enough stock) with the cart unchanged and a message.
     if (!outcome.cart || outcome.errors.length > 0) {
       return { ok: false, reason: "refused", cart: outcome.cart, errors: outcome.errors };
@@ -251,6 +270,158 @@ export async function removeLine(input: unknown): Promise<CartActionResult> {
   if (!parsed.success) return INVALID;
   const { line } = parsed.data;
   return mutate("removeLine", false, (access, cartId) => fetchRemoveLine(access, cartId, line));
+}
+
+/**
+ * Changes a line's options (#547): the line's new choice, with its quantity as Magento's cart has
+ * it. A simple line's custom options change in place (`updateCartItems`); every other change is an
+ * add of the new choice and then a remove of the old line, since Magento's GraphQL changes nothing
+ * else of a line. The add goes first: when Magento refuses it, the cart is as it was. A remove that
+ * fails is tried once more; when it fails again, the cart holds both lines and the answer says so
+ * (`kept`). A choice Magento finds equal to the line's own raises that line, and its quantity is put
+ * back. The new line has a new UID and comes first, as the newest.
+ */
+export async function changeLine(input: unknown): Promise<CartActionResult> {
+  const parsed = changeLineSchema.safeParse(input);
+  if (!parsed.success) return INVALID;
+  const { line, choice } = parsed.data;
+  return mutate("changeLine", false, (access, cartId) =>
+    changeChoice(access, cartId, line, choice),
+  );
+}
+
+async function changeChoice(
+  access: CartAccess,
+  cartId: string,
+  uid: string,
+  choice: LineChoiceInput,
+): Promise<CartMutation> {
+  const cart = await fetchCart(access, cartId);
+  const line = cart?.lines.find((candidate) => candidate.uid === uid);
+  // Gone meanwhile (another tab removed it): the cart as it is now.
+  if (!cart || !line) return { cart, errors: [] };
+  // A line is changed only into a choice of its own product and type.
+  if (line.sku !== choice.sku || line.kind !== choice.kind)
+    return { cart, errors: [], stale: true };
+  if (choice.kind === "simple") {
+    const updates = customOptionUpdates(choice.custom);
+    // An empty list is Magento's quantity-only update (`UpdateCartItem::execute`): clearing every
+    // option goes the add-and-remove way instead (#618's review).
+    if (updates && updates.length > 0) {
+      return fetchUpdateLineOptions(access, cartId, uid, line.quantity, updates);
+    }
+  }
+  const added = await fetchAddToCart(access, cartId, [changeItem(choice, line.quantity)]);
+  if (!added.cart || added.errors.length > 0) return added;
+  const same = added.cart.lines.find((candidate) => candidate.uid === uid);
+  if (!same) return added;
+  if (same.quantity > line.quantity) {
+    const back =
+      (await putBackOnce(access, cartId, uid, line.quantity)) ??
+      (await putBackOnce(access, cartId, uid, line.quantity));
+    return (
+      back ?? { cart: (await cartOrNull(access, cartId)) ?? added.cart, errors: [], raised: true }
+    );
+  }
+  const removed =
+    (await removeOnce(access, cartId, uid)) ?? (await removeOnce(access, cartId, uid));
+  return removed ?? { cart: added.cart, errors: [], kept: true };
+}
+
+/** The line's quantity put back, or null when that failed; an expired session still ends it. */
+async function putBackOnce(
+  access: CartAccess,
+  cartId: string,
+  uid: string,
+  quantity: number,
+): Promise<CartMutation | null> {
+  try {
+    const back = await fetchUpdateLine(access, cartId, uid, quantity);
+    return back.cart && back.errors.length === 0 ? back : null;
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    console.error("cart: putting the line's quantity back failed", { error: String(error) });
+    return null;
+  }
+}
+
+/** The cart as Magento has it now, or null when it cannot be read. */
+async function cartOrNull(access: CartAccess, cartId: string): Promise<Cart | null> {
+  try {
+    return await fetchCart(access, cartId);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    return null;
+  }
+}
+
+/** A remove of the old line, or null when it failed; an expired session still ends the action. */
+async function removeOnce(
+  access: CartAccess,
+  cartId: string,
+  uid: string,
+): Promise<CartMutation | null> {
+  try {
+    const removed = await fetchRemoveLine(access, cartId, uid);
+    return removed.cart && removed.errors.length === 0 ? removed : null;
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof MagentoUnauthenticated) throw error;
+    console.error("cart: removing the changed line failed", { error: String(error) });
+    return null;
+  }
+}
+
+/** What a line's editor needs of its product (#547): catalogue data only, no cart or customer. */
+export type LineEditorData = {
+  readonly sku: string;
+  readonly options: ProductOptions | null;
+  readonly customOptions: readonly CustomOption[];
+  /** Null when the stock read failed: nothing then shows as sold out, and Magento decides. */
+  readonly stock: ProductStock | null;
+  /** Null when the price read failed: the editor shows no price. */
+  readonly prices: ProductPrices | null;
+};
+
+/**
+ * The product of a line being edited, from the cached catalogue reads the product page uses
+ * (spec 01, section 3.2): its options, its own options, its stock and prices. Null when the product
+ * cannot be read: the editor then says the line cannot be changed just now.
+ */
+export async function loadLineEditor(input: unknown): Promise<LineEditorData | null> {
+  const parsed = LineEditorInput.safeParse(input);
+  if (!parsed.success) return null;
+  try {
+    const store = await requestStore();
+    const product = await getProduct(store, parsed.data.urlKey);
+    const [stock, prices] = await Promise.all([
+      orNull(getProductStock(store, product.sku)),
+      orNull(getProductPrices(store, product.sku)),
+    ]);
+    return {
+      sku: product.sku,
+      options: product.options,
+      customOptions: product.customOptions,
+      stock,
+      prices,
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("cart: the line's product could not be read", { error: String(error) });
+    return null;
+  }
+}
+
+/** A read whose failure degrades only its part of the editor (spec 00 rule 21). */
+async function orNull<T>(read: Promise<T>): Promise<T | null> {
+  try {
+    return await read;
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
 }
 
 /** Applies a coupon behind the bot check (spec 05, section 3). */

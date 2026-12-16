@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NO_CHOICE } from "@/lib/cart/types";
 import type { Cart, CartActionResult, CartLine } from "@/lib/cart/types";
+import type { LineChoiceInput } from "@/lib/cart/input";
 
 // The cart's client store (spec 05, section 4.2): the optimistic overlay, the pending set per line,
 // coalescing (spec 05 check 7), rollback with Magento's message, and "Updating…" totals (D-087).
@@ -11,6 +13,7 @@ const actions = vi.hoisted(() => ({
   removeLine: vi.fn(),
   applyCoupon: vi.fn(),
   removeCoupon: vi.fn(),
+  changeLine: vi.fn(),
 }));
 vi.mock("@/lib/cart/action", () => actions);
 
@@ -31,6 +34,8 @@ function line(
     urlKey: sku.toLowerCase(),
     image: null,
     options: [],
+    kind: variantSku ? "configurable" : "simple",
+    choice: NO_CHOICE,
     quantity,
     unitPrice: 25,
     rowTotal: 25 * quantity,
@@ -485,5 +490,89 @@ describe("applyCoupon (D-121)", () => {
     expect(store.get().coupon.pending).toBe(false);
     expect(store.get().inFlight).toBe(0);
     expect(actions.applyCoupon).not.toHaveBeenCalled();
+  });
+});
+
+describe("change: a line's new options (#547)", () => {
+  const CHOICE: LineChoiceInput = { kind: "configurable", sku: "DRESS", selected: ["sand", "m"] };
+  // The editor's request and its note for the old line (`line-editor.tsx`).
+  const send = () => actions.changeLine({ line: "old", choice: CHOICE });
+  const note = (result: CartActionResult) =>
+    !result.ok && result.reason === "kept" ? "Kept" : null;
+
+  it("shows the line and the totals updating, then the new line highlighted", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.seed(cart(line("old", 2, "DRESS", "DRESS-OLIVE-S")), 0);
+    const answer = deferred<CartActionResult>();
+    actions.changeLine.mockReturnValue(answer.promise);
+    const done = store.change("old", send, note);
+    expect(actions.changeLine).toHaveBeenCalledWith({ line: "old", choice: CHOICE });
+    expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: true, locked: false });
+    // Its quantity and Remove wait for the change, which replaces the line.
+    store.setQuantity("old", 5);
+    void store.remove("old");
+    expect(actions.updateLine).not.toHaveBeenCalled();
+    expect(actions.removeLine).not.toHaveBeenCalled();
+    expect(isUpdating(store.get())).toBe(true);
+    answer.resolve(ok(cart(line("new", 2, "DRESS", "DRESS-SAND-M"))));
+    await expect(done).resolves.toBeNull();
+    expect(isUpdating(store.get())).toBe(false);
+    expect(viewLines(store.get()).map((entry) => [entry.uid, entry.added])).toEqual([
+      ["new", true],
+    ]);
+  });
+
+  it("answers Magento's message and keeps the line when the change is refused", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    const before = cart(line("old", 2, "DRESS", "DRESS-OLIVE-S"));
+    store.seed(before, 0);
+    actions.changeLine.mockResolvedValue({
+      ok: false,
+      reason: "refused",
+      cart: before,
+      errors: ["The requested qty is not available"],
+    });
+    await expect(store.change("old", send, note)).resolves.toMatchObject({
+      errors: ["The requested qty is not available"],
+    });
+    expect(viewLines(store.get())[0]).toMatchObject({ uid: "old", pending: false, failure: null });
+  });
+
+  it("closes the editor and marks the old line when the cart kept both", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.seed(cart(line("old", 2, "DRESS", "DRESS-OLIVE-S")), 0);
+    actions.changeLine.mockResolvedValue({
+      ok: false,
+      reason: "kept",
+      cart: cart(line("new", 2, "DRESS", "DRESS-SAND-M"), line("old", 2, "DRESS", "DRESS-OLIVE-S")),
+      errors: [],
+    });
+    await expect(store.change("old", send, note)).resolves.toBeNull();
+    const lines = viewLines(store.get());
+    expect(lines.map((entry) => [entry.uid, entry.failure])).toEqual([
+      ["new", null],
+      ["old", "Kept"],
+    ]);
+  });
+
+  it("answers a refusal with no message when Magento cannot be reached", async () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.seed(cart(line("old", 1)), 0);
+    actions.changeLine.mockRejectedValue(new Error("network"));
+    await expect(store.change("old", send, note)).resolves.toMatchObject({ ok: false, errors: [] });
+  });
+});
+
+describe("setEditing (#547)", () => {
+  it("keeps one line's editor open, and closing the drawer closes the drawer's", () => {
+    const store = createCartStore({ unavailable: "Try again" });
+    store.setEditing({ line: "a", compact: true });
+    store.setEditing({ line: "b", compact: true });
+    expect(store.get().editing).toEqual({ line: "b", compact: true });
+    store.setOpen(false);
+    expect(store.get().editing).toBeNull();
+    store.setEditing({ line: "c", compact: false });
+    store.setOpen(false);
+    expect(store.get().editing).toEqual({ line: "c", compact: false });
   });
 });

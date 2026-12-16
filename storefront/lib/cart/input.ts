@@ -161,3 +161,92 @@ function withCustomOptions(
     ...(entered.length > 0 && { entered_options: entered }),
   };
 }
+
+/** Magento's `cart_item_uid`. */
+export const lineUidSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9+/=]+$/);
+
+/**
+ * A line's new choice as the line's editor sends it (#547): the add's input without a quantity,
+ * which is the line's own in Magento's cart, read by the action. A grouped product has nothing to
+ * edit (each child is its own simple line), and a simple or virtual product only its custom options.
+ */
+export const changeLineSchema = z.strictObject({
+  line: lineUidSchema,
+  choice: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("simple"), sku: SKU, custom: customOptionsSchema }),
+    z.strictObject({
+      kind: z.literal("configurable"),
+      sku: SKU,
+      selected: z.array(OPTION_UID).min(1).max(10),
+      custom: customOptionsSchema.optional(),
+    }),
+    z.strictObject({
+      kind: z.literal("bundle"),
+      sku: SKU,
+      selections: z
+        .array(z.strictObject({ uid: OPTION_UID, quantity: quantitySchema.optional() }))
+        .min(1)
+        .max(MAX_CHOICES),
+      custom: customOptionsSchema.optional(),
+    }),
+    z.strictObject({
+      kind: z.literal("downloadable"),
+      sku: SKU,
+      links: z.array(OPTION_UID).max(MAX_CHOICES),
+      custom: customOptionsSchema.optional(),
+    }),
+  ]),
+});
+
+export type ChangeLineInput = z.infer<typeof changeLineSchema>;
+export type LineChoiceInput = ChangeLineInput["choice"];
+
+/** The new choice as an add of the line's quantity: what Magento adds before the old line goes. */
+export function changeItem(choice: LineChoiceInput, quantity: number): CartItemRequest {
+  return toCartItems({ ...choice, quantity } as AddToCartInput)[0];
+}
+
+/** One custom option as `updateCartItems` takes it: Magento's option ID and its value. */
+export type CustomOptionValue = { readonly id: number; readonly value_string: string };
+
+/** `custom-option/<option>` or `custom-option/<option>/<value>`, from its base64 UID. */
+function customOptionIds(uid: string): { option: number; value: number | null } | null {
+  const match = /^custom-option\/(\d+)(?:\/(\d+))?$/.exec(Buffer.from(uid, "base64").toString());
+  if (!match) return null;
+  return { option: Number(match[1]), value: match[2] === undefined ? null : Number(match[2]) };
+}
+
+/** A date as the add sends it (`YYYY-MM-DD 00:00:00`, spec 05 section 4.4). */
+const ENTERED_DATE = /^\d{4}-\d{2}-\d{2} 00:00:00$/;
+
+/**
+ * A simple line's custom options as `updateCartItems` takes them, which changes them in place:
+ * each option's ID with its typed text or its chosen values' IDs (several in brackets,
+ * `[21,22]`). Null when an
+ * option cannot go that way (a UID that is not a custom option's, a date, whose string Magento's
+ * buy request does not read as the add's), and the change is made as an add and a remove instead.
+ */
+export function customOptionUpdates(custom: CustomOptionsInput): CustomOptionValue[] | null {
+  const chosen = new Map<number, number[]>();
+  for (const uid of custom.selected) {
+    const ids = customOptionIds(uid);
+    if (!ids || ids.value === null) return null;
+    chosen.set(ids.option, [...(chosen.get(ids.option) ?? []), ids.value]);
+  }
+  // Several values of one option (checkboxes, a multi-select) go in brackets, which Magento's
+  // `UpdateCartItem` reads as a list (#618's review); one value goes as it is.
+  const updates: CustomOptionValue[] = [...chosen].map(([id, values]) => ({
+    id,
+    value_string: values.length > 1 ? `[${values.join(",")}]` : String(values[0]),
+  }));
+  for (const { uid, value } of custom.entered) {
+    const ids = customOptionIds(uid);
+    if (!ids || ids.value !== null || ENTERED_DATE.test(value)) return null;
+    updates.push({ id: ids.option, value_string: value });
+  }
+  return updates;
+}

@@ -40,6 +40,7 @@ import { TOP_CATEGORY_PLACEHOLDERS, TopCategoryLinks } from "@/components/shell/
 import { LoadingRegion } from "@/components/ui/loading-region";
 import { Placeholder } from "@/components/ui/placeholder";
 import type { ViewLine } from "@/lib/cart/browser";
+import { NO_CHOICE } from "@/lib/cart/types";
 import type { AccountAddress, OrderDetail, OrderSummary } from "@/lib/customer/types";
 import type { PurchasedDownload } from "@/lib/downloads/types";
 import { getNavigation, getProduct } from "@/lib/catalog/server";
@@ -411,6 +412,8 @@ const LINES: readonly ViewLine[] = ["Linen wrap dress", "Washed linen shirt"].ma
     urlKey: null,
     image: null,
     options: [{ label: "Size", value: "M" }],
+    kind: "simple" as const,
+    choice: NO_CHOICE,
     quantity: 1,
     unitPrice: 129,
     rowTotal: 129,

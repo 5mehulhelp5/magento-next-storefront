@@ -12,7 +12,7 @@
       }
     ]
   },
-  "documentHash": "769f84e5039d8c8c",
+  "documentHash": "44d8da3b5079b46f",
   "response": {
     "data": {
       "addProductsToCart": {
@@ -49,10 +49,12 @@
                 },
                 "configurable_options": [
                   {
+                    "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzEzOC8zMQ==",
                     "option_label": "Size",
                     "value_label": "S"
                   },
                   {
+                    "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzkzLzEw",
                     "option_label": "Colour",
                     "value_label": "Olive"
                   }
@@ -89,10 +91,12 @@
                 },
                 "configurable_options": [
                   {
+                    "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzkzLzE3",
                     "option_label": "Colour",
                     "value_label": "Charcoal"
                   },
                   {
+                    "configurable_product_option_value_uid": "Y29uZmlndXJhYmxlLzEzOC8zMg==",
                     "option_label": "Size",
                     "value_label": "M"
                   }
