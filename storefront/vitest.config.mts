@@ -8,6 +8,8 @@ export default defineConfig({
       "@": fileURLToPath(new URL(".", import.meta.url)),
       // Next.js resolves "server-only" itself; outside its bundler it is an empty module.
       "server-only": "next/dist/compiled/server-only/empty.js",
+      // Likewise "client-only" (components/ui/navigation-pending.ts): its browser entry is empty.
+      "client-only": "next/dist/compiled/client-only/index.js",
     },
   },
   test: {

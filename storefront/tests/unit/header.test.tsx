@@ -7,6 +7,7 @@ import type { NavCategory } from "@/lib/catalog/types";
 import { en } from "@/messages/en";
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 

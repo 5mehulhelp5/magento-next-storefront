@@ -26,10 +26,10 @@ async function CachedCount({ params }: Pick<DefaultProps, "params">) {
 }
 
 /**
- * The `params` read stays behind a hole, so the route's App Shell is not tied to one URL (#296). A
- * prerendered category's cached read resolves at build time, and its count is in that URL's static
- * shell; the placeholder, the count's box, is what the App Shell holds for the others. A Hole, as
- * the refine view's count: a failed read degrades the count alone (spec 00, rule 21).
+ * The count behind a hole (#296). A prerendered category's cached read resolves at build time, and
+ * its count is in that URL's static shell. The route is blocking (D-193): a category not built in
+ * advance waits for its render instead of showing the route's App Shell. A Hole, as the refine
+ * view's count: a failed read degrades the count alone (spec 00, rule 21).
  */
 export default function DefaultCount({ params }: DefaultProps) {
   return (

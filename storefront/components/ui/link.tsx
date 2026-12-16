@@ -1,8 +1,10 @@
 "use client";
 
-import NextLink from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import NextLink, { useLinkStatus } from "next/link";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { ComponentProps, Ref } from "react";
+
+import { leaveWaiting, orphanWaiting, startWaiting } from "@/components/ui/navigation-pending";
 
 // The only importer of next/link (spec 00, rule 6). Prefetching (spec 02, section 7), with
 // partialPrefetching on: prefetch="auto" loads the destination's shared App Shell, prefetch={true}
@@ -231,6 +233,29 @@ function SiteLink({
         });
         if (!prevented && answered.current) onPrefetchedNavigate?.();
       }}
-    />
+    >
+      {props.children}
+      <PendingReporter />
+    </NextLink>
   );
+}
+
+/**
+ * Reports this link's navigation to the line while Next.js says it is pending: only when its
+ * prefetch had not answered, and only for the last link clicked.
+ */
+function PendingReporter() {
+  const { pending } = useLinkStatus();
+  const id = useId();
+  const stillPending = useEffectEvent(() => pending);
+  useEffect(() => {
+    if (!pending) return;
+    startWaiting(id);
+    return () => {
+      // Unmounted while pending (its drawer closed): the navigation goes on without the link.
+      if (stillPending()) orphanWaiting(id);
+      else leaveWaiting(id);
+    };
+  }, [pending, id]);
+  return null;
 }

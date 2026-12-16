@@ -352,9 +352,11 @@ test.describe("with the app's bundle", () => {
     ).toBeLessThanOrEqual(1);
   });
 
-  // Instant navigation between two categories (#296): the route's App Shell reads no URL data
-  // outside Suspense (the `count` slot's included), so a click commits from it at once; once the
-  // link is hovered, its full prefetch also carries the destination's cached heading and count.
+  // Navigation between two categories (#296). Since #553 (D-193) the category's frame is written in
+  // place with no boundary, so the route's App Shell holds no frame: a click whose link had only the
+  // App Shell prefetched keeps the current page until the destination is ready, then shows it whole,
+  // never a frame placeholder. Once the link is hovered, its full prefetch carries the destination's
+  // cached heading and count, and the click commits from it at once (the second test).
   // `/e2e/paging` links to its parent `/e2e` ("E2E fixtures") in its breadcrumb trail. `/e2e` is not
   // a warm-up category, so each test requests it once first: a URL never rendered answers its first
   // per-link prefetch with the shell only, which would make the result depend on the order of the
@@ -370,24 +372,49 @@ test.describe("with the app's bundle", () => {
     expect((await request.get(PARENT)).ok()).toBe(true);
   };
 
-  test("a click on another category commits from the route's App Shell (#296)", async ({
+  test("a click without a full prefetch keeps the page until the category is ready (#296, D-193)", async ({
     page,
     request,
   }) => {
     await warmParent(request);
     await page.goto(CATEGORY);
     await page.waitForLoadState("networkidle");
-    await instant(page, async () => {
-      // Dispatched, not performed with the mouse, so the click does not hover the link.
-      await parentCrumb(page).dispatchEvent("click");
-      await page.waitForURL((url) => url.pathname === PARENT);
-      await expect(
-        page.locator('main[data-template="category"]').filter({ visible: true }),
-      ).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1, name: "E2E paging" })).toHaveCount(0);
+    // A slow destination: the navigation's own request (not a prefetch) is held back, so a frame
+    // the router could commit from would show meanwhile.
+    await page.route(
+      (url) => url.pathname === PARENT && url.searchParams.has("_rsc"),
+      async (route) => {
+        if (route.request().headers()["next-router-prefetch"] === undefined) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        await route.continue();
+      },
+    );
+    // Each frame from the click on: which heading is shown, or none (a placeholder). Only a shown
+    // heading counts: the previous view stays in the DOM, hidden in the router's <Activity>.
+    await page.evaluate(() => {
+      const w = window as unknown as { __headings: string[] };
+      w.__headings = [];
+      const tick = () => {
+        const heading = [
+          ...document.querySelectorAll<HTMLElement>('main[data-template="category"] h1'),
+        ].find((h) => h.checkVisibility());
+        const text = heading?.textContent?.trim() ?? "none";
+        if (w.__headings.at(-1) !== text) w.__headings.push(text);
+        if (text !== "E2E fixtures") requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     });
+    // Dispatched, not performed with the mouse, so the click does not hover the link.
+    await parentCrumb(page).dispatchEvent("click");
+    await page.waitForURL((url) => url.pathname === PARENT);
     await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible();
     await expect(shownCount(page)).toHaveText(/^\d[\d,]* products?$/);
+    // From the old page's heading straight to the new one: no frame without a heading between.
+    // Polled: the recorder sees the new heading on the frame after it is shown.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __headings: string[] }).__headings))
+      .toEqual(["E2E paging", "E2E fixtures"]);
   });
 
   test("a hovered category link's full prefetch carries its heading and count (#296)", async ({

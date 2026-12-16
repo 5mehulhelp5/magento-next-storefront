@@ -9,9 +9,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MAX_TAGS_PER_ENTRY } from "@/lib/cache/tag-names";
 
 import {
+  IN_PLACE_ROUTES,
   MAX_TAGS_PER_SHELL,
   REQUIRED_ROUTES,
   checkShells,
+  headingInPlace,
   readShells,
 } from "../../scripts/check-shell-tags.mjs";
 
@@ -50,11 +52,22 @@ describe("scripts/check-shell-tags.mjs (spec 01, section 4; #157)", () => {
     return tags;
   }
 
+  // Writes the shell's HTML next to its .meta.
+  function writeHtml(url: string, html: string) {
+    writeFileSync(path.join(dist, "server/app", `${url.slice(1)}.html`), html);
+  }
+
+  // A shell's HTML with its page's heading written in place, before an out-of-place segment.
+  const inPlace = (template: string) =>
+    `<html><body><main data-template="${template}"><h1>Title</h1></main><div hidden id="S:0"><p>later</p></div></body></html>`;
+
   // One concrete shell of every required route kind, each well within the limit.
   function writeEveryRouteKind() {
     writeShell("/default", REQUIRED_ROUTES.home, []);
     writeShell("/default/x-category/MjA", REQUIRED_ROUTES.category, ["cat_c_20", "cat_c"]);
+    writeHtml("/default/x-category/MjA", inPlace("category"));
     writeShell("/default/x-product/arc-earrings", REQUIRED_ROUTES.product, ["cat_p_7", "cat_p"]);
+    writeHtml("/default/x-product/arc-earrings", inPlace("product"));
     writeShell("/default/search", REQUIRED_ROUTES.search, []);
     writeShell("/default/x-cms/about-us", REQUIRED_ROUTES.cms, ["cms_p"]);
     writeShell("/_not-found", REQUIRED_ROUTES.notFound, ["nav:default", "config:default"]);
@@ -122,6 +135,50 @@ describe("scripts/check-shell-tags.mjs (spec 01, section 4; #157)", () => {
     expect(errors()).toEqual([
       `no prerendered shell of a product page (${REQUIRED_ROUTES.product}) in the build output`,
     ]);
+  });
+
+  it("names the category and product routes, whose frame is written in place (D-193)", () => {
+    expect(IN_PLACE_ROUTES).toEqual({ category: "category", product: "product" });
+  });
+
+  it("finds a heading only inside its page's main and before any out-of-place segment", () => {
+    expect(headingInPlace(inPlace("category"), "category")).toBe(true);
+    expect(headingInPlace(inPlace("category"), "product")).toBe(false);
+    expect(headingInPlace('<main data-template="product"><h1>A</h1></main>', "product")).toBe(true);
+    expect(
+      headingInPlace(
+        '<main data-template="product"><template id="P:0"></template></main><div hidden id="S:0"><h1>A</h1></div>',
+        "product",
+      ),
+    ).toBe(false);
+    expect(headingInPlace('<h1>A</h1><main data-template="category"></main>', "category")).toBe(
+      false,
+    );
+    expect(headingInPlace("", "category")).toBe(false);
+  });
+
+  it("fails a category or product shell whose heading is not in place, or which is empty (D-193)", () => {
+    writeEveryRouteKind();
+    writeShell("/default/x-category/MjE", REQUIRED_ROUTES.category, ["cat_c_21"]);
+    writeHtml(
+      "/default/x-category/MjE",
+      '<main data-template="category"><template id="P:1"></template></main><div hidden id="S:1"><h1>Late</h1></div>',
+    );
+    writeShell("/default/x-product/cargo-trousers", REQUIRED_ROUTES.product, ["cat_p_9"]);
+    writeHtml("/default/x-product/cargo-trousers", "");
+    writeShell("/default/x-product/no-html", REQUIRED_ROUTES.product, ["cat_p_10"]);
+    expect(errors()).toEqual([
+      `/default/x-category/MjE (${REQUIRED_ROUTES.category}): its static shell does not hold the category heading in place (D-193)`,
+      `/default/x-product/cargo-trousers (${REQUIRED_ROUTES.product}): its static shell does not hold the product heading in place (D-193)`,
+      `/default/x-product/no-html (${REQUIRED_ROUTES.product}): its static shell does not hold the product heading in place (D-193)`,
+    ]);
+  });
+
+  it("does not ask the fallback shell, which has no concrete URL, for a heading", () => {
+    writeEveryRouteKind();
+    writeShell("/default/x-category/[uid]", REQUIRED_ROUTES.category, []);
+    writeHtml("/default/x-category/[uid]", "");
+    expect(errors()).toEqual([]);
   });
 
   it("reads the source route from the leaf path tag when the .meta has no route-cache owner", () => {

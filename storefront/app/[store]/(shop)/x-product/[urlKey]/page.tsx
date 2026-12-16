@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { readDeliveryNote } from "@/components/product/delivery-note";
-import { ProductView, ProductViewPlaceholder } from "@/components/product/product-view";
+import { ProductView } from "@/components/product/product-view";
 import { ProductStructuredData } from "@/components/seo/product-structured-data";
 import {
   orNotFound,
@@ -11,7 +11,6 @@ import {
   warmUpParams,
 } from "@/components/shell/static-params";
 import { getProduct } from "@/lib/catalog/server";
-import { translator } from "@/lib/i18n/messages";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { metadataOrNone, siteSeo } from "@/lib/seo/site";
 import { storeFromRootParams, storeLocale } from "@/lib/store/root";
@@ -25,6 +24,13 @@ export async function generateStaticParams(parent: StoreStaticParams) {
   const keys = await warmUpParams("product", parent, warmUpProductUrlKeys, PLACEHOLDER_PARAM);
   return keys.map((urlKey) => ({ urlKey }));
 }
+
+// The product section is written in place in the static shell, with no Suspense boundary around it
+// (as the category frame, #553, D-193): a blocking route, so a product not built in advance waits for
+// its render on its first request; the warm-up lists the first row of each menu category (every
+// product after #553's follow-up). Its request-time parts (stock, the buy box's state, the rails)
+// keep their own holes.
+export const instant = false;
 
 type ProductProps = PageProps<"/[store]/x-product/[urlKey]">;
 
@@ -71,16 +77,13 @@ async function Product({ params }: Pick<PageProps<"/[store]/x-product/[urlKey]">
  * The page's column as the Product boards draw it: 1440 px at most, a 32 px gutter (16 px on
  * phones), 20 px above and 64 px below, its parts 48 px apart.
  */
-export default async function ProductPage({ params }: PageProps<"/[store]/x-product/[urlKey]">) {
-  const locale = await storeLocale(await storeFromRootParams());
+export default function ProductPage({ params }: PageProps<"/[store]/x-product/[urlKey]">) {
   return (
     <main
       data-template="product"
       className="mx-auto flex w-full max-w-360 flex-col gap-12 px-4 pt-5 pb-16 md:px-8"
     >
-      <Suspense fallback={<ProductViewPlaceholder locale={locale} t={translator(locale)} />}>
-        <Product params={params} />
-      </Suspense>
+      <Product params={params} />
     </main>
   );
 }

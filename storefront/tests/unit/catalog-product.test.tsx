@@ -20,6 +20,7 @@ import { en } from "@/messages/en";
 const magento = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/magento/magento", () => ({ magento }));
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ prefetch: _prefetch, ...props }: Record<string, unknown>) => <a {...props} />,
 }));
 vi.mock("@/components/ui/image", () => ({
