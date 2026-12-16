@@ -5,11 +5,11 @@
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797295248-1ccb",
+    "version": "1797417088-eea5",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-15T00:42:48.347Z",
+  "pulledAt": "2026-12-16T10:32:53.194Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -40,7 +40,7 @@
     "canvas/CartDrawer-empty-mobile.dc.html": "02b837b606ed1100639217cf149b65a80be7d9cb45e1c26280b037770d47ae4b",
     "canvas/CartDrawer-mobile.dc.html": "719716a3b79b60e8a3feaab5a76abca024d9657a28faa4e3d97472a7c7d691af",
     "canvas/CartDrawer-updating-mobile.dc.html": "8e4a9a0ba42eab7432bbaef8fe4a67edddb27b0e5e8df255c0c4d8df3c436511",
-    "canvas/CartDrawer.dc.html": "b8ac65cf80f0755340b88e0dc4dbf2e664d803d40de43e8b2b0180559b6ef8cf",
+    "canvas/CartDrawer.dc.html": "3cf3ab8b6a53414cf1492d1c3bcc0bec3ee5bc655be9709afb837c8b252b41b9",
     "canvas/CartPage-coupon-mobile.dc.html": "f7476dba61322ce67dd9dcb4befc27087400579353d366daef795bef51ff6da7",
     "canvas/CartPage-edit-error.dc.html": "cacc4d15d7fd22ce4ab26e9270b3be4f899a084d874c38126ca4210878390d3b",
     "canvas/CartPage-edit-saving.dc.html": "a03c1d9af69ddee9c86f3e9bb36ad1df3b9ce792fdef54bc0e2b85f70ab41588",
@@ -49,7 +49,7 @@
     "canvas/CartPage-empty-mobile.dc.html": "1b3bde37e7a9c161145f48b96997bfa4a1fd2ec24c0ec79217fc5a9cd85580ca",
     "canvas/CartPage-empty.dc.html": "eb914a6b68c4547ee9971c236ec21892d20abbbb4481b9066b9a81067fc66b8b",
     "canvas/CartPage-filled.dc.html": "a2c411eb20c93651f36f5adb15a1603495b35744158bcb0e9eed0f6fc8e12b25",
-    "canvas/CartPage.dc.html": "f81e7347eda2c236b98e72d5413b5458c9e67d80b8011211b4498fb906f70674",
+    "canvas/CartPage.dc.html": "77bd1a97e14b88d8e08cf3b6712d664d8d8b4d0a4ae1907c38c9e7a86317026e",
     "canvas/Category-empty-mobile.dc.html": "d9171a2a8f4f14306dba5d9a0c0e571453632edbeeb556b9f629c37cbd3927f5",
     "canvas/Category-filters-mobile.dc.html": "ae9a9f821d38fe9c6c706345f59ce9a021c7d4a166f1b7de83385b8408059b4f",
     "canvas/Category-mobile.dc.html": "df2510120a0d80d17d9240dc2e90f0f21485b161d6d721629b9fa75fab9382f0",
