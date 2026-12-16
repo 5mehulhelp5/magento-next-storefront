@@ -32,7 +32,7 @@ test.describe("BrandStrip", () => {
     await expect(strip(page).getByRole("heading", { level: 2 })).toHaveText(
       ACCEPTANCE.brandsHeading,
     );
-    const list = strip(page).getByRole("list", { name: m.brandStrip.list });
+    const list = strip(page).getByRole("list");
     await expect(list.getByRole("link")).toHaveText(["Northlane", "Atelier Vale", "Common Thread"]);
     await expect(list.getByRole("link", { name: "Atelier Vale" })).toHaveAttribute(
       "href",

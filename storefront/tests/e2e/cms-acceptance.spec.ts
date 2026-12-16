@@ -52,11 +52,11 @@ for (const [where, PAGE] of [
       );
 
       // #227: the store's brands. Their motion and the Hero's background video: cms-motion.spec.ts.
-      await expect(
-        block("brand-strip")
-          .getByRole("list", { name: en.blocks.brandStrip.list })
-          .getByRole("link"),
-      ).toHaveText(["Northlane", "Atelier Vale", "Common Thread"]);
+      await expect(block("brand-strip").getByRole("list").getByRole("link")).toHaveText([
+        "Northlane",
+        "Atelier Vale",
+        "Common Thread",
+      ]);
 
       const tiles = block("category-tiles");
       await expect(tiles.getByRole("link")).toHaveText(["E2E product types", "E2E paging"]);

@@ -693,7 +693,9 @@ describe("BrandStrip (D-196)", () => {
     // The heading carries its anchor; the section is named by its text (D-108, #311's review).
     expect(markup).toContain('<h2 id="our-brands"');
     expect(markup).toContain('aria-label="Our brands"');
-    expect(markup).toContain('aria-label="Brands"');
+    // The list takes no name of its own: the section's heading names it, as the board draws it.
+    expect(markup).not.toContain('aria-label="Brands"');
+    expect(markup).toMatch(/<h2 id="our-brands" class="heading text-xl self-start"/);
     expect(markup.match(/<li /g)).toHaveLength(3);
     expect(markup.match(/<a /g)).toHaveLength(3);
     expect(markup).not.toContain("aria-hidden");

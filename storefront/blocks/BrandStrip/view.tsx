@@ -60,12 +60,11 @@ export function BrandStripView({
     >
       <div className={cn(BLOCK_COLUMN, "flex flex-col gap-5")}>
         {heading ? (
-          <Heading id={headingId} className={BLOCK_HEADING}>
+          <Heading id={headingId} className={cn(BLOCK_HEADING, "self-start")}>
             {heading}
           </Heading>
         ) : null}
         <ul
-          aria-label={labels.list}
           data-slot="brand-strip-grid"
           className={cn(
             "grid border-t border-l *:min-w-0",
