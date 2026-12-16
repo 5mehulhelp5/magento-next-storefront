@@ -41,13 +41,12 @@
 - Image bytes: staging's resizer (`/img/<width>/…`, WebP) for the demo's photos at 640, 960, 1280 and 1920 px.
 - `php -l` on the changed PHP. **Not run:** Magento's PHPUnit (no Docker here), the local-Magento specs, the design boards and the lab budgets.
 
-**What the Magento lane must still run, once the pull request is open:**
-1. `magento-record.yml` for the branch, since the home tree changed.
-2. `magento-pr-check.yml`: PHPUnit for `Shubo_DemoContent`, and the local-Magento specs the diff selects.
-3. After the coordinator publishes the approved files into the owner's canvas:
-   - the design pull (`design:source --record`);
-   - the manifest's Home board sizes (4090 and 5330 px);
-   - `design-export.yml` for the `home` page;
-   - the design job, including the home route's bundle budgets.
+**The design pull (2026-12-16).** The coordinator published the four Home boards and `canvas.json` into the owner's canvas (version `1797424496-68a6`). Against main's pin (`1797417088-eea5`, #618), the canvas differed by exactly those five files, and `canvas.json` only by the four boards' heights. They are pinned with `design:source --record`, and the manifest's Home boards are 4150 px (desktop) and 5330 px (phone). The Design type's own `dc-runtime.js` has also changed since it was pinned (a rebuild of its minified code, 197 599 → 197 795 bytes); it is not a canvas file, main's pin kept the older one too, and it stays as main has it. `design:source --check` passes; `check:local --commit`: every step ok, 1875 unit tests.
+
+**Still to run, on the pull request:**
+1. `design-export.yml` for the `home` page, then CI's design job, the home route's bundle budgets included.
+2. When the coordinator frees the Magento lane: `magento-record.yml` for the branch (the home tree changed), then `magento-pr-check.yml` (PHPUnit for `Shubo_DemoContent` and the local-Magento specs the diff selects).
 
 The lab timing budgets run in the release check.
+
+**Later.** The Design type's newer `dc-runtime.js` is not pinned; pinning it re-renders every board's reference, so it belongs to its own change. `canvas.designSystemVersion` in `source.json` still names an older design-system version (left as it was, as the coordinator asked).
