@@ -117,6 +117,19 @@ describe("the merge at sign-in", () => {
     expect(readGuestWishlist()).toEqual([]);
   });
 
+  it("merges when the Web Locks API refuses the lock", async () => {
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: () => Promise.reject(new DOMException("The request was denied.", "SecurityError")),
+      },
+    });
+    addGuestSku("A");
+    mergeGuestWishlist.mockResolvedValue({ ok: true, items: [] });
+    expect(await mergeGuestWishlistNow()).toBe(true);
+    expect(mergeGuestWishlist).toHaveBeenCalledWith({ skus: ["A"] });
+    expect(readGuestWishlist()).toEqual([]);
+  });
+
   it("merges without the Web Locks API, as before", async () => {
     vi.stubGlobal("navigator", {});
     addGuestSku("A");

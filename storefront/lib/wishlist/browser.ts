@@ -72,11 +72,12 @@ export async function mergeGuestWishlistNow(): Promise<boolean> {
  * Runs the merges of this browser one after the other (#616): two that overlapped would each read
  * the customer's wishlist before either added, and each add the same products, which Magento then
  * counts twice. The next one reads the list again and finds what the first took gone. Without the
- * Web Locks API they run as they come.
+ * Web Locks API, or when it refuses the lock (an opaque origin, a document no longer active), the
+ * merge runs as it comes: a sign-in must still navigate.
  */
 function oneMergeAtATime(merge: () => Promise<boolean>): Promise<boolean> {
   const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
-  return locks ? locks.request(MERGE_LOCK, merge) : merge();
+  return locks ? locks.request(MERGE_LOCK, merge).catch(() => merge()) : merge();
 }
 
 async function mergeOnce(): Promise<boolean> {
