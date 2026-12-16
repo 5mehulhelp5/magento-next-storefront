@@ -68,9 +68,16 @@
 - The owner also accepted the three changes no board draws, shown at https://claude.ai/artifact/Xr2HfNyGjBVgm5EVov3zZT.
 - Two listing tests (`listing-canvas.spec.ts`, the announcer and an open facet) failed now and then in full-suite runs. They clicked a filter link before hydration, so the click was a plain page load. They now wait for hydration.
 
-**Still to run, on the pull request:**
-1. `design-export.yml` for the `home` page, then CI's design job, the home route's bundle budgets included.
-2. When the coordinator frees the Magento lane: `magento-record.yml` for the branch (the home tree changed), then `magento-pr-check.yml` (PHPUnit for `Shubo_DemoContent` and the local-Magento specs the diff selects).
+**The last design differences (2026-12-16, evening).** With the approved boards pinned, the export at 5185 px passed on CI's browser. The Magento record ran once Docker Hub's pulls worked again; the two runs before it stopped on Docker Hub refusing the runners' pulls. The Magento check then passed on the recordings head (8814053): 221 local-Magento tests, PHPUnit unit 270 and integration 195, 1884 unit tests.
+- Two comparison adjustments, accepted by the coordinator and listed under the pull request's "Loosened checks":
+  - New In's phone crop follows the approved spacing (386 px).
+  - The desktop footer is compared down to 365 of its 366 px rows (a blended last row).
+- On phones the board draws New In as two rows and a note, the page as one sideways row. Every region below therefore sat 0.125 px apart on the pixel grid, and the brands and lookbook failed on whole shifted pixel rows (anti-aliasing is already excluded). Measured in Chromium: the brand boxes are equal to 1/100 px.
+- The fix: the design harness gained an opt-in region flag, `alignSubpixel` (spec 11 §6). For the screenshot only, it moves the page region by under half a pixel onto the board region's phase. The 0.1 % limit is unchanged.
+  - Only those two phone regions use it. Unit tests cover the phase arithmetic and the list of regions.
+  - With it, all five checks were green (2ebb39d). A deliberate 1 px taller brand cell (51d3cd7, reverted) still failed the brands visual check at 1.97 %.
+
+**Run on the pull request:** design-export for `home` (f4e0354, 1f6de35, 2ebb39d), magento-record (8814053), magento-pr-check on 8814053 (passed). Nothing Magento-facing changed after it.
 
 The lab timing budgets run in the release check.
 
