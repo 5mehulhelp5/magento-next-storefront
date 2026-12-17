@@ -1,0 +1,17 @@
+### 2026-12-17 — #66 P6-13 Checkout shell and contact step
+
+**What was done.**
+- **`/checkout`** in its own route group, `app/[store]/(checkout)/`, whose layout is the reduced header the Header board's `checkout` variant draws (the shop's name and "Back to cart"; no menu, search, badge, announcement bar or footer, as the Checkout boards draw the page). Spec 00 section 1's layout says so. The heading is the static shell; the steps and summary are one request-time hole reading the cookie's quote (`lib/checkout/`: `CheckoutCart` is the cart's fields with `email`, `is_virtual` and the chosen shipping amount). Nothing in `lib/checkout/` is cached or tagged.
+- **The steps:** "Contact and address" open, "Delivery" and "Payment and review" as heads. The contact step sets a guest's e-mail with `setGuestEmailOnCart` (`setCheckoutEmail`, a strict schema, the cookie's guest cart only); the field starts from the quote's address, so a reload shows it again. The address fields between the e-mail and Continue are P6-5's.
+- **The sign-in offer** links to `/sign-in?next=/checkout`; with JavaScript it opens the sign-in form in the step (React Hook Form loaded only then): the account's `signIn` with `next=/checkout`, which merges the guest cart.
+- **The order summary** from Magento's cart (an aside from md; on phones a `<details>` bar, "Order summary · 4 items" and the total).
+- **The empty-cart state:** a gone, refused or empty cart shows the cart page's empty view; when the cookie names a cart the visitor cannot use, `repairCart` runs once and the page renders again (the review's finding: the checkout has no cart provider to do it).
+- **The reload:** a step's action the deployment no longer knows (`unstable_isUnrecognizedActionError`; no Skew Protection on Hobby, D-042), or an answer that the quote changed, reloads the page, which continues from the quote. The proxy lets a step's action through without a cart cookie, so it can answer `gone` (the review's other finding).
+- **The confirmation's stub** at `/checkout/confirmation/[number]`, in `(shop)`: a heading and the number from the address.
+- **Boards:** `Checkout` and `Checkout-mobile` active; the header, heading, phone summary bar, step 1's head, sign-in offer, e-mail field and Continue, the delivery and payment heads and the summary's heading, lines and totals enforced; step 1 as a whole is P6-5's region (#67), expected to fail. `MAIN_BOARDS` names `Checkout.dc.html` for the checkout page.
+- **Not drawn on any board** (in the pull request for the owner): the checkout's empty state, a signed-in customer's step 1 before P6-5, what Continue does before P6-5, the contact step's error and busy states, the inline sign-in inside the step (narrower than `CheckoutStates-address` draws it; that board stays pending, P6-5's), the confirmation's stub.
+
+**How it was verified.**
+- `check:local --commit` in the cloud session: every static check and 1887 unit tests pass.
+- `next build` of the fixture-origin test build in the cloud session: compiles; `/default/checkout` and the stub prerender partial shells (8 and 22 tags); `check:bundles` passes. The browser run itself could not start there (the server lacked the runtime variables CI sets).
+- The browser tests (`tests/e2e/fixture-origin/checkout.spec.ts`, the static-shell and reveal cases), the two boards and the local-Magento spec (`tests/e2e/magento/checkout.spec.ts`: a guest's e-mail kept across a reload, the done-when) run in CI and the Magento check; their results are in pull request #626.

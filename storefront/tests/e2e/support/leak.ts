@@ -110,6 +110,19 @@ export const ROUTES: readonly LeakRoute[] = [
   { file: `${SHOP}/contact/page.tsx`, probes: [shared("/contact")] },
   { file: `${SHOP}/cart/page.tsx`, probes: [requestTime("/cart")] },
   { file: `${SHOP}/sign-in/page.tsx`, probes: [shared("/sign-in")] },
+  {
+    // Without a cart cookie the proxy sends the visitor to the cart; with one, the quote is read at
+    // request time (P6-13).
+    file: "[store]/(checkout)/checkout/page.tsx",
+    probes: [
+      { url: "/checkout", status: 302, cache: "none", location: "/cart", withCookies: false },
+    ],
+  },
+  {
+    file: `${SHOP}/checkout/confirmation/[number]/page.tsx`,
+    probes: [shared("/checkout/confirmation/000000123")],
+  },
+
   { file: `${SHOP}/register/page.tsx`, probes: [shared("/register")] },
   { file: `${SHOP}/forgot-password/page.tsx`, probes: [shared("/forgot-password")] },
   { file: `${SHOP}/signed-out/page.tsx`, probes: [shared("/signed-out")] },
