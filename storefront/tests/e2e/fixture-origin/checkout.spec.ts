@@ -158,21 +158,29 @@ test("a step whose action the deployment no longer knows reloads the page, which
   await expect(emailField(page)).toHaveValue("");
 });
 
-test("a cart Magento no longer has shows the empty cart in place of the steps", async ({
+test("a cart Magento no longer has shows the empty cart, and its cookie is cleared", async ({
   page,
   context,
 }) => {
   const cartId = "e2e-checkout-gone";
-  await injectErrors("CheckoutCart", { cartId }, [
+  const gone = [
     {
       message: `Could not find a cart with ID "${cartId}"`,
       extensions: { category: "graphql-no-such-entity" },
     },
-  ]);
+  ];
+  await injectErrors("CheckoutCart", { cartId }, gone);
+  // The repair's own check that the cart is gone (`repairCart`), before it clears the cookie.
+  await injectErrors("CartQuantity", { cartId }, gone);
   await setCartCookie(context, cartId);
   await page.goto("/checkout");
   await expect(page.locator('[data-slot="cart-empty"]:visible')).toContainText(en.cart.empty);
   await expect(steps(page)).toHaveCount(0);
+  await expect
+    .poll(async () => (await context.cookies()).some((cookie) => cookie.name === "sf_cart"))
+    .toBe(false);
+  await page.goto("/checkout");
+  await expect(page).toHaveURL(/\/cart$/);
 });
 
 test("the sign-in offer opens the form in the step; a wrong password shows under it", async ({
@@ -202,7 +210,7 @@ test("the sign-in offer opens the form in the step; a wrong password shows under
   await form.getByRole("button", { name: en.checkout.signIn }).click();
   await expect(form.getByRole("alert")).toHaveText(en.checkout.credentials);
 
-  await form.getByRole("link", { name: en.checkout.continueAsGuest }).click();
+  await form.getByRole("button", { name: en.checkout.continueAsGuest }).click();
   await expect(form).toHaveCount(0);
   await expect(offer).toBeVisible();
   await expect(page).toHaveURL(/\/checkout$/);

@@ -6,7 +6,6 @@ import { botIdGuard } from "@/components/shell/bot-id";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { signedIn } from "@/components/wishlist/signed-in";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Link } from "@/components/ui/link";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { signIn } from "@/lib/customer/action";
 
@@ -98,16 +97,9 @@ export default function CheckoutSignIn({
         >
           {t("checkout.signIn")}
         </button>
-        <Link
-          href="/checkout"
-          className={textLinkVariants()}
-          onClick={(event) => {
-            event.preventDefault();
-            onGuest();
-          }}
-        >
+        <button type="button" className={textLinkVariants()} onClick={onGuest}>
           {t("checkout.continueAsGuest")}
-        </Link>
+        </button>
       </div>
     </form>
   );

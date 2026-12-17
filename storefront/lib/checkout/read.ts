@@ -17,17 +17,21 @@ import type { CheckoutState } from "./types";
  */
 export async function readCheckout(store: StoreContext): Promise<CheckoutState> {
   const [cookie, session] = await Promise.all([readCartCookie(), readSession()]);
-  if (!cookie || cookie.store !== store.code) return { kind: "empty" };
-  if ((cookie.owner === "customer") !== (session !== null)) return { kind: "empty" };
+  if (!cookie) return { kind: "empty", repair: false };
+  if (cookie.store !== store.code) return { kind: "empty", repair: true };
+  if ((cookie.owner === "customer") !== (session !== null)) return { kind: "empty", repair: true };
   try {
     const quote = await fetchCheckoutCart(
       { store, ...(cookie.owner === "customer" && session && { token: session.token }) },
       cookie.cartId,
     );
-    if (!quote || quote.cart.lines.length === 0) return { kind: "empty" };
+    if (!quote) return { kind: "empty", repair: true };
+    if (quote.cart.lines.length === 0) return { kind: "empty", repair: false };
     return { kind: "open", quote, signedIn: session !== null };
   } catch (error) {
-    if (isCartGone(error) || error instanceof MagentoUnauthenticated) return { kind: "empty" };
+    if (isCartGone(error) || error instanceof MagentoUnauthenticated) {
+      return { kind: "empty", repair: true };
+    }
     throw error;
   }
 }

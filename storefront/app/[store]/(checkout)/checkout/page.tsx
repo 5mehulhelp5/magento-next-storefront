@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { CheckoutFallback, CheckoutView } from "@/components/checkout/checkout-view";
 import { EmptyCart } from "@/components/cart/empty-cart";
+import { CartRepair } from "@/components/checkout/cart-repair";
 import { Hole } from "@/components/shell/hole";
 import { readCheckout } from "@/lib/checkout/read";
 import { env } from "@/lib/config/env";
@@ -31,7 +32,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function CheckoutContents({ store, t }: { store: StoreContext; t: Translate }) {
   const [state, locale] = await Promise.all([readCheckout(store), storeLocale(store)]);
-  if (state.kind === "empty") return <EmptyCart store={store} />;
+  if (state.kind === "empty") {
+    return (
+      <>
+        {state.repair && <CartRepair />}
+        <EmptyCart store={store} />
+      </>
+    );
+  }
   return (
     <CheckoutView
       quote={state.quote}

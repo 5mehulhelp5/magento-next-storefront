@@ -19,7 +19,15 @@ export type CheckoutCart = {
  * cookie names no usable cart, or one with no lines (spec 06 section 2).
  */
 export type CheckoutState =
-  | { readonly kind: "empty" }
+  | {
+      readonly kind: "empty";
+      /**
+       * The cookie names a cart this visitor cannot use (gone, another session's, a refused token,
+       * a guest cart a sign-in could not merge): `repairCart` merges or clears it, as the cart
+       * provider does on shop pages (spec 05, section 4.3).
+       */
+      readonly repair: boolean;
+    }
   | { readonly kind: "open"; readonly quote: CheckoutCart; readonly signedIn: boolean };
 
 /** The one step of P6-13: the contact step's answer (`setCheckoutEmail`). */
