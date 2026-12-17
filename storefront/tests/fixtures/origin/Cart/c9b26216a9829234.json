@@ -14,7 +14,7 @@
         "itemsV2": {
           "items": [
             {
-              "uid": "ODM=",
+              "uid": "OTM=",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -56,7 +56,7 @@
               "customizable_options": []
             },
             {
-              "uid": "ODE=",
+              "uid": "OTE=",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -98,7 +98,7 @@
               "customizable_options": []
             },
             {
-              "uid": "ODA=",
+              "uid": "OTA=",
               "quantity": 2,
               "errors": [
                 {
