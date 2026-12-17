@@ -5,8 +5,10 @@ For every issue of the repository (pull requests are skipped):
 
   (a) an issue missing from the project is added to it;
   (b) an open issue's Status becomes In review when an open pull request closes it, otherwise
-      Todo when it is in the milestone "v1" and Backlog when it is not. Done is never set: the
-      project's own workflow sets it when an issue closes, and setting it by hand closes the issue;
+      Todo when it is in the milestone "v1" and Backlog when it is not. Only an empty, Backlog or
+      Todo Status is rewritten: In progress and In review are a session's or the owner's call and
+      are kept (an In review with no open pull request closing it is listed). Done is never set:
+      the project's own workflow sets it when an issue closes, and setting it by hand closes it;
   (c) a closed issue whose Status is not Done, and an open one whose Status is Done, are listed,
       and neither is changed;
   (d) Kind and Area are filled only where they are empty and can be told: a roadmap task's from
@@ -29,6 +31,7 @@ from sync_roadmap_issues import (PROJECT_NUMBER, PROJECT_OWNER, REPO, add_to_pro
                                  project, tasks)
 
 V1 = "v1"
+KEPT = ("In progress", "In review")  # set by a session or the owner: never rewritten
 TASK_ID = re.compile(r"^((?:P\d|DS|GE|VP)-\d+) ")
 
 
@@ -73,6 +76,9 @@ def plan(issue, item, closing, roadmap):
     if issue["state"] == "open":
         if status == "Done":
             out["report"].append("open, Status Done")
+        elif status in KEPT:
+            if status == "In review" and want != "In review":
+                out["report"].append("In review, no open pull request closes it")
         elif want != status:
             out["set"]["Status"] = want
     elif status != "Done":

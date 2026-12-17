@@ -52,8 +52,22 @@ class Plan(unittest.TestCase):
         p = plan(issue(milestone="Phase 4 — Design"), item("Todo"), set(), ROADMAP)
         self.assertEqual(p["set"], {"Status": "Backlog"})
 
-    def test_in_progress_is_replaced_by_the_table(self):
-        self.assertEqual(plan(issue(milestone="v1"), item("In progress"), set(), ROADMAP)["set"], {"Status": "Todo"})
+    def test_in_progress_is_kept(self):
+        for m in ("v1", None):
+            p = plan(issue(milestone=m), item("In progress"), set(), ROADMAP)
+            self.assertEqual((p["set"], p["report"]), ({}, []), m)
+
+    def test_in_progress_is_kept_when_a_pull_request_closes_it(self):
+        self.assertEqual(plan(issue(number=1), item("In progress"), {1}, ROADMAP)["set"], {})
+
+    def test_in_review_without_a_closing_pull_request_is_listed_not_changed(self):
+        p = plan(issue(milestone="v1"), item("In review"), set(), ROADMAP)
+        self.assertEqual(p["set"], {})
+        self.assertEqual(p["report"], ["In review, no open pull request closes it"])
+
+    def test_todo_moves_to_in_review_when_a_pull_request_closes_it(self):
+        self.assertEqual(plan(issue(number=1, milestone="v1"), item("Todo"), {1}, ROADMAP)["set"],
+                         {"Status": "In review"})
 
     def test_open_issue_with_done_is_listed_not_changed(self):
         p = plan(issue(milestone="v1"), item("Done"), set(), ROADMAP)
