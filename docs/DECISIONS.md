@@ -2782,3 +2782,23 @@ Rejected:
 - **Copying the phase into a project field:** D-046 kept the phase out of the fields; the roadmap ID and the Area already say it, and a field would need the Mac for every new issue.
 
 Known limits: an issue has one milestone, so the "By phase" view groups v1's checkout and launch tasks under "v1", not under Phase 6 and Phase 7. When v1 closes, its open issues (none, by then) need no move; whether its closed issues go back to their phase milestones is the owner's choice then.
+
+## D-201 · 2026-12-17 · Accepted · Claude (#78, P7-4's feasibility check; the number the coordinator assigned)
+
+**`script-src` is `'self' 'unsafe-inline'`: no hash-based script policy, no `'strict-dynamic'` and no nonce. Every other directive stays a strict allow-list (spec 10 section 4 item 5), and `/checkout` adds the payment hosts (spec 06 section 5.3).** This settles the question spec 10 left open and D-025 left to a later task.
+
+Why: the check measured it on fixture-origin builds in Chromium (`research/21-csp-script-policy.md`).
+- Every page runs 10 to 37 inline scripts of React flight data. They hold the page's data from Magento and the build ID, so their hashes differ per URL and per build: 123 distinct hashes over 13 URLs, and 2 to 5 per template new in a second build of the same commit.
+- On the five templates with a request-time part (category, product, search, cart, not-found), the resumed part's flight script changes on every request. React also adds or splits scripts by stream timing.
+- A Report-Only hash policy, with every hash from the same server minutes before, was refused on first load on all five, with or without Next.js's `experimental.sri`. SRI marks 7 or 8 external chunks per page and no inline script.
+- The fallback reported no script violation on any of the eight templates, on first load or after an in-app navigation.
+
+Rejected:
+- **Hashes in a static header:** they cannot follow per-request scripts, a new build or a revalidated shell.
+- **`experimental.sri`:** experimental, and it covers only external files, which `'self'` already allows.
+- **A header computed per response:** it would mean buffering the streamed body, giving up the shell's early bytes.
+- **Nonces:** D-025.
+
+What it gives up: an inline script injected into the shop's own HTML would run. That is guarded by the sanitiser (D-055), `dangerouslySetInnerHTML` in only two files (spec 00 rule 9) and no third-party script. Scripts from any other origin stay refused.
+
+Also measured: inline `style` attributes on every template (5 to 273 per page), so `style-src` needs `'unsafe-inline'`. Not verified: Vercel and staging, other browsers, signed-in pages, the editor; the research's section 5 lists what the staging check of P7-4's next part must look at.
