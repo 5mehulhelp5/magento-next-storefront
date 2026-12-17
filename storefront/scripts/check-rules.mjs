@@ -2469,10 +2469,11 @@ function checkPlaceholderShapes(mod) {
 // callback exclusions, the platform rewrites in vercel.ts and the firewall bypass list in spec 09,
 // no more and no fewer.
 
-const MANIFEST_FILE = /^lib\/checkout\/(payment|shipping)\/[^/]+\/manifest\.ts$/;
+const MANIFEST_FILE = /^lib\/checkout\/(payment|shipping)\/[^/]+\/manifest\.[cm]?[jt]sx?$/;
 const PREFIX_FIELD = { payment: "callbackPrefixes", shipping: "webhookPrefixes" };
 // A prefix is one or more path segments with a slash after each: matched by prefix, never exactly.
-const CALLBACK_PREFIX = /^\/(?:[A-Za-z0-9._~-]+\/)+$/;
+// A segment of dots alone is not one: the platform normalises it away.
+const CALLBACK_PREFIX = /^\/(?:(?!\.{1,2}\/)[A-Za-z0-9._~-]+\/)+$/;
 // The matcher's own exclusions (spec 02, section 5, step 1), unescaped. Every other alternative of
 // its `(?!…)` group is a callback prefix without its leading slash.
 const MATCHER_OWN_EXCLUSIONS = new Set([
@@ -2541,7 +2542,13 @@ function declaredPrefixes(files) {
           el,
           `${JSON.stringify(value)} is not a path prefix of the form /segment/…/`,
         );
-      } else if (!declared.has(value)) {
+      } else if (declared.has(value)) {
+        report(28, mod, el, `${value} is declared by ${declared.get(value)} too`);
+      } else {
+        const nested = [...declared.keys()].find((d) => d.startsWith(value) || value.startsWith(d));
+        if (nested) {
+          report(28, mod, el, `${value} and ${nested} (${declared.get(nested)}) nest`);
+        }
         declared.set(value, f);
       }
     }
@@ -2606,6 +2613,16 @@ function checkMatcher(declared) {
     const pattern = literalString(entry);
     if (pattern === null) {
       report(28, mod, entry, "a config.matcher entry is a string literal");
+      continue;
+    }
+    if (!pattern.includes("(?!")) {
+      // An entry with no exclusions runs the proxy only below its literal head (`/checkout/:path*`).
+      const head = /^[^:(*?+[\\]*/.exec(pattern)[0];
+      for (const p of [...declared.keys()].sort()) {
+        if (p.startsWith(head) || head.startsWith(p)) {
+          report(28, mod, entry, `this matcher entry has no (?!…) group and matches ${p}`);
+        }
+      }
       continue;
     }
     const found = new Set(
@@ -2697,7 +2714,8 @@ function checkBypassList(declared) {
   for (let i = begin + 1; i < end; i++) {
     if (lines[i] === "") continue;
     const m = /^- `([^`]+)`$/.exec(lines[i]);
-    if (m) found.set(m[1], i + 1);
+    if (m && found.has(m[1])) at(i + 1, `the firewall bypass list repeats ${m[1]}`);
+    else if (m) found.set(m[1], i + 1);
     else at(i + 1, "each line of the firewall bypass list is - `<prefix>`");
   }
   compareSets(

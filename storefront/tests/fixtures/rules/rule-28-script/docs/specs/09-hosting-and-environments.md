@@ -4,4 +4,5 @@
    - `/courier/webhook/`
    - `/psp/callback/`
    - `/stale/`
+   - `/psp/callback/`
    <!-- callback-prefixes:end -->
