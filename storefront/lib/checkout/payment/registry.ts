@@ -1,5 +1,5 @@
 import { offlineAdapter } from "./offline/adapter";
-import type { PaymentAdapter, PaymentAdapterManifest, PaymentMethodInput } from "./types";
+import type { PaymentAdapter, PaymentMethodInput } from "./types";
 
 // The payment adapters registered in the build (spec 06, section 5). Magento's configuration
 // decides which of their methods a store offers; a method Magento returns with no adapter here is
@@ -25,7 +25,3 @@ export function paymentAdapterFor(
 ): RegisteredPaymentAdapter | null {
   return adapters.find((a) => a.manifest.methodCodes.includes(methodCode)) ?? null;
 }
-
-export const PAYMENT_MANIFESTS: readonly PaymentAdapterManifest[] = PAYMENT_ADAPTERS.map(
-  (a) => a.manifest,
-);

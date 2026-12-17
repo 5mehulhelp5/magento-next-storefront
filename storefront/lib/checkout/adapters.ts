@@ -1,6 +1,5 @@
-import { PAYMENT_MANIFESTS } from "./payment/registry";
+import { PAYMENT_MANIFESTS, SHIPPING_MANIFESTS } from "./manifests";
 import type { CheckoutCspDirective, PaymentAdapterManifest } from "./payment/types";
-import { SHIPPING_MANIFESTS } from "./shipping/registry";
 import type { ShippingAdapterManifest } from "./shipping/types";
 
 // What the registered payment and shipping adapters declare together: the hosts `/checkout`'s

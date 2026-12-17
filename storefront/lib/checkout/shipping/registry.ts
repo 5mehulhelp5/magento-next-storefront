@@ -1,5 +1,5 @@
 import { builtinShippingAdapter } from "./builtin/adapter";
-import type { ShippingAdapter, ShippingAdapterManifest } from "./types";
+import type { ShippingAdapter } from "./types";
 
 // The shipping adapters registered in the build (spec 06, section 4.1). A carrier code Magento
 // returns with no adapter here falls back to the built-in adapter's plain rendering.
@@ -14,7 +14,3 @@ export function shippingAdapterFor(
     adapters.find((a) => a.manifest.carrierCodes.includes(carrierCode)) ?? builtinShippingAdapter
   );
 }
-
-export const SHIPPING_MANIFESTS: readonly ShippingAdapterManifest[] = SHIPPING_ADAPTERS.map(
-  (a) => a.manifest,
-);

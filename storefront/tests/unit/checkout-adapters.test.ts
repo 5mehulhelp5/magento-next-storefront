@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { callbackPrefixes, checkoutCspHosts } from "@/lib/checkout/adapters";
+import { PAYMENT_MANIFESTS, SHIPPING_MANIFESTS } from "@/lib/checkout/manifests";
 import { OFFLINE_RESULT } from "@/lib/checkout/payment/offline/adapter";
 import { PAYMENT_ADAPTERS, paymentAdapterFor } from "@/lib/checkout/payment/registry";
 import type { RegisteredPaymentAdapter } from "@/lib/checkout/payment/registry";
@@ -28,6 +29,11 @@ describe("the registries", () => {
   it("register every adapter folder, by its id", () => {
     expect(PAYMENT_ADAPTERS.map((a) => a.manifest.id).sort()).toEqual(adapterFolders("payment"));
     expect(SHIPPING_ADAPTERS.map((a) => a.manifest.id).sort()).toEqual(adapterFolders("shipping"));
+  });
+
+  it("list the same manifests as the manifests-only list build-time readers import", () => {
+    expect(PAYMENT_ADAPTERS.map((a) => a.manifest)).toEqual(PAYMENT_MANIFESTS);
+    expect(SHIPPING_ADAPTERS.map((a) => a.manifest)).toEqual(SHIPPING_MANIFESTS);
   });
 
   it("give each payment method and carrier code to one adapter", () => {
