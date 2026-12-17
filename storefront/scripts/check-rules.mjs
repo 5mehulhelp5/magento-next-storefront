@@ -2,8 +2,8 @@
 // pnpm check:rules [root] [--partial] [--json]
 //
 // The rules of spec 00 section 4 that oxlint cannot express. Source is parsed with oxc-parser;
-// regular expressions are used only on the text of string literals (rule 22), of comments (rule 24)
-// and of .env.example.
+// regular expressions are used only on the text of string literals (rules 22 and 28), of comments
+// (rule 24), of .env.example and of spec 09's firewall bypass list (rule 28).
 //
 // root       the directory to scan (default: the storefront). The failing fixtures under
 //            tests/fixtures/rules/<rule>/ are checked by passing their directory here.
@@ -2465,6 +2465,258 @@ function checkPlaceholderShapes(mod) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Rule 28: the callback prefixes the adapters declare (spec 06, section 6) are the proxy matcher's
+// callback exclusions, the platform rewrites in vercel.ts and the firewall bypass list in spec 09,
+// no more and no fewer.
+
+const MANIFEST_FILE = /^lib\/checkout\/(payment|shipping)\/[^/]+\/manifest\.ts$/;
+const PREFIX_FIELD = { payment: "callbackPrefixes", shipping: "webhookPrefixes" };
+// A prefix is one or more path segments with a slash after each: matched by prefix, never exactly.
+const CALLBACK_PREFIX = /^\/(?:[A-Za-z0-9._~-]+\/)+$/;
+// The matcher's own exclusions (spec 02, section 5, step 1), unescaped. Every other alternative of
+// its `(?!…)` group is a callback prefix without its leading slash.
+const MATCHER_OWN_EXCLUSIONS = new Set([
+  "_next/static/",
+  "_next/image",
+  ".well-known/",
+  "api/",
+  "favicon.ico$",
+  "robots.txt$",
+  "sitemap.xml$",
+  "sitemap/.*.xml$",
+  "149e9513-01fa-4fb0-aad4-566afd725d1b/",
+]);
+const BYPASS_DOCS = [
+  "docs/specs/09-hosting-and-environments.md",
+  "../docs/specs/09-hosting-and-environments.md",
+];
+const BYPASS_BEGIN = "<!-- callback-prefixes:begin -->";
+const BYPASS_END = "<!-- callback-prefixes:end -->";
+
+function exportedConst(mod, name) {
+  for (const s of mod.program.body) {
+    if (s.type !== "ExportNamedDeclaration" || s.declaration?.type !== "VariableDeclaration")
+      continue;
+    for (const d of s.declaration.declarations) {
+      if (d.id.type === "Identifier" && d.id.name === name) return unwrap(d.init);
+    }
+  }
+  return null;
+}
+
+function objectProperty(obj, name) {
+  if (obj?.type !== "ObjectExpression") return null;
+  for (const p of obj.properties) {
+    if (p.type === "Property" && propName(p.key, p.computed) === name) return p;
+  }
+  return null;
+}
+
+function declaredPrefixes(files) {
+  const declared = new Map();
+  for (const f of files) {
+    const m = MANIFEST_FILE.exec(f);
+    if (!m) continue;
+    const mod = loadModule(f);
+    const field = PREFIX_FIELD[m[1]];
+    for (const s of mod.program.body) {
+      if (s.type === "ImportDeclaration" || s.type === "ExportAllDeclaration" || s.source) {
+        report(28, mod, s, "an adapter's manifest.ts is plain data with no imports (spec 06)");
+      }
+    }
+    const prop = objectProperty(exportedConst(mod, "manifest"), field);
+    const list = unwrap(prop?.value);
+    if (list?.type !== "ArrayExpression") {
+      report(28, mod, prop, `export const manifest = { ${field}: [...] } with string literals`);
+      continue;
+    }
+    for (const el of list.elements) {
+      const value = literalString(unwrap(el));
+      if (value === null) {
+        report(28, mod, el ?? list, `each of ${field} is a string literal`);
+      } else if (!CALLBACK_PREFIX.test(value)) {
+        report(
+          28,
+          mod,
+          el,
+          `${JSON.stringify(value)} is not a path prefix of the form /segment/…/`,
+        );
+      } else if (!declared.has(value)) {
+        declared.set(value, f);
+      }
+    }
+  }
+  return declared;
+}
+
+function compareSets(declared, found, onMissing, onExtra) {
+  for (const p of [...declared.keys()].sort()) if (!found.has(p)) onMissing(p);
+  for (const p of [...found].sort()) if (!declared.has(p)) onExtra(p);
+}
+
+// The top-level alternatives of the first `(?!…)` group of a matcher pattern, unescaped.
+function lookaheadAlternatives(pattern) {
+  const start = pattern.indexOf("(?!");
+  if (start < 0) return [];
+  const out = [];
+  let depth = 0;
+  let current = "";
+  for (let i = start + 3; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") {
+      current += pattern[i + 1] ?? "";
+      i++;
+      continue;
+    }
+    if (c === "(") depth++;
+    if (c === ")") {
+      if (depth === 0) break;
+      depth--;
+    }
+    if (c === "|" && depth === 0) {
+      out.push(current);
+      current = "";
+      continue;
+    }
+    current += c;
+  }
+  out.push(current);
+  return out;
+}
+
+function checkMatcher(declared) {
+  if (!existsSync(path.join(ROOT, "proxy.ts"))) {
+    if (!PARTIAL) report(28, { rel: "proxy.ts" }, null, "proxy.ts is missing");
+    return;
+  }
+  const mod = loadModule("proxy.ts");
+  const matcher = unwrap(objectProperty(exportedConst(mod, "config"), "matcher")?.value);
+  const entries =
+    matcher?.type === "ArrayExpression" ? matcher.elements.map(unwrap) : matcher ? [matcher] : [];
+  if (entries.length === 0) {
+    report(
+      28,
+      mod,
+      null,
+      "proxy.ts exports no config.matcher to exclude the callback prefixes from",
+    );
+    return;
+  }
+  for (const entry of entries) {
+    const pattern = literalString(entry);
+    if (pattern === null) {
+      report(28, mod, entry, "a config.matcher entry is a string literal");
+      continue;
+    }
+    const found = new Set(
+      lookaheadAlternatives(pattern)
+        .filter((a) => !MATCHER_OWN_EXCLUSIONS.has(a))
+        .map((a) => `/${a}`),
+    );
+    compareSets(
+      declared,
+      found,
+      (p) => report(28, mod, entry, `the matcher does not exclude the callback prefix ${p}`),
+      (p) =>
+        report(
+          28,
+          mod,
+          entry,
+          `the matcher excludes ${p}, which no adapter declares and is not one of the proxy's own ` +
+            "exclusions (MATCHER_OWN_EXCLUSIONS in scripts/check-rules.mjs, spec 02 section 5)",
+        ),
+    );
+  }
+}
+
+// A rewrite's source as a prefix: `<prefix>:path*` or `<prefix>(.*)`.
+function rewritePrefix(source) {
+  const m = /^(.*\/)(?::path\*|\(\.\*\))$/.exec(source);
+  return m ? m[1] : null;
+}
+
+function checkRewrites(declared) {
+  if (!existsSync(path.join(ROOT, "vercel.ts"))) {
+    if (!PARTIAL) report(28, { rel: "vercel.ts" }, null, "vercel.ts is missing");
+    return;
+  }
+  const mod = loadModule("vercel.ts");
+  const config = exportedConst(mod, "config");
+  const prop = objectProperty(config, "rewrites");
+  const list = unwrap(prop?.value);
+  const found = new Set();
+  if (prop && list?.type !== "ArrayExpression") {
+    report(28, mod, prop, "config.rewrites is an array literal");
+    return;
+  }
+  for (const el of list?.elements ?? []) {
+    const item = unwrap(el);
+    const sourceNode =
+      item?.type === "CallExpression"
+        ? unwrap(item.arguments[0])
+        : unwrap(objectProperty(item, "source")?.value);
+    const source = literalString(sourceNode);
+    const prefix = source === null ? null : rewritePrefix(source);
+    if (prefix === null) {
+      report(
+        28,
+        mod,
+        el,
+        "every rewrite in vercel.ts is a callback pass-through whose literal source is " +
+          "<prefix>:path* or <prefix>(.*) (spec 09, section 4)",
+      );
+    } else {
+      found.add(prefix);
+    }
+  }
+  compareSets(
+    declared,
+    found,
+    (p) => report(28, mod, prop ?? config, `no platform rewrite forwards the callback prefix ${p}`),
+    (p) => report(28, mod, prop, `a platform rewrite forwards ${p}, which no adapter declares`),
+  );
+}
+
+function checkBypassList(declared) {
+  const rel = BYPASS_DOCS.find((r) => existsSync(path.join(ROOT, r)));
+  if (!rel) {
+    if (!PARTIAL) report(28, { rel: BYPASS_DOCS[1] }, null, "the firewall bypass list is missing");
+    return;
+  }
+  const lines = readFileSync(path.join(ROOT, rel), "utf8")
+    .split("\n")
+    .map((l) => l.trim());
+  const at = (line, message) => violations.push({ rule: 28, file: rel, line, message });
+  const begin = lines.indexOf(BYPASS_BEGIN);
+  const end = lines.indexOf(BYPASS_END);
+  if (begin < 0 || end < begin) {
+    at(1, `the firewall bypass list is not between ${BYPASS_BEGIN} and ${BYPASS_END}`);
+    return;
+  }
+  const found = new Map();
+  for (let i = begin + 1; i < end; i++) {
+    if (lines[i] === "") continue;
+    const m = /^- `([^`]+)`$/.exec(lines[i]);
+    if (m) found.set(m[1], i + 1);
+    else at(i + 1, "each line of the firewall bypass list is - `<prefix>`");
+  }
+  compareSets(
+    declared,
+    new Set(found.keys()),
+    (p) => at(begin + 1, `the firewall bypass list lacks the callback prefix ${p}`),
+    (p) => at(found.get(p), `the firewall bypass list holds ${p}, which no adapter declares`),
+  );
+}
+
+function checkCallbackPrefixes(files) {
+  if (PARTIAL && !files.some((f) => MANIFEST_FILE.test(f))) return;
+  const declared = declaredPrefixes(files);
+  checkMatcher(declared);
+  checkRewrites(declared);
+  checkBypassList(declared);
+}
+
+// ---------------------------------------------------------------------------------------------
 
 const files = listFiles();
 for (const f of files) {
@@ -2505,6 +2757,7 @@ for (const f of files) {
 checkLoadingFiles(files);
 checkEnsureStatic(files);
 checkEnvExample(files);
+checkCallbackPrefixes(files);
 
 violations.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule - b.rule);
 

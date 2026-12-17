@@ -1,0 +1,10 @@
+{
+  "tool": "script",
+  "rule": 28,
+  "files": [
+    "docs/specs/09-hosting-and-environments.md",
+    "lib/checkout/payment/broken/manifest.ts",
+    "proxy.ts",
+    "vercel.ts"
+  ]
+}

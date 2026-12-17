@@ -60,17 +60,17 @@ Route `/checkout`: one page, three steps that open in order. All state lives on 
 
 ### 4.1 Shipping adapter interface
 
-A shipping adapter adds carrier-specific behaviour on top of what Magento returns. Design, in `lib/checkout/shipping/`:
+A shipping adapter adds carrier-specific behaviour on top of what Magento returns. Each lives in `lib/checkout/shipping/<adapter id>/` (the interface in `lib/checkout/shipping/types.ts`) and is registered in `lib/checkout/shipping/registry.ts`:
 
 | Part | What it is |
 |---|---|
-| `manifest.ts` | Plain data with no imports: adapter id, the Magento carrier codes it handles, the image hosts it adds to the Content Security Policy (for example carrier logos), and the webhook path prefixes it declares (section 6). |
+| `manifest.ts` | Plain data with no imports, exported as `manifest`: `id`, the Magento carrier codes it handles (`carrierCodes`), the image hosts it adds to the Content Security Policy (`imageHosts`, for example carrier logos), and the webhook path prefixes it declares (`webhookPrefixes`, section 6). |
 | Extra method fields | An optional GraphQL fragment on `AvailableShippingMethod` for fields its companion module adds (for example a logo URL). |
 | Method label | An optional server component that renders one method (logo, delivery estimate). Default: Magento's carrier and method titles. |
 | Rate timeout | An optional timeout for `setShippingAddressesOnCart` when the carrier prices slowly (for example by geocoding the address). The delivery step shows a pending state while it runs; the checkout routes allow 60 s (spec 09, section 6). |
 | Tracking link | An optional function from a track (carrier code and number) to a tracking URL and a delivery status. Without it the order page shows the number only. |
 
-A carrier code Magento returns with no registered adapter falls back to the built-in adapter's plain rendering.
+The optional parts are fields of the adapter's object in its `adapter.ts` (`methodFields`, `MethodLabel`, `rateTimeoutMs`, `trackingLink`). A carrier code Magento returns with no registered adapter falls back to the built-in adapter's plain rendering (`shippingAdapterFor`). The built-in adapter (`builtin`) has none of the optional parts and declares no host and no prefix.
 
 ## 5. Payment
 
@@ -86,21 +86,21 @@ Which kind the global PSP's module is, is to be verified by P6-14.
 
 ### 5.1 Payment adapter interface and session rules
 
-Design, in `lib/checkout/payment/<adapter id>/`:
+Each adapter lives in `lib/checkout/payment/<adapter id>/` (the interface in `lib/checkout/payment/types.ts`) and is registered in `lib/checkout/payment/registry.ts`; `paymentAdapterFor(code)` answers null for a code no adapter handles:
 
 | Part | Runs | What it is |
 |---|---|---|
-| `manifest.ts` | build and server | Plain data with no imports: adapter id; the Magento payment method codes it handles; its kind (none, pay first, order first); the hosts it adds to the Content Security Policy on `/checkout`, per directive (`script-src`, `frame-src`, `connect-src`, `img-src`); the callback path prefixes it declares (section 6). |
+| `manifest.ts` | build and server | Plain data with no imports, exported as `manifest`: `id`; the Magento payment method codes it handles (`methodCodes`); its `kind` (`none`, `pay-first`, `order-first`); the hosts it adds to the Content Security Policy on `/checkout`, per directive (`cspHosts`: `script-src`, `frame-src`, `connect-src`, `img-src`); the callback path prefixes it declares (`callbackPrefixes`, section 6). |
 | Session step | server, `operations.ts` | Create or refresh the PSP session or token for a cart. Returns the data the client form needs (never a secret) and the amount and currency it was made for; or the payment state when a session of this cart is already paid. The storefront holds no PSP secret key: sessions are created by Magento, through the PSP module's GraphQL or a companion module. |
 | Payment state | server, `operations.ts`, optional | Ask Magento for the PSP's state of the cart's payment: `none`, `unpaid`, `paid`, `blocked`, `unknown`. Used to resume after a reload and by the state machine (section 5.2). |
-| Result schema and mapping | server, `action.ts` | A strict Zod schema for what the client form reports (rule 13 of spec 00), and a function that maps the parsed result to Magento's `PaymentMethodInput` for `setPaymentMethodOnCart`. |
+| Result schema and mapping | server, `adapter.ts` | A strict Zod schema for what the client form reports (rule 13 of spec 00), exported by name so the checkout's placement action (`lib/checkout/action.ts`, P6-7) builds its own schema from the adapters' and `check:rules` can follow it, and a function that maps the parsed result to Magento's `PaymentMethodInput` for `setPaymentMethodOnCart`. Not in an `action.ts`: every export of a `'use server'` file is a Server Action. The registry parses a result with the adapter's schema again before mapping it. |
 | After placement | server, optional | For an order-first adapter: what the client must still do after `placeOrder` (for example a challenge), and how a payment that fails after placement is handled. |
 | Payment form | client, `'use client'` | A component that mounts the PSP's form or wallet button in the PSP's own frame. Props: the session data, the method code, a disabled flag, and callbacks for a result or an error. It never imports Magento code (rule 12 of spec 00). Card data never touches storefront scripts. |
 | Test fixtures | tests | The names of the test-mode credentials in `.env.example` or Magento's test configuration, and the test cards: a success, a 3-D Secure challenge, a decline. Used by the browser tests of sections 8 and 9. |
 
 The first adapters:
 
-1. **Offline** (`checkmo`, `banktransfer`, `cashondelivery`, `purchaseorder`, `free`): no session step, no payment state, no callback, no hosts; the only client form is `purchaseorder`'s PO number input, sent as `purchase_order_number` in the payment input. Bank transfer and check instructions are shown where GraphQL exposes them (checked in P6-15).
+1. **Offline** (`offline`: `checkmo`, `banktransfer`, `cashondelivery`, `purchaseorder`, `free`): no session step, no payment state, no callback, no hosts; the only client form is `purchaseorder`'s PO number input, sent as `purchase_order_number` in the payment input (the result schema takes it, at most 32 characters after trimming; the input itself is drawn by the payment step, P6-7, after the Checkout boards). Instructions, as P6-15 read them in the committed `schema.graphql`: core GraphQL exposes the check / money order's "make payable to" and "send check to" on `storeConfig` (`check_money_order_make_check_payable_to`, `check_money_order_send_check_to`), and no bank transfer or cash on delivery instructions anywhere (`AvailablePaymentMethod` has only `code`, `title` and `is_deferred`). Showing those two would need a field of our own in `Shubo_HeadlessGraphQl`; until one is asked for, they are not shown.
 2. **Global PSP**: one adapter for the provider chosen in P6-0. Its session step, payment state, kind, hosts, callback prefixes and test cards are filled in from what P6-14 records.
 
 Session rules, for adapters that have a session step:
@@ -138,7 +138,7 @@ Rules:
 
 - **Agreements before paying:** for a pay-first adapter, acceptance is required before the payment form or wallet button is enabled, and is re-checked in the session action; for the others, before "Place order" is enabled. Whether core GraphQL validates agreement IDs at `placeOrder` is checked in P6-14; the storefront does not rely on it.
 - **Bot check:** the placement action runs the bot check before anything else (spec 05, section 3).
-- **Content Security Policy:** the site-wide static policy (spec 10, section 4) additionally allows, on `/checkout`, the union of the hosts declared by the registered payment and shipping adapters. It is built from the manifests at build time. There is no nonce (D-025).
+- **Content Security Policy:** the site-wide static policy (spec 10, section 4) additionally allows, on `/checkout`, the union of the hosts declared by the registered payment and shipping adapters. It is built from the manifests at build time (`checkoutCspHosts(directive)` in `lib/checkout/adapters.ts`: the payment adapters' hosts for the directive, and the shipping adapters' `imageHosts` for `img-src`; `callbackPrefixes()` beside it is the union of section 6). There is no nonce (D-025).
 - **Wallets and saved cards** come through the PSP, as methods of the PSP adapter, if its module supports them through GraphQL (to be verified by P6-14). Saved cards are listed and deleted through core GraphQL (`customerPaymentTokens`, `deletePaymentToken`) when the PSP module stores them in Magento's vault; saving one needs a consent checkbox, unticked by default. A wallet may need the storefront domain registered with the PSP or the wallet provider, and a domain-association file served by the storefront under `/.well-known/`; what exactly is recorded by P6-14.
 - **Branding:** whatever the PSP's terms require while its method is selected (a "processed by" note, card scheme logos) is part of the adapter's payment form.
 - **Local development:** the storefront runs on a real hostname locally (`shop.test` in `/etc/hosts`), because some PSP forms and wallets refuse `localhost` and IP addresses. PSP test mode is used everywhere, including the demo's production deployment on Vercel Hobby; live mode only for a paying shop (backlog task P7-12, D-042).
@@ -148,8 +148,8 @@ Rules:
 
 Payment and carrier callbacks are built by their Magento modules from the store's link base URL, which is the storefront domain. So:
 
-- Each adapter declares the path prefixes its callbacks use, in its `manifest.ts`. No path is hard-coded anywhere else.
-- The proxy matcher's exclusion is written as **literals** in `proxy.ts` (a Next.js `config.matcher` is read statically, and `proxy.ts` may not import the adapters: spec 00, section 3). `check:rules` compares those literals, the platform rewrite in `vercel.ts` and the firewall bypass list in `docs/` with the union of the prefixes in the adapters' manifests, and fails on any difference (task P6-15). Spec 09, section 4; spec 02, section 5.The firewall bypass rule cannot be expressed in the config file (spec 09, section 4): it is set from the same list, and updated whenever the list changes.
+- Each adapter declares the path prefixes its callbacks use, in its `manifest.ts`. No path is hard-coded anywhere else. A prefix is one or more path segments, each followed by a slash (`/psp/notify/`), and is written in the manifest as a string literal.
+- The proxy matcher's exclusion is written as **literals** in `proxy.ts` (a Next.js `config.matcher` is read statically, and `proxy.ts` may not import the adapters: spec 00, section 3). `check:rules` (rule 28 of spec 00) compares those literals, the platform rewrite in `vercel.ts` and the firewall bypass list in spec 09 section 6 with the union of the prefixes in the adapters' manifests, and fails on any difference in either direction (task P6-15). How it reads each: the matcher's callback exclusions are the alternatives of each matcher entry's `(?!…)` group other than the proxy's own exclusions of spec 02 section 5 step 1 (listed in the script as `MATCHER_OWN_EXCLUSIONS`), each a prefix without its leading slash; every entry of `rewrites` in `vercel.ts` is a pass-through whose literal source is `<prefix>:path*` or `<prefix>(.*)`, as a `routes.rewrite(...)` call or a `{ source }` object; the bypass list is the lines `` - `<prefix>` `` between the markers `callback-prefixes:begin` and `callback-prefixes:end`. The fixture `tests/fixtures/rules/rule-28-script/` shows each difference caught. Spec 09, section 4; spec 02, section 5. The firewall bypass rule cannot be expressed in the config file (spec 09, section 4): it is set from the same list, and updated whenever the list changes.
 - Match by prefix, never by exact path. A pass-through check records each provider's exact path.
 - These callers cannot add a header, so the environment they call must be publicly reachable: production, and the staging environment, which is a deployment-protection exception for this reason (spec 09, section 5).
 - The provider's signature or key check, inside its Magento module, remains the real authentication of those calls.
