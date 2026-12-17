@@ -26,7 +26,7 @@ This skill is written for a claude.ai/code cloud session. Its `gh` speaks REST a
 Rank by `WORKFLOW` section 9:
 
 1. Levels 1 and 2 first and alone: a red `main`, a failed staging deploy or check, a security finding.
-2. **While v1 is open (D-191, `docs/V1.md`), only v1's issues.** Read them from the milestone's description (`WORKFLOW` section 8, "v1's issues").
+2. **While v1 is open (D-191, `docs/V1.md`), only v1's issues.** They are the issues in the milestone "v1" (D-200; `WORKFLOW` section 8, "v1's open issues").
    - Bugs first: v1's `bug` issues, "Batch check: …" issues and review findings left open.
    - Then the rest of v1 in STATUS "Next"'s order, skipping what is blocked on the owner.
    - Levels 5 and 6 and the three-one-one share pause.
@@ -55,7 +55,7 @@ Rank by `WORKFLOW` section 9:
 
 - Answer a session that is blocked, or put the question on the owner inbox and give the session other work. Relay only what a session needs, never your own conclusions about its code.
 - A session that wants to change the root `CLAUDE.md`, `STATUS.md` or another session's area gets "no; file an issue" when the change is a real bug inside v1. Otherwise the answer is "no; write it under Later in your pull request".
-- Add a session's new real bug inside v1 to the "v1" milestone's "Bugs" line, and to `docs/V1.md` in your STATUS pull request. Take each pull request's "Later" findings into `docs/V1.md`'s later list the same way (D-191).
+- A session files its new real bug inside v1 straight into the milestone "v1"; check that it did, set the milestone yourself when it did not, and add the bug to `docs/V1.md` in your STATUS pull request. A new roadmap task the owner puts into v1 is yours to move into the milestone too (D-200). Take each pull request's "Later" findings into `docs/V1.md`'s later list the same way (D-191).
 - When a pull request opens:
   1. Check that CI runs on it: `gh api "$R/commits/<head>/check-runs?per_page=100" --jq '.check_runs[] | {name, status, conclusion}'`.
   2. Check the `review` job (D-160): green with "Reviewed" and the commit in its summary means the review ran, and what it found is the inline comments. When its summary says "Not reviewed", start a fresh background subagent with exactly: run Skill `code-review` with args `high --comment <PR>`, the repository and the branch, and no summary of the change. When it is red, fix the cause (`WORKFLOW` section 3, step 4), then `gh api -X POST $R/actions/runs/<run>/rerun-failed-jobs`.

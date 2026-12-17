@@ -4,20 +4,14 @@ Read this first in every session. Change it only when the plan changes: what is 
 
 ## Now
 
-State on 2026-12-13, with `main` at `aaf9367` (#523). Since 2026-12-12 the work runs in claude.ai/code cloud sessions under the coordinator Duet (D-164): its own record is the issue "Duet state" (#491), and everything that needs the owner is the Owner inbox (#490). Task status is in the issues and the GitHub Project "M2 Storefront"; the open pull requests are `gh api "repos/shubooff/magento-next-storefront/pulls?state=open"`. The phase-by-phase history this section held until 2026-12-10 is in git (`docs/STATUS.md` at `67e0b7c6`) and in the session log.
+State on 2026-12-17, with `main` and `staging` at `9faf316` (#621). Since 2026-12-12 the work runs in claude.ai/code cloud sessions under the coordinator Duet (D-164): its own record is the issue "Duet state" (#491), and everything that needs the owner is the Owner inbox (#490). Task status is in the issues; v1's progress is the milestone "v1" (D-200); the open pull requests are `gh api "repos/shubooff/magento-next-storefront/pulls?state=open"`. The history this section held until 2026-12-13 is in git (`docs/STATUS.md` at `aaf9367`) and in the session log.
 
 ### What exists
 
-- **Phases 0, 1 and 2 are complete:** the platform core and the catalogue. Phase 1's exit passed on staging on 2026-11-21, Phase 2's on 2026-11-22.
-- **Phase 3 — CMS is built** (P3-1 to P3-13). Its exit was met on 2026-11-24: P3-11 passed in one run and the phase was released to staging. P3-12 and P3-13, the visual-first admin (D-114), are merged. Open in the milestone: #356. The owner closes the milestone.
-- **Phase 4 — Design: every task is merged** (DS-1 to DS-12). The approved design is the target, matched by tests (D-092, spec 11), and the performance budgets win over a board (spec 11 sections 1.1 and 5.7). The phase's exit, every board in one `test:design` run, is part of the first release check (#379). Open in the milestone: #285, #299, #354, #365, #378, #397, #453; #379; and #300 and #512, which need the owner.
-- **Merged from 2026-11-27 to 2026-11-28:** the cart route under its budget and the drawer's tab order (#387), Magento's security patches locally (#388, D-125), CI after the Actions reset (#390, D-127), P5-3 Cart lifecycle (#392, D-128), the primitives check (#393, D-130), the client-only message catalogue (#394, D-129), the category block's image preload (#396, D-131), P5-4 Account pages, every account route `private, no-store` (#404, D-132), the block width, space and style options (#403, #415: D-133, D-137), the image morph only after a completed prefetch (#405, D-134), the server utilities on `graphql` and Zod (#400, D-135), P5-5 the newsletter's e-mail links (#413, D-136), P5-9 Contact page (#423, D-138, D-139), and the docs audit with its fixes (#407, #412, #416, #419, #422, #424).
-- **Merged on 2026-12-09, the P5-8 batch:** P5-8, add to cart for bundle, grouped, downloadable and virtual products, and Magento's sample files streamed through the storefront (#447: #58, #205, D-144, D-145); the demo catalogue's bundle IDs kept on a re-install (#443: #313); the editor's upload sizes and the revision-preview test (#439: #399, #402), one image preload per category page (#440: #395, D-149) and the FAQ answer a text fragment reveals (#442: #432, D-148). The batch check passed at `25dd03e6`; D-143 and D-147 were reserved and not used.
-- **Merged on 2026-12-10, the P5-10 batch:** P5-10, custom options in the cart (#455: #418, #446, D-150, D-151); a passing GraphQL fault no longer stores a route as not found (#450: #308), the browser tests that failed once wait on the page's state (#451: #355), the Hero's image box as wide as its column (#452: #414, D-155), one image preload on a product URL with a variant (#449: #444; #453 filed), and, outside the batch, Magento on GitHub Actions (#456: #454, D-156). The batch check passed at `7e39cc94` (D-152 to D-154 reserved and not used); staging was released there the same day (#460: #385, Adobe's security patches and every secret rotated).
-- **Merged on 2026-12-12, before the cloud coordinator:** the batch check's `OPS_TOKEN` (#467), the search box's shortcut cap (#468), the review gate (#469: #431, D-160), the per-commit check in a cloud session (#473: #471), the guarded paths and `docs/GUARDRAILS.md` (#474: #470, D-159), the owner-approval check (#477: #475, D-161; removed since, below), the guardrails' status and the Actions policy (#480, #482: #481, D-162), the batch check without the owner's token (#484: #476, D-163), and the cloud way of working with Duet and `/coordinate` (#488, #489: #486, D-164).
-- **Merged on 2026-12-12 and 13 by Duet in cloud sessions:** the batch check's project fields (#492: #485), the editor tests' wait before Publish (#493: #479), cross-spawn 7.0.6 to 7.1.2 (#499: #498), the Magento check of a pull request branch (#494: #487, D-169), P5-7 Wishlist (#495: #59, D-165), guarded paths no longer waiting for the owner's Approve (#506: #505, D-173), design references exported on GitHub (#500: #496, D-170), the owner-approval workflow deleted and `tools/guarded_paths.sh` (#510: #508, D-174), CI without the pnpm store cache (#502: #457, D-172), the review gate's lookup (#501: #483, #503, #507, D-171), the push jobs accepting only their own files and checking every mode (#514: #509; #518: #515), only `staging` deploying on a push (#521: #520, D-179), the wishlist boards active and the Product buy box enforced (#511: #497, D-175), the account's purchased downloads, `Shubo_Downloads` (#516: #441, D-177, D-178), `config.php`'s module order and `check:local` reporting a dirty checkout (#525: #524), and the product-price test reading the visible price (#523: #504).
-- **Batch checks and staging:** the batch check (`magento-batch.yml`) passed on `520dcaf`, `0addfc6` and `428aeff` (the last "ok (flaky only)": the product-price test, #504, since fixed by #523). It could not run on `ed79010` (#524: the runner's checkout was dirty after the Magento set-up; fixed by #525). On `ae9d16b` (run 49078828264, covering #516 and #525) it passed, "ok (flaky only)": the same price test, once, on the commit before #523's fix. Staging Magento and the `staging` branch are at `ae9d16b`, released on 2026-12-13 (`staging` pushed at 07:24 UTC; Vercel's status `success`), so the wishlist and the purchased downloads are on staging; `main` is one test-spec commit ahead (#523). Since D-179, pull requests and `main` get no Vercel deployment and `staging` builds on every push (checked on #523, #525 and both `staging` pushes since #521).
-- **Phase 5 — Cart and account:** P5-1 to P5-5 and P5-7 to P5-10 are merged, and so are the purchased downloads (#441). Open in the milestone: P5-6 (#60, the leak test), #401 (an order's cancellation) and #513 (the wishlist's filled heart is compared by no board or test).
+- **Phases 0, 1, 2 and 5 are complete,** and their milestones closed on 2026-12-17 with nothing open in them: the platform core, the catalogue, the cart and the account (P5-6, the leak test, #529; an order's cancellation, #534, D-182).
+- **Phase 3 — CMS and Phase 4 — Design are built.** What is open in their milestones (#356; #285, #299, #300, #354, #365, #378, #453, #512, #539, #578, #593) is on `docs/V1.md`'s later list. Phase 4's exit, every board in one run, is the first release check (#379), in v1.
+- **The owner's staging review of 2026-12-13, and what was built from it (2026-12-13 to 2026-12-16, #531 to #621):** the owner's standing rules (#561, D-185) and design edits prepared on a copy (#610, D-187); one text link hover (#536, #565, #596); the filters' counts (#560, D-184); cart lines that show Magento's stock errors (#558); the audit of our Magento additions (#559, for the owner to read on #551); the placeholders' new look and spec 00 rule 27, every placeholder built from the primitives (#605, #613, D-192, part of #580); the toast proposal (#581, #546 step 1); the layout shifts on first paint (#582, #586, #597, #599, #602, #608, #614); the listing-to-product picture (#598, #607); the category frame and product section in the static shell (#603, D-193) and the warm-up of every category and product (#619, D-198); the cart drawer opening with the cart's lines (#609, D-194); the sign-in redesign (#612, D-195); the home page as a marketing page (#617, #621, D-196, D-199); editing a cart line's options in place (#618, D-197); the wishlist's guest-list merge (#615, #620); and v1 itself (#604, D-191).
+- **Batch check and staging:** the batch check passed on `9faf316` (run 49933800093: 388 local-Magento tests passed, 1 skipped, no flaky test). Staging Magento and the `staging` branch are at `9faf316`. Since D-179, pull requests and `main` get no Vercel deployment and `staging` builds on every push.
 - **Frontend rules** (the owner's storefront review of 2026-11-26) are merged: the frontend lint and conventions (#352, D-115), one button system (#353), the display and overlay primitives on `cva` (#371, D-120), shared hooks (#370, D-122), the shop's forms on the form primitives (#369, D-121) and the primitives check (#393, D-130).
 - **What the storefront has:**
   - `proxy.ts` resolves Magento's URL space (D-059); the cache bridge `Shubo_NextCache` sends Magento's tags to `/api/revalidate` (D-054); the session library seals the cookies (D-048).
@@ -26,11 +20,12 @@ State on 2026-12-13, with `main` at `aaf9367` (#523). Since 2026-12-12 the work 
   - The CMS: `Shubo_Content` and `Shubo_ContentGraphQl` in Magento, "Edit visually" in the admin, and the Puck editor at `/editor/<type>/<id>` with 17 blocks, drafts, autosave, publish, revisions and a full-page preview.
   - Images go through imgproxy on the Magento host (D-056) as a server-rendered `<img>` (D-110). Magento's HTML, which remains in category and product descriptions, goes through the sanitiser (D-055).
   - Every hole's loading placeholder is drawn in its content's own layout (D-113, D-123).
-  - Not built: order cancellation (#401, Phase 5); checkout (Phase 6); production (Phase 7).
+  - Cart lines are edited in place (D-197); the home page is the overlay Hero, a brand grid and a large Banner (D-196); sign-in and registration are two pages in one account card (D-195); an order can be cancelled from its detail where the shop allows it (D-182).
+  - Not built: checkout (Phase 6) and production (Phase 7), both in v1.
 
 ### In review
 
-Only the pull request that brings this file up to date (#527, for #526). The call under "Now" lists what is open.
+Only the pull request that brings this file up to date (for #623). The call under "Now" lists what is open.
 
 ### How work runs
 
@@ -46,27 +41,27 @@ Only the pull request that brings this file up to date (#527, for #526). The cal
 
 ### Next
 
-**v1 is the finish line (D-191, `docs/V1.md`), approved by the owner on 2026-12-14. He added #547, #549 and #555 the same day.**
+**v1 is the finish line (D-191, `docs/V1.md`), approved by the owner on 2026-12-14.**
 - v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed.
-- Its 45 issues are the description of the milestone "v1".
+- Its issues are the milestone "v1" (D-200): 49 on 2026-12-17, 20 closed and 29 open.
 - Only they are worked on: no new scope, and close first.
-- Every other open issue is on `docs/V1.md`'s later list and waits. That includes what this section named before 2026-12-14 (#285, #299, #354, #356, #365, #397, #420, #445, #453, #459, #513, #519, wherever still open).
+- Every other open issue is on `docs/V1.md`'s later list and waits.
 
-The order within v1 (`docs/WORKFLOW.md` section 9):
+The order within v1 (`docs/WORKFLOW.md` section 9), as the milestone's description groups it:
 
-1. **Closing now:** #545, #577 and #552 are built or answered. The coordinator confirms each one's merge or recorded answer and closes it. #537, #544, #568, #570 and #576 were closed on 2026-12-14.
-2. **Bugs** (light lane): #562, #592, #579 and #585.
-3. **The owner-asked systems:** #546 with #583 (toasts), and #580 with #554 (skeletons). Their code follows the owner's approved design (D-185).
-4. **Waiting for the owner's answer:** #553, #584 and #551 (#550 was closed on 2026-12-14). Each is skipped until he answers.
-5. **Added by the owner:** #547 (edit a cart line's options), #549 (the home page) and #555 (the sign-in and registration redesign). Each goes into the design first, and its code follows only once he approves it (D-185).
-6. **Checkout,** in the Magento lane, in the critical path's order:
+1. **The owner's staging review:**
+   - #546, the toast system, with #583 (a refused wishlist heart): the owner answered on 2026-12-14 ("recommended", a toast for "Added to cart"). Its design edits come first, on a copy he approves (D-185, D-187), then the build.
+   - #580, the skeleton system, with #554 (the account pages' placeholder): the approved design is published (2026-12-14), and the new look and rule 27 are merged (#605, #613). The rest of #580 and #554 are open.
+   - #562 (a cart line whose product went away) and #579 (the cart page's reorder notice), light lane.
+   - #551, the audit of our Magento additions, waits for the owner to read it; nothing in `magento/` changes before he decides.
+2. **Checkout,** in the Magento lane, in the critical path's order:
    - P6-0 (#61, the owner's decisions) and P6-14 (#101) first, as soon as the test accounts exist;
    - then P6-15 (#102) and P6-3 (#64);
    - then the steps in checkout order: P6-13 (#66), P6-5 (#67), P6-6 (#68), P6-7 (#69), P6-9 (#71) and P6-12 (#74);
    - P6-16 (#223) beside the lane.
 
    From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release. P7-4's feasibility check for the script policy runs before P6-7.
-7. **Launch:**
+3. **Launch:**
    - P7-1 (#75) and P7-2 (#76) need the owner, and #161 goes with P7-1;
    - P7-3 (#77), P7-4 (#78), P7-5 (#79) and P7-7 (#81) run beside them;
    - then P7-8 (#82) and P7-9 (#83), one at a time;
@@ -137,11 +132,14 @@ The order within v1 (`docs/WORKFLOW.md` section 9):
 | Secrets beside unguarded code (#476) | The batch check's job holds **no token of the owner's**: `PROJECT_TOKEN` is no longer read, and the filed issues' project fields stay the coordinator's. The three keys that remain there are read-only or protect one cache entry, and stay in reach of `main`'s unguarded code, written down in `docs/GUARDRAILS.md`, section 4. The scripts are not made guarded paths. 2026-12-12 (D-163) |
 | Guarded paths without an Approve (#505, #508) | "it can work and approve whatever is needed so remove this approval check": a pull request that changes a guarded path merges on the five required checks with a second fresh reviewer and its own digest line; the check `owner approval` and its workflow are gone. 2026-12-12 (D-173, D-174) |
 | Vercel deployments (#520) | Previews "deploy far less often and the limit is no longer hit": only a push to `staging` deploys; `main` and the task branches build a preview on request. 2026-12-13 (D-179) |
+| v1 in its milestone (#623) | "Properly fix milestones and project in github … we defined v1 but i dont see any progres": every v1 issue is in the milestone "v1", every other issue keeps its phase's or pack's, and the project's Status follows (Todo for v1, Backlog otherwise) through `tools/project_housekeeping.py`. 2026-12-17 (D-200) |
 | The same-name check (#478) | Kept as a written-down gap for now, to be closed with a check from a GitHub App of the owner's own when he sets one up. 2026-12-12. Obsolete since D-173 and D-174: the check `owner approval` no longer exists, and #478 was closed as not planned on 2026-12-13 |
 
 ## Waiting on the owner
 
-Everything that needs the owner is in one list, the issue "Owner inbox", #490 (`docs/WORKFLOW.md`, section 10); this file keeps no copy of it. Two steps of the old table are not in #490 yet, and the coordinator adds them there: in the GitHub Project, group the "By phase" view by Milestone in the milestones' reading order (Phase 0 to Phase 7, then the "Unscheduled — …" packs), and the closed issues #27, #116, #143 and #149 that still show "In review" (D-046; the clicks are in the session log entry of 2026-11-20, "GitHub Project for the issues").
+Everything that needs the owner is in one list, the issue "Owner inbox", #490 (`docs/WORKFLOW.md`, section 10); this file keeps no copy of it. On 2026-12-17 its top line says nothing waits on him: he may look at the home page, cart line editing and the gallery (#606) on staging, and say when Duet's scheduled runs go back on. Open v1 issues labelled `needs-owner` on 2026-12-17: #61 (P6-0, the payment test accounts first), #75 (P7-1), #79 (P7-5), #379 (the release check's go-ahead), #546 (the toast design's picture) and #551 (the audit to read).
+
+The project "M2 Storefront" has not been read since the work moved to cloud sessions, which cannot reach it (no GraphQL). From the Mac, `python3 tools/project_housekeeping.py` prints its drift and `--apply` corrects it (D-200; `docs/COMMANDS.md`); what it only lists (closed issues that are not Done, such as #27, #116, #143 and #149, which showed "In review" in 2026-11) is the owner's to fix by hand. One step stays in the web interface: group the "By phase" view by Milestone in reading order ("v1", Phase 0 to Phase 7, then the "Unscheduled — …" packs).
 
 ## Known unknowns (answered by Phase 0 unless noted)
 

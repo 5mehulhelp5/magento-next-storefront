@@ -24,7 +24,7 @@ On 2026-11-22 every phase got its own number: Design became Phase 4, and Cart an
 
 ## Working rules
 
-**Status is not tracked in this file.** Each task has a GitHub issue in `shubooff/magento-next-storefront` whose title starts with the task ID; an open issue is unfinished work, a closed one is done. Phases are milestones. The issues are organised in the GitHub Project "M2 Storefront" (D-046). This file is the definition of the tasks; if a task is added or changed here, create or update its issue in the same change (D-028).
+**Status is not tracked in this file.** Each task has a GitHub issue in `shubooff/magento-next-storefront` whose title starts with the task ID; an open issue is unfinished work, a closed one is done. Phases are milestones, except that every v1 issue is in the milestone "v1" (D-200), so a phase's "Also in this milestone" line can name an issue that now sits in "v1". The issues are organised in the GitHub Project "M2 Storefront" (D-046). This file is the definition of the tasks; if a task is added or changed here, create or update its issue in the same change (D-028).
 
 - **How to work a task:** [specs/00-conventions.md](specs/00-conventions.md), section 6.
 - **Work top to bottom.** Task IDs are stable labels, not an order: several were moved after review, so the list order is what counts. New tasks get new IDs; finished tasks are never renumbered.
