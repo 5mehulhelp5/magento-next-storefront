@@ -75,8 +75,9 @@ test("on a phone the summary is a bar that opens on the lines and totals", async
   await page.setViewportSize({ width: 390, height: 844 });
   await setCartCookie(context, "e2e-board-cart");
   await page.goto("/checkout");
-  await expect(page.locator('[data-slot="checkout-summary"]')).toBeHidden();
-  const bar = page.locator('[data-slot="checkout-summary-bar"]');
+  await expect(page.locator('[data-slot="checkout-summary"]:visible')).toHaveCount(0);
+  // While the page streams, React's copy can sit hidden beside the shown one: only the shown one.
+  const bar = page.locator('[data-slot="checkout-summary-bar"]:visible');
   const trigger = bar.locator("summary");
   await expect(trigger).toContainText(
     en.checkout.summaryBar.replace("{count}", en.cart.countOther.replace("{count}", "4")),
@@ -135,7 +136,8 @@ test("a step whose action the deployment no longer knows reloads the page, which
   page,
   context,
 }) => {
-  await setCartCookie(context, CONTACT_CART);
+  // A cart no test writes an address to: the action never reaches Magento here.
+  await setCartCookie(context, "e2e-board-cart");
   await page.goto("/checkout");
   await hydrated(emailField(page));
   // What a newer deployment answers an action ID it does not know (no Skew Protection on Hobby).
