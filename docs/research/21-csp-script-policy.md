@@ -155,14 +155,16 @@ From `storefront/`, with the fixture origin on port 4010. `next start` needs the
 
 ```sh
 node tests/fixtures/server.mjs --port 4010 &
-NEXT_DIST_DIR=.next-csp-a MAGENTO_GRAPHQL_URL=http://127.0.0.1:4010/graphql HTML_IMAGE_SIZES_OFF=1 node_modules/.bin/next build
+NEXT_DIST_DIR=.next-e2e-reuse/csp-a MAGENTO_GRAPHQL_URL=http://127.0.0.1:4010/graphql HTML_IMAGE_SIZES_OFF=1 node_modules/.bin/next build
 git checkout tsconfig.json   # next build rewrites it
-NEXT_DIST_DIR=.next-csp-a next start --port 3200 &   # with the runtime variables above
+NEXT_DIST_DIR=.next-e2e-reuse/csp-a next start --port 3200 &   # with the runtime variables above
 node scripts/research/csp-probe.mjs inline --base http://localhost:3200 --out inline.json --repeat 3
 # policy.json: {"hash": "script-src 'self' 'sha256-…' …; …", "fallback": "script-src 'self' 'unsafe-inline'; …"}
 CSP_PROBE_CHROMIUM=/opt/pw-browsers/chromium \
   node scripts/research/csp-probe.mjs browse --base http://localhost:3200 --policy policy.json --out browse.json
 ```
+
+The runs above built into `.next-csp-a`, `.next-csp-a2` and `.next-csp-b`, and deleted them afterwards. A re-run builds under `.next-e2e-reuse/`, which git, oxlint and oxfmt already ignore; a build folder outside the ignore lists would be scanned by `lint`, `format:check` and `check:secrets`. Afterwards, stop both servers and `rm -rf .next-e2e-reuse/csp-*`.
 
 The raw results (`inline-*.json`, `browse-*.json`) stayed in the session's scratch folder and are not committed. The tables above are taken from them.
 
