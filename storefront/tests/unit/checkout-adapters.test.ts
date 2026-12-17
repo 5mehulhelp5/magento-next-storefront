@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import { callbackPrefixes, checkoutCspHosts } from "@/lib/checkout/adapters";
 import { OFFLINE_RESULT } from "@/lib/checkout/payment/offline/adapter";
 import { PAYMENT_ADAPTERS, paymentAdapterFor } from "@/lib/checkout/payment/registry";
+import type { RegisteredPaymentAdapter } from "@/lib/checkout/payment/registry";
 import type { PaymentAdapterManifest } from "@/lib/checkout/payment/types";
 import { SHIPPING_ADAPTERS, shippingAdapterFor } from "@/lib/checkout/shipping/registry";
-import type { ShippingAdapterManifest } from "@/lib/checkout/shipping/types";
+import type { ShippingAdapter, ShippingAdapterManifest } from "@/lib/checkout/shipping/types";
 
 // The adapter registries of spec 06, sections 4.1 and 5.1 (P6-15): the built-in adapters are
 // registered, every adapter folder is, a code belongs to one adapter, and the offline result maps to
@@ -54,6 +55,31 @@ describe("the registries", () => {
     for (const d of ["script-src", "frame-src", "connect-src", "img-src"] as const) {
       expect(checkoutCspHosts(d)).toEqual([]);
     }
+  });
+});
+
+describe("the lookups with a second adapter registered", () => {
+  const offline = PAYMENT_ADAPTERS[0];
+  const psp: RegisteredPaymentAdapter = {
+    ...offline,
+    manifest: { ...offline.manifest, id: "psp", methodCodes: ["psp_card", "psp_wallet"] },
+  };
+  const courier: ShippingAdapter = {
+    manifest: { id: "courier", carrierCodes: ["courier"], imageHosts: [], webhookPrefixes: [] },
+  };
+
+  it("find each payment method's own adapter", () => {
+    const adapters = [offline, psp];
+    expect(paymentAdapterFor("psp_wallet", adapters)?.manifest.id).toBe("psp");
+    expect(paymentAdapterFor("cashondelivery", adapters)?.manifest.id).toBe("offline");
+    expect(paymentAdapterFor("other", adapters)).toBeNull();
+  });
+
+  it("find a carrier's own adapter, and fall back to the built-in one", () => {
+    const adapters = [...SHIPPING_ADAPTERS, courier];
+    expect(shippingAdapterFor("courier", adapters)).toBe(courier);
+    expect(shippingAdapterFor("flatrate", adapters).manifest.id).toBe("builtin");
+    expect(shippingAdapterFor("other", adapters).manifest.id).toBe("builtin");
   });
 });
 
@@ -108,6 +134,13 @@ describe("the offline adapter's result", () => {
     expect(
       offline?.toPaymentInput({ code: "purchaseorder", purchaseOrderNumber: " PO-17 " }),
     ).toEqual({ code: "purchaseorder", purchase_order_number: "PO-17" });
+  });
+
+  it("takes a PO number of up to 32 characters", () => {
+    const longest = "P".repeat(32);
+    expect(
+      offline?.toPaymentInput({ code: "purchaseorder", purchaseOrderNumber: longest }),
+    ).toEqual({ code: "purchaseorder", purchase_order_number: longest });
   });
 
   it("is strict: no unknown code, no extra field, a PO number only for purchaseorder", () => {

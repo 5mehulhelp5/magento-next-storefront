@@ -4,6 +4,7 @@
   "files": [
     "docs/specs/09-hosting-and-environments.md",
     "lib/checkout/payment/broken/manifest.ts",
+    "lib/checkout/payment/reserved/manifest.ts",
     "lib/checkout/shipping/dupe/manifest.mts",
     "proxy.ts",
     "vercel.ts"

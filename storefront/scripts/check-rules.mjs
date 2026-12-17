@@ -2513,13 +2513,121 @@ function objectProperty(obj, name) {
   return null;
 }
 
+// The first path segments the storefront serves itself, which no callback prefix may take: the
+// folders of its routes, the proxy's own paths (PROXY_OWN_PATHS),
+// the matcher's own exclusions and the store codes.
+const PROXY_OWN_PATHS = [
+  "CODE_OWNED",
+  "INTERNAL_PREFIXES",
+  "EMAIL_LINK_PREFIXES",
+  "DESIGN_PREVIEW_PATH",
+];
+
+function firstSegment(p) {
+  return p.replace(/^\//, "").split("/")[0];
+}
+
+function routeFolders(rel, out) {
+  const abs = path.join(ROOT, rel);
+  if (!existsSync(abs)) return;
+  for (const entry of readdirSync(abs, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (/^[[(]/.test(entry.name)) routeFolders(path.join(rel, entry.name), out);
+    else out.add(entry.name);
+  }
+}
+
+function constStrings(rel, names) {
+  const out = [];
+  if (!existsSync(path.join(ROOT, rel))) return out;
+  const mod = loadModule(rel);
+  for (const s of mod.program.body) {
+    const decl = s.type === "ExportNamedDeclaration" ? s.declaration : s;
+    if (decl?.type !== "VariableDeclaration") continue;
+    for (const d of decl.declarations) {
+      if (d.id.type !== "Identifier" || !names.includes(d.id.name)) continue;
+      walk(d.init, (node) => {
+        const value = literalString(node);
+        if (value !== null) out.push(value);
+      });
+    }
+  }
+  return out;
+}
+
+function ownFirstSegments() {
+  const own = new Set();
+  routeFolders("app", own);
+  for (const p of constStrings("proxy.ts", PROXY_OWN_PATHS)) own.add(firstSegment(p));
+  for (const e of MATCHER_OWN_EXCLUSIONS) own.add(firstSegment(e).replace(/\$$/, ""));
+  for (const c of constStrings("lib/store/request.ts", ["DEFAULT_STORE_CODE", "storeCodes"])) {
+    own.add(c);
+  }
+  return own;
+}
+
+// A host an adapter adds to /checkout's policy: an https origin, with no wildcard, path or keyword.
+const CSP_ORIGIN = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?$/;
+const CSP_DIRECTIVES = new Set(["script-src", "frame-src", "connect-src", "img-src"]);
+
+function checkHostList(mod, node, label) {
+  const list = unwrap(node);
+  if (list?.type !== "ArrayExpression") {
+    report(28, mod, node, `${label} is an array of string literals`);
+    return;
+  }
+  for (const el of list.elements) {
+    const value = literalString(unwrap(el));
+    if (value === null || !CSP_ORIGIN.test(value)) {
+      report(
+        28,
+        mod,
+        el ?? list,
+        `${label}: ${value === null ? "not a string literal" : JSON.stringify(value)} is not an ` +
+          "https://host origin (no wildcard, scheme alone, path, keyword or separator)",
+      );
+    }
+  }
+}
+
+function checkManifestHosts(mod, kind) {
+  const manifest = exportedConst(mod, "manifest");
+  if (kind === "shipping") {
+    const prop = objectProperty(manifest, "imageHosts");
+    if (prop) checkHostList(mod, prop.value, "imageHosts");
+    else report(28, mod, manifest, "a shipping manifest declares imageHosts");
+    return;
+  }
+  const prop = objectProperty(manifest, "cspHosts");
+  const hosts = unwrap(prop?.value);
+  if (hosts?.type !== "ObjectExpression") {
+    report(28, mod, prop ?? manifest, "a payment manifest declares cspHosts as an object literal");
+    return;
+  }
+  for (const p of hosts.properties) {
+    const directive = p.type === "Property" ? propName(p.key, p.computed) : null;
+    if (!CSP_DIRECTIVES.has(directive)) {
+      report(
+        28,
+        mod,
+        p,
+        `cspHosts names ${directive ?? "a computed key"}, not one of ${[...CSP_DIRECTIVES].join(", ")}`,
+      );
+    } else {
+      checkHostList(mod, p.value, `cspHosts["${directive}"]`);
+    }
+  }
+}
+
 function declaredPrefixes(files) {
   const declared = new Map();
+  const own = ownFirstSegments();
   for (const f of files) {
     const m = MANIFEST_FILE.exec(f);
     if (!m) continue;
     const mod = loadModule(f);
     const field = PREFIX_FIELD[m[1]];
+    checkManifestHosts(mod, m[1]);
     for (const s of mod.program.body) {
       if (s.type === "ImportDeclaration" || s.type === "ExportAllDeclaration" || s.source) {
         report(28, mod, s, "an adapter's manifest.ts is plain data with no imports (spec 06)");
@@ -2541,6 +2649,13 @@ function declaredPrefixes(files) {
           mod,
           el,
           `${JSON.stringify(value)} is not a path prefix of the form /segment/…/`,
+        );
+      } else if (own.has(firstSegment(value))) {
+        report(
+          28,
+          mod,
+          el,
+          `${value} starts with /${firstSegment(value)}/, a path the storefront serves itself`,
         );
       } else if (declared.has(value)) {
         report(28, mod, el, `${value} is declared by ${declared.get(value)} too`);
@@ -2652,6 +2767,18 @@ function rewritePrefix(source) {
   return m ? m[1] : null;
 }
 
+// The literal end of a rewrite's destination: a string, or a template's last part. Anything else
+// (a call) is not read, and its path is a review item with its origin.
+function destinationTail(node) {
+  const literal = literalString(node);
+  if (literal !== null) return literal;
+  if (node?.type === "TemplateLiteral") {
+    const last = node.quasis.at(-1).value;
+    return last.cooked ?? last.raw;
+  }
+  return null;
+}
+
 function checkRewrites(declared) {
   if (!existsSync(path.join(ROOT, "vercel.ts"))) {
     if (!PARTIAL) report(28, { rel: "vercel.ts" }, null, "vercel.ts is missing");
@@ -2672,8 +2799,27 @@ function checkRewrites(declared) {
       item?.type === "CallExpression"
         ? unwrap(item.arguments[0])
         : unwrap(objectProperty(item, "source")?.value);
+    const destinationNode =
+      item?.type === "CallExpression"
+        ? unwrap(item.arguments[1])
+        : unwrap(objectProperty(item, "destination")?.value);
     const source = literalString(sourceNode);
     const prefix = source === null ? null : rewritePrefix(source);
+    const tail = destinationTail(destinationNode);
+    if (
+      prefix !== null &&
+      tail !== null &&
+      !tail.endsWith(`${prefix}$1`) &&
+      !tail.endsWith(`${prefix}:path*`)
+    ) {
+      report(
+        28,
+        mod,
+        el,
+        `the rewrite of ${prefix} does not end in ${prefix}$1 or ${prefix}:path*: a pass-through ` +
+          "keeps the path (its origin is a review item)",
+      );
+    }
     if (prefix === null) {
       report(
         28,

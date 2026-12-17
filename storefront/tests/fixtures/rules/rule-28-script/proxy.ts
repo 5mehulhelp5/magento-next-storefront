@@ -1,5 +1,8 @@
+// The proxy's own paths: no callback prefix may start with one.
+const CODE_OWNED = new Set(["checkout"]);
+
 export function proxy() {
-  return undefined;
+  return CODE_OWNED;
 }
 
 // Excludes /psp/callback/ and an undeclared /stale/, but not /courier/webhook/.
