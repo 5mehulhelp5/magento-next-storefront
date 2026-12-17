@@ -355,6 +355,7 @@ export function routeEntries(graph, route, page) {
 export const MAIN_BOARDS = {
   home: "Main.dc.html",
   cart: "CartPage-filled.dc.html",
+  checkout: "Checkout.dc.html",
   account: "SignIn.dc.html",
   category: "Category.dc.html",
   product: "Product.dc.html",
