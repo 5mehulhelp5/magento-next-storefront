@@ -160,7 +160,7 @@ test("a step whose action the deployment no longer knows reloads the page, which
   await expect(emailField(page)).toHaveValue("");
 });
 
-test("a cart Magento no longer has shows the empty cart, and its cookie is cleared", async ({
+test("a cart Magento no longer has goes to the cart, which shows it empty and clears the cookie", async ({
   page,
   context,
 }) => {
@@ -172,17 +172,26 @@ test("a cart Magento no longer has shows the empty cart, and its cookie is clear
     },
   ];
   await injectErrors("CheckoutCart", { cartId }, gone);
-  // The repair's own check that the cart is gone (`repairCart`), before it clears the cookie.
-  await injectErrors("CartQuantity", { cartId }, gone);
+  // The cart page's reads of it (its hole and the provider's summary) and the repair's check.
+  await injectErrors("Cart", { cartId }, gone, 5);
+  await injectErrors("CartQuantity", { cartId }, gone, 5);
   await setCartCookie(context, cartId);
   await page.goto("/checkout");
+  await expect(page).toHaveURL(/\/cart$/);
   await expect(page.locator('[data-slot="cart-empty"]:visible')).toContainText(en.cart.empty);
-  await expect(steps(page)).toHaveCount(0);
   await expect
     .poll(async () => (await context.cookies()).some((cookie) => cookie.name === "sf_cart"))
     .toBe(false);
-  await page.goto("/checkout");
-  await expect(page).toHaveURL(/\/cart$/);
+});
+
+test("the checkout with a cart is private and never stored", async ({ context }) => {
+  await setCartCookie(context, "e2e-board-cart");
+  const response = await context.request.get("/checkout", { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  const cache = response.headers()["cache-control"] ?? "";
+  expect(cache).toMatch(/(^|, )private(,|$)/);
+  expect(cache).toMatch(/(^|, )no-store(,|$)/);
+  expect(cache).not.toMatch(/public|s-maxage/);
 });
 
 test("the sign-in offer opens the form in the step; a wrong password shows under it", async ({
@@ -198,6 +207,9 @@ test("the sign-in offer opens the form in the step; a wrong password shows under
   await link.click();
   const form = page.locator('[data-slot="checkout-sign-in"]');
   await expect(form.getByRole("textbox", { name: en.checkout.email })).toBeFocused();
+  // The card stands in for the offer and the guest's form: one e-mail field, one submit.
+  await expect(offer).toHaveCount(0);
+  await expect(page.locator('[data-slot="checkout-contact"]')).toHaveCount(0);
 
   const email = "e2e-customer-1@example.com";
   const password = "not-the-password";
@@ -215,6 +227,8 @@ test("the sign-in offer opens the form in the step; a wrong password shows under
   await form.getByRole("button", { name: en.checkout.continueAsGuest }).click();
   await expect(form).toHaveCount(0);
   await expect(offer).toBeVisible();
+  await expect(link).toBeFocused();
+  await expect(page.locator('[data-slot="checkout-contact"]')).toBeVisible();
   await expect(page).toHaveURL(/\/checkout$/);
 });
 

@@ -16,7 +16,6 @@ const CHECKOUT_DOCUMENT = graphql(`
     cart(cart_id: $cartId) {
       ...CartFields
       email
-      is_virtual
       shipping_addresses {
         selected_shipping_method {
           amount {
@@ -54,7 +53,6 @@ export async function fetchCheckoutCart(
   return {
     cart: toCart(cart),
     email: cart.email || null,
-    virtual: cart.is_virtual,
     shipping: method?.amount.value ?? null,
   };
 }

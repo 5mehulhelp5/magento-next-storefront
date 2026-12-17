@@ -2051,7 +2051,7 @@ export type CheckoutCartQueryVariables = Exact<{
 }>;
 
 
-export type CheckoutCartQuery = { cart: { email: string | null, is_virtual: boolean, total_quantity: number, shipping_addresses: Array<{ selected_shipping_method: { amount: { value: number | null } } | null } | null>, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
+export type CheckoutCartQuery = { cart: { email: string | null, total_quantity: number, shipping_addresses: Array<{ selected_shipping_method: { amount: { value: number | null } } | null } | null>, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
         | { uid: string, quantity: number, bundle_options: Array<{ uid: string, label: string, values: Array<{ uid: string, label: string, quantity: number } | null> } | null>, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -5880,7 +5880,6 @@ export const CheckoutCartDocument = new TypedDocumentString(`
   cart(cart_id: $cartId) {
     ...CartFields
     email
-    is_virtual
     shipping_addresses {
       selected_shipping_method {
         amount {

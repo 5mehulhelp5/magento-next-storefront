@@ -12,7 +12,8 @@ import { signIn } from "@/lib/customer/action";
 const NO_ANSWER = { ok: false, reason: "unavailable" } as const;
 
 /**
- * Sign-in inside the contact step ("Checkout · step 1 states", sign in from checkout): the account's
+ * Sign-in inside the contact step, as its own card ("Checkout · step 1 states", sign in from
+ * checkout) in place of the offer and the guest's form: the account's
  * sign-in action with `next` set to the checkout, so a success merges the guest cart into the
  * customer's (spec 05 section 4.3) and loads the checkout again on that quote (spec 00 rule 18). A
  * wrong address or password shows under the password, as the board draws it. "Continue as a guest"
@@ -60,7 +61,12 @@ export default function CheckoutSignIn({
   });
   const error = formError?.message;
   return (
-    <form data-slot="checkout-sign-in" className="flex flex-col gap-3" action={submit} noValidate>
+    <form
+      data-slot="checkout-sign-in"
+      className="flex flex-col gap-3 border bg-card p-4"
+      action={submit}
+      noValidate
+    >
       <div ref={first}>
         <TextField
           control={form.control}

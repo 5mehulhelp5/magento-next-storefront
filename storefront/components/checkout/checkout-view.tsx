@@ -134,8 +134,9 @@ export function CheckoutView({
             {/* A customer's quote carries the account's address; the saved addresses are P6-5's. */}
             {!signedIn && (
               <div className="flex flex-col gap-5 p-5">
-                <SignInOffer botCheck={botCheck} />
-                <ContactForm email={quote.email} />
+                <SignInOffer botCheck={botCheck}>
+                  <ContactForm email={quote.email} />
+                </SignInOffer>
               </div>
             )}
           </li>

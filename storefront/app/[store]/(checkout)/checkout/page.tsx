@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { CheckoutFallback, CheckoutView } from "@/components/checkout/checkout-view";
-import { EmptyCart } from "@/components/cart/empty-cart";
-import { CartRepair } from "@/components/checkout/cart-repair";
 import { Hole } from "@/components/shell/hole";
 import { readCheckout } from "@/lib/checkout/read";
 import { env } from "@/lib/config/env";
@@ -16,8 +15,8 @@ import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 // The checkout (spec 06 section 2): its heading is the static shell, and the steps and summary are a
 // request-time hole that reads the cookie's quote from Magento, never cached or tagged (spec 00
 // rules 1 and 3). Every step's state lives on the quote, so a reload continues where the shopper
-// was. The proxy sends a visitor without a cart cookie to /cart; a cart that turns out empty or gone
-// shows the empty cart in place of the steps.
+// was. The proxy sends a visitor without a cart cookie to /cart, and so does the page for a cart that
+// turns out empty or gone.
 
 /** The checkout is private: `noindex`, no canonical URL. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,14 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function CheckoutContents({ store, t }: { store: StoreContext; t: Translate }) {
   const [state, locale] = await Promise.all([readCheckout(store), storeLocale(store)]);
-  if (state.kind === "empty") {
-    return (
-      <>
-        {state.repair && <CartRepair />}
-        <EmptyCart store={store} />
-      </>
-    );
-  }
+  // The cart page draws the empty cart (the Cart boards) and its provider repairs a cookie that
+  // names no usable cart (spec 05 section 4.3).
+  if (state.kind === "empty") redirect("/cart");
   return (
     <CheckoutView
       quote={state.quote}

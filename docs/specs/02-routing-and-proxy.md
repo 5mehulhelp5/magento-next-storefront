@@ -20,7 +20,7 @@ The pattern for a "request-time" page is therefore always the same: the page and
 
 Consequences:
 
-- A check that needs a real status code or redirect before any HTML is sent (account requires a session cookie, the editor requires its cookie, checkout requires a cart cookie) is done in the proxy by cookie **presence** (section 5, step 6). The page then verifies the cookie's contents inside its hole and renders the appropriate state.
+- A check that needs a real status code or redirect before any HTML is sent (account requires a session cookie, the editor requires its cookie, checkout requires a cart cookie) is done in the proxy by cookie **presence** (section 5, step 6). The page then verifies the cookie's contents inside its hole and renders the appropriate state. A Server Action posted to such a page goes through without the cookie (the editor's and the checkout's): the action reads the cookie itself and answers that it is missing, where a redirect would reach the form as an unknown failure.
 - There is no per-request nonce anywhere, because a nonce cannot be stamped into a prerendered shell. The Content Security Policy is a static header (spec 10, section 4).
 
 ## 3. Public URLs
@@ -195,6 +195,6 @@ Checks 1–5 can be run with `curl` against `next build && next start` and local
 7. A POST to a path under a declared callback prefix (the payment provider's) is not redirected and does not run the proxy.
 8. With Magento stopped for longer than ten minutes, a previously visited product URL still resolves and renders from cache; an unvisited one returns 503 with `Retry-After`.
 9. `/customer/account/createPassword?token=x` reaches its route without a case or slash redirect.
-10. `/account/orders` without a session cookie returns 302 to `/sign-in?next=%2Faccount%2Forders`; `/checkout` without a cart cookie returns 302 to `/cart`; `/editor/cms-page/1` without the editor cookie returns 404.
+10. `/account/orders` without a session cookie returns 302 to `/sign-in?next=%2Faccount%2Forders`; `/checkout` without a cart cookie returns 302 to `/cart` (a Server Action posted to it is let through); `/editor/cms-page/1` without the editor cookie returns 404.
 11. A custom-rewrite loop (`e2e-loop-a` ↔ `e2e-loop-b`) returns 404 within seconds; a custom 301 to a path without an entity (`e2e-to-nowhere`) returns 301 to that path, which returns 404; a redirect-type-0 rewrite to such a path (`e2e-alias-nowhere`) returns 404.
 12. One public URL per page (#110): `/catalog/product/view/id/<id>` and the type-0 alias `e2e-alias-simple` return 301 to `/e2e-simple`; `/home` returns 301 to `/`; `/no-route` returns 404.

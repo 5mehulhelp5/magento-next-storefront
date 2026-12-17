@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CircleCheckIcon } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -42,7 +43,14 @@ async function OrderNumber({
   await connection();
   const { number } = await params;
   if (number === PLACEHOLDER_PARAM || !ORDER_NUMBER.test(number)) return null;
-  return <p className="m-0">{t("checkout.confirmationNumber", { number })}</p>;
+  const [before, after] = t("checkout.confirmationNumber", { number: "\u0000" }).split("\u0000");
+  return (
+    <p className="m-0 text-base">
+      {before}
+      <span className="figure font-medium">{number}</span>
+      {after}
+    </p>
+  );
 }
 
 export default async function ConfirmationPage({
@@ -52,14 +60,21 @@ export default async function ConfirmationPage({
   return (
     <main
       data-template="confirmation"
-      className="mx-auto flex w-full max-w-360 flex-col gap-4 px-4 pt-8 pb-16 md:px-8"
+      className="mx-auto flex w-full max-w-240 flex-col gap-8 px-4 pt-10 pb-16 md:px-8"
     >
-      <h1 className="heading text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]">
-        {t("checkout.confirmationTitle")}
-      </h1>
-      <Suspense fallback={null}>
-        <OrderNumber params={params} t={t} />
-      </Suspense>
+      {/* The Confirmation boards' header, as far as the stub knows: no name or address yet. */}
+      <header className="flex flex-col gap-3">
+        <span className="inline-flex items-center gap-2 font-medium text-success">
+          <CircleCheckIcon aria-hidden="true" className="size-5" />
+          {t("checkout.confirmationPlaced")}
+        </span>
+        <h1 className="heading text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]">
+          {t("checkout.confirmationTitle")}
+        </h1>
+        <Suspense fallback={null}>
+          <OrderNumber params={params} t={t} />
+        </Suspense>
+      </header>
     </main>
   );
 }

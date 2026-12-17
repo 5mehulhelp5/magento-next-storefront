@@ -256,7 +256,8 @@ export const en = {
     summaryBar: "Order summary · {count}",
     quantity: "Qty {count}",
     shippingLater: "After the address",
-    confirmationTitle: "Thank you for your order",
+    confirmationPlaced: "Order placed",
+    confirmationTitle: "Thank you.",
     confirmationNumber: "Your order number is {number}.",
   },
   account: {

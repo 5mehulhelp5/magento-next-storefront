@@ -124,8 +124,9 @@ export function SummaryTotals({
       <dd className="figure m-0 text-right">
         <Amount value={cart.subtotal} money={money} />
       </dd>
-      {cart.discounts.map((discount) => (
-        <DiscountRow key={discount.label} label={discount.label} t={t}>
+      {cart.discounts.map((discount, index) => (
+        // Two of Magento's discounts can share a label.
+        <DiscountRow key={`${index}:${discount.label}`} label={discount.label} t={t}>
           {t("cart.discountAmount", { amount: formatMoney(discount.amount, money) })}
         </DiscountRow>
       ))}
