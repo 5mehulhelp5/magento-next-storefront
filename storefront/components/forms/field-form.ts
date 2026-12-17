@@ -10,11 +10,14 @@ import { useRef, useState, useTransition } from "react";
 
 export function useFieldForm({
   validate,
+  initial = "",
 }: {
   /** The field's rule: true when it passes, else its message. */
   validate: (value: string) => true | string;
+  /** The value the field starts with (what Magento already holds, such as a quote's address). */
+  initial?: string;
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
