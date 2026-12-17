@@ -53,6 +53,7 @@ export const specimen = {
     tabs: "Product information",
     loading: "Loading",
     toast: "Show a toast",
+    toastRegion: "Notifications",
     toastTitle: "Added to cart",
     toastBody: "Linen shirt, size M",
     open: "Open",
