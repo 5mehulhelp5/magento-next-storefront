@@ -24,7 +24,7 @@ Every issue is in the user-owned GitHub Project **M2 Storefront**, <https://gith
 - Opening its pull request: set it to **In review**. **Done** is set by the project's workflows when the issue closes or the pull request merges; never set Done by hand, because the project's auto-close workflow then closes the issue.
 - A new bug or gap (while v1 is open, only a real bug inside v1, and anything else goes under "Later" in the pull request and the log entry; `docs/V1.md`, D-191; a security problem, or a broken `main` or staging, is always filed and told to the coordinator at once, whatever v1 says): open the issue (the `bug` label only for something that is wrong; the milestone "v1" for a real bug inside v1, otherwise its phase's or pack's milestone if it belongs to one), then add it with Kind **Bug** (or **Task** for a follow-up check), its Area, and Status **Todo** if it is in the milestone "v1", otherwise **Backlog** (D-200).
 - New roadmap tasks: `tools/sync_roadmap_issues.py` adds them with their fields, in their phase's milestone. One the owner puts into v1 is moved into the milestone "v1" by the coordinator (D-200).
-- Drift between the issues and the project: `python3 tools/project_housekeeping.py` lists it, and `--apply` corrects it (`docs/COMMANDS.md`; the owner's Mac, since it needs the `project` scope).
+- Drift between the issues and the project: `python3 tools/project_housekeeping.py` lists it, and with `--apply` corrects it. The owner runs it, on his Mac, since it needs the `project` scope; it is no session's step (`docs/COMMANDS.md`).
 
 ## Rules that are never broken
 

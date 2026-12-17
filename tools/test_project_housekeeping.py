@@ -3,9 +3,12 @@
 
 Run:  python3 -m unittest discover -s tools -p 'test_*.py'
 """
-import os, sys, unittest
+import io, os, sys, unittest
+from contextlib import redirect_stdout
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project_housekeeping  # noqa: E402
 from project_housekeeping import plan, told_fields, wanted_status  # noqa: E402
 from sync_roadmap_issues import tasks  # noqa: E402
 
@@ -108,6 +111,52 @@ class Plan(unittest.TestCase):
         p = plan(issue(milestone="v1"), item("Todo", kind=None, area=()), set(), ROADMAP)
         self.assertEqual(p["set"], {})
         self.assertEqual(p["report"], ["Kind empty, not told", "Area empty, not told"])
+
+
+class Main(unittest.TestCase):
+    """main() with the GitHub reads stubbed: only --apply may reach the one writing call, add_to_project."""
+
+    ISSUES = [issue(1, milestone="v1"), issue(2, title="P6-5 Address form", milestone="v1"),
+              issue(3, state="closed")]
+
+    def run_main(self, argv):
+        h = project_housekeeping
+        add = mock.Mock(return_value=True)
+        with mock.patch.multiple(h, project=mock.Mock(return_value=("P", {})),
+                                 project_items=mock.Mock(return_value={1: item("Backlog")}),
+                                 closing_issues=mock.Mock(return_value=set()),
+                                 repo_issues=mock.Mock(return_value=list(self.ISSUES)),
+                                 tasks=mock.Mock(return_value=[{"id": "P6-5", "kind": "Task", "area": ["Storefront"],
+                                                                "title": "P6-5 Address form"}]),
+                                 add_to_project=add, gh=mock.Mock(side_effect=AssertionError("gh called")),
+                                 gql=mock.Mock(side_effect=AssertionError("gql called"))):
+            out = io.StringIO()
+            with redirect_stdout(out), self.assertRaises(SystemExit) as stop:
+                h.main(argv)
+        return add, stop.exception.code, out.getvalue()
+
+    def test_dry_run_writes_nothing(self):
+        add, code, out = self.run_main([])
+        add.assert_not_called()
+        self.assertEqual(code, 0)
+        self.assertIn("#1: Status=Todo", out)
+        self.assertIn("#2: add; Status=Todo, Kind=Task, Area=Storefront", out)
+        self.assertIn("#3 (closed): closed, not in the project", out)
+
+    def test_unknown_flag_stops_before_any_call(self):
+        for argv in (["--aply"], ["--apply", "--force"], ["apply"]):
+            with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", io.StringIO()):
+                add, code, _ = self.run_main(argv)
+            add.assert_not_called()
+            self.assertEqual(code, 2, argv)
+
+    def test_apply_writes_only_the_planned_changes(self):
+        add, code, _ = self.run_main(["--apply"])
+        self.assertEqual(code, 0)
+        self.assertEqual([c.args[1:] for c in add.call_args_list], [
+            ("https://github.com/shubooff/magento-next-storefront/issues/1", {"Status": "Todo"}),
+            ("https://github.com/shubooff/magento-next-storefront/issues/2",
+             {"Status": "Todo", "Kind": "Task", "Area": ["Storefront"]})])
 
 
 class ToldFields(unittest.TestCase):

@@ -28,7 +28,7 @@ Usage:  python3 tools/project_housekeeping.py            # dry run: print the pl
         python3 tools/project_housekeeping.py --apply    # make the changes
 Tests:  python3 -m unittest discover -s tools -p 'test_*.py'
 """
-import json, os, re, sys
+import argparse, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sync_roadmap_issues import (PROJECT_NUMBER, PROJECT_OWNER, REPO, add_to_project, gh, gql,  # noqa: E402
@@ -190,8 +190,10 @@ def show(value):
     return "/".join(value) if isinstance(value, list) else value
 
 
-def main():
-    apply = "--apply" in sys.argv
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="The project against the issues: a dry run unless --apply.")
+    parser.add_argument("--apply", action="store_true", help="make the changes (default: only print them)")
+    apply = parser.parse_args(argv).apply  # an unknown or misspelt flag stops here, before any call
     proj = project()
     items = project_items() if proj else None
     closing = closing_issues()
