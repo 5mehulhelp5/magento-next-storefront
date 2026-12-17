@@ -23,11 +23,13 @@ import type { Translate } from "@/lib/i18n/messages";
 
 type StepState = "active" | "done" | "todo";
 
-/** The step's number in its 24 px circle: ink while active, outlined while still to come. */
+/**
+ * The step's number in its 24 px circle: ink while active, outlined while still to come. Read with
+ * its step ("2 Delivery"), as the boards name each step.
+ */
 function StepMark({ state, children }: { state: StepState; children: ReactNode }) {
   return (
     <span
-      aria-hidden="true"
       className={cn(
         "figure inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs",
         state === "active" && "bg-foreground text-background",
@@ -69,7 +71,11 @@ function SummaryBar({
 }) {
   const { cart } = quote;
   return (
-    <Disclosure data-slot="checkout-summary-bar" className="border bg-card md:hidden">
+    <Disclosure
+      data-slot="checkout-summary-bar"
+      closed="hidden"
+      className="border bg-card md:hidden"
+    >
       <DisclosureTrigger className="flex items-center gap-2 px-3.5 py-3 font-medium">
         <ShoppingBagIcon aria-hidden="true" className="size-4 shrink-0" />
         <span>{t("checkout.summaryBar", { count: itemCount(t, cart.quantity) })}</span>

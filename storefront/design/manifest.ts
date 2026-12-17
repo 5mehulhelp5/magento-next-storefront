@@ -3229,7 +3229,7 @@ const CHECKOUT_LOW_STOCK =
 /** The order summary's lines: the board cart's, the third the fixtures' low-stock product. */
 const CHECKOUT_LINES: Pick<Region, "mask" | "waived" | "extra"> = {
   mask: {
-    board: [".wf-img", "ul > li > div:nth-child(2)"],
+    board: [".wf-img", "li > div:nth-child(2)"],
     page: ['[data-slot="checkout-line-image"]', '[data-slot="checkout-line-details"]'],
     reason: `DS-4's placeholders; ${CHECKOUT_LOW_STOCK}`,
   },
@@ -3257,8 +3257,9 @@ function checkoutEmail(phone: boolean): Pick<Region, "mask" | "waived" | "pairs"
     },
     pairs: namedFields(["Email"]),
     ...(phone && {
+      // The masked field is a slot on both sides.
       waived: ["fontSize", "lineHeight", "paddingTop", "paddingBottom"].map((property) => ({
-        element: "textbox",
+        element: "slot",
         property,
         reason: "16 px with a 24 px line on phones, its padding 5 px so the box stays 36 px",
         decision: "Owner: form fields are 16 px on phones, where iOS zooms in on focus below 16 px",
