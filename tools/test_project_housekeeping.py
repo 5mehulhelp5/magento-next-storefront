@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from project_housekeeping import plan, told_fields, wanted_status  # noqa: E402
 from sync_roadmap_issues import tasks  # noqa: E402
 
-ROADMAP = {"P6-5": {"kind": "Task", "area": ["Storefront"]},
-           "P6-14": {"kind": "Proof", "area": ["Magento", "Storefront"]}}
+ROADMAP = {"P6-5": {"kind": "Task", "area": ["Storefront"], "title": "P6-5 Address form"},
+           "P6-14": {"kind": "Proof", "area": ["Magento", "Storefront"], "title": "P6-14 Check: x"}}
 
 
 def issue(number=1, title="Something", state="open", milestone=None, labels=()):
@@ -83,13 +83,14 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan(issue(state="closed"), item("Done"), set(), ROADMAP),
                          {"add": False, "set": {}, "report": []})
 
-    def test_closed_issue_missing_is_added_without_a_status(self):
+    def test_closed_issue_missing_is_listed_not_added(self):
         p = plan(issue(state="closed", labels=["bug"]), None, set(), ROADMAP)
-        self.assertTrue(p["add"])
-        self.assertNotIn("Status", p["set"])
-        self.assertEqual(p["set"], {"Kind": "Bug"})
-        self.assertIn("closed, Status empty", p["report"])
-        self.assertIn("Area empty, not told", p["report"])
+        self.assertEqual(p, {"add": False, "set": {}, "report": ["closed, not in the project"]})
+
+    def test_check_bugs_without_a_milestone_are_v1(self):
+        for t in ("Batch check: listing spec fails", "Release check: board X"):
+            self.assertEqual(wanted_status(issue(title=t), set()), "Todo", t)
+            self.assertEqual(plan(issue(title=t, labels=["bug"]), item("Todo", kind="Bug"), set(), ROADMAP)["set"], {})
 
     def test_done_is_never_set(self):
         for st in ("open", "closed"):
@@ -115,6 +116,11 @@ class ToldFields(unittest.TestCase):
 
     def test_id_must_be_the_title_start(self):
         self.assertEqual(told_fields(issue(title="Follow-up to P6-5"), ROADMAP), (None, []))
+
+    def test_follow_up_title_does_not_take_the_task_fields(self):
+        self.assertEqual(told_fields(issue(title="P6-5 follow-up: the postcode", labels=["bug"]), ROADMAP),
+                         ("Bug", []))
+        self.assertEqual(told_fields(issue(title="P6-5 follow-up: the postcode"), ROADMAP), (None, []))
 
     def test_unknown_id_falls_back_to_the_label(self):
         self.assertEqual(told_fields(issue(title="P9-1 Unknown", labels=["bug"]), ROADMAP), ("Bug", []))
