@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PLACEHOLDER_PARAM } from "@/components/shell/static-params";
@@ -36,6 +37,9 @@ async function OrderNumber({
   params: PageProps<"/[store]/checkout/confirmation/[number]">["params"];
   t: Translate;
 }) {
+  // Read at request time, as P6-9's page reads the visitor's order: one shell for every number,
+  // never a page kept per number.
+  await connection();
   const { number } = await params;
   if (number === PLACEHOLDER_PARAM || !ORDER_NUMBER.test(number)) return null;
   return <p className="m-0">{t("checkout.confirmationNumber", { number })}</p>;

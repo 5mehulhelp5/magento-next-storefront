@@ -120,7 +120,7 @@ export const ROUTES: readonly LeakRoute[] = [
   },
   {
     file: `${SHOP}/checkout/confirmation/[number]/page.tsx`,
-    probes: [shared("/checkout/confirmation/000000123")],
+    probes: [requestTime("/checkout/confirmation/000000123")],
   },
 
   { file: `${SHOP}/register/page.tsx`, probes: [shared("/register")] },

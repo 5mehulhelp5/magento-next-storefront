@@ -405,10 +405,9 @@ test("the checkout's static shell holds its header, heading and the steps' place
   await expect(header.getByRole("link", { name: en.checkout.backToCart })).toBeVisible();
 });
 
-// The confirmation's stub (P6-13): its heading is the shell. It reads nothing for the request (the
-// number is the address's), so a number's page is generated whole on its first request.
+// The confirmation's stub (P6-13): its heading is the shell; the number is read at request time.
 test("the order confirmation's static shell holds its heading", async ({ page, request }) => {
-  await loadStaticShell(page, request, "/checkout/confirmation/000000123", { postponed: false });
+  await loadStaticShell(page, request, "/checkout/confirmation/000000123");
   const main = page.locator('main[data-template="confirmation"]');
   await expect(
     main.getByRole("heading", { level: 1, name: en.checkout.confirmationTitle }),
