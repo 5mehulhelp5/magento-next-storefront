@@ -5,7 +5,7 @@ export const manifest = {
   kind: "pay-first",
   cspHosts: {
     "script-src": ["https://js.psp.example"],
-    "frame-src": ["https://js.psp.example", "https://hooks.psp.example:8443"],
+    "frame-src": ["https://js.psp.example", "https://hooks.psp.example:8443", "https://pay.example.xn--node"],
   },
   callbackPrefixes: ["/psp/notify/", "/psp-return/"],
 } as const;

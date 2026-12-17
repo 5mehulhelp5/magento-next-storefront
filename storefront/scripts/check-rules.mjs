@@ -2567,7 +2567,9 @@ function ownFirstSegments() {
 }
 
 // A host an adapter adds to /checkout's policy: an https origin, with no wildcard, path or keyword.
-const CSP_ORIGIN = /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?$/;
+// Lower case, as browsers write a host; a TLD of letters or in punycode (`xn--node`, `.გე`).
+const CSP_ORIGIN =
+  /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})(?::\d{1,5})?$/;
 const CSP_DIRECTIVES = new Set(["script-src", "frame-src", "connect-src", "img-src"]);
 
 function checkHostList(mod, node, label) {
@@ -2584,7 +2586,7 @@ function checkHostList(mod, node, label) {
         mod,
         el ?? list,
         `${label}: ${value === null ? "not a string literal" : JSON.stringify(value)} is not an ` +
-          "https://host origin (no wildcard, scheme alone, path, keyword or separator)",
+          "https://host origin in lower case (no wildcard, scheme alone, path, keyword or separator)",
       );
     }
   }
@@ -2677,17 +2679,26 @@ function compareSets(declared, found, onMissing, onExtra) {
 }
 
 // The top-level alternatives of the first `(?!…)` group of a matcher pattern, unescaped.
+// Only a group that starts the pattern (`/((?!…)…)`) excludes prefixes from the root.
+const ROOT_LOOKAHEAD = "/((?!";
+
 function lookaheadAlternatives(pattern) {
-  const start = pattern.indexOf("(?!");
-  if (start < 0) return [];
   const out = [];
   let depth = 0;
   let current = "";
-  for (let i = start + 3; i < pattern.length; i++) {
+  for (let i = ROOT_LOOKAHEAD.length; i < pattern.length; i++) {
     const c = pattern[i];
     if (c === "\\") {
       current += pattern[i + 1] ?? "";
       i++;
+      continue;
+    }
+    if (c === "[") {
+      // A character class, copied whole: a `|` or `)` inside it neither splits nor ends the group.
+      let j = i + 1;
+      while (j < pattern.length && pattern[j] !== "]") j += pattern[j] === "\\" ? 2 : 1;
+      current += pattern.slice(i, j + 1);
+      i = j;
       continue;
     }
     if (c === "(") depth++;
@@ -2725,16 +2736,20 @@ function checkMatcher(declared) {
     return;
   }
   for (const entry of entries) {
-    const pattern = literalString(entry);
+    const sourceNode =
+      entry?.type === "ObjectExpression" ? objectProperty(entry, "source")?.value : entry;
+    const pattern = literalString(unwrap(sourceNode));
     if (pattern === null) {
-      report(28, mod, entry, "a config.matcher entry is a string literal");
+      report(28, mod, entry, "a config.matcher entry is a string literal or has a literal source");
       continue;
     }
-    if (!pattern.includes("(?!")) {
-      // An entry with no exclusions runs the proxy only below its literal head (`/checkout/:path*`).
+    if (!pattern.startsWith(ROOT_LOOKAHEAD)) {
+      // An entry with no exclusions at the root runs the proxy only on its literal path (`/checkout`)
+      // or below its literal head (`/checkout/:path*`).
       const head = /^[^:(*?+[\\]*/.exec(pattern)[0];
+      const exact = head === pattern;
       for (const p of [...declared.keys()].sort()) {
-        if (p.startsWith(head) || head.startsWith(p)) {
+        if (exact ? pattern.startsWith(p) : p.startsWith(head) || head.startsWith(p)) {
           report(28, mod, entry, `this matcher entry has no (?!…) group and matches ${p}`);
         }
       }
@@ -2806,18 +2821,15 @@ function checkRewrites(declared) {
     const source = literalString(sourceNode);
     const prefix = source === null ? null : rewritePrefix(source);
     const tail = destinationTail(destinationNode);
-    if (
-      prefix !== null &&
-      tail !== null &&
-      !tail.endsWith(`${prefix}$1`) &&
-      !tail.endsWith(`${prefix}:path*`)
-    ) {
+    // The destination names the rest as the source captures it: `:path*` by name, `(.*)` as `$1`.
+    const rest = source?.endsWith(":path*") ? ":path*" : "$1";
+    if (prefix !== null && tail !== null && !tail.endsWith(`${prefix}${rest}`)) {
       report(
         28,
         mod,
         el,
-        `the rewrite of ${prefix} does not end in ${prefix}$1 or ${prefix}:path*: a pass-through ` +
-          "keeps the path (its origin is a review item)",
+        `the rewrite of ${source} does not end in ${prefix}${rest}: a pass-through keeps the path ` +
+          "(its origin is a review item)",
       );
     }
     if (prefix === null) {

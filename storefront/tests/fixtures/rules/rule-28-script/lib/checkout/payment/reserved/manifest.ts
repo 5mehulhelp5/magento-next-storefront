@@ -5,7 +5,7 @@ export const manifest = {
   kind: "pay-first",
   cspHosts: {
     "script-src": ["*", "https:", "'unsafe-inline'"],
-    "frame-src": ["https://frame.example", "data:", "https://a.example; script-src *"],
+    "frame-src": ["https://Frame.example", "data:", "https://a.example; script-src *"],
     "style-src": ["https://style.example"],
   },
   callbackPrefixes: ["/checkout/callback/", "/api/revalidate/"],
