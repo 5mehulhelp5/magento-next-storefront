@@ -5,7 +5,7 @@
   "variables": {
     "cartId": "e2e-board-cart-nocoupon"
   },
-  "documentHash": "1487428f03305ea6",
+  "documentHash": "3de3bbcbca65efe9",
   "response": {
     "data": {
       "cart": {
@@ -136,7 +136,6 @@
           }
         },
         "email": null,
-        "is_virtual": false,
         "shipping_addresses": []
       }
     }
