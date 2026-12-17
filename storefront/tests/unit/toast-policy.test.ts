@@ -10,7 +10,10 @@ import {
   type ToastSink,
 } from "@/components/ui/toast-policy";
 
-/** A stand-in for Base UI's manager: records what is open, closes by id, upserts by id. */
+/**
+ * A stand-in for Base UI's manager: records what is open, closes by id, and adds again by id the way
+ * Base UI 1.9.0 does (`toast/store.js`): merged into the open toast, `{ ...prev, ...updates }`.
+ */
 function sink(name: string) {
   let next = 0;
   const open = new Map<string, ToastOptions>();
@@ -21,7 +24,7 @@ function sink(name: string) {
     added,
     add(options) {
       const id = options.id ?? `${name}-${++next}`;
-      open.set(id, { ...options, id });
+      open.set(id, { ...open.get(id), ...options, id });
       added.push({ ...options, id });
       return id;
     },
@@ -78,6 +81,27 @@ describe("toastOptions", () => {
       priority: "low",
       actionProps: { children: "Undo", onClick },
     });
+  });
+});
+
+describe("replacing a toast by its id", () => {
+  it("clears the old description and action, as Base UI merges the new options into the old", () => {
+    const page = sink("page");
+    const router = createToastRouter(page);
+    router.notify({
+      id: "wishlist",
+      tone: "success",
+      title: "Removed",
+      description: "Linen Wrap Dress",
+      confirms: "elsewhere",
+      action: { label: "Undo", onClick: () => {} },
+    });
+    router.notify({ id: "wishlist", tone: "error", title: "Could not remove" });
+    const toast = page.open.get("wishlist");
+    expect(toast?.title).toBe("Could not remove");
+    expect(toast?.type).toBe("error");
+    expect(toast?.description).toBeUndefined();
+    expect(toast?.actionProps).toBeUndefined();
   });
 });
 

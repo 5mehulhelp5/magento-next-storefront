@@ -53,12 +53,15 @@ export function toastOptions(input: NotifyInput): ToastOptions {
     ...(input.id === undefined ? {} : { id: input.id }),
     type: input.tone,
     title: input.title,
-    ...(input.description === undefined ? {} : { description: input.description }),
     timeout: error || input.confirms !== "elsewhere" ? 0 : TIMED_SUCCESS_MS,
     priority: error ? "high" : "low",
-    ...(input.action === undefined
-      ? {}
-      : { actionProps: { children: input.action.label, onClick: input.action.onClick } }),
+    // Both keys always, even when empty: Base UI merges a toast added again by id into the open one
+    // (`{ ...prev, ...updates }`), so a missing key would keep the old description or action.
+    description: input.description,
+    actionProps:
+      input.action === undefined
+        ? undefined
+        : { children: input.action.label, onClick: input.action.onClick },
   };
 }
 
