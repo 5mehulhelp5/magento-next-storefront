@@ -132,7 +132,7 @@ Script violations (`script-src-elem`) per template, on first load / after the in
 - `connect-src` and `form-action` limit where injected code could send data.
 - The card fields live in the payment provider's own frame (D-025, spec 06).
 
-What it gives up: an injected inline script on the shop's own origin would run. Defending against that rests on the other layers: Magento's HTML through the sanitiser (D-055), `dangerouslySetInnerHTML` only in two files (spec 00 rule 9), and no third-party script.
+What it gives up: an injected inline script on the shop's own origin would run. Defending against that rests on the other layers: Magento's HTML through the sanitiser (D-055), `dangerouslySetInnerHTML` only in two files (spec 00 rule 9), and no third-party script outside `/checkout`, where only the payment adapters' declared hosts are allowed (spec 06 section 5.3). On `/checkout` an injected inline script would cost the most, which is why the card fields stay in the provider's frame.
 
 ## 5. What was not verified
 
@@ -157,7 +157,7 @@ From `storefront/`, with the fixture origin on port 4010. `next start` needs the
 node tests/fixtures/server.mjs --port 4010 &
 NEXT_DIST_DIR=.next-e2e-reuse/csp-a MAGENTO_GRAPHQL_URL=http://127.0.0.1:4010/graphql HTML_IMAGE_SIZES_OFF=1 node_modules/.bin/next build
 git checkout tsconfig.json   # next build rewrites it
-NEXT_DIST_DIR=.next-e2e-reuse/csp-a next start --port 3200 &   # with the runtime variables above
+NEXT_DIST_DIR=.next-e2e-reuse/csp-a node_modules/.bin/next start --port 3200 &   # with the runtime variables above
 node scripts/research/csp-probe.mjs inline --base http://localhost:3200 --out inline.json --repeat 3
 # policy.json: {"hash": "script-src 'self' 'sha256-…' …; …", "fallback": "script-src 'self' 'unsafe-inline'; …"}
 CSP_PROBE_CHROMIUM=/opt/pw-browsers/chromium \

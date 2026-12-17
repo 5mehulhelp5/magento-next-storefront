@@ -38,6 +38,27 @@ function arg(name, fallback) {
 
 const sha256 = (text) => `sha256-${createHash("sha256").update(text, "utf8").digest("base64")}`;
 
+// The types a browser runs as script (HTML's JavaScript MIME types, matched without regard to case).
+const SCRIPT_TYPES = new Set([
+  "application/ecmascript",
+  "application/javascript",
+  "application/x-ecmascript",
+  "application/x-javascript",
+  "text/ecmascript",
+  "text/javascript",
+  "text/javascript1.0",
+  "text/javascript1.1",
+  "text/javascript1.2",
+  "text/javascript1.3",
+  "text/javascript1.4",
+  "text/javascript1.5",
+  "text/jscript",
+  "text/livescript",
+  "text/x-ecmascript",
+  "text/x-javascript",
+  "module",
+]);
+
 /** Every <script> of an HTML document, in order. */
 function scriptsOf(html) {
   const out = [];
@@ -56,7 +77,7 @@ function scriptsOf(html) {
       out.push({
         kind: "inline",
         type,
-        executes: type === null || type === "text/javascript" || type === "module",
+        executes: type === null || type === "" || SCRIPT_TYPES.has(type.trim().toLowerCase()),
         hash: sha256(text),
         bytes: Buffer.byteLength(text),
         start: text.slice(0, 48),
@@ -88,51 +109,61 @@ async function browse(base, policies) {
       result[policyName] = {};
       for (const template of TEMPLATES) {
         const context = await browser.newContext();
-        const page = await context.newPage();
-        await page.addInitScript(() => {
-          window.__cspViolations = [];
-          document.addEventListener("securitypolicyviolation", (event) => {
-            window.__cspViolations.push({
-              directive: event.effectiveDirective,
-              blocked: event.blockedURI,
-              sample: event.sample,
-              source: event.sourceFile ? `${event.sourceFile}:${event.lineNumber}` : null,
+        try {
+          const page = await context.newPage();
+          await page.addInitScript(() => {
+            window.__cspViolations = [];
+            document.addEventListener("securitypolicyviolation", (event) => {
+              window.__cspViolations.push({
+                directive: event.effectiveDirective,
+                blocked: event.blockedURI,
+                sample: event.sample,
+                source: event.sourceFile ? `${event.sourceFile}:${event.lineNumber}` : null,
+              });
             });
           });
-        });
-        const consoleErrors = [];
-        page.on("console", (message) => {
-          if (message.type() === "error") consoleErrors.push(message.text().slice(0, 300));
-        });
-        await page.route("**/*", async (route) => {
-          if (route.request().resourceType() !== "document") return route.continue();
-          const response = await route.fetch();
-          const headers = { ...response.headers(), "content-security-policy-report-only": policy };
-          return route.fulfill({ response, headers });
-        });
-        await page.goto(new URL(template.path, base).href, { waitUntil: "networkidle" });
-        const onLoad = await page.evaluate(() => window.__cspViolations.splice(0));
-        const loadErrors = consoleErrors.splice(0);
-        let navigation = { clicked: template.next, reached: null };
-        const link = page.locator(`a[href="${template.next}"]`).first();
-        if ((await link.count()) > 0) {
-          await link.click();
-          await page.waitForURL((url) => url.pathname === template.next, { timeout: 15_000 });
-          await page.waitForLoadState("networkidle");
-          navigation.reached = new URL(page.url()).pathname;
-        } else {
-          navigation.reached = "no such link";
+          const consoleErrors = [];
+          page.on("console", (message) => {
+            if (message.type() === "error") consoleErrors.push(message.text().slice(0, 300));
+          });
+          await page.route("**/*", async (route) => {
+            if (route.request().resourceType() !== "document") return route.continue();
+            const response = await route.fetch();
+            const headers = {
+              ...response.headers(),
+              "content-security-policy-report-only": policy,
+            };
+            return route.fulfill({ response, headers });
+          });
+          await page.goto(new URL(template.path, base).href, { waitUntil: "networkidle" });
+          const onLoad = await page.evaluate(() => window.__cspViolations.splice(0));
+          const loadErrors = consoleErrors.splice(0);
+          const navigation = { clicked: template.next, reached: null };
+          const link = page.locator(`a[href="${template.next}"]`).filter({ visible: true }).first();
+          try {
+            if ((await link.count()) > 0) {
+              await link.click({ timeout: 15_000 });
+              await page.waitForURL((url) => url.pathname === template.next, { timeout: 15_000 });
+              await page.waitForLoadState("networkidle");
+              navigation.reached = new URL(page.url()).pathname;
+            } else {
+              navigation.reached = "no visible link";
+            }
+          } catch (error) {
+            navigation.reached = `failed: ${String(error).slice(0, 200)}`;
+          }
+          const afterNavigation = await page.evaluate(() => window.__cspViolations.splice(0));
+          result[policyName][template.name] = {
+            path: template.path,
+            onLoad,
+            loadErrors,
+            navigation,
+            afterNavigation,
+            navigationErrors: consoleErrors.splice(0),
+          };
+        } finally {
+          await context.close();
         }
-        const afterNavigation = await page.evaluate(() => window.__cspViolations.splice(0));
-        result[policyName][template.name] = {
-          path: template.path,
-          onLoad,
-          loadErrors,
-          navigation,
-          afterNavigation,
-          navigationErrors: consoleErrors.splice(0),
-        };
-        await context.close();
       }
     }
   } finally {
@@ -144,15 +175,24 @@ async function browse(base, policies) {
 const mode = process.argv[2];
 const base = arg("base");
 const out = arg("out");
-if (!["inline", "browse"].includes(mode) || !base || !out) {
+const repeat = Number(arg("repeat", "2"));
+const policyFile = arg("policy");
+if (
+  !["inline", "browse"].includes(mode) ||
+  !base ||
+  !out ||
+  (mode === "inline" && !(Number.isInteger(repeat) && repeat > 0)) ||
+  (mode === "browse" && !policyFile)
+) {
   console.error(
-    "usage: csp-probe.mjs <inline|browse> --base <url> --out <file> [--repeat n] [--policy file]",
+    "usage: csp-probe.mjs inline --base <url> --out <file> [--repeat <n ≥ 1>]\n" +
+      "       csp-probe.mjs browse --base <url> --out <file> --policy <file>",
   );
   process.exit(2);
 }
 const data =
   mode === "inline"
-    ? await inline(base, Number(arg("repeat", "2")))
-    : await browse(base, JSON.parse(readFileSync(arg("policy"), "utf8")));
+    ? await inline(base, repeat)
+    : await browse(base, JSON.parse(readFileSync(policyFile, "utf8")));
 writeFileSync(out, `${JSON.stringify(data, null, 2)}\n`);
 console.log(`csp-probe: wrote ${out}`);
