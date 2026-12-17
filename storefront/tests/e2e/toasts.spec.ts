@@ -3,16 +3,13 @@ import type { Page } from "@playwright/test";
 
 // The toast primitive's behaviour (#546; research 20 section 6; the design system's Toast README),
 // on the bench page tests/e2e/pages/toasts.test: where toasts sit, how long they stay, how many
-// show, how they are announced, that they never take focus, and how a modal's toasts behave.
+// show, how they are announced, that they never take focus, and that a sheet's overlay never hides
+// them (the cart drawer and dialogs have no toasts of their own; #546, the owner's second round).
 // Needs no Magento data beyond the shop frame.
 
 const BENCH = "/default/e2e/toasts.test";
-const PAGE_REGION = '[data-slot="toast-region"]:not([data-modal])';
-const MODAL_REGION = '[data-slot="toast-region"][data-modal]';
+const PAGE_REGION = '[data-slot="toast-region"]';
 const TOAST = '[data-slot="toast"]';
-// An urgent toast is `aria-hidden` and announced through Base UI's own `role="alert"` copy, so its
-// close button is found by its slot, not by role.
-const CLOSE = '[data-slot="toast-close"]';
 
 async function open(page: Page) {
   await page.clock.install();
@@ -20,8 +17,7 @@ async function open(page: Page) {
   await expect(page.getByRole("heading", { name: "Toasts" })).toBeVisible();
 }
 
-const shown = (page: Page, region = PAGE_REGION) =>
-  page.locator(`${region} ${TOAST}:not([data-limited])`);
+const shown = (page: Page) => page.locator(`${PAGE_REGION} ${TOAST}:not([data-limited])`);
 
 test("the page's region is a live region, mounted empty before the first toast", async ({
   page,
@@ -66,11 +62,10 @@ test("an error and a success that is the only confirmation stay until closed", a
   await expect(shown(page)).toHaveCount(2);
   const error = shown(page).filter({ hasText: "Refused" });
   await expect(error).toHaveAttribute("data-tone", "error");
-  // Announced urgently: Base UI's high priority puts the error in an assertive live region.
-  await expect(
-    page.locator('[role="alert"], [aria-live="assertive"]', { hasText: "Refused" }).first(),
-  ).toBeAttached();
-  await error.locator(CLOSE).click();
+  // Kept in the accessibility tree (not Base UI's `aria-hidden` high priority): its Close button
+  // is found by role, as a screen reader's browse mode finds it.
+  await expect(error).not.toHaveAttribute("aria-hidden", "true");
+  await error.getByRole("button", { name: "Close" }).click();
   await expect(shown(page)).toHaveCount(1);
   await expect(shown(page)).toHaveText(/Sent/);
 });
@@ -81,7 +76,7 @@ test("at most three show; a fourth hides the oldest until one closes", async ({ 
   await expect(shown(page)).toHaveCount(3);
   await expect(page.locator(`${PAGE_REGION} ${TOAST}`)).toHaveCount(4);
   await expect(shown(page).filter({ hasText: "Refused 1" })).toHaveCount(0);
-  await shown(page).filter({ hasText: "Refused 4" }).locator(CLOSE).click();
+  await shown(page).filter({ hasText: "Refused 4" }).getByRole("button", { name: "Close" }).click();
   await expect(shown(page)).toHaveCount(3);
   await expect(shown(page).filter({ hasText: "Refused 1" })).toHaveCount(1);
 });
@@ -142,55 +137,23 @@ test("the page's region: phone gutters and bottom edge, desktop bottom right at 
   expect(Math.round(box!.y + box!.height)).toBe(900 - 32);
 });
 
-test("in an open sheet, toasts sit in its region, can be pressed and keep the sheet open", async ({
+test("a toast raised while a sheet is open is drawn above its overlay, not under it", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page);
   await page.locator('[data-test="open"]').click();
-  const sheet = page.locator('[data-test="sheet"]');
-  await expect(sheet).toBeVisible();
+  await expect(page.locator('[data-test="sheet"]')).toBeVisible();
   await page.locator('[data-test="sheet-error"]').click();
-  const inSheet = shown(page, MODAL_REGION);
-  await expect(inSheet).toHaveCount(1);
-  await expect(shown(page)).toHaveCount(0);
-  // Below the title row: 61 px, plus 8 px.
-  const sheetBox = (await sheet.boundingBox())!;
-  const toastBox = (await inSheet.boundingBox())!;
-  expect(Math.round(toastBox.y - sheetBox.y)).toBe(69);
-  expect(Math.round(toastBox.x - sheetBox.x)).toBe(8);
-
-  // Escape on a focused toast closes the toast, not the sheet.
-  await inSheet.focus();
-  await page.keyboard.press("Escape");
-  await expect(inSheet).toHaveCount(0);
-  await expect(sheet).toBeVisible();
-
-  // Its close button can be pressed without closing the sheet.
-  await page.locator('[data-test="sheet-error"]').click();
-  await inSheet.locator(CLOSE).click();
-  await expect(inSheet).toHaveCount(0);
-  await expect(sheet).toBeVisible();
-});
-
-test("closing the sheet moves its open toasts to the page with their time left", async ({
-  page,
-}) => {
-  await open(page);
-  await page.locator('[data-test="open"]').click();
-  await page.locator('[data-test="sheet-error"]').click();
-  await page.locator('[data-test="sheet-timed"]').click();
-  await expect(shown(page, MODAL_REGION)).toHaveCount(2);
-  await page.clock.runFor(2000);
-  await page.getByRole("button", { name: "Close sheet" }).click();
-  // The sheet's exit runs on the installed clock's frames.
-  await page.clock.runFor(1000);
-  await expect(page.locator('[data-test="sheet"]')).toHaveCount(0);
-  await expect(shown(page)).toHaveCount(2);
-  // The success had 3 s left when the sheet unmounted; the error stays.
-  await page.clock.runFor(3500);
-  await expect(shown(page)).toHaveCount(1);
-  await expect(shown(page)).toHaveText(/Refused/);
+  const toast = shown(page).first();
+  await expect(toast).toBeVisible();
+  // The topmost element at the toast's centre is the toast itself, not the sheet's scrim.
+  const box = (await toast.boundingBox())!;
+  const top = await page.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-slot="toast"]'),
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  expect(top).toBe(true);
 });
 
 test("under reduced motion a toast appears and goes at once", async ({ page }) => {

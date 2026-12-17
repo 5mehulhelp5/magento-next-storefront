@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { ModalToastRegion, PageToaster, notify } from "@/components/ui/toast";
+import { PageToaster, notify } from "@/components/ui/toast";
 
 let count = 0;
 
@@ -69,20 +69,12 @@ export function ToastBench() {
             <SheetTitle>Sheet</SheetTitle>
             <SheetCloseButton label="Close sheet" className="ml-auto" />
           </div>
-          <ModalToastRegion closeLabel="Close" regionLabel="Notifications" />
-          {/* Below the region, which sits over the top of the content. */}
-          <div className="mt-60 p-4">
+          <div className="p-4">
             <Button
               data-test="sheet-error"
               onClick={() => notify({ tone: "error", title: `Refused ${++count}` })}
             >
               Error in the sheet
-            </Button>
-            <Button
-              data-test="sheet-timed"
-              onClick={() => notify({ tone: "success", title: "Added", confirms: "elsewhere" })}
-            >
-              Success in the sheet
             </Button>
           </div>
         </SheetContent>
