@@ -32,8 +32,11 @@ export interface TooltipProps { label: React.ReactNode; children: React.ReactNod
 export declare function Tooltip(props: TooltipProps): React.ReactElement;
 export interface DialogProps { idPrefix: string; title: React.ReactNode; description?: React.ReactNode; closeLabel?: string; footer?: React.ReactNode; children?: React.ReactNode }
 export declare function Dialog(props: DialogProps): React.ReactElement;
-export interface ToastProps { tone?: "default" | "success" | "warning" | "destructive"; title: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode; closeLabel?: string }
+export interface ToastProps { tone?: "default" | "success" | "warning" | "destructive"; title: React.ReactNode; description?: React.ReactNode; /** A string is drawn as a small outline button. */ action?: React.ReactNode; closeLabel?: string }
 export declare function Toast(props: ToastProps): React.ReactElement;
+/** Where toasts sit: the page's region at the bottom of the window. */
+export interface ToastRegionProps { label: string; className?: string; style?: React.CSSProperties; children?: React.ReactNode }
+export declare function ToastRegion(props: ToastRegionProps): React.ReactElement;
 export interface SkeletonProps { className?: string; style?: React.CSSProperties }
 export declare function Skeleton(props: SkeletonProps): React.ReactElement;
 /** One line of unknown text in the surrounding type: `width` in characters (or a CSS length) for the last line, or `index` for the 9, 7, 11, 6, 8 sequence of repeated items. */
@@ -67,6 +70,6 @@ export declare function Schemes(props: SchemesProps): React.ReactElement;
 
 declare global {
   interface Window {
-    NorthLoom: { Wordmark: typeof Wordmark; Button: typeof Button; Badge: typeof Badge; Input: typeof Input; Field: typeof Field; Select: typeof Select; Checkbox: typeof Checkbox; RadioGroup: typeof RadioGroup; Switch: typeof Switch; Chip: typeof Chip; FilterChip: typeof FilterChip; Tabs: typeof Tabs; Accordion: typeof Accordion; Tooltip: typeof Tooltip; Dialog: typeof Dialog; Toast: typeof Toast; Skeleton: typeof Skeleton; SkeletonText: typeof SkeletonText; SkeletonCount: typeof SkeletonCount; Spinner: typeof Spinner; Breadcrumbs: typeof Breadcrumbs; Pagination: typeof Pagination; Price: typeof Price; StockBadge: typeof StockBadge; QuantityStepper: typeof QuantityStepper; SpecTable: typeof SpecTable; ProductCard: typeof ProductCard; ProductCardSkeleton: typeof ProductCardSkeleton; Icon: typeof Icon; Schemes: typeof Schemes };
+    NorthLoom: { Wordmark: typeof Wordmark; Button: typeof Button; Badge: typeof Badge; Input: typeof Input; Field: typeof Field; Select: typeof Select; Checkbox: typeof Checkbox; RadioGroup: typeof RadioGroup; Switch: typeof Switch; Chip: typeof Chip; FilterChip: typeof FilterChip; Tabs: typeof Tabs; Accordion: typeof Accordion; Tooltip: typeof Tooltip; Dialog: typeof Dialog; Toast: typeof Toast; ToastRegion: typeof ToastRegion; Skeleton: typeof Skeleton; SkeletonText: typeof SkeletonText; SkeletonCount: typeof SkeletonCount; Spinner: typeof Spinner; Breadcrumbs: typeof Breadcrumbs; Pagination: typeof Pagination; Price: typeof Price; StockBadge: typeof StockBadge; QuantityStepper: typeof QuantityStepper; SpecTable: typeof SpecTable; ProductCard: typeof ProductCard; ProductCardSkeleton: typeof ProductCardSkeleton; Icon: typeof Icon; Schemes: typeof Schemes };
   }
 }

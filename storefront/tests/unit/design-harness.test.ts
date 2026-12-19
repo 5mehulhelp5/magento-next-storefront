@@ -343,8 +343,8 @@ describe("design:source", () => {
 });
 
 describe("the manifest", () => {
-  it("lists the 106 boards; the shell, P3-9's areas included, enforced on every active board", () => {
-    expect(BOARDS).toHaveLength(106);
+  it("lists the 111 boards; the shell, P3-9's areas included, enforced on every active board", () => {
+    expect(BOARDS).toHaveLength(111);
     const notFound = BOARDS.find((entry) => entry.board === "NotFound.dc.html")!;
     expect(notFound.status).toBe("active");
     expect(notFound.regions?.map((region) => [region.name, region.status, region.issue])).toEqual([
@@ -383,6 +383,8 @@ describe("the manifest", () => {
       "CartDrawer-edit-unavailable-mobile.dc.html",
       "CartDrawer-empty-mobile.dc.html",
       "CartDrawer-mobile.dc.html",
+      "CartDrawer-refused-mobile.dc.html",
+      "CartDrawer-refused.dc.html",
       "CartDrawer-updating-mobile.dc.html",
       "CartDrawer.dc.html",
       "CartPage-coupon-mobile.dc.html",
@@ -419,6 +421,7 @@ describe("the manifest", () => {
       "Product-fullscreen.dc.html",
       "Product-mobile-dark.dc.html",
       "Product-mobile.dc.html",
+      "Product-wishlist-error-mobile.dc.html",
       "Product.dc.html",
       "ProductType-bundle.dc.html",
       "ProductType-downloadable.dc.html",
@@ -434,6 +437,8 @@ describe("the manifest", () => {
       "SignIn-mobile.dc.html",
       "SignIn-submitting-mobile.dc.html",
       "SignIn.dc.html",
+      "Toasts-mobile.dc.html",
+      "Toasts.dc.html",
     ]);
     // DS-8: a pending Product board names why it waits.
     for (const entry of BOARDS.filter(
@@ -468,10 +473,12 @@ describe("the manifest", () => {
     expect(
       PERFORMANCE.filter((check) => check.expectedFail !== undefined).map((check) => check.name),
     ).toEqual([]);
-    // The account forms with two or more fields may load 290 KB (D-121, D-132); nothing else may.
+    // The account forms with two or more fields may load 290 KB (D-121, D-132), the cart 285 KB
+    // (D-202); nothing else may.
     expect(JS_BUDGET_EXCEPTIONS.map((entry) => [entry.routes, entry.jsBytes])).toEqual([
       [["/sign-in", "/register", "/customer/account/createPassword"], 290 * 1024],
       [["/account/profile"], 290 * 1024],
+      [["/cart"], 285 * 1024],
       [["/account/addresses"], 290 * 1024],
     ]);
     expect(budgetsFor("/account/addresses/12").jsBytes).toBe(290 * 1024);
@@ -480,7 +487,7 @@ describe("the manifest", () => {
     expect(budgetsFor("/account/addresses").jsBytes).toBe(280 * 1024);
     expect(budgetsFor("/sign-in?next=%2Faccount").jsBytes).toBe(290 * 1024);
     expect(budgetsFor("/account/orders").jsBytes).toBe(280 * 1024);
-    expect(budgetsFor("/cart").jsBytes).toBe(280 * 1024);
+    expect(budgetsFor("/cart").jsBytes).toBe(285 * 1024);
     expect(budgetsFor("/forgot-password").jsBytes).toBe(280 * 1024);
     expect(budgetsFor("/accounting").jsBytes).toBe(280 * 1024);
   });

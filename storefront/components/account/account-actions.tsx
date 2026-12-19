@@ -9,12 +9,14 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
+import { useNotify } from "@/components/ui/toaster";
 import { deleteAddress, reorder, saveNewsletter } from "@/lib/customer/action";
 import type { AccountFailure } from "@/lib/customer/types";
 
 // The account pages' one-press controls (spec 05 section 5): reorder, the newsletter switch and an
 // address's Delete. Each sends its Server Action in a transition; a session that ended under it goes
-// to sign-in, which says so and comes back (spec 05 section 3, Expiry).
+// to sign-in, which says so and comes back (spec 05 section 3, Expiry). A refusal is an error toast
+// (#546), so the row or the section does not grow.
 
 /** What an action that did nothing answers besides the failures every account action has. */
 type Refusal = {
@@ -84,15 +86,24 @@ export function signInAgain(): void {
   window.location.assign(`/sign-in?expired=1&next=${encodeURIComponent(next)}`);
 }
 
-function useRefusalMessage() {
+/** Raises the error toast for a refusal; the same control's next refusal replaces it. */
+function useRefusal(id: string) {
   const t = useTranslator();
   const failure = useFailureMessage();
-  return (result: Refusal): string =>
-    result.reason === "refused" && result.message
-      ? result.message
-      : result.reason === "invalid" || result.reason === "bot" || result.reason === "unavailable"
-        ? failure(result.reason)
-        : t("account.unavailable");
+  const notify = useNotify();
+  return (result: Refusal): void =>
+    void notify({
+      tone: "error",
+      id,
+      title:
+        result.reason === "refused" && result.message
+          ? result.message
+          : result.reason === "invalid" ||
+              result.reason === "bot" ||
+              result.reason === "unavailable"
+            ? failure(result.reason)
+            : t("account.unavailable"),
+    });
 }
 
 /**
@@ -107,9 +118,8 @@ export function ReorderButton({
   look: "outline" | "secondary" | "link";
 }) {
   const t = useTranslator();
-  const message = useRefusalMessage();
+  const refuse = useRefusal(`reorder-${number}`);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const press = () =>
     startTransition(async () => {
       const result = await sent(() => reorder({ number }));
@@ -118,37 +128,28 @@ export function ReorderButton({
         await new Promise(() => {});
       }
       if (!result.ok && result.reason === "expired") return signInAgain();
-      if (!result.ok) startTransition(() => setError(message(result)));
+      if (!result.ok) refuse(result);
     });
   const label = t("account.reorderLabel", { number });
-  return (
-    <>
-      {look === "link" ? (
-        <InlineAction onPress={press} pending={pending} label={label} slot="reorder">
-          {t("account.reorder")}
-        </InlineAction>
-      ) : (
-        <button
-          type="button"
-          data-slot="reorder"
-          disabled={pending}
-          aria-label={label}
-          className={buttonVariants({ variant: look, size: look === "outline" ? "sm" : "default" })}
-          onClick={press}
-        >
-          {t("account.reorder")}
-        </button>
-      )}
-      {error && (
-        <span role="alert" className="basis-full text-[13px] leading-[18px] text-destructive">
-          {error}
-        </span>
-      )}
-    </>
+  return look === "link" ? (
+    <InlineAction onPress={press} pending={pending} label={label} slot="reorder">
+      {t("account.reorder")}
+    </InlineAction>
+  ) : (
+    <button
+      type="button"
+      data-slot="reorder"
+      disabled={pending}
+      aria-label={label}
+      className={buttonVariants({ variant: look, size: look === "outline" ? "sm" : "default" })}
+      onClick={press}
+    >
+      {t("account.reorder")}
+    </button>
   );
 }
 
-/** The newsletter switch: saved as it is pressed; put back, with a message, when the save fails. */
+/** The newsletter switch: saved as it is pressed; put back, with an error toast, when the save fails. */
 export function NewsletterSwitch({
   subscribed,
   waiting = false,
@@ -158,10 +159,9 @@ export function NewsletterSwitch({
   waiting?: boolean;
 }) {
   const t = useTranslator();
-  const message = useRefusalMessage();
+  const refuse = useRefusal("newsletter");
   const id = useId();
   const [checked, setChecked] = useState(subscribed);
-  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   return (
     <div
@@ -177,15 +177,12 @@ export function NewsletterSwitch({
           disabled={pending}
           onCheckedChange={(next) => {
             setChecked(next);
-            setError(null);
             startTransition(async () => {
               const result = await sent(() => saveNewsletter({ subscribed: next }));
               if (result.ok) return;
               if (result.reason === "expired") return signInAgain();
-              startTransition(() => {
-                setChecked(!next);
-                setError(message(result));
-              });
+              startTransition(() => setChecked(!next));
+              refuse(result);
             });
           }}
         />
@@ -193,11 +190,6 @@ export function NewsletterSwitch({
           {t("account.newsletter")}
         </Label>
       </div>
-      {error && (
-        <p role="alert" className="m-0 text-[13px] leading-[18px] text-destructive">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
@@ -205,33 +197,25 @@ export function NewsletterSwitch({
 /** An address's Delete; Magento refuses a default address with its own message. */
 export function DeleteAddressButton({ uid, name }: { uid: string; name: string }) {
   const t = useTranslator();
-  const message = useRefusalMessage();
+  const refuse = useRefusal(`delete-address-${uid}`);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const press = () =>
     startTransition(async () => {
       const result = await sent(() => deleteAddress({ uid }));
       if (result.ok) return router.refresh();
       if (result.reason === "expired") return signInAgain();
-      startTransition(() => setError(message(result)));
+      refuse(result);
     });
   return (
-    <>
-      <InlineAction
-        onPress={press}
-        pending={pending}
-        label={t("account.deleteAddressLabel", { name })}
-        slot="delete-address"
-        className="text-destructive"
-      >
-        {t("account.deleteAddress")}
-      </InlineAction>
-      {error && (
-        <span role="alert" className="basis-full text-[13px] leading-[18px] text-destructive">
-          {error}
-        </span>
-      )}
-    </>
+    <InlineAction
+      onPress={press}
+      pending={pending}
+      label={t("account.deleteAddressLabel", { name })}
+      slot="delete-address"
+      className="text-destructive"
+    >
+      {t("account.deleteAddress")}
+    </InlineAction>
   );
 }

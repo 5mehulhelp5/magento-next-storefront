@@ -376,11 +376,21 @@
     var tone = p.tone || "default";
     return h(
       "div",
-      { className: cx("nl-toast", "nl-toast--" + tone), role: tone === "destructive" ? "alert" : "status" },
+      { className: cx("nl-toast", "nl-toast--" + tone), role: "status" },
       h(Icon, { name: TONE_ICON[tone], className: "nl-toast-icon" }),
       h("div", { className: "nl-toast-body" }, h("p", { className: "nl-toast-title" }, p.title), p.description ? h("p", { className: "nl-toast-description" }, p.description) : null),
-      p.action || null,
+      typeof p.action === "string" ? h(Button, { variant: "outline", size: "sm" }, p.action) : p.action || null,
       p.closeLabel ? h(Button, { variant: "ghost", size: "icon-sm", icon: "x", "aria-label": p.closeLabel }) : null,
+    );
+  }
+
+  // Where toasts sit: the page's region, fixed to the bottom of the window. A live region, mounted
+  // empty before its first toast.
+  function ToastRegion(p) {
+    return h(
+      "div",
+      { className: cx("nl-toast-region", p.className), style: p.style, role: "region", "aria-live": "polite", "aria-label": p.label },
+      p.children,
     );
   }
 
@@ -608,6 +618,7 @@
     Tooltip: Tooltip,
     Dialog: Dialog,
     Toast: Toast,
+    ToastRegion: ToastRegion,
     Skeleton: Skeleton,
     SkeletonText: SkeletonText,
     SkeletonCount: SkeletonCount,

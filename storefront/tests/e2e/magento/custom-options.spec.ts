@@ -107,8 +107,11 @@ test("Magento refuses a missing required option, with the browser's checks bypas
     .selectOption({ label: "Paper, +$2.00" });
   await expect(addButton(page)).toBeEnabled();
   await addButton(page).click();
-  await expect(announcement(page)).toBeVisible();
-  await expect(announcement(page)).not.toContainText(added("E2E Custom options"));
+  // Magento's refusal, at the line that was being added (#546); no "Added" is said.
+  await expect(
+    drawer(page).locator('[data-slot="cart-line-refused"]').getByRole("alert"),
+  ).toBeVisible();
+  await expect(announcement(page)).toHaveCount(0);
   await expect(lines(page)).toHaveCount(0);
 });
 

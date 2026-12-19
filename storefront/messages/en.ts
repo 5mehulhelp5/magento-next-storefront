@@ -187,6 +187,9 @@ export const en = {
     countOther: "{count} items",
     close: "Close cart",
     added: "Added to cart: {product}",
+    notAdded: "Not added. {message}",
+    dismiss: "Dismiss",
+    dismissLine: "Dismiss {name}",
     each: "{price} each",
     quantityOf: "Quantity of {name}",
     decrease: "Decrease quantity",
@@ -929,6 +932,10 @@ export const en = {
       focusDown: "Down (%)",
       focusCentre: "Centre the focal point",
     },
+  },
+  toast: {
+    region: "Notifications",
+    close: "Close",
   },
   error: {
     label: "ERR",

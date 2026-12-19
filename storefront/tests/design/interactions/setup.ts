@@ -72,6 +72,16 @@ async function openMenuDrawer(page: Page) {
   await page.mouse.move(0, 0);
 }
 
+/** The toast bench's button (#546) pressed, once its toasts are in the region. */
+async function raiseToasts(page: Page, button: string, count: number) {
+  await page.locator(`[data-test="${button}"]`).click();
+  await page
+    .locator('[data-slot="toast-region"] [data-slot="toast"]')
+    .nth(count - 1)
+    .waitFor();
+  await page.mouse.move(0, 0);
+}
+
 /**
  * Leaves no element focused and moves the keyboard's starting point to the page's top (a click on
  * the announcement bar), as on a fresh load: a form's submit keeps the focus after the answer.
@@ -150,6 +160,36 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
   },
   /** "Cart drawer": the buy box's Add to cart pressed, the drawer open with Magento's answer. */
   "add-to-cart": addToCart,
+  /**
+   * "Cart drawer · add refused, inline" (#546): the board cart's add of the Linen Wrap Dress (Olive,
+   * S) refused by Magento for stock (a refusal is never recorded), the cart as it was.
+   */
+  "add-to-cart-refused": async (page) => {
+    const cartId = "e2e-board-drawer";
+    const { cart } = recorded("Cart", "b4aaaf2f022ef7f2");
+    await injectData(
+      "AddToCart",
+      {
+        cartId,
+        items: [
+          {
+            sku: "W-DRS-01",
+            quantity: 1,
+            selected_options: ["Y29uZmlndXJhYmxlLzEzOC8zMQ==", "Y29uZmlndXJhYmxlLzkzLzEw"],
+          },
+        ],
+      },
+      { addProductsToCart: { user_errors: [NO_STOCK], cart } },
+    );
+    await page.locator('[data-slot="add-to-cart"]:visible').click();
+    const drawer = page.locator('[data-slot="cart-drawer"]');
+    await drawer.locator('[data-slot="cart-line-refused"]').waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /** "Toasts · three at once" (#546): the bench's three. */
+  "raise-board-toasts": (page) => raiseToasts(page, "board", 3),
+  /** "Product · mobile · wishlist refused" (#546): the bench's wishlist refusal. */
+  "raise-wishlist-refused": (page) => raiseToasts(page, "board-wishlist", 1),
   /**
    * "Cart drawer · mobile · updating, line error": the second line's quantity raised twice while
    * its change is on its way (the request held, never answered), so it and the totals read
@@ -373,9 +413,6 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
    * sent with a current password Magento refuses (its new password is cleared, to be typed again).
    */
   "profile-saved-and-refused": async (page) => {
-    const details = page.locator('section[data-slot="profile-details"]:visible');
-    await details.getByRole("button", { name: "Save details" }).click();
-    await details.getByRole("status").waitFor();
     const current = "xxxxxxxx";
     const next = "E2e-Board-5678";
     await injectErrors("ChangeAccountPassword", { currentPassword: current, newPassword: next }, [
@@ -386,11 +423,17 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await password.getByLabel("New password", { exact: true }).fill(next);
     await password.getByRole("button", { name: "Change password" }).click();
     await password.locator('[data-slot="field-error"]').waitFor();
+    // The details last: their confirmation is a toast (#546) that closes after 6 s, held here as a
+    // background window holds it (focusing a field would let it run again).
+    const details = page.locator('section[data-slot="profile-details"]:visible');
+    await details.getByRole("button", { name: "Save details" }).click();
+    await page.locator('[data-slot="toast-region"] [data-slot="toast"]').waitFor();
     await blur(page);
+    await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   },
   /**
    * "Contact · desktop": a message sent through the real form, the fixture origin answering Magento's
-   * `contactUs` (P5-9), so the form is empty again and its status shows under the button.
+   * `contactUs` (P5-9), so the form is empty again and its toast stays until closed (#546).
    */
   "send-contact-message": async (page) => {
     const message = { name: "Anna Berg", email: BOARD_EMAIL, comment: "Is the linen shirt lined?" };
@@ -404,7 +447,7 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await form.getByLabel("Email", { exact: true }).fill(message.email);
     await form.getByLabel("Message", { exact: true }).fill(message.comment);
     await form.getByRole("button", { name: "Send message" }).click();
-    await form.locator('[data-slot="contact-sent"]').getByText(/./).waitFor();
+    await page.locator('[data-slot="toast-region"] [data-slot="toast"]').waitFor();
     await blur(page);
   },
   /** "Category · mobile · filter drawer open": the filter drawer open. */

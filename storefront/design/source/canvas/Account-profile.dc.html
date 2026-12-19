@@ -14,14 +14,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap">
 <style>body{margin:0}</style>
 </helmet>
-<div class="wf" data-theme="{{theme}}" style="width: 1440px; height: 1200px; overflow: hidden; background: var(--background);">
+<div class="wf {{notesClass}}" data-theme="{{theme}}" style="position: relative; width: 1440px; height: 1200px; overflow: hidden; background: var(--background);">
 <dc-import name="AccountPages" theme="{{theme}}" notes="{{notes}}" page="profile" hint-size="1440px,1200px"></dc-import>
+<x-import component-from-global-scope="NorthLoom.ToastRegion" label="Notifications" style="position: absolute;"><x-import component-from-global-scope="NorthLoom.Toast" tone="success" title="Your details were saved." close-label="Close"></x-import></x-import>
+<span class="wf-tag" style="position: absolute; right: 32px; bottom: 112px; max-width: 380px;">The page's toast: at the bottom right of the window, outside the page's flow. Closes after 6 s (the form shows the saved values) or with ×</span>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1200}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { theme: this.props.theme ?? 'light', notes: this.props.notes ?? true, yes: true };
+    const notes = this.props.notes ?? true;
+    return { theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes', yes: true };
   }
 }
 </script>

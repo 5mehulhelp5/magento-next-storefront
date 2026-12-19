@@ -167,6 +167,7 @@ const P7_8: Owner = { task: "P7-8", issue: 82 };
 const P3_9: Owner = { task: "P3-9", issue: 50 };
 /** A line's options edited in place (#547, D-197): not a roadmap task, its issue owns its boards. */
 const EDIT_LINE: Owner = { task: "#547", issue: 547 };
+const TOASTS: Owner = { task: "#546", issue: 546 };
 
 // The shell regions every shop board shares (DS-6, spec 11). The header board is one component on
 // every page board (`[data-sc-name="Header"]`), drawn with the announcement bar above the header:
@@ -1371,58 +1372,61 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
 );
 
 /** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
-const ACCOUNT_PROFILE_BOARD = accountBoard(
-  "profile",
-  "/account/profile",
-  false,
-  [
-    ACCOUNT_PAGE_HEADING,
-    {
-      name: "details",
-      board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(1)`,
-      page: `${PAGE_CONTENT} section[data-slot="profile-details"]`,
-      owner: P5_4,
-      status: "enforced",
-      pairs: namedFields(["First name", "Last name", "Email"]),
-      extra: [{ page: 'region "Your details"', reason: SECTION_NAMED }],
-    },
-    {
-      // Not "password": the reference index would pair that name with a hash (a secret scan's
-      // false positive).
-      name: "change",
-      board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(2)`,
-      page: `${PAGE_CONTENT} section[data-slot="profile-password"]`,
-      owner: P5_4,
-      status: "enforced",
-      pairs: [
-        ...namedFields(["Current password", "New password"]),
-        {
-          board: 'paragraph "The current password is not correct."',
-          page: "alert",
-          reason:
-            "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
-        },
-      ],
-      extra: [{ page: 'region "Change password"', reason: SECTION_NAMED }],
-      // The refused field's edge: the design system's `nl-input[aria-invalid]` (2 px destructive,
-      // its padding 1 px less), which the board's canvas does not apply to a nested input.
-      mask: {
-        board: ['input[type="password"]'],
-        page: ['input[type="password"]'],
-        reason:
-          "the refused field's edge is the design system's invalid state; the passwords' dots",
+const ACCOUNT_PROFILE_BOARD = toastOverFooter(
+  accountBoard(
+    "profile",
+    "/account/profile",
+    false,
+    [
+      ACCOUNT_PAGE_HEADING,
+      {
+        name: "details",
+        board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(1)`,
+        page: `${PAGE_CONTENT} section[data-slot="profile-details"]`,
+        owner: P5_4,
+        status: "enforced",
+        pairs: namedFields(["First name", "Last name", "Email"]),
+        extra: [{ page: 'region "Your details"', reason: SECTION_NAMED }],
       },
-      waived: ["Top", "Right", "Bottom", "Left"]
-        .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
-        .map((property) => ({
-          element: "slot",
-          property,
-          reason: "a refused field: the design system's invalid state (`nl-input[aria-invalid]`)",
-          decision: "spec 11 §1 item 6: states a board does not draw come from the design system",
-        })),
-    },
-  ],
-  { setup: ["profile-saved-and-refused"] },
+      {
+        // Not "password": the reference index would pair that name with a hash (a secret scan's
+        // false positive).
+        name: "change",
+        board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(2)`,
+        page: `${PAGE_CONTENT} section[data-slot="profile-password"]`,
+        owner: P5_4,
+        status: "enforced",
+        pairs: [
+          ...namedFields(["Current password", "New password"]),
+          {
+            board: 'paragraph "The current password is not correct."',
+            page: "alert",
+            reason:
+              "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+          },
+        ],
+        extra: [{ page: 'region "Change password"', reason: SECTION_NAMED }],
+        // The refused field's edge: the design system's `nl-input[aria-invalid]` (2 px destructive,
+        // its padding 1 px less), which the board's canvas does not apply to a nested input.
+        mask: {
+          board: ['input[type="password"]'],
+          page: ['input[type="password"]'],
+          reason:
+            "the refused field's edge is the design system's invalid state; the passwords' dots",
+        },
+        waived: ["Top", "Right", "Bottom", "Left"]
+          .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
+          .map((property) => ({
+            element: "slot",
+            property,
+            reason: "a refused field: the design system's invalid state (`nl-input[aria-invalid]`)",
+            decision: "spec 11 §1 item 6: states a board does not draw come from the design system",
+          })),
+      },
+      toastRegion(["Your details were saved."]),
+    ],
+    { setup: ["profile-saved-and-refused"] },
+  ),
 );
 
 // ---- Category (DS-7, #249) ----------------------------------------------------------------------
@@ -2762,8 +2766,8 @@ const BOARD_INTRO =
 const BOARD_DETAILS = 'paragraph "[Shop email] [Shop phone, opening hours] [Shop address]"';
 
 /**
- * "Contact · desktop" (spec 05 section 7, D-138, D-139): the form sent, so its status shows under the
- * button and the form is empty again, as the board draws it; the details are the demo's
+ * "Contact · desktop" (spec 05 section 7, D-138, D-139): the form sent, so its toast shows (#546)
+ * and the form is empty again, as the board draws it; the details are the demo's
  * `storefront-contact` block. The board writes the shop's own words as placeholders: the response
  * time in the intro (a promise the product cannot make for every shop: it belongs in the shop's
  * details) and the three lines of details. Their text and pixels are not compared; their boxes are.
@@ -2773,7 +2777,7 @@ const CONTACT_BOARD: Partial<Board> = {
   route: "/contact",
   origin: "fixtures",
   setup: ["send-contact-message"],
-  regions: [
+  regions: footerUnderToast([
     ...shellRegions(),
     {
       name: "breadcrumb",
@@ -2850,7 +2854,8 @@ const CONTACT_BOARD: Partial<Board> = {
       ],
     },
     ...shellRegions({ header: false, footer: true }),
-  ],
+    toastRegion(["Thanks. We received your message."]),
+  ]),
 };
 
 const CMS: Partial<Board> = {
@@ -3046,20 +3051,6 @@ function drawerRegions(state: "filled" | "updating" | "empty", phone: boolean): 
     });
     return regions;
   }
-  if (state === "filled") {
-    regions.push({
-      name: "drawer-added",
-      board: `${scroll} > div[role="status"]`,
-      page: '[data-slot="cart-announcement"]',
-      owner: P5_1,
-      status: "enforced",
-      mask: {
-        board: ["span"],
-        page: ["span"],
-        reason: "Magento's option order in the product's name (Size before Colour)",
-      },
-    });
-  }
   regions.push(
     {
       name: "drawer-lines",
@@ -3110,6 +3101,137 @@ const CART_DRAWER: Partial<Board> = {
 const CART_DRAWER_MOBILE: Partial<Board> = {
   ...CART_DRAWER,
   regions: drawerRegions("filled", true),
+};
+
+/**
+ * "Cart drawer · add refused, inline" (#546, version A): the Linen Wrap Dress's add refused by
+ * Magento, its line kept where it was being added with Magento's message and Dismiss. The board
+ * draws it over a cart the page had not read (only View cart below); here the page has read the
+ * board cart, so its lines follow, as the board's note says: only the refused line is compared.
+ */
+const CART_DRAWER_REFUSED: Partial<Board> = {
+  status: "active",
+  antialias: "grayscale",
+  route: PRODUCT_ROUTE,
+  origin: "fixtures",
+  cart: "e2e-board-drawer",
+  setup: ["add-to-cart-refused"],
+  regions: [
+    {
+      name: "drawer-refused",
+      board: `${BOARD_CART_DRAWER} > div:nth-child(2) > ul > li:first-child`,
+      page: `${PAGE_CART_DRAWER} [data-slot="cart-line-refused"]`,
+      owner: TOASTS,
+      status: "enforced",
+      mask: {
+        board: [".wf-img", ".wf-muted"],
+        page: ['[data-slot="cart-line-image"]', '[data-slot="cart-line-options"]'],
+        reason:
+          "the image is DS-4's placeholder on the board; the options are in Magento's order (Size before Colour)",
+      },
+      pairs: [
+        {
+          board:
+            'listitem "Linen Wrap Dress Colour: Olive · Size: S Not added. The requested qty is not available Dismiss"',
+          page: 'listitem "Linen Wrap Dress Size: S · Colour: Olive Not added. The requested qty is not available Dismiss"',
+          reason:
+            "Magento's option order (Size before Colour), as the drawer's other lines have it",
+        },
+      ],
+    },
+  ],
+};
+
+/** The toast bench (#546): the shop frame's region, with buttons that raise the boards' toasts. */
+const TOAST_BENCH = "/default/e2e/toasts.test";
+
+/**
+ * A board that draws the page's toast over the footer's bottom right (#546): the footer is compared
+ * above it, and the toast in its own region. The page's toast is fixed to the window and the
+ * board's to the board, so where it falls on the footer can differ by a pixel.
+ */
+function footerUnderToast(regions: Region[]): Region[] {
+  return regions.map((region) =>
+    region.name === "footer"
+      ? {
+          ...region,
+          crop: {
+            height: 280,
+            reason:
+              "the page's toast covers the footer below 280 px (its own `toasts` region compares it); fixed to the window, it can fall a pixel apart from the board's",
+          },
+        }
+      : region,
+  );
+}
+
+/** `footerUnderToast` on a board's regions. */
+function toastOverFooter(board: Partial<Board>): Partial<Board> {
+  return { ...board, regions: footerUnderToast(board.regions ?? []) };
+}
+
+/** The page's toast region with these toasts (#546), on a board that draws it beside the page. */
+function toastRegion(titles: readonly string[]): Region {
+  return {
+    name: "toasts",
+    board: ".nl-toast-region",
+    page: '[data-slot="toast-region"]',
+    owner: TOASTS,
+    status: "enforced",
+    mask: {
+      board: [".nl-btn--size-icon-sm"],
+      page: ['[data-slot="toast-close"]'],
+      reason:
+        "Close: the design system's icon-sm Button draws an empty label after its icon, whose 8 px gap puts the board's X 4 px left of centre; the shop's is centred (the button's box is still compared)",
+    },
+    pairs: toastPairs(titles),
+  };
+}
+
+/** A toast is Base UI's non-modal dialog, named by its title, where the boards draw a status. */
+function toastPairs(titles: readonly string[]): Pair[] {
+  return titles.map((title, index) => ({
+    board: index === 0 ? "status" : `status #${index + 1}`,
+    page: `dialog ${JSON.stringify(title)}`,
+    reason:
+      "Base UI's toast is a non-modal dialog named by its title; it is announced through the region's own polite live copy (spec 07, Toast)",
+  }));
+}
+
+/**
+ * "Toasts · three at once" (#546): a failure and two successes in the page's region, the newest
+ * nearest the edge. Raised on the toast bench, so only the region is compared.
+ */
+const TOASTS_BOARD: Partial<Board> = {
+  status: "active",
+  antialias: "grayscale",
+  route: TOAST_BENCH,
+  origin: "fixtures",
+  setup: ["raise-board-toasts"],
+  // Each toast on its own: the gaps between them show what lies under the region, the board's
+  // product page and the bench's empty page. In the board's DOM order: the newest first, drawn
+  // nearest the edge (column-reverse).
+  regions: [
+    "Your details were saved.",
+    "Your password was changed.",
+    "Your wishlist could not be changed just now. Try again.",
+  ].map((title, index): Region => ({
+    ...toastRegion([title]),
+    name: `toast-${index + 1}`,
+    board: `.nl-toast-region > :nth-child(${index + 1}) > .nl-toast`,
+    page: `[data-slot="toast-region"] > :nth-child(${index + 1} of [data-slot="toast"])`,
+  })),
+};
+
+/**
+ * "Product · mobile · wishlist refused" (#546, #583): Magento's refusal of the heart as an error
+ * toast. The refusal itself is `wishlist.spec.ts`'s; the toast is raised on the bench, so only the
+ * region is compared.
+ */
+const WISHLIST_REFUSED_BOARD: Partial<Board> = {
+  ...TOASTS_BOARD,
+  setup: ["raise-wishlist-refused"],
+  regions: [toastRegion(["Your wishlist could not be changed just now. Try again."])],
 };
 
 /** "Cart drawer · mobile · updating, line error": the skirt raised to 3 while it is on its way. */
@@ -3864,6 +3986,17 @@ export const BOARDS: Board[] = [
     },
   ),
   board(
+    "Product-wishlist-error-mobile.dc.html",
+    "product",
+    "Product · mobile · wishlist refused",
+    TOASTS,
+    390,
+    844,
+    "light",
+    true,
+    WISHLIST_REFUSED_BOARD,
+  ),
+  board(
     "Product-mobile.dc.html",
     "product",
     "Product · mobile",
@@ -4056,6 +4189,28 @@ export const BOARDS: Board[] = [
     "light",
     true,
     CART_DRAWER_MOBILE,
+  ),
+  board(
+    "CartDrawer-refused.dc.html",
+    "cart",
+    "Cart drawer · desktop · add refused, inline",
+    TOASTS,
+    1440,
+    900,
+    "light",
+    true,
+    CART_DRAWER_REFUSED,
+  ),
+  board(
+    "CartDrawer-refused-mobile.dc.html",
+    "cart",
+    "Cart drawer · mobile · add refused, inline",
+    TOASTS,
+    390,
+    844,
+    "light",
+    true,
+    CART_DRAWER_REFUSED,
   ),
   board(
     "CartDrawer-updating-mobile.dc.html",
@@ -4265,6 +4420,28 @@ export const BOARDS: Board[] = [
     "light",
     true,
     SEARCH_NO_RESULTS_MOBILE,
+  ),
+  board(
+    "Toasts.dc.html",
+    "shell",
+    "Toasts · desktop · three at once",
+    TOASTS,
+    1440,
+    900,
+    "light",
+    true,
+    TOASTS_BOARD,
+  ),
+  board(
+    "Toasts-mobile.dc.html",
+    "shell",
+    "Toasts · mobile · three at once",
+    TOASTS,
+    390,
+    844,
+    "light",
+    true,
+    TOASTS_BOARD,
   ),
   board("NotFound.dc.html", "search", "404 · desktop", DS10, 1440, 1150, "light", true, NOT_FOUND),
   board(
@@ -4932,8 +5109,8 @@ export type BudgetName = keyof typeof BUDGETS;
  * Routes allowed more client JavaScript than `BUDGETS.jsBytes`, each with its reason (owner,
  * 2026-11-26, narrowed on 2026-11-27 to the routes whose forms have two or more fields; D-121).
  * `/account` has no form (a guest is sent to `/sign-in`), so it keeps the default.
- * The default stays 280 KB everywhere else, the cart and the forgot-password page included. A
- * route matches its path or a path under it.
+ * The cart has 285 KB since #546 (owner, 2026-12-19; D-202). The default stays 280 KB everywhere
+ * else, the forgot-password page included. A route matches its path or a path under it.
  */
 export const JS_BUDGET_EXCEPTIONS: readonly {
   readonly routes: readonly string[];
@@ -4952,6 +5129,12 @@ export const JS_BUDGET_EXCEPTIONS: readonly {
     routes: ["/account/profile"],
     jsBytes: 290 * 1024,
     reason: "React Hook Form on the account's details and password forms (P5-4, D-121, D-132)",
+  },
+  {
+    routes: ["/cart"],
+    jsBytes: 285 * 1024,
+    reason:
+      "the toasts' provider (#546): about 0.5 KB of new first-load code, and about 2 KB from Turbopack regrouping the shared chunks (owner, 2026-12-19, on #546; D-202)",
   },
   {
     // The address form's pages, `new` and `<id>`; the list has no form.

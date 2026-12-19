@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/toaster";
 
 export function ToastDemo({
   label,
@@ -12,8 +12,12 @@ export function ToastDemo({
   title: string;
   description: string;
 }) {
+  const notify = useNotify();
   return (
-    <Button variant="outline" onClick={() => toast.add({ title, description, type: "success" })}>
+    <Button
+      variant="outline"
+      onClick={() => notify({ tone: "success", title, description, confirms: "elsewhere" })}
+    >
       {label}
     </Button>
   );

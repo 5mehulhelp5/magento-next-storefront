@@ -903,6 +903,46 @@
       "h": 1400,
       "title": "Cart page · desktop · edit, Magento error",
       "page": "cart"
+    },
+    "Toasts.dc.html": {
+      "x": 0,
+      "y": 2060,
+      "w": 1440,
+      "h": 900,
+      "title": "Toasts · desktop · three at once",
+      "page": "shell"
+    },
+    "Toasts-mobile.dc.html": {
+      "x": 1520,
+      "y": 2060,
+      "w": 390,
+      "h": 844,
+      "title": "Toasts · mobile · three at once",
+      "page": "shell"
+    },
+    "Product-wishlist-error-mobile.dc.html": {
+      "x": 3400,
+      "y": 3620,
+      "w": 390,
+      "h": 844,
+      "title": "Product · mobile · wishlist refused",
+      "page": "product"
+    },
+    "CartDrawer-refused-mobile.dc.html": {
+      "x": 1880,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Cart drawer · mobile · add refused, inline",
+      "page": "cart"
+    },
+    "CartDrawer-refused.dc.html": {
+      "x": 2350,
+      "y": 3700,
+      "w": 1440,
+      "h": 900,
+      "title": "Cart drawer · desktop · add refused, inline",
+      "page": "cart"
     }
   },
   "order": [
@@ -922,6 +962,7 @@
     "Product-longname-mobile.dc.html",
     "Product-fullscreen.dc.html",
     "Product-fullscreen-video-mobile.dc.html",
+    "Product-wishlist-error-mobile.dc.html",
     "ProductType-bundle.dc.html",
     "ProductType-downloadable.dc.html",
     "ProductType-grouped-mobile.dc.html",
@@ -939,6 +980,8 @@
     "CartDrawer-edit-saving-mobile.dc.html",
     "CartDrawer-edit-unavailable-mobile.dc.html",
     "CartDrawer-edit-error-mobile.dc.html",
+    "CartDrawer-refused-mobile.dc.html",
+    "CartDrawer-refused.dc.html",
     "CartPage-edit.dc.html",
     "CartPage-edit-saving.dc.html",
     "CartPage-edit-unavailable.dc.html",
@@ -1011,7 +1054,9 @@
     "Footer.dc.html",
     "Header-mega.dc.html",
     "Header-drawer-mobile.dc.html",
-    "Header-drawer-signedin-mobile.dc.html"
+    "Header-drawer-signedin-mobile.dc.html",
+    "Toasts.dc.html",
+    "Toasts-mobile.dc.html"
   ],
   "notes": {
     "n-home": {
@@ -1312,6 +1357,14 @@
       "x": 0,
       "y": 520,
       "text": "Menus",
+      "kind": "title1",
+      "maxW": 2380,
+      "page": "shell"
+    },
+    "t-shell-2": {
+      "x": 0,
+      "y": 1760,
+      "text": "Toasts",
       "kind": "title1",
       "maxW": 2380,
       "page": "shell"
