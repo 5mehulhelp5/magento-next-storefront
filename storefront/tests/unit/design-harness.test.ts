@@ -471,10 +471,12 @@ describe("the manifest", () => {
     expect(
       PERFORMANCE.filter((check) => check.expectedFail !== undefined).map((check) => check.name),
     ).toEqual([]);
-    // The account forms with two or more fields may load 290 KB (D-121, D-132); nothing else may.
+    // The account forms with two or more fields may load 290 KB (D-121, D-132), the cart 285 KB
+    // (D-202); nothing else may.
     expect(JS_BUDGET_EXCEPTIONS.map((entry) => [entry.routes, entry.jsBytes])).toEqual([
       [["/sign-in", "/register", "/customer/account/createPassword"], 290 * 1024],
       [["/account/profile"], 290 * 1024],
+      [["/cart"], 285 * 1024],
       [["/account/addresses"], 290 * 1024],
     ]);
     expect(budgetsFor("/account/addresses/12").jsBytes).toBe(290 * 1024);
@@ -483,7 +485,7 @@ describe("the manifest", () => {
     expect(budgetsFor("/account/addresses").jsBytes).toBe(280 * 1024);
     expect(budgetsFor("/sign-in?next=%2Faccount").jsBytes).toBe(290 * 1024);
     expect(budgetsFor("/account/orders").jsBytes).toBe(280 * 1024);
-    expect(budgetsFor("/cart").jsBytes).toBe(280 * 1024);
+    expect(budgetsFor("/cart").jsBytes).toBe(285 * 1024);
     expect(budgetsFor("/forgot-password").jsBytes).toBe(280 * 1024);
     expect(budgetsFor("/accounting").jsBytes).toBe(280 * 1024);
   });

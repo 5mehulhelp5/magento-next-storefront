@@ -2802,3 +2802,16 @@ Rejected:
 What it gives up: an inline script injected into the shop's own HTML would run. That is guarded by the sanitiser (D-055), `dangerouslySetInnerHTML` in only two files (spec 00 rule 9) and no third-party script outside `/checkout`, where only the payment adapters' declared hosts are allowed (spec 06 section 5.3). Scripts from any other origin stay refused.
 
 Also measured: inline `style` attributes on every template (5 to 273 per page), so `style-src` needs `'unsafe-inline'`. Not verified: Vercel and staging, other browsers, signed-in pages, the editor; the research's section 5 lists what the staging check of P7-4's next part must look at.
+
+## D-202 · 2026-12-19 · Accepted · Owner (2026-12-19, on #546: "Approve both"), Claude (#627, the measurements; the number to be confirmed by the coordinator)
+
+**The cart route's JavaScript budget is 285 KB (`JS_BUDGET_EXCEPTIONS` in `storefront/design/manifest.ts`); every other route keeps its own.** The toast system of #546 (D-185's design first; spec 07 section 4) put `/cart` at 281.8 KB, against `main`'s 279.2 KB on the same base.
+
+Why: measured on #627, in the design job's way of counting:
+- About 0.5 KB gzip of it is new first-load code: the toasts' provider and its live region, about 470 B; about 50 B in the cart line and the cart store.
+- About 2 KB is Turbopack grouping the shared chunks differently around the new lazy part, into more chunks that compress worse. Uncompressed, the cart's first load is smaller: 898 KB in 29 chunks against 925 KB in 28.
+- The toast region and Base UI's toast are not in the first load.
+
+Rejected:
+- **Lazy-loading the search palette's dialog,** to pay for it: measured, it made every route but the home page heavier (`/cart` 284.5 KB), for the same reason.
+- **Moving what the empty cart's prefetched links load:** that changes prefetching, not the page.

@@ -4857,8 +4857,8 @@ export type BudgetName = keyof typeof BUDGETS;
  * Routes allowed more client JavaScript than `BUDGETS.jsBytes`, each with its reason (owner,
  * 2026-11-26, narrowed on 2026-11-27 to the routes whose forms have two or more fields; D-121).
  * `/account` has no form (a guest is sent to `/sign-in`), so it keeps the default.
- * The default stays 280 KB everywhere else, the cart and the forgot-password page included. A
- * route matches its path or a path under it.
+ * The cart has 285 KB since #546 (owner, 2026-12-19; D-202). The default stays 280 KB everywhere
+ * else, the forgot-password page included. A route matches its path or a path under it.
  */
 export const JS_BUDGET_EXCEPTIONS: readonly {
   readonly routes: readonly string[];
@@ -4877,6 +4877,12 @@ export const JS_BUDGET_EXCEPTIONS: readonly {
     routes: ["/account/profile"],
     jsBytes: 290 * 1024,
     reason: "React Hook Form on the account's details and password forms (P5-4, D-121, D-132)",
+  },
+  {
+    routes: ["/cart"],
+    jsBytes: 285 * 1024,
+    reason:
+      "the toasts' provider (#546): about 0.5 KB of new first-load code, and about 2 KB from Turbopack regrouping the shared chunks (owner, 2026-12-19, on #546; D-202)",
   },
   {
     // The address form's pages, `new` and `<id>`; the list has no form.
