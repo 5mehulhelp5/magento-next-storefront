@@ -3714,10 +3714,15 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
         ...(phoneFields(3).waived ?? []),
       ],
       mask: {
-        // The fields' own controls: the board's checkbox is an input too, outside any field.
-        board: [".nl-field input", ".nl-field select"],
-        page: ['[data-slot="input"]', '[data-slot="native-select"]'],
-        reason: `the first name stands for the board's full name; ${STATES_PHONE_FIELDS}`,
+        // The fields' own controls (the board's checkbox is an input too, outside any field),
+        // and the first field's label: "First name" stands for the board's "Full name on the bill".
+        board: [".nl-field input", ".nl-field select", 'label[for="b-name"]'],
+        page: [
+          '[data-slot="input"]',
+          '[data-slot="native-select"]',
+          '[data-slot="checkout-billing"] > div > :first-child label',
+        ],
+        reason: `the first name and its label stand for the board's full name (the board's note: first and last name are separate fields in the real form); ${STATES_PHONE_FIELDS}`,
       },
     },
     {
