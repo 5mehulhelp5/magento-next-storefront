@@ -656,6 +656,19 @@ function refusedEdge(elements: string[]): Waiver[] {
   );
 }
 
+/** The phone-size waivers of `phoneFields` for the masked slots at these places. */
+function phoneSlots(places: number[]): Waiver[] {
+  return places.flatMap((place) =>
+    ["fontSize", "lineHeight", "paddingTop", "paddingBottom"].map((property) => ({
+      element: place === 1 ? "slot" : `slot #${place}`,
+      property,
+      reason: "16 px with a 24 px line on phones, its padding 5 px so the box stays 36 px",
+      decision: "Owner: form fields are 16 px on phones, where iOS zooms in on focus below 16 px",
+      approved: "2026-11-23",
+    })),
+  );
+}
+
 /** The board's fields have no accessible name (its labels are not tied to them); the shop's do. */
 function namedFields(names: string[]): Pair[] {
   return names.map((name, index) => ({
@@ -3693,26 +3706,9 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
         reason:
           "the board writes the rest of the billing address as a note (… the rest of the address form)",
       },
-      pairs: [
-        { board: "textbox", page: 'textbox "First name"', reason: "named by its label" },
-        { board: "textbox #2", page: 'textbox "Street address"', reason: "named by its label" },
-        { board: "combobox", page: 'combobox "Country"', reason: "named by its label" },
-        {
-          board: 'label "Full name on the bill"',
-          page: 'label "First name"',
-          reason:
-            "the board's note: first and last name are separate fields in the real form (spec 06 §3)",
-        },
-      ],
-      waived: [
-        {
-          element: 'label "Full name on the bill"',
-          reason:
-            "the board's note: first and last name are separate fields in the real form (spec 06 §3)",
-          decision: "the board's own note on this panel",
-        },
-        ...(phoneFields(3).waived ?? []),
-      ],
+      // Masked, the label and the three controls are slots: the label first, then the first name,
+      // the country and the street, each 16 px on a phone.
+      waived: phoneSlots([2, 3, 4]),
       mask: {
         // The fields' own controls (the board's checkbox is an input too, outside any field),
         // and the first field's label: "First name" stands for the board's "Full name on the bill".

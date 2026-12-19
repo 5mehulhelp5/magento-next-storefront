@@ -19,9 +19,11 @@ vi.mock("next/headers", () => ({
   headers: async () =>
     new Headers({ host: "shop.test:3000", "user-agent": "UA", "x-forwarded-for": "203.0.113.9" }),
 }));
+/** The store's address settings the action reads; a test may require more of them. */
+const directory = vi.hoisted(() => ({ overrides: {} as Record<string, unknown> }));
 vi.mock("@/lib/store/server", async () => {
   const { ADDRESS_FORM } = await import("./support/address-form");
-  return { getAddressForm: async () => ADDRESS_FORM };
+  return { getAddressForm: async () => ({ ...ADDRESS_FORM, ...directory.overrides }) };
 });
 
 const { setCheckoutAddress } = await import("@/lib/checkout/action");
@@ -71,6 +73,7 @@ function graphqlError(category: string, message = "refused") {
 }
 
 beforeEach(() => {
+  directory.overrides = {};
   jar.clear();
   calls.length = 0;
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -236,6 +239,22 @@ describe("setCheckoutAddress", () => {
       }),
     ).resolves.toMatchObject({ fields: ["billing.city"] });
     expect(calls).toEqual([]);
+  });
+
+  it("refuses an address with no company where the store requires one, with no browser check", async () => {
+    directory.overrides = { company: "required" };
+    await guest();
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: ["shipping.company"],
+    });
+    await expect(
+      setCheckoutAddress({
+        ...GUEST_STEP,
+        shipping: { kind: "new", address: { ...ADDRESS, company: "North Loom" }, save: false },
+      }),
+    ).resolves.toEqual({ ok: true });
   });
 
   it("takes an address with an optional postcode and no region where the country allows it", async () => {

@@ -143,9 +143,9 @@ export function addressMessage(
     case "streetMore":
       return t("address.streetInvalid");
     case "company":
-      return t("address.companyRequired");
+      return t(problem === "required" ? "address.companyRequired" : "address.companyInvalid");
     case "vatId":
-      return t("address.vatIdRequired");
+      return t(problem === "required" ? "address.vatIdRequired" : "address.vatIdInvalid");
     case "city":
       return t("address.cityRequired");
     case "postcode":

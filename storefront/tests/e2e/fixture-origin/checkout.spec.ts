@@ -341,9 +341,13 @@ test("Magento's refusal of the shipping address after the e-mail was set shows a
     { cartId: READ_CART, address: { address: SENT_ADDRESS } },
     [{ message, extensions: { category: "graphql-input" } }],
   );
+  const billing = { cartId: READ_CART, address: { same_as_shipping: true } };
+  const billed = await requestCount("SetCheckoutBillingAddress", billing);
   await fillGuestStep(page, email);
   await continueButton(page).click();
   await expect(page.locator('[data-slot="checkout-contact-error"]')).toHaveText(message);
+  // The action stops at the refusal: no billing address is sent after it.
+  expect(await requestCount("SetCheckoutBillingAddress", billing)).toBe(billed);
   // The step stays open with what the shopper typed.
   await expect(emailField(page)).toHaveValue(email);
 });

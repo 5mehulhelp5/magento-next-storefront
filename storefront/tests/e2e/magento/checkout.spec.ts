@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { register, uniqueEmail } from "../support/account";
-import { BOARD_ADDRESS, contactForm, fillGuestStep } from "../support/checkout";
+import { BOARD_ADDRESS, contactForm, fillAddress, fillGuestStep } from "../support/checkout";
 import { hydrated } from "../support/hydration";
 import { fixtures } from "../support/magento";
 
@@ -145,5 +145,38 @@ test("a signed-in customer's quote opens on the saved addresses, and another cus
   await hydrated(continueButton);
   await continueButton.click();
   await expect(page.locator('[data-slot="checkout-contact-done"]')).toContainText("Harbour Street");
+  await context.close();
+});
+
+test("a new address saved in the address book is stored once, however often the step is sent", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await register(page, uniqueEmail("checkout-save"));
+  await checkoutWithAProduct(page);
+  // An empty address book: the form, with "Save in address book" ticked.
+  const form = contactForm(page);
+  await expect(form.getByLabel(en.checkout.saveAddress)).toBeChecked();
+  const street = `${Date.now()} Saved Street`;
+  const continueButton = page.getByRole("button", { name: en.checkout.continue });
+  await hydrated(continueButton);
+  await fillAddress(form.locator('[data-slot="checkout-address"]'), { ...BOARD_ADDRESS, street });
+  await continueButton.click();
+  const done = page.locator('[data-slot="checkout-contact-done"]');
+  await expect(done).toContainText(street);
+  // Change, and Continue again with the same address and the box still ticked.
+  const step = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+  await step.getByRole("button", { name: en.checkout.change }).click();
+  await hydrated(continueButton);
+  await continueButton.click();
+  await expect(done).toContainText(street);
+
+  await page.goto("/account/addresses");
+  const cards = page
+    .locator('[data-slot="addresses"]:visible [data-slot="address-card"]')
+    .filter({ hasText: street });
+  expect(await cards.count()).toBeLessThanOrEqual(1);
   await context.close();
 });

@@ -736,7 +736,7 @@ async function RecordedPairs({
             country="GB"
           />
         }
-        placeholder={<AddressFormPlaceholder />}
+        placeholder={<AddressFormPlaceholder config={null} />}
       />
       <Pair
         name="account-profile"
