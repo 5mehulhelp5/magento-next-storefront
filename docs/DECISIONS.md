@@ -2765,3 +2765,40 @@ Approved in words, with no board (the owner, 2026-12-14, #547: "yes to both stat
 ## D-199 · 2026-12-16 · Accepted · Claude (#549's review)
 
 **A carousel right under the BrandStrip keeps its own space above, like any other block: the rule that took it away from md is removed.** D-137 kept it because the BrandStrip was a flush band with no space of its own, as the old Main board drew it. Since D-196 the strip is a still grid with a section's space, and no board puts a carousel under it. Kept, the rule would have given that carousel one section's space from md and two on phones. Now two blocks with a section's space each are as far apart there as anywhere else on the home page; an editor who wants them closer sets `spaceAbove` (D-133), as the demo's home tree does.
+
+## D-200 · 2026-12-17 · Accepted · Owner (2026-12-17, the coordinator's chat: "Properly fix milestones and project in github. I dont know anymore where to see progress. we defined v1 but i dont see any progres or things done in it too."), Claude (how it is written down; #623; the number the coordinator assigned)
+
+**v1's issues are in the milestone "v1" (milestone 12), open and closed, so GitHub shows v1's progress. Every other issue keeps its phase's or unscheduled pack's milestone.** Amends D-191, whose record of v1 was the milestone's description with every issue in its phase milestone; this is the first of `docs/V1.md`'s "ways not taken", now taken at the owner's request. Also amends D-028's and D-046's "phases are milestones" and D-046's Status Todo "ready in the current phase".
+
+- **Done on GitHub by the coordinator on 2026-12-17:** 49 issues moved into "v1" (the 45 approved on 2026-12-14 and #606, #611, #616 and #622, real bugs inside v1 filed since), each losing its phase milestone; the milestone's description rewritten (what v1 is, the open groups, a pointer to `docs/V1.md`). Phase 0, 1, 2 and 5's milestones closed, with nothing open in them. #622 and #552 closed.
+- **What stops being true:** the milestone's description is no longer the list, so the command that read its group lines is gone; "the milestone 'v1' holds no issues"; "the phase is the milestone" for v1's issues; a phase milestone's count as the phase's whole work (Phase 6 shows only #70 and #73 open, Phase 7 only its eight later issues); the coordinator adding a new v1 bug to the description's "Bugs" line.
+- **What replaces it:** v1's open issues are `gh api "repos/shubooff/magento-next-storefront/issues?milestone=12&state=open&per_page=100"` (on the Mac, `gh issue list --state open --milestone v1`). A v1 issue's phase is read from its roadmap ID (P6-…, P7-…) or its Area. A session files a real bug inside v1 straight into the milestone "v1"; the coordinator checks it and keeps `docs/V1.md`'s list. A new roadmap task is created in its phase's milestone by `tools/sync_roadmap_issues.py`; one the owner puts into v1 is moved into "v1" by the coordinator. The project's Status follows: Todo for an open v1 issue (a "Batch check: …" or "Release check: …" issue counts as one: `check:local` files it with no milestone and Status Todo, and the coordinator moves it into "v1"), Backlog for every other open issue, In review while an open pull request closes it, Done only by the project's workflow. In progress and In review are a session's or the owner's call: the tool never replaces them.
+- **The project:** a cloud session cannot read or write it (no GraphQL, no `project` scope), so `tools/project_housekeeping.py` brings it in line from the owner's Mac: a dry run by default; with `--apply` it adds missing open issues (a closed one is listed: the project's "Item added" workflow would give it Todo), sets open issues' empty, Backlog or Todo Status by the rule above (In progress and In review are a session's or the owner's call and are kept), fills empty Kind and Area where the roadmap or the `bug` label tells them, and lists without changing what it must not decide (closed issues not Done, open issues Done, In review with no open pull request closing it, Kind or Area it cannot tell). Its decision table has unit tests; its GitHub calls had not been run when it merged.
+- **Where it was changed (#623):** the root `CLAUDE.md` ("Start of every session" step 1, "Issues and the project") and `storefront/CLAUDE.md`, spec 00 section 6 item 9, `docs/ROADMAP.md`'s "Phases are milestones", `docs/WORKFLOW.md` sections 6, 8 and 9, `docs/COMMANDS.md`, the `/coordinate` skill, `docs/V1.md` and `docs/STATUS.md`.
+- **`tools/sync_roadmap_issues.py` keeps working unchanged:** it sets a milestone only in `issue create` (an existing issue's title and body are edited, never its milestone), and finds a task's issue by its title, so moved issues are still found. Its `current_phase()` is the lowest "Phase N" milestone with an open issue: Phase 3 on 2026-12-17 (#356, later). So a new Phase 3 task would get Status Todo, which `tools/project_housekeeping.py` sets back to Backlog; every other new task gets Backlog.
+
+Rejected:
+- **A `v1` label beside the phase milestones:** one more label in use, and GitHub draws no progress bar for a label; the owner asked to see progress in the milestones.
+- **Copying the phase into a project field:** D-046 kept the phase out of the fields; the roadmap ID and the Area already say it, and a field would need the Mac for every new issue.
+
+Known limits: an issue has one milestone, so the "By phase" view groups v1's checkout and launch tasks under "v1", not under Phase 6 and Phase 7. When v1 closes, its open issues (none, by then) need no move; whether its closed issues go back to their phase milestones is the owner's choice then.
+
+## D-201 · 2026-12-17 · Accepted · Claude (#78, P7-4's feasibility check; the number the coordinator assigned)
+
+**`script-src` is `'self' 'unsafe-inline'`: no hash-based script policy, no `'strict-dynamic'` and no nonce. Every other directive stays a strict allow-list (spec 10 section 4 item 5), and `/checkout` adds the payment hosts (spec 06 section 5.3).** This settles the question spec 10 left open and D-025 left to a later task.
+
+Why: the check measured it on fixture-origin builds in Chromium (`research/21-csp-script-policy.md`).
+- Every page runs 10 to 37 inline scripts of React flight data. They hold the page's data from Magento and the build ID, so their hashes differ per URL and per build: 123 distinct hashes over 13 URLs, and 2 to 10 per template new in a second build of the same commit (10 on cart, whose first response the stream's timing split).
+- On the five templates with a request-time part (category, product, search, cart, not-found), the resumed part's flight script changes on every request. React also adds or splits scripts by stream timing.
+- A Report-Only hash policy, with every hash from the same server minutes before, was refused on first load on all five, with or without Next.js's `experimental.sri`. SRI marks 7 or 8 external chunks per page and no inline script.
+- The fallback reported no script violation on any of the eight templates, on first load or after an in-app navigation.
+
+Rejected:
+- **Hashes in a static header:** they cannot follow per-request scripts, a new build or a revalidated shell.
+- **`experimental.sri`:** experimental, and it covers only external files, which `'self'` already allows.
+- **A header computed per response:** it would mean buffering the streamed body, giving up the shell's early bytes.
+- **Nonces:** D-025.
+
+What it gives up: an inline script injected into the shop's own HTML would run. That is guarded by the sanitiser (D-055), `dangerouslySetInnerHTML` in only two files (spec 00 rule 9) and no third-party script outside `/checkout`, where only the payment adapters' declared hosts are allowed (spec 06 section 5.3). Scripts from any other origin stay refused.
+
+Also measured: inline `style` attributes on every template (5 to 273 per page), so `style-src` needs `'unsafe-inline'`. Not verified: Vercel and staging, other browsers, signed-in pages, the editor; the research's section 5 lists what the staging check of P7-4's next part must look at.

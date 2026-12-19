@@ -171,7 +171,7 @@ Every task session starts from a brief, which the coordinator writes into the se
 5. **These rules:**
    - Run `tools/cloud-setup.sh` once, first. Work on your own branch `claude/<issue>-<slug>`. Open one pull request with `Closes #N` and how it was verified, ready for review (not a draft), never move it back to draft, and watch it until it merges: fix CI failures and review findings, resolve a thread only when it is fixed or answered.
    - Add your log entry file in `docs/log/`. Don't edit `STATUS.md` or the root `CLAUDE.md`. Only the coordinator merges.
-   - v1 (D-191, `docs/V1.md`): open a new issue only for a real bug inside v1, and name the v1 item it belongs to. Write anything else you find and do not fix (a gap, an idea, a bug outside v1's issues) under "Later" in your pull request's description and your log entry, and file no issue for it. Build only what your brief's issue asks. A security problem, or a broken `main` or staging, is always filed and told to the coordinator at once (section 9, levels 1 and 2), whatever v1 says. A test that is flaky in CI or the batch check is a bug of v1's checks, so it gets its issue too.
+   - v1 (D-191, `docs/V1.md`): open a new issue only for a real bug inside v1, put it in the milestone "v1" (D-200), and name the v1 item it belongs to; the coordinator takes out of "v1" an issue that is not a real bug inside v1, and sets "v1" on the "Batch check: …" and "Release check: …" issues, which `check:local` files with none. Write anything else you find and do not fix (a gap, an idea, a bug outside v1's issues) under "Later" in your pull request's description and your log entry, and file no issue for it. Build only what your brief's issue asks. A security problem, or a broken `main` or staging, is always filed and told to the coordinator at once (section 9, levels 1 and 2), whatever v1 says. A test that is flaky in CI or the batch check is a bug of v1's checks, so it gets its issue too.
    - Run `check:local --commit` during development. CI checks the pull request; fix what it finds.
    - Merge `origin/main` only when the coordinator says it is your turn.
    - Every GitHub step goes through `gh api` (REST): a cloud session's `gh` refuses `gh pr`, `gh issue`, `gh run`, `gh workflow` and GraphQL (section 8).
@@ -199,7 +199,7 @@ This repository started from a fresh history on 2026-12-08. Every issue and pull
 - **A placeholder for an archive pull request** keeps the title "Archive #N", with no milestone, and is not in the project.
 - **The project "M2 Storefront"** is linked to this repository. The archive's own items are archived in it (restorable from the project's archive), so the board shows this repository's issues only.
 
-**Where to see progress:** each phase's milestone (closed against open issues), and the project's views "By phase" (grouped by milestone) and "Board" (by Status). A task's own progress is its issue, its pull request and its file in `docs/log/`.
+**Where to see progress:** while v1 is open, the milestone "v1" ([milestone 12](https://github.com/shubooff/magento-next-storefront/milestone/12)), which holds every v1 issue, open and closed, so its bar is v1's progress (D-200). Every other issue sits in its phase's or unscheduled pack's milestone, so a phase milestone counts only its issues outside v1; a v1 issue's phase is its roadmap ID (P6-…, P7-…) or its Area. The project's views "By phase" (grouped by milestone, "v1" among them) and "Board" (by Status: Todo is v1, Backlog the rest) show the same, once `tools/project_housekeeping.py` has run on the Mac. A task's own progress is its issue, its pull request and its file in `docs/log/`.
 
 **GitHub from a cloud session.** Its `gh` speaks REST alone (`gh api`); `gh pr`, `gh issue`, `gh run`, `gh workflow` and `gh api graphql` are refused, and so are the ruleset, environments, secrets, Actions policies, collaborators, and writing a commit status or a check run (`docs/GUARDRAILS.md`, section 3). Reading statuses and check runs works. `R` below is `repos/shubooff/magento-next-storefront`. The `ccr/` paths are the cloud proxy's own, for what GitHub offers only over GraphQL; on the Mac, `gh pr` and `gh api graphql` do the same. Page with `per_page=100&page=N`, never `--paginate`, which can stop after the first page.
 
@@ -213,9 +213,9 @@ This repository started from a fresh history on 2026-12-08. Every issue and pull
 | Mark a draft ready for review | `gh api -X POST $R/pulls/<N>/ccr/ready_for_review` |
 | `main` an ancestor of the head | `git merge-base --is-ancestor origin/main <sha>` after `git fetch origin main` |
 | Merge | `gh api -X PUT $R/pulls/<N>/merge -f merge_method=merge -f sha=<sha>` |
-| Open issues of a phase | `gh api "$R/milestones?state=open"` for the number, then `gh api "$R/issues?milestone=<number>&state=open&per_page=100"` (pull requests carry a `pull_request` key: skip them) |
-| v1's issues (D-191) | `gh api $R/milestones/12 --jq .description \| sed -n '/^Closing now/,/^Launch/p' \| grep -oE '#[0-9]+' \| sort -u`, then each one's state. Read only the group lines: the lines outside "Closing now" to "Launch" (the approval header, the count) are not the list (`docs/V1.md`) |
-| Open, label or close an issue | `gh api $R/issues -f title=… -F body=@file -f 'labels[]=bug'`; `gh api -X PATCH $R/issues/<N> -f state=closed` |
+| v1's open issues (D-191, D-200) | `gh api "$R/issues?milestone=12&state=open&per_page=100"` (pull requests carry a `pull_request` key: skip them); `state=all` for v1 with its closed issues |
+| Open issues of a phase or pack, outside v1 | `gh api "$R/milestones?state=open"` for the number, then `gh api "$R/issues?milestone=<number>&state=open&per_page=100"`, skipping pull requests |
+| Open, label or close an issue | `gh api $R/issues -f title=… -F body=@file -f 'labels[]=bug' -F milestone=12` (12 is "v1": only for a real bug inside v1); a milestone on an existing issue: `gh api -X PATCH $R/issues/<N> -F milestone=12`; `gh api -X PATCH $R/issues/<N> -f state=closed` |
 | Start a workflow on `main` | `gh api -X POST $R/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[<name>]=<value>'` |
 | The run a dispatch started | Before the dispatch, `T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`; then `gh api "$R/actions/workflows/<file>/runs?event=workflow_dispatch&branch=main&created=>=$T&per_page=5" --jq '.workflow_runs[] \| {id, status, conclusion, head_sha, created_at}'`, and take the one whose `head_sha` is `main`'s head at the dispatch; none yet means wait |
 | A run's jobs and a job's log | `gh api $R/actions/runs/<run>/jobs`; `gh api $R/actions/jobs/<job>/logs` |
@@ -229,7 +229,7 @@ A cloud session cannot wait inside a turn for a run or a pull request: it ends i
 The roadmap is a guide, not a script. Duet chooses the most valuable next work itself, and when it thinks the roadmap is wrong (an order, a missing task, a decision that no longer holds) it opens a pull request that changes `docs/ROADMAP.md` or adds a decision, with its reasons. It builds product features only from the roadmap; a new one goes into the digest as a proposal.
 
 **While v1 is open (D-191, `docs/V1.md`), the owner's three rules bound this section.**
-- v1 is a fixed list of 45 issues. Its record is the description of the milestone "v1", and section 8 has the call that reads it.
+- v1 is a fixed list: the issues in the milestone "v1" (D-200), 45 approved on 2026-12-14 and the real bugs inside v1 filed since. Section 8 has the call that lists them.
 - No new scope. Bugs (level 3) and the roadmap (level 4) are taken only from v1's issues.
 - Close first. Each free slot goes to an open v1 item.
 
