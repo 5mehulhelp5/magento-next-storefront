@@ -334,18 +334,16 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     await expect(page.getByRole("button", { name: en.cart.checkout })).toBeDisabled();
     await expect(page.getByRole("link", { name: en.cart.checkout })).toHaveCount(0);
 
-    // Did Magento delete the line, or only leave it out? Enabled again, a line it only left out
-    // would come back, and the toast's "was removed" would not hold (#562: the copy is the owner's).
+    // Magento 2.4.9 only leaves the line out (the Magento check of 023629e, run 50540921491): the
+    // read deletes nothing, and the line is back once its product is enabled again. The toast's
+    // "was removed" is the owner's copy, asked on #562.
     await fixtures.setStatus(DISABLED, true);
     const again = await readCart(cartId);
     const skus = again.cart.itemsV2.items.flatMap((item) =>
       item?.product ? [item.configured_variant?.sku ?? item.product.sku] : [],
     );
     testInfo.annotations.push({ type: "after enabling", description: JSON.stringify(skus) });
-    expect(
-      skus,
-      "the disabled product's line stays out of the cart once it is enabled again",
-    ).not.toContain(DISABLED);
+    expect(skus, "the line is back once its product is enabled again").toContain(DISABLED);
   } finally {
     await fixtures.setStock(UNBUYABLE.soldOut, 100);
     await fixtures.setStock(UNBUYABLE.short, 100);

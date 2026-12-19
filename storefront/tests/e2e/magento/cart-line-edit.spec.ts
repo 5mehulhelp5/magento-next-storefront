@@ -154,16 +154,18 @@ test("an option edit and a removal on the cart page raise no toast on the next l
 
   await page.goto("/cart");
   const list = page.locator('[data-slot="cart-lines"]');
-  await expect(lines(list)).toHaveCount(2);
+  await expect(lines(list), "the cart page shows both lines").toHaveCount(2);
+  await expect(toasts, "no toast on the cart page's first load").toHaveText([]);
   // The configurable line takes size M: Magento adds a new line and removes the old one.
   const panel = await openEditor(list, "E2E Configurable");
   await panel.getByRole("button", { name: /(^|\s)M(,|$)/ }).click();
   await save(list);
-  await expect(lines(list)).toHaveCount(2);
+  await expect(lines(list), "two lines after the edit").toHaveCount(2);
+  await expect(toasts, "no toast after the edit").toHaveText([]);
   await page.reload();
-  await expect(lines(list)).toHaveCount(2);
+  await expect(lines(list), "two lines after the edit and a reload").toHaveCount(2);
   await page.waitForTimeout(1500);
-  await expect(toasts).toHaveCount(0);
+  await expect(toasts, "no toast after the edit and a reload").toHaveText([]);
 
   // The bundle line removed here.
   const remove = page.getByRole("button", {
@@ -171,9 +173,10 @@ test("an option edit and a removal on the cart page raise no toast on the next l
   });
   await hydrated(remove);
   await remove.click();
-  await expect(lines(list)).toHaveCount(1);
+  await expect(lines(list), "one line after the removal").toHaveCount(1);
+  await expect(toasts, "no toast after the removal").toHaveText([]);
   await page.reload();
-  await expect(lines(list)).toHaveCount(1);
+  await expect(lines(list), "one line after the removal and a reload").toHaveCount(1);
   await page.waitForTimeout(1500);
-  await expect(toasts).toHaveCount(0);
+  await expect(toasts, "no toast after the removal and a reload").toHaveText([]);
 });
