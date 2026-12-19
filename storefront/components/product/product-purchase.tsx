@@ -93,6 +93,12 @@ function TypePurchase({
   if (product.type === "simple" || product.type === "virtual") {
     return (
       <>
+        {/* A service is never delivered: its cart skips the checkout's delivery step (spec 06 §2). */}
+        {product.type === "virtual" && (
+          <p data-slot="product-no-delivery" className="m-0 text-muted-foreground">
+            {t("product.noDelivery")}
+          </p>
+        )}
         {custom}
         <Hole fallback={<BuyBoxView stock={null} locale={locale} t={t} />}>
           <ProductStockBox

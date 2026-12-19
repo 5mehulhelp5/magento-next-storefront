@@ -118,6 +118,128 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await blur(page);
   },
   /**
+   * "Checkout · 2 delivery" (P6-6): step 1 filled with the board's address and sent; Magento's
+   * answers are injections built from the board cart's recording (a replay answers every read of a
+   * cart the same): the address takes the demo's two methods, the first, free shipping, is chosen,
+   * and the quote read afterwards holds the address and the choice. The delivery step opens on it.
+   */
+  "open-checkout-delivery": async (page) => {
+    const cartId = "e2e-board-cart";
+    const form = page.locator('form[data-slot="checkout-contact"]:not([inert])');
+    const address = form.locator('[data-slot="checkout-address"]');
+    const field = (label: string) => address.getByLabel(label, { exact: true });
+    await hydrated(form.getByRole("button", { name: "Continue to delivery" }));
+    const free = {
+      carrier_code: "freeshipping",
+      method_code: "freeshipping",
+      carrier_title: "Free shipping",
+      method_title: "Orders over $100",
+      available: true,
+      amount: { value: 0, currency: "USD" },
+    };
+    const flat = {
+      carrier_code: "flatrate",
+      method_code: "flatrate",
+      carrier_title: "Flat rate",
+      method_title: "Fixed",
+      available: true,
+      amount: { value: 20, currency: "USD" },
+    };
+    const sent = {
+      firstname: "Anna",
+      lastname: "Berg",
+      company: "",
+      street: ["24 Harbour Street"],
+      city: "Portland",
+      postcode: "97204",
+      country_code: "US",
+      region_id: 49,
+      telephone: "+1 503 555 0142",
+      vat_id: "",
+      save_in_address_book: false,
+    };
+    const quoted = {
+      firstname: "Anna",
+      lastname: "Berg",
+      company: null,
+      street: ["24 Harbour Street"],
+      city: "Portland",
+      region: { code: "OR", label: "Oregon", region_id: 49 },
+      postcode: "97204",
+      country: { code: "US", label: "United States" },
+      telephone: "+1 503 555 0142",
+      vat_id: null,
+      customer_address_uid: null,
+    };
+    const board = recorded("CheckoutCart", "8f4ccb9bf2047be2").cart as Record<string, unknown>;
+    await injectData(
+      "SetGuestEmail",
+      { cartId, email: BOARD_EMAIL },
+      { setGuestEmailOnCart: { cart: { email: BOARD_EMAIL } } },
+    );
+    await injectData(
+      "SetCheckoutShippingAddress",
+      { cartId, address: { address: sent } },
+      {
+        setShippingAddressesOnCart: {
+          cart: {
+            is_virtual: false,
+            shipping_addresses: [
+              { available_shipping_methods: [free, flat], selected_shipping_method: null },
+            ],
+          },
+        },
+      },
+    );
+    await injectData(
+      "SetCheckoutShippingMethod",
+      { cartId, carrierCode: "freeshipping", methodCode: "freeshipping" },
+      { setShippingMethodsOnCart: { cart: { is_virtual: false } } },
+    );
+    await injectData(
+      "SetCheckoutBillingAddress",
+      { cartId, address: { same_as_shipping: true } },
+      { setBillingAddressOnCart: { cart: { is_virtual: false } } },
+    );
+    await injectData(
+      "CheckoutCart",
+      { cartId },
+      {
+        cart: {
+          ...board,
+          email: BOARD_EMAIL,
+          shipping_addresses: [
+            {
+              ...quoted,
+              available_shipping_methods: [free, flat],
+              selected_shipping_method: free,
+            },
+          ],
+          billing_address: quoted,
+        },
+      },
+      10,
+    );
+    await field("Email").fill(BOARD_EMAIL);
+    await field("First name").fill("Anna");
+    await field("Last name").fill("Berg");
+    await field("Country").selectOption("US");
+    await field("Street address").fill("24 Harbour Street");
+    await field("City").fill("Portland");
+    await field("State").selectOption({ label: "Oregon" });
+    await field("ZIP code").fill("97204");
+    await field("Phone").fill("+1 503 555 0142");
+    await form.getByRole("button", { name: "Continue to delivery" }).click();
+    const step = page.locator(
+      '[data-slot="checkout-step"][data-step="delivery"][data-state="open"]',
+    );
+    await step.getByRole("radio", { name: /Free shipping/, checked: true }).waitFor({
+      state: "attached",
+    });
+    await page.locator('[data-slot="checkout-contact-done"]').waitFor();
+    await blur(page);
+  },
+  /**
    * "Checkout · step 1 states", sign in from checkout (P6-5): the sign-in card opened in the step,
    * and the board's address with a password Magento refuses.
    */

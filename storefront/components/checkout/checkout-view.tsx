@@ -1,7 +1,10 @@
 import { ShoppingBagIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AddressStep, AddressStepPlaceholder } from "@/components/checkout/address-step";
+import { AddressStepPlaceholder } from "@/components/checkout/address-step";
+import { CheckoutSteps } from "@/components/checkout/checkout-steps";
+import type { DeliveryQuote } from "@/components/checkout/checkout-steps";
+import { ShippingMethodLabel } from "@/components/checkout/shipping-method-label";
 import { SummaryLines, SummaryTotals } from "@/components/checkout/order-summary";
 import { StepHead } from "@/components/checkout/step-head";
 import { Disclosure, DisclosureIcon, DisclosureTrigger } from "@/components/ui/disclosure";
@@ -20,6 +23,30 @@ import type { AddressFormConfig } from "@/lib/store/types";
 // open in order, each a card with its number and title, and Magento's cart beside them (below the
 // heading on phones, as a summary bar that opens). Every state is the quote's: this view is drawn
 // from what Magento answers, at request time.
+
+/**
+ * The delivery step's methods with their labels and prices drawn here, on the server: a shipping
+ * adapter's `MethodLabel` is a server component (spec 06 section 4.1), and every amount is
+ * Magento's, formatted in the cart's currency.
+ */
+function deliveryQuote(quote: CheckoutCart, money: MoneyFormat, t: Translate): DeliveryQuote {
+  const chosen = quote.shippingMethod;
+  return {
+    options: quote.shippingMethods.map((method) => ({
+      carrierCode: method.carrierCode,
+      methodCode: method.methodCode,
+      label: <ShippingMethodLabel method={method} />,
+      price: formatMoney(method.amount.value, money),
+    })),
+    selected: chosen && `${chosen.carrierCode}_${chosen.methodCode}`,
+    done:
+      chosen &&
+      t("checkout.deliveryDone", {
+        method: chosen.carrierTitle,
+        price: formatMoney(chosen.amount.value, money),
+      }),
+  };
+}
 
 function itemCount(t: Translate, quantity: number): string {
   return t(quantity === 1 ? "cart.countOne" : "cart.countOther", { count: quantity });
@@ -99,26 +126,19 @@ export function CheckoutView({
           data-slot="checkout-steps"
           className="m-0 flex min-w-0 flex-[1_1_560px] list-none flex-col gap-4 p-0"
         >
-          <li data-slot="checkout-step" data-step="contact" className="border bg-card">
-            <AddressStep
-              quote={{
-                email: quote.email,
-                isVirtual: quote.isVirtual,
-                shippingAddress: quote.shippingAddress,
-                billingAddress: quote.billingAddress,
-              }}
-              signedIn={signedIn}
-              addresses={addresses}
-              config={addressForm}
-              botCheck={botCheck}
-            />
-          </li>
-          <li data-slot="checkout-step" data-step="delivery" className="border bg-card">
-            <StepHead number={2} title={t("checkout.stepDelivery")} state="todo" />
-          </li>
-          <li data-slot="checkout-step" data-step="payment" className="border bg-card">
-            <StepHead number={3} title={t("checkout.stepPayment")} state="todo" />
-          </li>
+          <CheckoutSteps
+            quote={{
+              email: quote.email,
+              isVirtual: quote.isVirtual,
+              shippingAddress: quote.shippingAddress,
+              billingAddress: quote.billingAddress,
+            }}
+            delivery={deliveryQuote(quote, money, t)}
+            signedIn={signedIn}
+            addresses={addresses}
+            config={addressForm}
+            botCheck={botCheck}
+          />
         </ol>
         <SummaryAside t={t}>
           <SummaryLines cart={quote.cart} compact={false} money={money} t={t} />

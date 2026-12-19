@@ -6,7 +6,7 @@ import { en } from "@/messages/en";
 import { register, uniqueEmail } from "../support/account";
 import { BOARD_ADDRESS, contactForm, fillAddress, fillGuestStep } from "../support/checkout";
 import { hydrated } from "../support/hydration";
-import { fixtures } from "../support/magento";
+import { fixtures, NO_DELIVERY_TTL_MS, withNoDelivery } from "../support/magento";
 
 // Step 1 against local Magento (P6-13's and P6-5's done-when, spec 06 sections 2 and 3): a guest
 // enters an e-mail address and an address and goes on; the step shows done, and a reload keeps it,
@@ -179,4 +179,103 @@ test("a new address saved in the address book is stored once, however often the 
     .filter({ hasText: street });
   expect(await cards.count()).toBeLessThanOrEqual(1);
   await context.close();
+});
+
+// ---- The delivery step (P6-6, #68; spec 06 sections 2 and 4) ------------------------------------
+// The demo shop's carriers (magento/cli/setup): free shipping above $100, then flat rate ($5 per
+// item). E2E Simple costs less than $100, so Magento offers flat rate alone for its cart.
+
+const deliveryStep = (page: Page) =>
+  page.locator('[data-slot="checkout-step"][data-step="delivery"]');
+
+test("Continue opens the delivery step on Magento's methods, the first chosen; a reload shows it done", async ({
+  page,
+}) => {
+  await checkoutWithAProduct(page);
+  await hydrated(emailField(page));
+  await fillGuestStep(page, `e2e-checkout-delivery-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: en.checkout.continue }).click();
+  const step = deliveryStep(page);
+  const methods = step.getByRole("group", { name: en.checkout.shippingMethod });
+  await expect(methods.getByRole("radio")).toHaveCount(1);
+  await expect(methods.locator('[data-slot="checkout-method"]')).toContainText("Flat rate");
+  await expect(methods.getByRole("radio", { name: /Flat rate/ })).toBeChecked();
+  // The summary's shipping and total are Magento's, with the chosen method.
+  const totals = page.locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]');
+  await expect(totals).toContainText("$5.00");
+  await expect(totals).not.toContainText(en.checkout.shippingLater);
+  const continuePayment = step.getByRole("button", { name: en.checkout.continuePayment });
+  await expect(continuePayment).toBeEnabled();
+  await continuePayment.click();
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveText(
+    "Flat rate · $5.00",
+  );
+  await page.reload();
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveText(
+    "Flat rate · $5.00",
+  );
+});
+
+test("an address Magento finds no delivery method for shows the message, and the address can be changed", async ({
+  page,
+}) => {
+  test.setTimeout(NO_DELIVERY_TTL_MS + 120_000);
+  await checkoutWithAProduct(page);
+  await hydrated(emailField(page));
+  const email = `e2e-checkout-nodelivery-${Date.now()}@example.com`;
+  await fillGuestStep(page, email);
+  await withNoDelivery(async () => {
+    await page.getByRole("button", { name: en.checkout.continue }).click();
+    const notice = deliveryStep(page).locator('[data-slot="checkout-no-delivery"]');
+    await expect(notice).toContainText(en.checkout.noDelivery);
+    await expect(deliveryStep(page).getByRole("radio")).toHaveCount(0);
+    await expect(
+      deliveryStep(page).getByRole("button", { name: en.checkout.continuePayment }),
+    ).toHaveCount(0);
+    await expect(notice.getByRole("link", { name: en.checkout.contactUs })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+    // No dead end: the address opens again from step 1's Change, as the shopper left it.
+    const contact = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+    await contact.getByRole("button", { name: en.checkout.change }).click();
+    await expect(emailField(page)).toHaveValue(email);
+  });
+  // With the carriers back, the same address goes on to Magento's methods.
+  await page.getByRole("button", { name: en.checkout.continue }).click();
+  await expect(deliveryStep(page).getByRole("radio", { name: /Flat rate/ })).toBeChecked();
+});
+
+test("a cart with only a virtual product goes from the billing address to payment, with no delivery step", async ({
+  page,
+}) => {
+  await page.goto("/e2e-virtual");
+  const add = page.locator('[data-slot="add-to-cart"]:visible');
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(
+    page.locator('[data-slot="cart-drawer"] [data-slot="cart-announcement"]'),
+  ).toBeVisible();
+  await page.goto("/checkout");
+  const steps = page.locator('[data-slot="checkout-step"]');
+  await expect(steps).toHaveCount(2);
+  await expect(steps.getByRole("heading", { level: 2 })).toHaveText([
+    en.checkout.stepContactVirtual,
+    en.checkout.stepPayment,
+  ]);
+  await hydrated(emailField(page));
+  const email = `e2e-checkout-virtual-${Date.now()}@example.com`;
+  await fillGuestStep(page, email);
+  await contactForm(page).getByRole("button", { name: en.checkout.continuePayment }).click();
+  const done = page.locator('[data-slot="checkout-contact-done"]');
+  await expect(done).toContainText(email);
+  await expect(done).toContainText(
+    "Anna Berg, 24 Harbour Street, Portland, OR 97204, United States",
+  );
+  await expect(deliveryStep(page)).toHaveCount(0);
+  // The payment step is the next one (its content is P6-7's): the billing address is on the quote.
+  await page.reload();
+  await expect(done).toContainText(email);
+  await expect(steps).toHaveCount(2);
+  await expect(steps.nth(1).getByRole("heading", { level: 2 })).toHaveText(en.checkout.stepPayment);
 });

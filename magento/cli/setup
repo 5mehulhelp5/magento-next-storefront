@@ -266,6 +266,17 @@ config cataloginventory/options/stock_threshold_qty 5
 # A cart read marks a line Magento can no longer sell only with this on (Magento's default, 1): the
 # storefront shows the quote's errors alone (D-183, #550), so it is pinned rather than left to the admin.
 config cataloginventory/options/enable_inventory_check 1
+# The demo shop's delivery methods (spec 06: flat rate, and free shipping above an order total; P6-6,
+# #68): Magento's own built-in carriers, turned on and titled as the Checkout boards draw them, free
+# shipping first. Flat rate keeps Magento's price (5 per item) and method name.
+config carriers/freeshipping/active 1
+config carriers/freeshipping/free_shipping_subtotal 100
+config carriers/freeshipping/title "Free shipping"
+config carriers/freeshipping/name "Orders over \$100"
+config carriers/freeshipping/sort_order 1
+config carriers/flatrate/active 1
+config carriers/flatrate/title "Flat rate"
+config carriers/flatrate/sort_order 2
 
 info "Applying the store settings from .env"
 config general/locale/code "$(env_value STORE_LOCALE)"

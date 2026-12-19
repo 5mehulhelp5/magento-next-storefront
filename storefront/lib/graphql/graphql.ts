@@ -2124,12 +2124,14 @@ export type CheckoutAddressFieldsFragment =
   | CheckoutAddressFields_ShippingCartAddress_Fragment
 ;
 
+export type CheckoutShippingMethodsFragment = { available_shipping_methods: Array<{ carrier_code: string, method_code: string | null, carrier_title: string, method_title: string | null, available: boolean, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, selected_shipping_method: { carrier_code: string, method_code: string, carrier_title: string, method_title: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null };
+
 export type CheckoutCartQueryVariables = Exact<{
   cartId: string;
 }>;
 
 
-export type CheckoutCartQuery = { cart: { email: string | null, is_virtual: boolean, total_quantity: number, shipping_addresses: Array<{ firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, selected_shipping_method: { amount: { value: number | null } } | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null>, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
+export type CheckoutCartQuery = { cart: { email: string | null, is_virtual: boolean, total_quantity: number, shipping_addresses: Array<{ firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string }, available_shipping_methods: Array<{ carrier_code: string, method_code: string | null, carrier_title: string, method_title: string | null, available: boolean, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, selected_shipping_method: { carrier_code: string, method_code: string, carrier_title: string, method_title: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null } | null>, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
         | { uid: string, quantity: number, bundle_options: Array<{ uid: string, label: string, values: Array<{ uid: string, label: string, quantity: number } | null> } | null>, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -2193,7 +2195,7 @@ export type SetCheckoutShippingAddressMutationVariables = Exact<{
 }>;
 
 
-export type SetCheckoutShippingAddressMutation = { setShippingAddressesOnCart: { cart: { is_virtual: boolean } } | null };
+export type SetCheckoutShippingAddressMutation = { setShippingAddressesOnCart: { cart: { is_virtual: boolean, shipping_addresses: Array<{ available_shipping_methods: Array<{ carrier_code: string, method_code: string | null, carrier_title: string, method_title: string | null, available: boolean, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, selected_shipping_method: { carrier_code: string, method_code: string, carrier_title: string, method_title: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null } | null> } } | null };
 
 export type SetCheckoutBillingAddressMutationVariables = Exact<{
   cartId: string;
@@ -2202,6 +2204,15 @@ export type SetCheckoutBillingAddressMutationVariables = Exact<{
 
 
 export type SetCheckoutBillingAddressMutation = { setBillingAddressOnCart: { cart: { is_virtual: boolean } } | null };
+
+export type SetCheckoutShippingMethodMutationVariables = Exact<{
+  cartId: string;
+  carrierCode: string;
+  methodCode: string;
+}>;
+
+
+export type SetCheckoutShippingMethodMutation = { setShippingMethodsOnCart: { cart: { is_virtual: boolean } } | null };
 
 export type CmsPageQueryVariables = Exact<{
   identifier: string;
@@ -3869,6 +3880,31 @@ export const CheckoutAddressFieldsFragmentDoc = new TypedDocumentString(`
   customer_address_uid
 }
     `, {"fragmentName":"CheckoutAddressFields"}) as unknown as TypedDocumentString<CheckoutAddressFieldsFragment, unknown>;
+export const CheckoutShippingMethodsFragmentDoc = new TypedDocumentString(`
+    fragment CheckoutShippingMethods on ShippingCartAddress {
+  available_shipping_methods {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    available
+    amount {
+      value
+      currency
+    }
+  }
+  selected_shipping_method {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    amount {
+      value
+      currency
+    }
+  }
+}
+    `, {"fragmentName":"CheckoutShippingMethods"}) as unknown as TypedDocumentString<CheckoutShippingMethodsFragment, unknown>;
 export const AccountAddressFieldsFragmentDoc = new TypedDocumentString(`
     fragment AccountAddressFields on CustomerAddress {
   id
@@ -6000,11 +6036,7 @@ export const CheckoutCartDocument = new TypedDocumentString(`
     is_virtual
     shipping_addresses {
       ...CheckoutAddressFields
-      selected_shipping_method {
-        amount {
-          value
-        }
-      }
+      ...CheckoutShippingMethods
     }
     billing_address {
       ...CheckoutAddressFields
@@ -6166,6 +6198,29 @@ fragment CheckoutAddressFields on CartAddressInterface {
   telephone
   vat_id
   customer_address_uid
+}
+fragment CheckoutShippingMethods on ShippingCartAddress {
+  available_shipping_methods {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    available
+    amount {
+      value
+      currency
+    }
+  }
+  selected_shipping_method {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    amount {
+      value
+      currency
+    }
+  }
 }`) as unknown as TypedDocumentString<CheckoutCartQuery, CheckoutCartQueryVariables>;
 export const SetGuestEmailDocument = new TypedDocumentString(`
     mutation SetGuestEmail($cartId: String!, $email: String!) {
@@ -6183,10 +6238,35 @@ export const SetCheckoutShippingAddressDocument = new TypedDocumentString(`
   ) {
     cart {
       is_virtual
+      shipping_addresses {
+        ...CheckoutShippingMethods
+      }
     }
   }
 }
-    `) as unknown as TypedDocumentString<SetCheckoutShippingAddressMutation, SetCheckoutShippingAddressMutationVariables>;
+    fragment CheckoutShippingMethods on ShippingCartAddress {
+  available_shipping_methods {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    available
+    amount {
+      value
+      currency
+    }
+  }
+  selected_shipping_method {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    amount {
+      value
+      currency
+    }
+  }
+}`) as unknown as TypedDocumentString<SetCheckoutShippingAddressMutation, SetCheckoutShippingAddressMutationVariables>;
 export const SetCheckoutBillingAddressDocument = new TypedDocumentString(`
     mutation SetCheckoutBillingAddress($cartId: String!, $address: BillingAddressInput!) {
   setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: $address }) {
@@ -6196,6 +6276,20 @@ export const SetCheckoutBillingAddressDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetCheckoutBillingAddressMutation, SetCheckoutBillingAddressMutationVariables>;
+export const SetCheckoutShippingMethodDocument = new TypedDocumentString(`
+    mutation SetCheckoutShippingMethod($cartId: String!, $carrierCode: String!, $methodCode: String!) {
+  setShippingMethodsOnCart(
+    input: {
+      cart_id: $cartId
+      shipping_methods: [{ carrier_code: $carrierCode, method_code: $methodCode }]
+    }
+  ) {
+    cart {
+      is_virtual
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SetCheckoutShippingMethodMutation, SetCheckoutShippingMethodMutationVariables>;
 export const CmsPageDocument = new TypedDocumentString(`
     query CmsPage($identifier: String!) {
   cmsPage(identifier: $identifier) {

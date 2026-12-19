@@ -54,6 +54,7 @@ class Control implements ControlInterface
         private readonly CartLifecycle $lifecycle,
         private readonly ConfirmationSwitch $confirmation,
         private readonly CancellationSwitch $cancellation,
+        private readonly DeliverySwitch $delivery,
         private readonly OrderFixtures $orders,
         private readonly NewsletterFixtures $newsletter,
         private readonly CatalogRulePrices $catalogRulePrices
@@ -149,6 +150,20 @@ class Control implements ControlInterface
             ));
         }
         return $this->cancellation->isOn();
+    }
+
+    public function setNoDelivery(bool $enabled, bool $expected = false): bool
+    {
+        $this->guard->check();
+        if (!$this->delivery->change($enabled, $expected)) {
+            throw new StateException(__(
+                'No delivery is %1, not %2: another test run holds it (it switches off after %3 s).',
+                $this->delivery->isOn() ? 'on' : 'off',
+                $expected ? 'on' : 'off',
+                DeliverySwitch::TTL
+            ));
+        }
+        return $this->delivery->isOn();
     }
 
     public function reset(): array

@@ -21,6 +21,9 @@ const labelVariants = cva(
          * text, 12 px inside a rounded `input` edge that turns 2 px of ink when chosen.
          */
         card: "relative cursor-pointer items-start gap-3 rounded-lg border border-input p-3 font-normal has-checked:border-2 has-checked:border-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50",
+        /** A method's card (the checkout's delivery methods): the `card`, 14 px inside. */
+        option:
+          "relative cursor-pointer items-start gap-3 rounded-lg border border-input p-3.5 font-normal has-checked:border-2 has-checked:border-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50",
         /** `nl-switch-label`: the switch's text beside it, weight 400. */
         switch: "min-w-0 cursor-pointer font-normal wrap-label",
       },
