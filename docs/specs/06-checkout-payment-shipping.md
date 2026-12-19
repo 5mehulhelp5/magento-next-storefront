@@ -25,7 +25,7 @@ A PSP module that lacks something the storefront needs through GraphQL gets a sm
 
 ## 2. Checkout flow
 
-Route `/checkout`: one page, three steps that open in order. All state lives on the Magento quote, none in React beyond form drafts, so a reload or a deploy mid-checkout loses nothing. On Hobby nothing pins an open checkout to its deployment (D-042): when a step's Server Action fails because a new deployment does not know it, the page reloads and continues from the quote; only an unsubmitted form draft is lost. A placement action that failed this way never ran, so the state machine (section 5.2) is unchanged and the shopper presses Place order again; for a pay-first adapter the payment stays confirmed and is not taken twice (section 8, case 3). Like every route it has a static shell; the steps render inside a Suspense hole (spec 02, section 2). The proxy sends a visitor without a cart cookie to `/cart`; a cart that turns out empty or dead renders an empty-cart state in place of the steps.
+Route `/checkout`: one page, three steps that open in order. All state lives on the Magento quote, none in React beyond form drafts, so a reload or a deploy mid-checkout loses nothing. On Hobby nothing pins an open checkout to its deployment (D-042): when a step's Server Action fails because a new deployment does not know it, the page reloads and continues from the quote; only an unsubmitted form draft is lost. A placement action that failed this way never ran, so the state machine (section 5.2) is unchanged and the shopper presses Place order again; for a pay-first adapter the payment stays confirmed and is not taken twice (section 8, case 3). Like every route it has a static shell; the steps render inside a Suspense hole (spec 02, section 2). The page has the reduced header (the shop's name and "Back to cart") and no footer. The proxy sends a visitor without a cart cookie to `/cart`; a cart that turns out empty or dead sends the visitor to `/cart` from the hole, where the Cart boards' empty cart shows and the cart provider repairs the cookie (spec 05 section 4.3). Until an empty state for the checkout is drawn, the checkout draws none of its own.
 
 | Step | Magento calls |
 |---|---|
@@ -33,7 +33,7 @@ Route `/checkout`: one page, three steps that open in order. All state lives on 
 | 2. Delivery | `setShippingMethodsOnCart` |
 | 3. Payment | read `available_payment_methods`; the payment adapter's session step, if it has one; `setPaymentMethodOnCart`; `placeOrder` |
 
-- Guest checkout is the default; signing in is offered, never required.
+- Guest checkout is the default; signing in is offered, never required: the offer opens the sign-in card in step 1, in place of the guest's form, and a sign-in merges the guest cart and loads the checkout again.
 - A cart with only virtual or downloadable items has no shipping address and no delivery step: the flow goes from contact and billing address straight to payment.
 - Totals always come from Magento (`cart { prices }`), in the cart's currency. The storefront computes no totals.
 - **Terms:** `checkoutAgreements` are listed before the pay or place-order button with a required checkbox (section 5.3).
