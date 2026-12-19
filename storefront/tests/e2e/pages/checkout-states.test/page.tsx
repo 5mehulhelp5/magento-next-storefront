@@ -45,6 +45,8 @@ const CONFIG: AddressFormConfig = {
   defaultCountry: "US",
   streetLines: 2,
   telephoneRequired: true,
+  company: "optional",
+  vatId: "hidden",
 };
 
 const anna = { firstName: "Anna", lastName: "Berg", company: null } as const;
@@ -62,6 +64,7 @@ const SAVED: readonly AccountAddress[] = [
     telephone: "5035550100",
     defaultShipping: true,
     defaultBilling: false,
+    vatId: null,
   },
   {
     ...anna,
@@ -75,6 +78,7 @@ const SAVED: readonly AccountAddress[] = [
     telephone: "030123456",
     defaultShipping: false,
     defaultBilling: false,
+    vatId: null,
   },
 ];
 

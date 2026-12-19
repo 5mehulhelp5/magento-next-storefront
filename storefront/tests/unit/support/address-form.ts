@@ -33,4 +33,6 @@ export const ADDRESS_FORM: AddressFormConfig = {
   defaultCountry: "US",
   streetLines: 2,
   telephoneRequired: true,
+  company: "optional",
+  vatId: "hidden",
 };

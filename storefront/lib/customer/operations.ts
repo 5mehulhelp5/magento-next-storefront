@@ -290,6 +290,7 @@ export const ACCOUNT_ADDRESS_FRAGMENT = graphql(`
     postcode
     country_code
     telephone
+    vat_id
     default_shipping
     default_billing
   }
@@ -695,6 +696,7 @@ export type AddressInput = {
   readonly regionId: number | null;
   readonly region: string;
   readonly telephone: string;
+  readonly vatId: string;
   readonly defaultShipping: boolean;
   readonly defaultBilling: boolean;
 };
@@ -711,6 +713,7 @@ function addressInput(address: AddressInput) {
     region:
       address.regionId === null ? { region: address.region } : { region_id: address.regionId },
     telephone: address.telephone,
+    vat_id: address.vatId,
     default_shipping: address.defaultShipping,
     default_billing: address.defaultBilling,
   };

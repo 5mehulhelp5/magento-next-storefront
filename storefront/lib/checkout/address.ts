@@ -29,6 +29,7 @@ export function toCheckoutAddress(address: CheckoutAddressFieldsFragment): Check
     countryCode,
     countryName: address.country.label || countryCode,
     telephone: address.telephone || null,
+    vatId: address.vat_id || null,
     customerAddressUid: address.customer_address_uid ?? null,
   };
 }
@@ -45,6 +46,7 @@ export function sameAddress(a: CheckoutAddress, b: CheckoutAddress): boolean {
     (a.region?.name ?? null) === (b.region?.name ?? null) &&
     a.postcode === b.postcode &&
     a.countryCode === b.countryCode &&
-    a.telephone === b.telephone
+    a.telephone === b.telephone &&
+    a.vatId === b.vatId
   );
 }

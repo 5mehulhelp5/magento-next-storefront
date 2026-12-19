@@ -22,6 +22,7 @@ export type CheckoutAddress = {
   /** The country's name, as Magento answers it. */
   readonly countryName: string;
   readonly telephone: string | null;
+  readonly vatId: string | null;
   /** The signed-in customer's saved address the quote's address came from, if any. */
   readonly customerAddressUid: string | null;
 };

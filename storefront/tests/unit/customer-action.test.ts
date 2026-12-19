@@ -587,6 +587,7 @@ describe("the account pages' actions", () => {
     regionId: 49,
     region: "",
     telephone: "503 555 0100",
+    vatId: "",
     defaultShipping: true,
     defaultBilling: false,
   };

@@ -44,7 +44,8 @@ export function addressProblems(
   const country = config.countries.find((entry) => entry.code === address.countryCode);
   set("firstName", line(address.firstName, true, NAME_LENGTH.max));
   set("lastName", line(address.lastName, true, NAME_LENGTH.max));
-  set("company", line(address.company, false, ADDRESS_LINE_LENGTH.max));
+  set("company", line(address.company, config.company === "required", ADDRESS_LINE_LENGTH.max));
+  set("vatId", line(address.vatId, config.vatId === "required", ADDRESS_LINE_LENGTH.max));
   set("countryCode", country ? null : address.countryCode ? "invalid" : "required");
   set("street", line(address.street, true, ADDRESS_LINE_LENGTH.max));
   if (address.streetMore.length > Math.max(config.streetLines - 1, 0)) {

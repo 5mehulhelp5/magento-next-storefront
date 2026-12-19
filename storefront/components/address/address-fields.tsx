@@ -41,6 +41,7 @@ export type AddressValues = {
   regionId: string;
   region: string;
   telephone: string;
+  vatId: string;
 };
 
 /** An address the form starts from; its region is Magento's (an ID where Magento lists them). */
@@ -54,6 +55,7 @@ export type AddressStart = {
   readonly city: string;
   readonly region: { readonly id: number | null; readonly name: string | null } | null;
   readonly telephone: string | null;
+  readonly vatId?: string | null;
 };
 
 /** The form's values for `address`, or an empty address in `country` with `streetLines` lines. */
@@ -75,6 +77,7 @@ export function addressValues(
     regionId: address?.region?.id ? String(address.region.id) : "",
     region: address?.region?.id ? "" : (address?.region?.name ?? ""),
     telephone: address?.telephone ?? "",
+    vatId: address?.vatId ?? "",
   };
 }
 
@@ -94,6 +97,7 @@ export function toAddressFields(values: AddressValues, config: AddressFormConfig
     regionId: listed && values.regionId ? Number(values.regionId) : null,
     region: listed ? "" : values.region.trim(),
     telephone: values.telephone.trim(),
+    vatId: values.vatId.trim(),
   };
 }
 
@@ -103,6 +107,7 @@ const MAX: Partial<Record<AddressField, number>> = {
   firstName: NAME_LENGTH.max,
   lastName: NAME_LENGTH.max,
   company: ADDRESS_LINE_LENGTH.max,
+  vatId: ADDRESS_LINE_LENGTH.max,
   street: ADDRESS_LINE_LENGTH.max,
   streetMore: ADDRESS_LINE_LENGTH.max,
   city: ADDRESS_LINE_LENGTH.max,
@@ -136,8 +141,11 @@ export function addressMessage(
     case "street":
       return t("address.streetRequired");
     case "streetMore":
-    case "company":
       return t("address.streetInvalid");
+    case "company":
+      return t("address.companyRequired");
+    case "vatId":
+      return t("address.vatIdRequired");
     case "city":
       return t("address.cityRequired");
     case "postcode":
@@ -154,8 +162,9 @@ export function addressMessage(
 }
 
 /**
- * The address's fields in a form, at `name` in its values. `company` shows the company field (the
- * address book's); `streetLines` is how many street fields show; `telephoneHelp` is the phone's
+ * The address's fields in a form, at `name` in its values. `optional` shows the optional company
+ * and VAT number fields the store shows (the address book's; the checkout shows only required
+ * ones); `streetLines` is how many street fields show; `telephoneHelp` is the phone's
  * description (the checkout's). `className` is the grid's; `contents` puts the fields in the
  * caller's grid.
  */
@@ -164,7 +173,7 @@ export function AddressFieldset<Values extends FieldValues>({
   name,
   config,
   streetLines,
-  company,
+  optional,
   telephoneHelp,
   when,
   className,
@@ -173,7 +182,7 @@ export function AddressFieldset<Values extends FieldValues>({
   name: Path<Values>;
   config: AddressFormConfig;
   streetLines: number;
-  company: boolean;
+  optional: boolean;
   telephoneHelp?: string;
   /** Whether the form sends this address now; its fields are not checked otherwise. */
   when?: (values: Values) => boolean;
@@ -325,11 +334,13 @@ export function AddressFieldset<Values extends FieldValues>({
     <div className={className ?? "grid grid-cols-1 gap-4 md:grid-cols-2"}>
       {text("firstName", "firstName", t("address.firstName"), { autoComplete: "given-name" })}
       {text("lastName", "lastName", t("address.lastName"), { autoComplete: "family-name" })}
-      {company &&
-        text("company", "company", t("address.company"), {
-          autoComplete: "organization",
-          span: true,
-        })}
+      {(config.company === "required" || (optional && config.company === "optional")) &&
+        text(
+          "company",
+          "company",
+          config.company === "required" ? t("address.companyLabel") : t("address.company"),
+          { autoComplete: "organization", span: true },
+        )}
       {/* A store that allows one country asks for none (spec 06 section 3). */}
       {(config.countries.length !== 1 || !country) &&
         select(
@@ -360,6 +371,13 @@ export function AddressFieldset<Values extends FieldValues>({
         config.telephoneRequired ? t("address.telephone") : t("address.telephoneOptional"),
         { autoComplete: "tel", type: "tel", description: telephoneHelp },
       )}
+      {(config.vatId === "required" || (optional && config.vatId === "optional")) &&
+        text(
+          "vatId",
+          "vatId",
+          config.vatId === "required" ? t("address.vatId") : t("address.vatIdOptional"),
+          { autoComplete: "off" },
+        )}
     </div>
   );
 }

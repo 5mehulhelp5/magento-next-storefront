@@ -16,6 +16,7 @@ export type AddressFields = {
   /** The region as text, for a country without Magento's list. */
   readonly region: string;
   readonly telephone: string;
+  readonly vatId: string;
 };
 
 export type AddressField = keyof AddressFields;

@@ -9886,6 +9886,10 @@ type StoreConfig {
   store_name: String
   """The store view sort order."""
   store_sort_order: Int
+  """
+  Whether the address form shows and requires the company and the VAT number, as the store's settings say (customer/address/company_show, customer/create_account/vat_frontend_visibility).
+  """
+  storefront_address_fields: StorefrontAddressFields!
   """The time zone of the store."""
   timezone: String
   """
@@ -9958,6 +9962,23 @@ type StorefrontProperties {
   use_in_search_results_layered_navigation: Boolean
   """Indicates whether the attribute is displayed on product pages."""
   visible_on_catalog_pages: Boolean
+}
+
+"""The address form's optional fields."""
+type StorefrontAddressFields {
+  company: StorefrontFieldVisibility!
+  """OPTIONAL when the store shows the VAT number on the storefront, else HIDDEN."""
+  vat_id: StorefrontFieldVisibility!
+}
+
+""""""
+enum StorefrontFieldVisibility {
+  """"""
+  HIDDEN
+  """"""
+  OPTIONAL
+  """"""
+  REQUIRED
 }
 
 """"""

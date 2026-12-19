@@ -43,6 +43,7 @@ const ADDRESS_FIELDS: readonly AddressField[] = [
   "regionId",
   "region",
   "telephone",
+  "vatId",
 ];
 
 /** As many street lines as Magento takes, and any more an address already has. */
@@ -155,7 +156,7 @@ export function AddressForm({
           name="address"
           config={config}
           streetLines={lines}
-          company
+          optional
           className="contents"
         />
         <div className="flex flex-col gap-2 md:col-span-2">

@@ -99,6 +99,7 @@ describe("addressLines", () => {
     telephone: null,
     defaultShipping: false,
     defaultBilling: false,
+    vatId: null,
   };
 
   it("writes a US address with its state's code", () => {

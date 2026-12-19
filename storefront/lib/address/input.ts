@@ -28,4 +28,5 @@ export const addressFieldsSchema = z.strictObject({
   regionId: z.number().int().positive().nullable(),
   region: LINE,
   telephone: z.string().trim().max(TELEPHONE_LENGTH.max),
+  vatId: LINE,
 });

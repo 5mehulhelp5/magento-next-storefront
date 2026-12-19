@@ -51,4 +51,11 @@ export type AddressFormConfig = {
   readonly streetLines: number;
   /** Whether Magento requires a phone number (`customer/address/telephone_show`). */
   readonly telephoneRequired: boolean;
+  /** The company field: the store's `customer/address/company_show`. */
+  readonly company: AddressFieldVisibility;
+  /** The VAT number: shown where the store shows it on the storefront, never required. */
+  readonly vatId: AddressFieldVisibility;
 };
+
+/** Whether the address form shows a field of Magento's optional ones, and requires it. */
+export type AddressFieldVisibility = "hidden" | "optional" | "required";

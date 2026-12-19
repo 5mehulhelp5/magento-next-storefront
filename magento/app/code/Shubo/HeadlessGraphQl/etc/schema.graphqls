@@ -66,3 +66,20 @@ input NewsletterCodeInput @doc(description: "The subscriber ID and code a newsle
 type NewsletterSubscriptionOutput @doc(description: "The outcome of a newsletter e-mail's link.") {
     status: SubscriptionStatusesEnum! @doc(description: "The subscriber's status afterwards.")
 }
+
+type StoreConfig {
+    storefront_address_fields: StorefrontAddressFields!
+        @resolver(class: "Shubo\\HeadlessGraphQl\\Model\\Resolver\\AddressFields")
+        @doc(description: "Whether the address form shows and requires the company and the VAT number, as the store's settings say (customer/address/company_show, customer/create_account/vat_frontend_visibility).")
+}
+
+type StorefrontAddressFields @doc(description: "The address form's optional fields.") {
+    company: StorefrontFieldVisibility!
+    vat_id: StorefrontFieldVisibility! @doc(description: "OPTIONAL when the store shows the VAT number on the storefront, else HIDDEN.")
+}
+
+enum StorefrontFieldVisibility {
+    HIDDEN
+    OPTIONAL
+    REQUIRED
+}

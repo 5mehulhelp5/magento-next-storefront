@@ -124,6 +124,7 @@ const SENT_ADDRESS = {
   country_code: "US",
   region_id: 49,
   telephone: "+1 503 555 0142",
+  vat_id: "",
   save_in_address_book: false,
 };
 
@@ -234,6 +235,7 @@ test("unticking the billing checkbox asks for the billing address, which is sent
         country_code: "DE",
         region: "",
         telephone: "030 123 456",
+        vat_id: "",
         save_in_address_book: false,
       },
     },

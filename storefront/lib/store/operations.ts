@@ -5,7 +5,12 @@ import { magento } from "@/lib/magento/magento";
 import type { StoreContext } from "@/lib/store/request";
 import { toStoreConfig } from "@/lib/store/config";
 import { MAX_STREET_LINES } from "@/lib/store/types";
-import type { AddressCountry, AddressFormConfig, StoreConfig } from "@/lib/store/types";
+import type {
+  AddressCountry,
+  AddressFieldVisibility,
+  AddressFormConfig,
+  StoreConfig,
+} from "@/lib/store/types";
 
 const STORE_CONFIG_DOCUMENT = graphql(`
   query StoreConfig {
@@ -36,6 +41,10 @@ const ADDRESS_FORM_DOCUMENT = graphql(`
       locale
       countries_with_required_region
       optional_zip_countries
+      storefront_address_fields {
+        company
+        vat_id
+      }
     }
     countries {
       id
@@ -106,7 +115,14 @@ export async function fetchAddressForm(store: StoreContext): Promise<AddressForm
       : null,
     streetLines: Math.min(Math.max(lines, 1), MAX_STREET_LINES),
     telephoneRequired: telephone?.is_required ?? true,
+    company: visibility(data.storeConfig?.storefront_address_fields?.company),
+    vatId: visibility(data.storeConfig?.storefront_address_fields?.vat_id),
   };
+}
+
+/** A field's visibility from `Shubo_HeadlessGraphQl`; hidden when Magento answers none. */
+function visibility(value: string | null | undefined): AddressFieldVisibility {
+  return value === "REQUIRED" ? "required" : value === "OPTIONAL" ? "optional" : "hidden";
 }
 
 /** A comma-separated list of country codes from Magento's configuration. */

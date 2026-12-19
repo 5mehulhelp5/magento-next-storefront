@@ -32,6 +32,7 @@ export const CHECKOUT_ADDRESS_FRAGMENT = graphql(`
       label
     }
     telephone
+    vat_id
     customer_address_uid
   }
 `);
@@ -140,6 +141,7 @@ function cartAddressInput(address: AddressFields, save: boolean): CartAddressInp
     country_code: address.countryCode,
     ...(address.regionId === null ? { region: address.region } : { region_id: address.regionId }),
     telephone: address.telephone,
+    vat_id: address.vatId,
     save_in_address_book: save,
   };
 }

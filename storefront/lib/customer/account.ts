@@ -65,6 +65,7 @@ export function toAccountAddress(address: AccountAddressFieldsFragment): Account
     postcode: address.postcode || null,
     countryCode: address.country_code ?? "",
     telephone: address.telephone || null,
+    vatId: address.vat_id || null,
     defaultShipping: address.default_shipping === true,
     defaultBilling: address.default_billing === true,
   };

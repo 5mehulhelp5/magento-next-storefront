@@ -74,6 +74,7 @@ const ADDRESS_FIELDS: readonly string[] = [
   "regionId",
   "region",
   "telephone",
+  "vatId",
 ];
 
 function start(address: CheckoutAddress | AccountAddress | null): AddressStart | null {
@@ -213,8 +214,8 @@ export function AddressStepForm({
         country,
         lines(first),
       ),
-      // "Save in address book" shows beside a saved address's list; with none, nothing is saved.
-      save: addresses.length > 0,
+      // A signed-in customer's new address goes into the address book unless they untick it.
+      save: true,
       billingSame,
       billing: addressValues(billingSame ? null : start(billing), country, lines(billing)),
     },
@@ -329,7 +330,7 @@ export function AddressStepForm({
       name="shipping"
       config={config}
       streetLines={lines(first)}
-      company={false}
+      optional={false}
       telephoneHelp={t("checkout.telephoneHelp")}
       when={(all) => !signedIn || all.savedUid === ""}
       className="contents"
@@ -400,6 +401,12 @@ export function AddressStepForm({
         <div data-slot="checkout-address" className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {email}
           {fields}
+          {/* A signed-in customer with no saved address yet: the same choice as a new one's. */}
+          {signedIn && (
+            <div className="md:col-span-2">
+              <CheckboxField control={form.control} name="save" label={t("checkout.saveAddress")} />
+            </div>
+          )}
         </div>
       )}
       {!quote.isVirtual && (
@@ -416,7 +423,7 @@ export function AddressStepForm({
                 name="billing"
                 config={config}
                 streetLines={lines(billing)}
-                company={false}
+                optional={false}
                 when={(all) => !all.billingSame}
                 className="contents"
               />

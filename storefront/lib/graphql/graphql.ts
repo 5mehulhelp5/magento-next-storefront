@@ -1071,6 +1071,11 @@ export type SortEnum =
   | 'ASC'
   | 'DESC';
 
+export type StorefrontFieldVisibility =
+  | 'HIDDEN'
+  | 'OPTIONAL'
+  | 'REQUIRED';
+
 export type StorefrontUrlTypeEnum =
   | 'CATEGORY'
   | 'CMS_PAGE'
@@ -2110,9 +2115,9 @@ export type RouteQuery = { route:
     | { __typename: 'VirtualProduct', uid: string, sku: string | null, url_key: string | null, type: UrlRewriteEntityTypeEnum | null, relative_url: string | null, redirect_code: number }
    | null };
 
-type CheckoutAddressFields_BillingCartAddress_Fragment = { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } };
+type CheckoutAddressFields_BillingCartAddress_Fragment = { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } };
 
-type CheckoutAddressFields_ShippingCartAddress_Fragment = { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } };
+type CheckoutAddressFields_ShippingCartAddress_Fragment = { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } };
 
 export type CheckoutAddressFieldsFragment =
   | CheckoutAddressFields_BillingCartAddress_Fragment
@@ -2124,7 +2129,7 @@ export type CheckoutCartQueryVariables = Exact<{
 }>;
 
 
-export type CheckoutCartQuery = { cart: { email: string | null, is_virtual: boolean, total_quantity: number, shipping_addresses: Array<{ firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, selected_shipping_method: { amount: { value: number | null } } | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null>, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
+export type CheckoutCartQuery = { cart: { email: string | null, is_virtual: boolean, total_quantity: number, shipping_addresses: Array<{ firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, selected_shipping_method: { amount: { value: number | null } } | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null>, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, vat_id: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
         | { uid: string, quantity: number, bundle_options: Array<{ uid: string, label: string, values: Array<{ uid: string, label: string, quantity: number } | null> } | null>, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -2343,12 +2348,12 @@ export type CustomerProfileQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type CustomerProfileQuery = { customer: { firstname: string | null, lastname: string | null, email: string | null } | null };
 
-export type AccountAddressFieldsFragment = { id: number | null, uid: string | null, firstname: string | null, lastname: string | null, company: string | null, street: Array<string | null> | null, city: string | null, postcode: string | null, country_code: CountryCodeEnum | null, telephone: string | null, default_shipping: boolean | null, default_billing: boolean | null, region: { region_code: string | null, region: string | null, region_id: number | null } | null };
+export type AccountAddressFieldsFragment = { id: number | null, uid: string | null, firstname: string | null, lastname: string | null, company: string | null, street: Array<string | null> | null, city: string | null, postcode: string | null, country_code: CountryCodeEnum | null, telephone: string | null, vat_id: string | null, default_shipping: boolean | null, default_billing: boolean | null, region: { region_code: string | null, region: string | null, region_id: number | null } | null };
 
 export type AccountCustomerQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AccountCustomerQuery = { customer: { firstname: string | null, lastname: string | null, email: string | null, is_subscribed: boolean | null, addresses: Array<{ id: number | null, uid: string | null, firstname: string | null, lastname: string | null, company: string | null, street: Array<string | null> | null, city: string | null, postcode: string | null, country_code: CountryCodeEnum | null, telephone: string | null, default_shipping: boolean | null, default_billing: boolean | null, region: { region_code: string | null, region: string | null, region_id: number | null } | null } | null> | null } | null };
+export type AccountCustomerQuery = { customer: { firstname: string | null, lastname: string | null, email: string | null, is_subscribed: boolean | null, addresses: Array<{ id: number | null, uid: string | null, firstname: string | null, lastname: string | null, company: string | null, street: Array<string | null> | null, city: string | null, postcode: string | null, country_code: CountryCodeEnum | null, telephone: string | null, vat_id: string | null, default_shipping: boolean | null, default_billing: boolean | null, region: { region_code: string | null, region: string | null, region_id: number | null } | null } | null> | null } | null };
 
 export type OrderSummaryFieldsFragment = { number: string, order_date: string, status: string, available_actions: Array<OrderActionType | null>, total: { grand_total: { value: number | null, currency: CurrencyEnum | null } } | null, shipping_address: { firstname: string, lastname: string } | null, shipments: Array<{ number: string, tracking: Array<{ title: string, number: string | null } | null> | null } | null> | null, credit_memos: Array<{ number: string } | null> | null, items: Array<
     | { id: string, product_name: string | null, quantity_ordered: number | null, quantity_canceled: number | null, product:
@@ -2620,7 +2625,7 @@ export type StoreConfigQuery = { storeConfig: { locale: string | null, base_curr
 export type AddressFormQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AddressFormQuery = { storeConfig: { default_country: string | null, locale: string | null, countries_with_required_region: string | null, optional_zip_countries: string | null } | null, countries: Array<{ id: string | null, full_name_locale: string | null, available_regions: Array<{ id: number | null, code: string | null, name: string | null } | null> | null } | null> | null, customAttributeMetadataV2: { items: Array<
+export type AddressFormQuery = { storeConfig: { default_country: string | null, locale: string | null, countries_with_required_region: string | null, optional_zip_countries: string | null, storefront_address_fields: { company: StorefrontFieldVisibility, vat_id: StorefrontFieldVisibility } } | null, countries: Array<{ id: string | null, full_name_locale: string | null, available_regions: Array<{ id: number | null, code: string | null, name: string | null } | null> | null } | null> | null, customAttributeMetadataV2: { items: Array<
       | { code: string, is_required: boolean }
       | { code: string, is_required: boolean }
       | { multiline_count: number | null, code: string, is_required: boolean }
@@ -3860,6 +3865,7 @@ export const CheckoutAddressFieldsFragmentDoc = new TypedDocumentString(`
     label
   }
   telephone
+  vat_id
   customer_address_uid
 }
     `, {"fragmentName":"CheckoutAddressFields"}) as unknown as TypedDocumentString<CheckoutAddressFieldsFragment, unknown>;
@@ -3880,6 +3886,7 @@ export const AccountAddressFieldsFragmentDoc = new TypedDocumentString(`
   postcode
   country_code
   telephone
+  vat_id
   default_shipping
   default_billing
 }
@@ -6157,6 +6164,7 @@ fragment CheckoutAddressFields on CartAddressInterface {
     label
   }
   telephone
+  vat_id
   customer_address_uid
 }`) as unknown as TypedDocumentString<CheckoutCartQuery, CheckoutCartQueryVariables>;
 export const SetGuestEmailDocument = new TypedDocumentString(`
@@ -6429,6 +6437,7 @@ export const AccountCustomerDocument = new TypedDocumentString(`
   postcode
   country_code
   telephone
+  vat_id
   default_shipping
   default_billing
 }`) as unknown as TypedDocumentString<AccountCustomerQuery, AccountCustomerQueryVariables>;
@@ -6890,6 +6899,10 @@ export const AddressFormDocument = new TypedDocumentString(`
     locale
     countries_with_required_region
     optional_zip_countries
+    storefront_address_fields {
+      company
+      vat_id
+    }
   }
   countries {
     id

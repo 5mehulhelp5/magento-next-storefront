@@ -28,6 +28,8 @@ export function AddressFormPlaceholder() {
         defaultCountry: null,
         streetLines: 2,
         telephoneRequired: true,
+        company: "optional",
+        vatId: "hidden",
       }}
       country=""
       waiting

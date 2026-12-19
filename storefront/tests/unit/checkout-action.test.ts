@@ -164,6 +164,7 @@ const ADDRESS = {
   regionId: 49,
   region: "",
   telephone: "+1 503 555 0142",
+  vatId: "",
 };
 
 const GUEST_STEP = {
@@ -193,6 +194,7 @@ describe("setCheckoutAddress", () => {
               country_code: "US",
               region_id: 49,
               telephone: "+1 503 555 0142",
+              vat_id: "",
               save_in_address_book: false,
             },
           },
