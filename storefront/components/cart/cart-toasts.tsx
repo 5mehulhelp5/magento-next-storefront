@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlertIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useCart, useCartSnapshot } from "@/components/cart/cart-provider";
 import { useTranslator } from "@/components/shell/locale-provider";
@@ -14,6 +14,10 @@ import { compareRead, readKnown, writeKnown } from "@/lib/cart/known-lines";
 // README's "When").
 
 const REORDER_PARAM = "reorder";
+
+const noSubscription = () => () => {};
+const browserSnapshot = () => false;
+const serverSnapshot = () => true;
 
 /** Whether this history entry's address still asks for the reorder's message. */
 function askedFor(): boolean {
@@ -32,12 +36,11 @@ export function ReorderToast({ partial }: { partial: boolean }) {
   const t = useTranslator();
   const notify = useNotify();
   const title = t("cart.reorderPartial");
-  // A render in the browser with no server HTML (Back to this entry) starts lifted when the
-  // address no longer asks for it; a hydration starts as the server drew it.
-  const [lifted, setLifted] = useState(() => typeof window !== "undefined" && !askedFor());
+  // The server's markup is drawn by the server and while it hydrates; the browser's own renders
+  // (once hydrated, or Back to this entry) draw none: the toast region holds the message then.
+  const drawnByServer = useSyncExternalStore(noSubscription, browserSnapshot, serverSnapshot);
   useEffect(() => {
     if (!partial) return;
-    setLifted(true);
     // The server's read of an address this entry no longer has (Back to an entry already shown).
     if (!askedFor()) return;
     const url = new URL(window.location.href);
@@ -47,7 +50,7 @@ export function ReorderToast({ partial }: { partial: boolean }) {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     notify({ tone: "error", title, id: "cart-reorder-partial" });
   }, [partial, notify, title]);
-  if (!partial || lifted) return null;
+  if (!partial || !drawnByServer) return null;
   return (
     <div
       role="status"
