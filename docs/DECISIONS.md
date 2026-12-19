@@ -2842,3 +2842,18 @@ Rejected:
 - **Magento's signal on the cart read:** there is none.
 - **Keying the memory by the cart's owner (guest or customer):** a new cart for the same shopper would have raised a false toast (#630's review).
 - **A bare SHA-256 of the masked ID:** anyone with an ID could compute its key.
+
+## D-204 · 2026-12-19 · Accepted · Claude (#68, P6-6; the states no board draws are put to the owner on #68)
+
+**The delivery step sets a chosen method on the quote at once, chooses Magento's first method when the address is set, and is tested for "no method" with a test-only switch in `Shubo_E2eFixtures`.**
+
+- **Set on choice, not on Continue.** The Checkout boards draw the delivery step with a method chosen and the summary's shipping as its price. The storefront computes no totals (spec 00 rule 17), so the summary can show a method's price only once Magento has it on the quote: a radio's change calls `setCheckoutShippingMethod`, and the page reads the quote again. "Continue to payment" only closes the step.
+- **The first method.** `setCheckoutAddress`, after `setShippingAddressesOnCart`, sets Magento's first available method when the quote has none Magento still offers (a kept choice stays). Magento orders the methods by its carriers' `sort_order`; the demo sets free shipping first (`magento/cli/setup`).
+- **The choice is checked against Magento's answer for this quote:** the action reads the quote (with the session's token for a customer's) and refuses a method not in `available_shipping_methods` with `available: true`, a virtual quote and one with no shipping address, before it sends anything.
+- **The test of "no method".** `PUT /V1/shubo-e2e/no-delivery` turns on a `TimedSwitch` (ten minutes at most, compare-and-set, no configuration written) that the plugin `NoDeliveryRates` reads after `Magento\Shipping\Model\Shipping::collectRates()`: while on, every carrier's rates are dropped. Off, it changes nothing, so it is a test fixture behind the test token and not a change of core behaviour (root `CLAUDE.md`, the owner's standing rules; the #360 and #401 pattern).
+- **The demo's carriers:** Magento's own free shipping (above 100 in the store's currency) and flat rate, turned on and titled by `cli/setup`: a shop's ordinary set-up of Magento's built-in methods.
+
+Rejected:
+- **Setting the method on Continue,** with the choice held in the browser: the summary would show "After the address" while a method is chosen, or a price the storefront put beside Magento's total.
+- **Restricting the carriers' countries** so that one address has no method: that changes the demo shop's delivery for real shoppers.
+

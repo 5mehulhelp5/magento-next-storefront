@@ -208,14 +208,18 @@ function withoutLine(uid: string) {
   };
 }
 
-/** The low-stock line's uid, as the recording has it (a new recording gives new uids). */
-const LOW_STOCK = (() => {
+/**
+ * The low-stock line's uid, as the recording has it now (a new recording gives new uids). Read when
+ * used, as `boardCart()` is: a recording run rewrites the board cart's recording while it runs, so a
+ * uid read when the file loaded would no longer be the injected cart's.
+ */
+function lowStock(): string {
   const item = (boardCart().itemsV2.items as { uid: string; product: { sku: string } }[]).find(
     (entry) => entry.product.sku === "E2E-LOWSTOCK",
   );
   if (!item) throw new Error("the board cart's recording has no E2E-LOWSTOCK line");
   return item.uid;
-})();
+}
 
 /**
  * A and B change the cart, so each has a cart of its own that no other spec reads (two workers run
@@ -228,7 +232,7 @@ async function ownCart(id: string, cart: unknown) {
 
 async function forgetOwnCart(id: string) {
   await removeInjection("Cart", { cartId: id });
-  await removeInjection("RemoveCartLine", { cartId: id, uid: LOW_STOCK });
+  await removeInjection("RemoveCartLine", { cartId: id, uid: lowStock() });
 }
 
 const knownList = (page: Page, field: "lines" | "removed") =>
@@ -254,8 +258,8 @@ test("a removal whose answer is lost raises nothing on the next load (#562, A)",
     // Magento removes the line, and the connection drops before its answer reaches the browser.
     await injectData(
       "RemoveCartLine",
-      { cartId: id, uid: LOW_STOCK },
-      { removeItemFromCart: { cart: withoutLine(LOW_STOCK) } },
+      { cartId: id, uid: lowStock() },
+      { removeItemFromCart: { cart: withoutLine(lowStock()) } },
     );
     await page.route("**/*", async (route) => {
       if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) {
@@ -267,9 +271,9 @@ test("a removal whose answer is lost raises nothing on the next load (#562, A)",
     await page
       .getByRole("button", { name: en.cart.removeLine.replace("{name}", "E2E Low stock") })
       .click();
-    await expect.poll(() => knownList(page, "removed")).toEqual([LOW_STOCK]);
+    await expect.poll(() => knownList(page, "removed")).toEqual([lowStock()]);
     await page.unrouteAll({ behavior: "wait" });
-    await ownCart(id, withoutLine(LOW_STOCK));
+    await ownCart(id, withoutLine(lowStock()));
     await page.reload();
     await expect(page.locator(LINES)).toHaveCount(2);
     await expect.poll(() => memoryRead(page)).not.toBeNull();
@@ -295,8 +299,8 @@ test("a read taken before a removal and shown after it does not teach the line a
     // A second tab removes the line, and Magento answers.
     await injectData(
       "RemoveCartLine",
-      { cartId: id, uid: LOW_STOCK },
-      { removeItemFromCart: { cart: withoutLine(LOW_STOCK) } },
+      { cartId: id, uid: lowStock() },
+      { removeItemFromCart: { cart: withoutLine(lowStock()) } },
     );
     await other.goto("/cart");
     await expect(other.locator(LINES)).toHaveCount(3);
@@ -304,7 +308,7 @@ test("a read taken before a removal and shown after it does not teach the line a
       .getByRole("button", { name: en.cart.removeLine.replace("{name}", "E2E Low stock") })
       .click();
     await expect(other.locator(LINES)).toHaveCount(2);
-    await ownCart(id, withoutLine(LOW_STOCK));
+    await ownCart(id, withoutLine(lowStock()));
     // The first tab goes away and comes Back: the page may show its older read again, which still
     // has the line. It must not be learnt again.
     await page.locator("header").getByRole("link").first().click();
@@ -312,7 +316,7 @@ test("a read taken before a removal and shown after it does not teach the line a
     await page.goBack();
     await expect(page.locator(LINES).first()).toBeVisible();
     await page.waitForTimeout(1000);
-    expect(await knownList(page, "lines")).not.toContain(LOW_STOCK);
+    expect(await knownList(page, "lines")).not.toContain(lowStock());
     await page.reload();
     await expect(page.locator(LINES)).toHaveCount(2);
     await page.waitForTimeout(1000);

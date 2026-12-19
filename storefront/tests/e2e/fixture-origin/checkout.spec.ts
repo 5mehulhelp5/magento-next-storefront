@@ -475,7 +475,7 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
     requestCount("SetCheckoutBillingAddress", billing),
   ]);
   await answer("SetCheckoutShippingAddress", shipping, {
-    setShippingAddressesOnCart: { cart: { is_virtual: false } },
+    setShippingAddressesOnCart: { cart: { is_virtual: false, shipping_addresses: [] } },
   });
   await answer("SetCheckoutBillingAddress", billing, {
     setBillingAddressOnCart: { cart: { is_virtual: false } },
