@@ -136,9 +136,10 @@ export type CartPageRead = {
 /**
  * What a cart action answers (spec 05, section 4.2): the full cart and Magento's messages, or why
  * nothing was done. `cart` is the cart as it is after the action; null when it could not be read.
- * `cartKey` names the cart it answered from (#562), when there was one.
+ * `cartKey` names the cart it answered from and `at` is the server's time of the answer (#562),
+ * when there was a cart.
  */
-export type CartActionResult = { readonly cartKey?: string } & (
+export type CartActionResult = { readonly cartKey?: string; readonly at?: number } & (
   | { readonly ok: true; readonly cart: Cart; readonly errors: readonly string[] }
   | {
       readonly ok: false;

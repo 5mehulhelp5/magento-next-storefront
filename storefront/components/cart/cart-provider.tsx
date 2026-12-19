@@ -15,7 +15,6 @@ import type { ReactNode } from "react";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { repairCart } from "@/lib/cart/action";
 import { createCartStore, INITIAL_SNAPSHOT, loadSummary, viewLines } from "@/lib/cart/browser";
-import { afterSummary, readKnown, writeKnown } from "@/lib/cart/known-lines";
 import type { CartSnapshot, CartStore } from "@/lib/cart/browser";
 import { EMPTY_CART, EMPTY_CART_SUMMARY } from "@/lib/cart/types";
 import type { Cart, CartSummary } from "@/lib/cart/types";
@@ -122,17 +121,8 @@ export function CartProvider({
       if (!live) return;
       if (typeof load === "function") cell.set(summary);
       store.know(knownCart(summary), seen);
-      // The memory of the cart's lines (#562) starts with the summary, or again for another cart;
-      // a line Magento dropped stays known until the cart page compares its own read. Not when an
-      // action answered meanwhile: its answer is newer than this read.
-      if (!summary.failed && store.get().answers === seen) {
-        writeKnown(
-          afterSummary(readKnown(), {
-            cart: summary.cartKey ?? null,
-            lines: summary.contents?.lines.map((line) => line.uid) ?? [],
-          }),
-        );
-      }
+      // The memory of the cart's lines (#562), unless an action answered meanwhile.
+      store.noteSummary(summary, seen);
     });
     return () => {
       live = false;

@@ -444,6 +444,7 @@ describe("the second try of an add (#336's review)", () => {
       errors: ["The product that was requested doesn't exist."],
       // The new cart's (#562): the browser's memory of the cart's lines starts again for it.
       cartKey: cartKey("new-cart"),
+      at: expect.any(Number),
     });
     await expect(readCartCookie()).resolves.toMatchObject({ cartId: "new-cart", store: "default" });
   });

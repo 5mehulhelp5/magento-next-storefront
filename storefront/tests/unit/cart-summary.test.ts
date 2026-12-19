@@ -36,6 +36,8 @@ function cartOf(quantity: number, lines: number) {
 }
 
 beforeEach(() => {
+  // The cart key (#562) is keyed with the session seal's secret.
+  vi.stubEnv("SESSION_SEAL_SECRET", "test-secret-for-the-cart-key-0123456789");
   readCartCookie.mockReset();
   readSession.mockReset().mockResolvedValue(null);
   fetchCart.mockReset();

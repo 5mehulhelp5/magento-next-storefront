@@ -167,9 +167,12 @@ function refusalMessages(error: MagentoGraphQLError): string[] {
  * dropped and, for an add, a new cart takes the mutation once; when the cart is still there, the
  * refusal is Magento's message about the input, with the cart unchanged.
  */
-/** An answer with the cart it is of (#562: the browser's memory of the cart's lines). */
+/**
+ * An answer with the cart it is of and the server's time (#562: the browser's memory of the cart's
+ * lines, which no read taken before this answer may change).
+ */
 function of(cartId: string, result: CartActionResult): CartActionResult {
-  return { ...result, cartKey: cartKey(cartId) };
+  return { ...result, cartKey: cartKey(cartId), at: Date.now() };
 }
 
 async function mutate(

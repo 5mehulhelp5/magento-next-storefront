@@ -3,7 +3,11 @@ import type { Browser, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { setCartCookie } from "../support/cart";
+import { injectData, removeInjection } from "../support/fixture-origin";
 
 // The cart page's two toasts (#579, #562; the CartPage boards "reorder partly added" and "an item
 // was removed"), against the fixture origin's recording of the board cart `e2e-board-cart`. The
@@ -186,4 +190,136 @@ test("a line known in another cart raises nothing (a guest's cart merged at sign
   await expect(page.locator(LINES)).toHaveCount(3);
   await page.waitForTimeout(1000);
   await expect(toast(page, en.cart.lineGone)).toHaveCount(0);
+});
+
+/** The board cart's recorded read (three lines: the dress `ODg=`, the skirt `ODY=`, the low-stock line `ODU=`). */
+function boardCart(): { itemsV2: { items: { uid: string }[] } } & Record<string, unknown> {
+  const file = path.join(process.cwd(), "tests/fixtures/origin/Cart/8f4ccb9bf2047be2.json");
+  return (JSON.parse(readFileSync(file, "utf8")) as { response: { data: { cart: never } } })
+    .response.data.cart;
+}
+
+/** The board cart without one line, as Magento answers it once the line is removed. */
+function withoutLine(uid: string) {
+  const cart = boardCart();
+  return {
+    ...cart,
+    itemsV2: { ...cart.itemsV2, items: cart.itemsV2.items.filter((item) => item.uid !== uid) },
+  };
+}
+
+const READ = { cartId: "e2e-board-cart" };
+const LOW_STOCK = "ODU=";
+const REMOVE = { cartId: "e2e-board-cart", uid: LOW_STOCK };
+
+test("a removal whose answer is lost raises nothing on the next load (#562, A)", async ({
+  page,
+  context,
+}) => {
+  await setCartCookie(context, "e2e-board-cart");
+  await page.goto("/cart");
+  await expect(page.locator(LINES)).toHaveCount(3);
+  await expect.poll(() => memoryRead(page)).not.toBeNull();
+  // Magento removes the line, and the connection drops before its answer reaches the browser.
+  await injectData("RemoveCartLine", REMOVE, {
+    removeItemFromCart: { cart: withoutLine(LOW_STOCK) },
+  });
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST" || !route.request().headers()["next-action"]) {
+      return route.fallback();
+    }
+    await route.fetch();
+    return route.abort();
+  });
+  try {
+    await page
+      .getByRole("button", { name: en.cart.removeLine.replace("{name}", "E2E Low stock") })
+      .click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (key) =>
+            (JSON.parse(localStorage.getItem(key) ?? "null") as { removed: string[] }).removed,
+          STORAGE_KEY,
+        ),
+      )
+      .toEqual([LOW_STOCK]);
+    await page.unrouteAll({ behavior: "wait" });
+    await injectData("Cart", READ, { cart: withoutLine(LOW_STOCK) }, 20);
+    await page.reload();
+    await expect(page.locator(LINES)).toHaveCount(2);
+    await expect.poll(() => memoryRead(page)).not.toBeNull();
+    await page.waitForTimeout(1000);
+    await expect(toast(page, en.cart.lineGone)).toHaveCount(0);
+  } finally {
+    await removeInjection("Cart", READ);
+    await removeInjection("RemoveCartLine", REMOVE);
+  }
+});
+
+test("a read taken before a removal and shown after it does not teach the line again (#562, B)", async ({
+  page,
+  context,
+}) => {
+  await setCartCookie(context, "e2e-board-cart");
+  await page.goto("/cart");
+  await expect(page.locator(LINES)).toHaveCount(3);
+  await expect.poll(() => memoryRead(page)).not.toBeNull();
+  // A second tab removes the line, and Magento answers.
+  await injectData("RemoveCartLine", REMOVE, {
+    removeItemFromCart: { cart: withoutLine(LOW_STOCK) },
+  });
+  const other = await context.newPage();
+  try {
+    await other.goto("/cart");
+    await expect(other.locator(LINES)).toHaveCount(3);
+    await other
+      .getByRole("button", { name: en.cart.removeLine.replace("{name}", "E2E Low stock") })
+      .click();
+    await expect(other.locator(LINES)).toHaveCount(2);
+    await injectData("Cart", READ, { cart: withoutLine(LOW_STOCK) }, 40);
+    // The first tab goes away and comes Back: the page may show its older read again, which still
+    // has the line. It must not be learnt again.
+    await page.locator("header").getByRole("link").first().click();
+    await page.waitForURL((url) => !url.pathname.endsWith("/cart"));
+    await page.goBack();
+    await expect(page.locator(LINES).first()).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (key) => (JSON.parse(localStorage.getItem(key) ?? "null") as { lines: string[] }).lines,
+          STORAGE_KEY,
+        ),
+      )
+      .not.toContain(LOW_STOCK);
+    await page.reload();
+    await expect(page.locator(LINES)).toHaveCount(2);
+    await page.waitForTimeout(1000);
+    await expect(toast(page, en.cart.lineGone)).toHaveCount(0);
+  } finally {
+    await other.close();
+    await removeInjection("Cart", READ);
+    await removeInjection("RemoveCartLine", REMOVE);
+  }
+});
+
+test("the reorder's message is drawn by the server where its toast will be, for a page that never hydrates", async ({
+  page,
+  context,
+}) => {
+  await setCartCookie(context, "e2e-board-cart");
+  // No script of the app loads (its stylesheets do): the page stays as the server streamed it.
+  await page.route(
+    (url) => url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js"),
+    (route) => route.abort(),
+  );
+  await page.goto("/cart?reorder=partial");
+  const notice = page.locator('[data-slot="reorder-notice"]');
+  await expect(notice).toHaveText(en.cart.reorderPartial);
+  await expect(notice).toHaveCSS("position", "fixed");
+  // Out of the page's flow, at the window's bottom edge where the toast region sits (desktop: 32 px).
+  const box = await notice.boundingBox();
+  const viewport = page.viewportSize();
+  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe((viewport?.height ?? 0) - 32);
 });

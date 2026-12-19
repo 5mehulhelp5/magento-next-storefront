@@ -1,6 +1,13 @@
 import { addToCart, applyCoupon, removeCoupon, removeLine, updateLine } from "@/lib/cart/action";
 import { addedQuantity, raisesLine } from "@/lib/cart/buy-item";
-import { afterAnswer, readKnown, writeKnown } from "@/lib/cart/known-lines";
+import {
+  afterAnswer,
+  afterSummary,
+  forget,
+  markRemoved,
+  readKnown,
+  writeKnown,
+} from "@/lib/cart/known-lines";
 import type { AddToCartInput } from "@/lib/cart/input";
 import { EMPTY_CART_SUMMARY, NO_CHOICE } from "@/lib/cart/types";
 import type { AddedProduct, Cart, CartActionResult, CartLine, CartSummary } from "@/lib/cart/types";
@@ -60,6 +67,11 @@ export type CartSnapshot = {
     | null;
   /** The line a change of options made (#547), highlighted until the next change. */
   readonly changed: string | null;
+  /**
+   * How many times a cart action's answer has dropped lines this browser knew and did not remove,
+   * while the cart page was showing (#562): the page raises its toast when it grows.
+   */
+  readonly linesGone: number;
   /** The line whose editor is open, and in which view: one line edits at a time (#547). */
   readonly editing: { readonly line: string; readonly compact: boolean } | null;
   readonly coupon: { readonly pending: boolean; readonly failure: string | null };
@@ -108,6 +120,7 @@ export const INITIAL_SNAPSHOT: CartSnapshot = {
   added: null,
   changed: null,
   editing: null,
+  linesGone: 0,
   coupon: { pending: false, failure: null },
   inFlight: 0,
   answers: 0,
@@ -241,6 +254,8 @@ export type CartStore = ReturnType<typeof createCartStore>;
 
 export function createCartStore(messages: CartMessages, onExpired: () => void = goToSignIn) {
   let snapshot = INITIAL_SNAPSHOT;
+  /** How many cart pages are watching for lines an answer drops (#562). */
+  let watching = 0;
   const listeners = new Set<() => void>();
 
   function set(next: CartSnapshot) {
@@ -256,14 +271,18 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
   /**
    * Takes Magento's answer in: its cart, when it sent one. Lines it no longer has are forgotten. An
    * answer that the session expired sends the browser to sign-in. The browser's memory of the cart's
-   * lines (#562) learns the answer's lines and forgets `removed`, the line this change removed or
-   * replaced.
+   * lines (#562) learns the answer's lines; a line it knew that the answer dropped, and this browser
+   * did not remove, is told on the cart page while it shows (`watchGone`), else left for its next
+   * read.
    */
-  function confirm(result: CartActionResult, removed: string | null = null) {
+  function confirm(result: CartActionResult) {
     if (!result.ok && result.reason === "expired") onExpired();
+    let gone = false;
     if (result.cart && typeof window !== "undefined") {
       const lines = result.cart.lines.map((line) => line.uid);
-      writeKnown(afterAnswer(readKnown(), removed, { cart: result.cartKey, lines }));
+      const answer = afterAnswer(readKnown(), { cart: result.cartKey, lines, at: result.at });
+      gone = watching > 0 && answer.gone.length > 0;
+      writeKnown(gone ? forget(answer.next, answer.gone) : answer.next);
     }
     const cart = result.cart ?? snapshot.cart;
     const known = new Set((cart?.lines ?? []).map((line) => line.uid));
@@ -276,7 +295,13 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       lines,
       inFlight: snapshot.inFlight - 1,
       answers: snapshot.answers + (result.cart ? 1 : 0),
+      linesGone: snapshot.linesGone + (gone ? 1 : 0),
     });
+  }
+
+  /** Before a removal or a change of options is sent (#562): its line is this browser's doing. */
+  function removing(uid: string) {
+    if (typeof window !== "undefined") writeKnown(markRemoved(readKnown(), uid));
   }
 
   /**
@@ -342,6 +367,32 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       if (snapshot.answers === seen && snapshot.inFlight === 0 && snapshot.adding === null) {
         set({ ...snapshot, cart });
       }
+    },
+
+    /**
+     * The badge's summary has answered (#562): it seeds the memory of the cart's lines, or starts it
+     * again for another cart, unless it failed or an action answered since it was asked for
+     * (`seen`, the store's `answers` then): that answer is newer.
+     */
+    noteSummary(summary: CartSummary, seen: number) {
+      if (summary.failed || snapshot.answers !== seen || typeof window === "undefined") return;
+      writeKnown(
+        afterSummary(readKnown(), {
+          cart: summary.cartKey ?? null,
+          lines: summary.contents?.lines.map((line) => line.uid) ?? [],
+        }),
+      );
+    },
+
+    /**
+     * The cart page shows (#562): while it does, an answer that drops a line raises its toast. Returns
+     * the function that stops watching.
+     */
+    watchGone(): () => void {
+      watching += 1;
+      return () => {
+        watching -= 1;
+      };
     },
 
     /** The page's own read of the cart has started (`CartProvider`, #584). */
@@ -459,8 +510,9 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       if (snapshot.adding?.line === uid || snapshot.lines[uid]?.changing) return;
       patchLine(uid, { removing: true, failure: null });
       set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
+      removing(uid);
       const result = await settle(removeLine({ line: uid }));
-      confirm(result, uid);
+      confirm(result);
       if (expired(result)) return;
       if (!result.ok && snapshot.lines[uid]) {
         patchLine(uid, { removing: false, failure: failureOf(result) });
@@ -484,8 +536,9 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       const before = new Set((snapshot.cart?.lines ?? []).map((line) => line.uid));
       patchLine(uid, { changing: true, failure: null });
       set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
+      removing(uid);
       const result = await settle(send());
-      confirm(result, uid);
+      confirm(result);
       if (expired(result)) return null;
       const made = result.ok || result.reason === "kept" || result.reason === "raised";
       const fresh = made ? result.cart?.lines.find((line) => !before.has(line.uid)) : undefined;
