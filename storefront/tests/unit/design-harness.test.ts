@@ -363,6 +363,7 @@ describe("the manifest", () => {
     expect(active.map((entry) => entry.board).toSorted()).toEqual([
       "Account-addresses-empty-mobile.dc.html",
       "Account-addresses.dc.html",
+      "Account-addressform-mobile.dc.html",
       "Account-checkemail-mobile.dc.html",
       "Account-forgot-mobile.dc.html",
       "Account-forgot.dc.html",
@@ -398,6 +399,7 @@ describe("the manifest", () => {
       "Category.dc.html",
       "Checkout-mobile.dc.html",
       "Checkout.dc.html",
+      "CheckoutStates-address.dc.html",
       "CmsPage-mobile.dc.html",
       "CmsPage.dc.html",
       "Contact.dc.html",

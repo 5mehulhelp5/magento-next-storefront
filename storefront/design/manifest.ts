@@ -1290,6 +1290,62 @@ function wishlistCards(): Region[] {
 }
 
 /** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
+/**
+ * "Account · mobile · address form, error" (P6-5): Anna Berg's Berlin address in the checkout's
+ * address form (spec 06 §3; Germany asks for no region), its phone number refused by the browser's
+ * check (`refuse-address-phone`).
+ */
+const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
+  "addresses",
+  "/account/addresses/2",
+  true,
+  [
+    ACCOUNT_PAGE_HEADING,
+    {
+      name: "fields",
+      board: `${BOARD_CONTENT} > div.cols-2`,
+      page: `${PAGE_CONTENT} [data-slot="address-fields"]`,
+      owner: P6_5,
+      status: "enforced",
+      pairs: [
+        ...namedFields(["First name", "Last name", "Company (optional)", "Street address"]),
+        { board: "textbox #5", page: 'textbox "Postcode"', reason: "named by its label" },
+        { board: "textbox #6", page: 'textbox "City"', reason: "named by its label" },
+        { board: "textbox #7", page: 'textbox "Phone"', reason: "named by its label" },
+        { board: "combobox", page: 'combobox "Country"', reason: "named by its label" },
+        {
+          board: 'paragraph "Enter a phone number with digits, spaces, + or -."',
+          page: "alert",
+          reason:
+            "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+        },
+      ],
+      ...phoneFields(8),
+      mask: {
+        board: ["input:not([type])", 'input[type="tel"]', "select"],
+        page: ['[data-slot="input"]', '[data-slot="native-select"]'],
+        reason:
+          "Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom); the refused field's edge is the design system's invalid state, which the canvas does not apply to a nested input",
+      },
+    },
+    {
+      name: "actions",
+      board: `${BOARD_CONTENT} > div.cols-2 ~ div`,
+      page: `${PAGE_CONTENT} [data-slot="address-form"] > div:last-child`,
+      owner: P6_5,
+      status: "enforced",
+      pairs: [
+        {
+          board: 'button "Cancel"',
+          page: 'link "Cancel"',
+          reason: "it goes back to the address book: a link drawn as the board's ghost button",
+        },
+      ],
+    },
+  ],
+  { setup: ["refuse-address-phone"] },
+);
+
 const ACCOUNT_PROFILE_BOARD = accountBoard(
   "profile",
   "/account/profile",
@@ -3309,8 +3365,8 @@ function checkoutRegions(phone: boolean): Region[] {
       board: BOARD_CHECKOUT_STEP,
       page: PAGE_CHECKOUT_STEP,
       owner: P6_5,
-      status: "expected-fail",
-      issue: 67,
+      status: "enforced",
+      ...checkoutAddress(phone),
     },
     own(
       "delivery",
@@ -3339,12 +3395,46 @@ function checkoutRegions(phone: boolean): Region[] {
   ];
 }
 
+/**
+ * Step 1 as the boards draw it (P6-5, #67): the board's address filled in, the ZIP code left out and
+ * refused by the browser's check of the country's rule (`fill-checkout-address`). The board's
+ * fields have no accessible name; the refused field's edge is the design system's invalid state,
+ * which the canvas does not apply to a nested input; on phones the fields are 16 px.
+ */
+function checkoutAddress(phone: boolean): Pick<Region, "mask" | "waived" | "pairs"> {
+  const fields = ["Email", "First name", "Last name", "Street address"];
+  const named = [
+    ...namedFields([...fields, "Apartment, suite, etc. (optional)", "City", "ZIP code", "Phone"]),
+    { board: "combobox", page: 'combobox "Country"', reason: "named by its label" },
+    { board: "combobox #2", page: 'combobox "State"', reason: "named by its label" },
+    {
+      board: 'paragraph "Enter a ZIP code. It is required for the United States."',
+      page: "alert",
+      reason:
+        "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+    },
+  ];
+  const waived = phone ? (phoneFields(10).waived ?? []) : [];
+  return {
+    pairs: named,
+    mask: {
+      board: ['input[type="email"]', "input:not([type])", 'input[type="tel"]', "select"],
+      page: ['[data-slot="input"]', '[data-slot="native-select"]'],
+      reason:
+        "the refused field's edge is the design system's invalid state, which the canvas does not apply to a nested input; the fields' values are typed by the setup" +
+        (phone ? "; Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom)" : ""),
+    },
+    waived,
+  };
+}
+
 /** "Checkout · desktop · 1 contact and address": a guest on the board cart. */
 const CHECKOUT_DESKTOP: Partial<Board> = {
   status: "active",
   route: "/checkout",
   origin: "fixtures",
   cart: "e2e-board-cart",
+  setup: ["fill-checkout-address"],
   regions: checkoutRegions(false),
 };
 
@@ -3354,7 +3444,130 @@ const CHECKOUT_MOBILE: Partial<Board> = {
   route: "/checkout",
   origin: "fixtures",
   cart: "e2e-board-cart",
+  setup: ["fill-checkout-address"],
   regions: checkoutRegions(true),
+};
+
+// ---- Checkout · step 1 states (P6-5, #67) -------------------------------------------------------
+
+// The board is a collage of panels, each a framed state of step 1 with a note. The test page
+// (tests/e2e/pages/checkout-states.test) frames the real step's form the same way; what a panel
+// leaves out of the step (its billing checkbox and Continue, the guest's own fields) is omitted.
+// The fourth panel, a cart with only services, is P6-6's delivery step (#68).
+const BOARD_STATES_PANEL = (index: number) => `section:nth-of-type(${index})`;
+const STATES_PHONE_FIELDS = "Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom)";
+
+const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
+  status: "active",
+  route: "/default/e2e/checkout-states.test",
+  origin: "fixtures",
+  setup: ["open-checkout-sign-in-refused"],
+  regions: [
+    {
+      name: "heading",
+      board: "h1",
+      page: 'main[data-template="checkout-states"] > h1',
+      owner: P6_5,
+      status: "enforced",
+    },
+    {
+      name: "saved",
+      board: BOARD_STATES_PANEL(1),
+      page: '[data-slot="states-saved"]',
+      owner: P6_5,
+      status: "enforced",
+      omit: {
+        page: ['[data-slot="checkout-contact"] > :not([data-slot="checkout-saved-addresses"])'],
+        reason:
+          "the panel draws the saved addresses alone, not the step's billing checkbox and Continue",
+        decision: "the Checkout boards draw them below the step's addresses",
+      },
+      pairs: [
+        {
+          board: 'heading[2] "Ship to"',
+          page: 'heading[3] "Ship to"',
+          reason: "it heads a part of the step, whose own heading is the h2",
+        },
+        {
+          board: 'link "Use a new address"',
+          page: 'button "Use a new address"',
+          reason: "it opens the form in the step: a button drawn as the board's outline button",
+        },
+      ],
+      extra: [{ page: "radiogroup", reason: "the saved addresses are one group of choices" }],
+    },
+    {
+      name: "billing",
+      board: BOARD_STATES_PANEL(2),
+      page: '[data-slot="states-billing"]',
+      owner: P6_5,
+      status: "enforced",
+      omit: {
+        page: [
+          '[data-slot="checkout-contact"] > [data-slot="checkout-address"]',
+          '[data-slot="checkout-contact"] > div:last-child',
+          '[data-slot="checkout-billing"] > :nth-child(2)',
+          '[data-slot="checkout-billing"] > :nth-child(n+5)',
+        ],
+        reason:
+          "the panel draws the billing checkbox and the billing address's first fields, not the shipping address or Continue",
+        decision: "the Checkout boards draw the shipping address and Continue",
+      },
+      // "… the rest of the address form": the board's note stands for the fields after the street.
+      crop: {
+        height: 312,
+        reason:
+          "the board writes the rest of the billing address as a note (… the rest of the address form)",
+      },
+      pairs: [
+        { board: "textbox", page: 'textbox "First name"', reason: "named by its label" },
+        { board: "textbox #2", page: 'textbox "Street address"', reason: "named by its label" },
+        { board: "combobox", page: 'combobox "Country"', reason: "named by its label" },
+        {
+          board: 'label "Full name on the bill"',
+          page: 'label "First name"',
+          reason:
+            "the board's note: first and last name are separate fields in the real form (spec 06 §3)",
+        },
+      ],
+      waived: [
+        {
+          element: 'label "Full name on the bill"',
+          reason:
+            "the board's note: first and last name are separate fields in the real form (spec 06 §3)",
+          decision: "the board's own note on this panel",
+        },
+        ...(phoneFields(3).waived ?? []),
+      ],
+      mask: {
+        board: ["input", "select"],
+        page: ['[data-slot="input"]', '[data-slot="native-select"]'],
+        reason: `the first name stands for the board's full name; ${STATES_PHONE_FIELDS}`,
+      },
+    },
+    {
+      name: "sign-in",
+      board: BOARD_STATES_PANEL(3),
+      page: '[data-slot="states-sign-in"]',
+      owner: P6_5,
+      status: "enforced",
+      pairs: [
+        ...namedFields(["Email", "Password"]),
+        {
+          board: 'link "Continue as a guest"',
+          page: 'button "Continue as a guest"',
+          reason: "it closes the card in the step: a button drawn as the board's link",
+        },
+        {
+          board: 'paragraph "The email or password is not correct."',
+          page: "alert",
+          reason:
+            "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+        },
+      ],
+      ...phoneFields(2),
+    },
+  ],
 };
 
 // ---- A line's options edited in place (#547, D-197) ---------------------------------------------
@@ -4152,6 +4365,7 @@ export const BOARDS: Board[] = [
     1700,
     "light",
     true,
+    CHECKOUT_STATES_ADDRESS,
   ),
   board(
     "CheckoutStates-payment.dc.html",
@@ -4353,6 +4567,7 @@ export const BOARDS: Board[] = [
     2000,
     "light",
     true,
+    ACCOUNT_ADDRESS_FORM_BOARD,
   ),
   board(
     "Account-cards-mobile.dc.html",

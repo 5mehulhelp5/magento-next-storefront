@@ -142,7 +142,7 @@ export function AddressStep({
     );
   }
   const form = (
-    <AddressForm
+    <AddressStepForm
       quote={quote}
       signedIn={signedIn}
       addresses={addresses}
@@ -160,7 +160,8 @@ export function AddressStep({
   );
 }
 
-function AddressForm({
+/** Step 1's form on its own: the step draws it under its head, the placeholder inert. */
+export function AddressStepForm({
   quote,
   signedIn,
   addresses,
@@ -172,7 +173,8 @@ function AddressForm({
   signedIn: boolean;
   addresses: readonly AccountAddress[];
   config: AddressFormConfig;
-  onDone: () => void;
+  /** Called when the quote took the step, before the page reads it again. */
+  onDone?: () => void;
   /** The placeholder: the guest's form, empty and inert, while the quote is read. */
   waiting?: boolean;
 }) {
@@ -257,7 +259,7 @@ function AddressForm({
             : { kind: "new", address: toAddressFields(values.billing, config), save: false },
       });
       if (result.ok) {
-        onDone();
+        onDone?.();
         router.refresh();
         return;
       }
@@ -391,23 +393,25 @@ function AddressForm({
         </div>
       )}
       {!quote.isVirtual && (
-        <CheckboxField
-          control={form.control}
-          name="billingSame"
-          label={t("checkout.billingSame")}
-        />
-      )}
-      {!quote.isVirtual && !sameChecked && (
-        <div data-slot="checkout-billing" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <AddressFieldset
-            form={form}
-            name="billing"
-            config={config}
-            streetLines={lines(billing)}
-            company={false}
-            when={(all) => !all.billingSame}
-            className="contents"
+        <div className="flex flex-col gap-3">
+          <CheckboxField
+            control={form.control}
+            name="billingSame"
+            label={t("checkout.billingSame")}
           />
+          {!sameChecked && (
+            <div data-slot="checkout-billing" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <AddressFieldset
+                form={form}
+                name="billing"
+                config={config}
+                streetLines={lines(billing)}
+                company={false}
+                when={(all) => !all.billingSame}
+                className="contents"
+              />
+            </div>
+          )}
         </div>
       )}
       {formError && (
@@ -452,14 +456,7 @@ export function AddressStepPlaceholder({ config }: { config: AddressFormConfig }
           <span className="underline underline-offset-3">{t("checkout.signIn")}</span>
           <span className="text-muted-foreground">{t("checkout.signInAfter")}</span>
         </div>
-        <AddressForm
-          quote={NO_QUOTE}
-          signedIn={false}
-          addresses={[]}
-          config={config}
-          onDone={() => {}}
-          waiting
-        />
+        <AddressStepForm quote={NO_QUOTE} signedIn={false} addresses={[]} config={config} waiting />
       </div>
     </>
   );

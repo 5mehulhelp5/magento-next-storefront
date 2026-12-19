@@ -149,7 +149,7 @@ export function AddressForm({
       noValidate
     >
       {error && <Notice tone="error">{error}</Notice>}
-      <div className="grid max-w-190 grid-cols-1 gap-4 md:grid-cols-2">
+      <div data-slot="address-fields" className="grid max-w-190 grid-cols-1 gap-4 md:grid-cols-2">
         <AddressFieldset
           form={form}
           name="address"
