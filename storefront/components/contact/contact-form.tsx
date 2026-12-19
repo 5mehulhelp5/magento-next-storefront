@@ -1,7 +1,7 @@
 "use client";
 
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { CircleAlertIcon } from "lucide-react";
+import { useId } from "react";
 import { Controller } from "react-hook-form";
 
 import { Notice, useFailureMessage, useProtectedAction } from "@/components/account/form-parts";
@@ -10,13 +10,15 @@ import { contactRules } from "@/components/contact/rules";
 import { useServerForm } from "@/components/forms/server-form";
 import { useLocale, useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { useNotify } from "@/components/ui/toaster";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { sendContactMessage } from "@/lib/contact/action";
 
 // The contact form (the Contact board; spec 05 section 7, D-138): name, address, an optional phone
 // and the message, sent to the Server Action through the bot check's client half (spec 05 section
-// 3). Sent, the form is emptied and says so under its button, where it stays for another message.
+// 3). Sent, the form is emptied and a toast says so (#546), which stays until closed: it is the only
+// confirmation.
 // React Hook Form, as every shop form with two or more fields (D-121).
 
 type Values = { name: string; email: string; telephone: string; message: string };
@@ -29,13 +31,12 @@ export function ContactForm() {
   const failureMessage = useFailureMessage();
   const protectedAction = useProtectedAction();
   const id = useId();
-  const [sent, setSent] = useState(false);
+  const notify = useNotify();
   const { form, pending, formError, action, refuseFields, refuse } = useServerForm<Values>({
     defaultValues: EMPTY,
     message: fieldMessage,
   });
   const submit = action(async (values) => {
-    setSent(false);
     const result = await protectedAction.send(() =>
       sendContactMessage({
         name: values.name.trim(),
@@ -46,7 +47,7 @@ export function ContactForm() {
     );
     if (result.ok) {
       form.reset(EMPTY);
-      setSent(true);
+      notify({ tone: "success", title: t("contact.sent"), id: "contact-sent", confirms: "only" });
       return;
     }
     if (result.reason === "invalid") refuseFields(result.fields);
@@ -130,14 +131,6 @@ export function ContactForm() {
         </button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      <div role="status" data-slot="contact-sent" className="flex items-center gap-2 text-success">
-        {sent && (
-          <>
-            <CircleCheckIcon aria-hidden="true" className="size-4 shrink-0" />
-            <span className="min-w-0 wrap-label">{t("contact.sent")}</span>
-          </>
-        )}
-      </div>
     </form>
   );
 }

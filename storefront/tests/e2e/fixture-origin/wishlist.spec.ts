@@ -5,6 +5,7 @@ import { en } from "@/messages/en";
 
 import { injectData as inject, removeInjection, requestCount } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
+import { toasts } from "../support/toasts";
 import { customerWishlist, expectHeart, WISHLIST_PAGE, wishlistData } from "../support/wishlist";
 import type { WishlistProduct } from "../support/wishlist";
 
@@ -146,6 +147,49 @@ test("the empty wishlist says how to fill it; the page is private and never stor
   await expect(page.locator('[data-slot="wishlist-empty"]:visible')).toContainText(
     en.accountPages.wishlistEmptyBody,
   );
+});
+
+test("a heart Magento refuses raises its message as a toast, again on each press, and stays unpressed (#546, #583)", async ({
+  page,
+  baseURL,
+}) => {
+  await setSessionCookie(page.context(), baseURL);
+  await injectData("CustomerWishlistEntries", WISHLIST_PAGE, customerWishlist([]), 5);
+  await page.goto("/e2e-simple");
+  await expect
+    .poll(() => requestCount("CustomerWishlistEntries", WISHLIST_PAGE))
+    .toBeGreaterThan(0);
+  await expectHeart(heart(page), false);
+
+  const add = { wishlistId: "0", items: [{ sku: "E2E-SIMPLE", quantity: 1 }], ...WISHLIST_PAGE };
+  const refusal = "The wishlist could not take this product.";
+  await injectData(
+    "AddProductsToWishlist",
+    add,
+    {
+      addProductsToWishlist: {
+        wishlist: wishlistData([]),
+        user_errors: [{ code: "UNDEFINED", message: refusal }],
+      },
+    },
+    2,
+  );
+  const announcer = page.locator('[data-slot="toast-announcer"] p');
+  await heart(page).click();
+  await expect(toasts(page)).toHaveText(refusal);
+  await expect(toasts(page)).toHaveAttribute("data-tone", "error");
+  await expect(announcer).toHaveText(refusal);
+  await expectHeart(heart(page), false);
+
+  // Pressed again: one toast still, and its words are announced again (a new node).
+  await announcer.evaluate((element) => element.setAttribute("data-first", ""));
+  await heart(page).click();
+  await expect(page.locator('[data-slot="toast-announcer"] p[data-first]')).toHaveCount(0);
+  await expect(announcer).toHaveText(refusal);
+  await expect(
+    page.locator('[data-slot="toast-region"] [data-slot="toast"]:not([data-ending-style])'),
+  ).toHaveCount(1);
+  await expectHeart(heart(page), false);
 });
 
 test("a guest's list is merged once the visitor is signed in, adding only what is new", async ({

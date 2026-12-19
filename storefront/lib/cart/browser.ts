@@ -378,6 +378,11 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       });
     },
 
+    /** Dismiss on a refused add's line (#546): the drawer shows the cart without it. */
+    dismissAdded() {
+      if (snapshot.added?.ok === false) set({ ...snapshot, added: null });
+    },
+
     /**
      * Opens a line's editor in one view, closing any other; null closes it. Opening one ends the
      * last add's announcement and highlight, as the edit boards draw it (#547).

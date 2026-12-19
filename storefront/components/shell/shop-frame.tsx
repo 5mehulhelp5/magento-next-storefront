@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer/footer";
 import { AnnouncementBar } from "@/components/header/announcement-bar";
 import { Header } from "@/components/header/header";
 import { readInlineNavigation } from "@/components/shell/inline-navigation";
+import { Toasts } from "@/components/ui/toaster";
 import { getNavigation } from "@/lib/catalog/server";
 import { getCmsBlock, getSlotBlock } from "@/lib/cms/server";
 import { footerColumns, menuExtras, SLOTS } from "@/lib/cms/slots";
@@ -51,7 +52,7 @@ async function readFooterColumns(store: StoreContext): Promise<FooterColumn[]> {
  * footer's category list and columns are awaited in place, from reads that never reject (#571). The
  * `(shop)` layout renders it inside the cart summary's provider; the global 404 page
  * (`app/global-not-found.tsx`), which no layout wraps, renders it without one, so its cart badge is
- * empty (#232).
+ * empty (#232). Around all of it, the toasts' provider (#546): their region loads with the first toast.
  */
 export function ShopFrame({
   store,
@@ -65,22 +66,24 @@ export function ShopFrame({
   const navigation = getNavigation(store);
   const extras = readMenuExtras(store);
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* Above the page: the mega menu's overlay and panel render in here (navigation-menu.tsx);
+    <Toasts>
+      <div className="flex min-h-dvh flex-col">
+        {/* Above the page: the mega menu's overlay and panel render in here (navigation-menu.tsx);
           the header's own layer keeps it above the overlay. */}
-      <div data-slot="header-layer" className="relative z-40">
-        <div className="relative z-10 bg-background">
-          <AnnouncementBar store={store} block={getCmsBlock(store, SLOTS.announcement)} />
-          <Header navigation={navigation} extras={extras} chrome={chrome} />
+        <div data-slot="header-layer" className="relative z-40">
+          <div className="relative z-10 bg-background">
+            <AnnouncementBar store={store} block={getCmsBlock(store, SLOTS.announcement)} />
+            <Header navigation={navigation} extras={extras} chrome={chrome} />
+          </div>
         </div>
+        <div className="flex-1">{children}</div>
+        <Footer
+          navigation={navigation}
+          categories={readInlineNavigation(store)}
+          columns={readFooterColumns(store)}
+          chrome={chrome}
+        />
       </div>
-      <div className="flex-1">{children}</div>
-      <Footer
-        navigation={navigation}
-        categories={readInlineNavigation(store)}
-        columns={readFooterColumns(store)}
-        chrome={chrome}
-      />
-    </div>
+    </Toasts>
   );
 }

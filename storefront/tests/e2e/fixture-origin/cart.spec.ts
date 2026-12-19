@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
-import { injectCouponRefusal } from "../support/fixture-origin";
+import { injectCouponRefusal, injectData, injectErrors } from "../support/fixture-origin";
 import { fixtures, recording } from "../support/magento";
 
 // The cart's states as the Cart boards draw them (P5-1), against the fixture origin's recordings of
@@ -207,9 +210,9 @@ type Shift = { value: number; sources: string[] };
 
 /**
  * A page of the board cart with its Server Actions held: the page's own read of the cart
- * (`readMs`) and every later one, the add (`addMs`). The "Added to cart" notice's own push is
- * #546's (a toast takes it out of the flow): it is taken out of the flow here, so only the cart's
- * arrival is measured. Layout shifts are collected from the moment the page is loaded.
+ * (`readMs`) and every later one, the add (`addMs`). Layout shifts are collected from the moment
+ * the page is loaded. The drawer draws no notice for an add (#546, version A: the line's tint and
+ * the count say it), so what is measured is the whole drawer as the shopper sees it.
  */
 async function heldPage(
   browser: Browser,
@@ -249,12 +252,6 @@ async function heldPage(
         });
       }
     }).observe({ type: "layout-shift" });
-    document.addEventListener("DOMContentLoaded", () => {
-      const style = document.createElement("style");
-      style.textContent =
-        '[data-slot="cart-announcement"] { position: absolute !important; visibility: hidden !important; }';
-      document.head.append(style);
-    });
   });
   return { context, page };
 }
@@ -304,6 +301,110 @@ for (const [name, options] of [
     }
   });
 }
+
+/** The board cart's add of the dress (Olive, S), as the buy box sends it. */
+const DRESS_ADD = {
+  cartId: "e2e-board-drawer",
+  items: [
+    {
+      sku: "W-DRS-01",
+      quantity: 1,
+      selected_options: ["Y29uZmlndXJhYmxlLzEzOC8zMQ==", "Y29uZmlndXJhYmxlLzkzLzEw"],
+    },
+  ],
+};
+
+/** Magento's refusal of the dress's add for stock, the board cart as it was (a refusal is never recorded). */
+async function injectAddRefusal() {
+  const recorded = path.resolve("tests/fixtures/origin/Cart/b4aaaf2f022ef7f2.json");
+  const { cart } = (
+    JSON.parse(readFileSync(recorded, "utf8")) as { response: { data: { cart: unknown } } }
+  ).response.data;
+  await injectData("AddToCart", DRESS_ADD, {
+    addProductsToCart: {
+      user_errors: [{ code: "INSUFFICIENT_STOCK", message: "The requested qty is not available" }],
+      cart,
+    },
+  });
+}
+
+for (const [name, options] of [
+  ["a phone", PHONE],
+  ["the desktop", DESKTOP],
+] as const) {
+  test(`a refused add keeps its line's place with Magento's message until Dismiss, within the shift budget, on ${name} (#546)`, async ({
+    browser,
+  }) => {
+    const { context, page } = await heldPage(browser, options, {
+      readMs: 0,
+      addMs: ANSWER_HELD_MS,
+    });
+    try {
+      await injectAddRefusal();
+      await page.goto(DRESS);
+      await expect(page.locator('[data-slot="cart-count"]').first()).toHaveText("3");
+      await page.locator('[data-slot="add-to-cart"]:visible').click();
+      await expect(lines(page).first()).toHaveAttribute("data-pending", "true");
+      const opened = (await shiftsSince(page, 0)).length;
+      const refused = drawer(page).locator('[data-slot="cart-line-refused"]');
+      await expect(refused.getByRole("alert")).toHaveText(
+        en.cart.notAdded.replace("{message}", "The requested qty is not available"),
+      );
+      // The cart's own lines follow, unchanged; no "Added" is said.
+      await expect(lines(page)).toHaveCount(2);
+      await expect(drawer(page).locator('[data-slot="cart-announcement"]')).toHaveCount(0);
+      await expect(page.locator('[data-slot="cart-count"]').first()).toHaveText("3");
+      // The board's refused line is 12 px taller than the pending one (its Dismiss row), so what is
+      // under it moves by that much: inside the budget for unexpected shifts (#584), measured below.
+      const shifts = await shiftsSince(page, opened);
+      const total = shifts.reduce((sum, entry) => sum + entry.value, 0);
+      console.log(`refused add, layout shift ${total.toFixed(4)}`);
+      expect(total, `layout shifts: ${JSON.stringify(shifts)}`).toBeLessThanOrEqual(SHIFT_BUDGET);
+      await refused
+        .getByRole("button", { name: en.cart.dismissLine.replace("{name}", "Linen Wrap Dress") })
+        .click();
+      await expect(refused).toHaveCount(0);
+      await expect(lines(page)).toHaveCount(2);
+      // Dismiss went with its line: focus is on the drawer, not on the page behind it.
+      await expect(drawer(page)).toBeFocused();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("a refused add before the page has read the cart shows its line and View cart, not an empty cart (#546)", async ({
+  browser,
+}) => {
+  if (recording()) await fixtures.resetCarts(["e2e-board-drawer"]);
+  const context = await browser.newContext(DESKTOP);
+  await setCartCookie(context, "e2e-board-drawer");
+  const page = await context.newPage();
+  // The page's own read of the cart fails; the add then reaches a Magento that errs.
+  let first = true;
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.headers()["next-action"]) return route.fallback();
+    if (first) {
+      first = false;
+      return route.abort();
+    }
+    return route.fallback();
+  });
+  try {
+    await injectErrors("AddToCart", DRESS_ADD, [{ message: "Internal server error" }]);
+    await page.goto(DRESS);
+    await page.locator('[data-slot="add-to-cart"]:visible').click();
+    const unknown = drawer(page).locator('[data-slot="cart-drawer-unknown"]');
+    await expect(unknown.locator('[data-slot="cart-line-refused"]').getByRole("alert")).toHaveText(
+      en.cart.notAdded.replace("{message}", en.cart.unavailable),
+    );
+    await expect(drawer(page).getByRole("link", { name: en.cart.viewCart })).toBeVisible();
+    await expect(drawer(page).locator('[data-slot="cart-drawer-empty"]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
 
 test("Add to cart pressed before the page has read the cart shows its spinner, and the drawer opens with the cart (#584)", async ({
   browser,

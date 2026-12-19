@@ -14,6 +14,7 @@ import {
   uniqueEmail,
 } from "../support/account";
 import { fixtures } from "../support/magento";
+import { toasts } from "../support/toasts";
 
 // The account pages (P5-4, spec 05 section 5) against local Magento: each test registers its own
 // customer, and the orders come from Shubo_E2eFixtures' control route, which places, invoices and
@@ -169,7 +170,7 @@ test("the profile: names, the address with the password, and a new password", as
   const details = page.locator('section[data-slot="profile-details"]:visible');
   await details.getByLabel(account.firstName, { exact: true }).fill("Annika");
   await details.getByRole("button", { name: account.saveDetails }).click();
-  await expect(details.getByRole("status")).toHaveText(account.detailsSaved);
+  await expect(toasts(page).filter({ hasText: account.detailsSaved })).toHaveCount(1);
 
   const changed = email.replace("e2e-profile", "e2e-profile-new");
   await details.getByLabel(account.email, { exact: true }).fill(changed);
@@ -178,12 +179,12 @@ test("the profile: names, the address with the password, and a new password", as
   await expect(details.getByText(account.currentPasswordWrong)).toBeVisible();
   await details.getByLabel(account.currentPassword, { exact: true }).fill(PASSWORD);
   await details.getByRole("button", { name: account.saveDetails }).click();
-  await expect(details.getByRole("status")).toHaveText(account.detailsSaved);
+  await expect(toasts(page).filter({ hasText: account.detailsSaved })).toHaveCount(1);
   // The saved address is the form's new baseline: a names-only save needs no password (#404).
   await expect(details.getByLabel(account.currentPassword, { exact: true })).toHaveCount(0);
   await details.getByLabel(account.lastName, { exact: true }).fill("Bergström");
   await details.getByRole("button", { name: account.saveDetails }).click();
-  await expect(details.getByRole("status")).toHaveText(account.detailsSaved);
+  await expect(toasts(page).filter({ hasText: account.detailsSaved })).toHaveCount(1);
 
   const password = page.locator('section[data-slot="profile-password"]:visible');
   await password.getByLabel(account.currentPassword, { exact: true }).fill("Wrong-Pass-1234");
@@ -195,7 +196,7 @@ test("the profile: names, the address with the password, and a new password", as
   await password.getByLabel(account.currentPassword, { exact: true }).fill(PASSWORD);
   await password.getByLabel(account.newPassword, { exact: true }).fill("E2e-Newer-5678");
   await password.getByRole("button", { name: account.changePassword }).click();
-  await expect(password.getByRole("status")).toHaveText(account.passwordChanged);
+  await expect(toasts(page).filter({ hasText: account.passwordChanged })).toHaveCount(1);
 
   // This device stays signed in; the new name, address and password are Magento's.
   await page.goto("/account");

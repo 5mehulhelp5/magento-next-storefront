@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 
@@ -8,6 +7,7 @@ import { signInAgain } from "@/components/account/account-actions";
 import { Notice, useFailureMessage } from "@/components/account/form-parts";
 import { TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { useTranslator } from "@/components/shell/locale-provider";
+import { useNotify } from "@/components/ui/toaster";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { changePassword, saveProfile } from "@/lib/customer/action";
 import type { AccountSaveResult, ProfileSaveResult } from "@/lib/customer/types";
@@ -37,15 +37,6 @@ async function sent<T extends AccountSaveResult | ProfileSaveResult>(
   }
 }
 
-function Saved({ children }: { children: string }) {
-  return (
-    <div role="status" className="flex items-center gap-2 text-[13px] text-success">
-      <CircleCheckIcon aria-hidden="true" className="size-4 shrink-0" />
-      {children}
-    </div>
-  );
-}
-
 export function ProfileForm({
   firstName,
   lastName,
@@ -60,7 +51,7 @@ export function ProfileForm({
 }) {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
-  const [saved, setSaved] = useState(false);
+  const notify = useNotify();
   // The address Magento has now: the prop until a save changes it (the page is not read again).
   const [savedEmail, setSavedEmail] = useState(email);
   const { form, rules, pending, formError, action, refuseFields, refuse } = useAccountForm(
@@ -75,7 +66,6 @@ export function ProfileForm({
   const typed = useWatch({ control: form.control, name: "email" });
   const changing = typed.trim().toLowerCase() !== savedEmail.toLowerCase();
   const submit = action(async (values) => {
-    setSaved(false);
     const result = await sent(() =>
       saveProfile({
         firstName: values.firstName.trim(),
@@ -88,7 +78,13 @@ export function ProfileForm({
       const saved = { ...values, email: values.email.trim(), password: "" };
       form.reset(saved);
       setSavedEmail(saved.email);
-      setSaved(true);
+      // The form shows the saved values, so the toast closes after its time (#546).
+      notify({
+        tone: "success",
+        title: t("account.detailsSaved"),
+        id: "profile-saved",
+        confirms: "elsewhere",
+      });
       return;
     }
     if (result.reason === "expired") return signInAgain();
@@ -168,7 +164,6 @@ export function ProfileForm({
           </button>
         </div>
       </form>
-      {saved && <Saved>{t("account.detailsSaved")}</Saved>}
     </section>
   );
 }
@@ -176,7 +171,7 @@ export function ProfileForm({
 export function PasswordForm() {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
-  const [saved, setSaved] = useState(false);
+  const notify = useNotify();
   const { form, rules, pending, formError, action, refuseFields, refuse } = useAccountForm(
     { currentPassword: "", newPassword: "" },
     PASSWORD_MESSAGES,
@@ -186,13 +181,18 @@ export function PasswordForm() {
       value.length === 0 ? t("account.newPasswordRequired") : rules.password.validate(value),
   };
   const submit = action(async (values) => {
-    setSaved(false);
     const result = await sent(() =>
       changePassword({ currentPassword: values.currentPassword, newPassword: values.newPassword }),
     );
     if (result.ok) {
       form.reset({ currentPassword: "", newPassword: "" });
-      setSaved(true);
+      // The fields are emptied, so the toast is the only confirmation and stays until closed.
+      notify({
+        tone: "success",
+        title: t("account.passwordChanged"),
+        id: "password-changed",
+        confirms: "only",
+      });
       return;
     }
     if (result.reason === "expired") return signInAgain();
@@ -254,7 +254,6 @@ export function PasswordForm() {
           </button>
         </div>
       </form>
-      {saved && <Saved>{t("account.passwordChanged")}</Saved>}
     </section>
   );
 }

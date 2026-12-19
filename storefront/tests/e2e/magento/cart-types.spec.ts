@@ -20,6 +20,9 @@ test.beforeAll(async () => {
 
 const drawer = (page: Page) => page.locator('[data-slot="cart-drawer"]');
 const announcement = (page: Page) => drawer(page).locator('[data-slot="cart-announcement"]');
+/** A refused add's message, at its line in the drawer (#546). */
+const refused = (page: Page) =>
+  drawer(page).locator('[data-slot="cart-line-refused"]').getByRole("alert");
 const lines = (page: Page) => drawer(page).locator('[data-slot="cart-line"]');
 const box = (page: Page) => page.locator('[data-slot="buy-box"]:visible');
 const addButton = (page: Page) => box(page).locator('[data-slot="add-to-cart"]');
@@ -126,8 +129,8 @@ test("a selection that is not the bundle's is refused by Magento, with the brows
   await choose(page, "E2E Part A");
   await expect(addButton(page)).toBeEnabled();
   await addButton(page).click();
-  await expect(announcement(page)).toBeVisible();
-  await expect(announcement(page)).not.toHaveText(added("E2E Bundle, E2E Part A"));
+  await expect(refused(page)).toBeVisible();
+  await expect(announcement(page)).toHaveCount(0);
   await expect(lines(page)).toHaveCount(0);
 });
 
@@ -146,7 +149,9 @@ test("an input the schema refuses adds nothing and never reaches Magento", async
   await page.goto("/e2e-grouped");
   await expect(addButton(page)).toBeEnabled();
   await addButton(page).click();
-  await expect(announcement(page)).toHaveText(en.cart.unavailable);
+  await expect(refused(page)).toHaveText(
+    en.cart.notAdded.replace("{message}", en.cart.unavailable),
+  );
   await expect(lines(page)).toHaveCount(0);
 });
 
