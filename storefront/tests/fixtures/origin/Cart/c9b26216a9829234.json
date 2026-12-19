@@ -14,7 +14,7 @@
         "itemsV2": {
           "items": [
             {
-              "uid": "OTM=",
+              "uid": "MTEy",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -56,7 +56,7 @@
               "customizable_options": []
             },
             {
-              "uid": "OTE=",
+              "uid": "MTEw",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -98,7 +98,7 @@
               "customizable_options": []
             },
             {
-              "uid": "OTA=",
+              "uid": "MTA5",
               "quantity": 2,
               "errors": [
                 {

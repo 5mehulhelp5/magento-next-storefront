@@ -5,7 +5,7 @@
   "variables": {
     "cartId": "e2e-board-cart"
   },
-  "documentHash": "a8995212796e5bf5",
+  "documentHash": "1a995a1f2b8057ab",
   "response": {
     "data": {
       "cart": {
@@ -18,7 +18,7 @@
         "itemsV2": {
           "items": [
             {
-              "uid": "ODg=",
+              "uid": "MTA3",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -60,7 +60,7 @@
               "customizable_options": []
             },
             {
-              "uid": "ODY=",
+              "uid": "MTA1",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -102,7 +102,7 @@
               "customizable_options": []
             },
             {
-              "uid": "ODU=",
+              "uid": "MTA0",
               "quantity": 2,
               "errors": [
                 {

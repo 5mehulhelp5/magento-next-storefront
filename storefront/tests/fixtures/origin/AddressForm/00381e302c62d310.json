@@ -3,14 +3,18 @@
   "store": "default",
   "currency": "USD",
   "variables": {},
-  "documentHash": "4116f70abaedf0c6",
+  "documentHash": "3d10d69e58e5a420",
   "response": {
     "data": {
       "storeConfig": {
         "default_country": "US",
         "locale": "en_US",
         "countries_with_required_region": "BR,CA,CH,EE,ES,LT,LV,RO,US,AL,AR,HR,IN,AU,BY,BE,BO,BG,CL,CN,CO,CR,CZ,DK,EC,GR,GY,IS,IT,MX,PY,PE,PL,PT,SR,SE,UA,UY,VE",
-        "optional_zip_countries": "HK,IE,MO,PA,GB"
+        "optional_zip_countries": "HK,IE,MO,PA,GB",
+        "storefront_address_fields": {
+          "company": "OPTIONAL",
+          "vat_id": "HIDDEN"
+        }
       },
       "countries": [
         {
