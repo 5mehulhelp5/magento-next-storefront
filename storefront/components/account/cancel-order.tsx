@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { useNotify } from "@/components/ui/toaster";
 
 // React.lazy, not next/dynamic: the dialog is first needed after the customer presses the button,
 // and nothing of it is in the server's HTML (spec 00 section 3.1), so the order page carries none of
@@ -47,8 +48,8 @@ export function CancelOrderButton({
   reasons: readonly string[];
 }) {
   const t = useTranslator();
+  const notify = useNotify();
   const [open, setOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   return (
     <>
@@ -59,10 +60,7 @@ export function CancelOrderButton({
         aria-label={t("account.cancelOrderLabel", { number })}
         aria-haspopup="dialog"
         className={buttonVariants({ variant: "ghost" })}
-        onClick={() => {
-          setFailed(false);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
       >
         {t("account.cancelOrder")}
       </button>
@@ -70,7 +68,12 @@ export function CancelOrderButton({
         <DialogLoad
           onError={() => {
             setOpen(false);
-            setFailed(true);
+            // An error toast (#546), so the actions' row does not grow.
+            notify({
+              tone: "error",
+              title: t("account.unavailable"),
+              id: `cancel-order-${number}`,
+            });
           }}
         >
           <Suspense fallback={null}>
@@ -82,11 +85,6 @@ export function CancelOrderButton({
             />
           </Suspense>
         </DialogLoad>
-      )}
-      {failed && (
-        <span role="alert" className="basis-full text-[13px] leading-[18px] text-destructive">
-          {t("account.unavailable")}
-        </span>
       )}
     </>
   );

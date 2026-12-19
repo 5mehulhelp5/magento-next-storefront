@@ -4,15 +4,19 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetCloseButton, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { PageToaster, notify } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/toaster";
 
 let count = 0;
 
-export function ToastBench() {
+/** The board toasts' titles, from the catalogue on the server (a client import would ship all of it). */
+type BoardTitles = { wishlist: string; password: string; details: string };
+
+export function ToastBench({ board }: { board: BoardTitles }) {
   const [open, setOpen] = useState(false);
   const [undone, setUndone] = useState(0);
+  const notify = useNotify();
   return (
-    <PageToaster closeLabel="Close" regionLabel="Notifications">
+    <>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <Button
           data-test="timed"
@@ -58,6 +62,28 @@ export function ToastBench() {
         >
           With action
         </Button>
+        <Button
+          data-test="board"
+          onClick={() => {
+            // The Toasts boards' three (design/manifest.ts), oldest first; none times out, so the
+            // picture holds still (the details' toast closes after 6 s on the profile page).
+            notify({
+              tone: "error",
+              title: board.wishlist,
+              id: "wishlist-refused",
+            });
+            notify({ tone: "success", title: board.password, confirms: "only" });
+            notify({ tone: "success", title: board.details, confirms: "only" });
+          }}
+        >
+          Board toasts
+        </Button>
+        <Button
+          data-test="board-wishlist"
+          onClick={() => notify({ tone: "error", title: board.wishlist, id: "wishlist-refused" })}
+        >
+          Wishlist refused
+        </Button>
         <Button data-test="open" onClick={() => setOpen(true)}>
           Open sheet
         </Button>
@@ -79,6 +105,6 @@ export function ToastBench() {
           </div>
         </SheetContent>
       </Sheet>
-    </PageToaster>
+    </>
   );
 }

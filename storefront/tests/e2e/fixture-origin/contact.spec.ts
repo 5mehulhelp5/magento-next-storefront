@@ -4,9 +4,10 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { injectData, injectErrors } from "../support/fixture-origin";
+import { toasts } from "../support/toasts";
 
 // Sending the contact form (P5-9, spec 05 section 7) against the fixture origin, which answers
-// Magento's `contactUs` as told (a mutation is never recorded, D-057): the sent state, and Magento's
+// Magento's `contactUs` as told (a mutation is never recorded, D-057): the sent state (a toast, #546), and Magento's
 // refusal shown as the form's error with what was typed kept.
 
 const MESSAGE = {
@@ -41,7 +42,7 @@ test("a sent message empties the form and says it was received", async ({ page }
   await page.goto("/contact");
   const form = await fill(page);
   await form.getByRole("button", { name: en.contact.send }).click();
-  await expect(form.getByRole("status")).toHaveText(en.contact.sent);
+  await expect(toasts(page)).toHaveText(en.contact.sent);
   for (const label of [en.contact.name, en.contact.email, en.contact.telephone]) {
     await expect(form.getByRole("textbox", { name: label, exact: true })).toHaveValue("");
   }
@@ -53,7 +54,7 @@ test("an empty phone is sent as none", async ({ page }) => {
   await page.goto("/contact");
   const form = await fill(page, "");
   await form.getByRole("button", { name: en.contact.send }).click();
-  await expect(form.getByRole("status")).toHaveText(en.contact.sent);
+  await expect(toasts(page)).toHaveText(en.contact.sent);
 });
 
 test("Magento's refusal is the form's error, and what was typed stays", async ({ page }) => {
@@ -64,7 +65,7 @@ test("Magento's refusal is the form's error, and what was typed stays", async ({
   const form = await fill(page);
   await form.getByRole("button", { name: en.contact.send }).click();
   await expect(form.getByRole("alert")).toHaveText("The contact form is unavailable.");
-  await expect(form.getByRole("status")).toHaveText("");
+  await expect(toasts(page)).toHaveCount(0);
   await expect(form.getByRole("textbox", { name: en.contact.message })).toHaveValue(
     `${MESSAGE.message}\n`,
   );

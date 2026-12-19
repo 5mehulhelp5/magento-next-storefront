@@ -122,9 +122,11 @@ test("more than the stock shows Magento's message and leaves the cart unchanged 
   // Adding the same product again asks Magento for two of one.
   await page.keyboard.press("Escape");
   await addButton(page).click();
-  const refused = drawer(page).locator('[data-slot="cart-announcement"]');
-  await expect(refused).toHaveAttribute("role", "alert");
-  await expect(refused).toHaveText("Not enough items for sale");
+  // The refused add keeps its line's place, with Magento's message (#546).
+  const refused = drawer(page).locator('[data-slot="cart-line-refused"]');
+  await expect(refused.getByRole("alert")).toHaveText(
+    en.cart.notAdded.replace("{message}", "Not enough items for sale"),
+  );
   await expect(lines(page)).toHaveCount(1);
   await expect(lines(page).first().locator('[data-slot="quantity-value"]')).toHaveValue("1");
   await expect(cartCount(page)).toHaveText("1");

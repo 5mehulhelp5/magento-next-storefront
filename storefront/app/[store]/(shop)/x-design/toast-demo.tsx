@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { notify } from "@/components/ui/toast";
+import { useNotify } from "@/components/ui/toaster";
 
 export function ToastDemo({
   label,
@@ -12,6 +12,7 @@ export function ToastDemo({
   title: string;
   description: string;
 }) {
+  const notify = useNotify();
   return (
     <Button
       variant="outline"

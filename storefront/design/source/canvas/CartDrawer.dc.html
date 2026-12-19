@@ -29,11 +29,6 @@
 
 <sc-if value="{{listView}}" hint-placeholder-val="{{ true }}">
 <div style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;">
-<sc-if value="{{added}}" hint-placeholder-val="{{ true }}">
-<div role="status" style="display: flex; gap: 8px; align-items: center; margin: 12px 16px 0; padding: 8px 10px; border-radius: var(--radius); background: color-mix(in oklab, var(--success) 10%, var(--popover)); color: var(--success); font-size: 13px; line-height: 18px;">
-<x-import component-from-global-scope="NorthLoom.Icon" name="circle-check"></x-import><span>Added to cart: Linen Wrap Dress, Olive, S</span>
-</div>
-</sc-if>
 <ul class="wf-list" style="padding: 0 16px;">
 <sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
 <li style="display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding-block: 16px; border-bottom: 1px solid var(--border); opacity: {{l.opacity}}; background: {{l.bg}}; margin-inline: -16px; padding-inline: 16px;">
@@ -100,6 +95,7 @@
 <x-import component-from-global-scope="NorthLoom.FilterChip" name="Code" value="WELCOME10" remove-label="Remove discount code WELCOME10"></x-import>
 <span class="wf-tag">Coupon field opens on click</span>
 <span class="wf-tag">The added line is highlighted for a moment; the drawer opened optimistically (useOptimistic)</span>
+<sc-if value="{{addedNote}}" hint-placeholder-val="{{ true }}"><span class="wf-tag">{{addedNote}}</span></sc-if>
 </div>
 </div>
 
@@ -117,6 +113,27 @@
 </div>
 </sc-if>
 
+<sc-if value="{{refused}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; overflow: hidden;">
+<ul class="wf-list" style="padding: 0 16px;">
+<li style="display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding-block: 16px; border-bottom: 1px solid var(--border);">
+<div class="wf-img" style="aspect-ratio: 4 / 5; opacity: 0.5;"></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+<span style="font-weight: 500; overflow-wrap: anywhere; color: var(--muted-foreground);">Linen Wrap Dress</span>
+<p class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px;">Colour: Olive · Size: S</p>
+<p role="alert" style="margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--destructive);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert" size="{{s14}}"></x-import><span>Not added. The requested qty is not available</span></p>
+<div><x-import component-from-global-scope="NorthLoom.Button" variant="ghost" size="sm" aria-label="Dismiss Linen Wrap Dress">Dismiss</x-import></div>
+</div>
+</li>
+</ul>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 16px 0;"><span class="wf-tag">The refused item keeps the place its line had while it was being added, so nothing moves: the line turns into Magento's message, word for word, and stays until Dismiss or the drawer closes. A failed quantity change shows the same way under its own line (as Cart drawer · updating draws). With a cart already read, the rest of its lines follow below unchanged</span></div>
+</div>
+<div style="border-top: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--popover);">
+<a href="#" class="wf-link" style="text-align: center;">View cart</a>
+<span class="wf-tag">The page had not read the cart: not "empty", which it may not be</span>
+</div>
+</sc-if>
+
 <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
 <div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 32px 16px;">
 <x-import component-from-global-scope="NorthLoom.Icon" name="shopping-bag" size="{{s24}}"></x-import>
@@ -131,7 +148,7 @@
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["filled","updating","empty"],"default":"filled"},"edit":{"editor":"enum","options":["none","open","saving","unavailable","error"],"default":"none"},"vh":{"editor":"int","default":900,"min":600,"max":1200,"unit":"px"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["filled","updating","empty","refused"],"default":"filled"},"edit":{"editor":"enum","options":["none","open","saving","unavailable","error"],"default":"none"},"vh":{"editor":"int","default":900,"min":600,"max":1200,"unit":"px"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const notes = this.props.notes ?? true;
@@ -170,8 +187,9 @@ class Component extends DCLogic {
     return {
       theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes', no: false,
       vh: (this.props.vh ?? 900) + 'px',
-      hasLines: st !== 'empty', listView: st !== 'empty', ed, empty: st === 'empty', added: st === 'filled' && edit === 'none',
-      countLabel: st === 'empty' ? '0 items' : '4 items',
+      hasLines: st !== 'empty' && st !== 'refused', listView: st !== 'empty' && st !== 'refused', ed, empty: st === 'empty', added: st === 'filled' && edit === 'none', refused: st === 'refused', yes: true,
+      addedNote: st === 'filled' && edit === 'none' ? 'No notice: the drawer opening with the line in it is the confirmation; the line is tinted (accent) and fades over 1.2 s (none under reduced motion); the count updates. Nothing moves, nothing covers a line' : '',
+      countLabel: st === 'empty' ? '0 items' : (st === 'refused' ? '2 items' : '4 items'),
       lines, pending: upd || saving,
       subtotal: upd || saving ? 'Updating…' : '$244.00',
       discount: upd || saving ? 'Updating…' : '−$24.40',

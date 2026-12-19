@@ -116,7 +116,7 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
       data-pending={line.pending || undefined}
       className={
         compact
-          ? `-mx-4 grid grid-cols-[72px_minmax(0,1fr)] gap-3 border-b px-4 py-4 transition-colors ${line.added ? "bg-accent" : ""}`
+          ? `-mx-4 grid grid-cols-[72px_minmax(0,1fr)] gap-3 border-b px-4 py-4 transition-colors ${line.added ? "bg-accent motion-safe:animate-added-fade" : ""}`
           : "grid grid-cols-[96px_minmax(0,1fr)] gap-4 border-b py-[18px]"
       }
     >

@@ -331,6 +331,21 @@
 }
 
 /*
+ * The line an add went to (#546, the CartDrawer boards' version A): tinted with `accent`, then the
+ * tint fades over 1.2 s after 2 s. Under reduced motion it does not fade: it stays until the next
+ * change, as before (`motion-safe:` only).
+ */
+@theme {
+  --animate-added-fade: added-fade 1.2s var(--ease-standard) 2s forwards;
+
+  @keyframes added-fade {
+    to {
+      background-color: transparent;
+    }
+  }
+}
+
+/*
  * The navigation progress line (#553, D-193; the owner's approval in words, no board): shown 200 ms
  * after a click whose page is not ready, then grows across the top of the window while the page
  * loads. Under reduced motion it appears after the same 200 ms at full width and stands still.

@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useTransition } from "react";
 
 import { signInAgain } from "@/components/account/account-actions";
 import { useOptionalCart, useOptionalCartSnapshot } from "@/components/cart/cart-provider";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { useNotify } from "@/components/ui/toaster";
 import type { ProductTile } from "@/lib/catalog/types";
 import { removeFromWishlist } from "@/lib/wishlist/action";
 import { mergeGuestWishlistNow, readGuestWishlist } from "@/lib/wishlist/browser";
@@ -58,43 +59,38 @@ export function WishlistAddToCart({
 export function WishlistRemove({ id, name }: { id: string; name: string }) {
   const t = useTranslator();
   const router = useRouter();
+  const notify = useNotify();
   const [pending, startTransition] = useTransition();
-  const [problem, setProblem] = useState<string | null>(null);
+  // A refusal is an error toast (#546), so the row does not grow.
+  const refused = (text: string) =>
+    notify({ tone: "error", title: text, id: `wishlist-remove-${id}` });
   const press = () =>
     startTransition(async () => {
-      setProblem(null);
       try {
         const result = await removeFromWishlist({ id });
         if (result.ok) return router.refresh();
         // The session ended, here or in another tab: only signing in again helps.
         if (result.reason === "expired" || result.reason === "signed-out") return signInAgain();
-        const text =
+        refused(
           result.reason === "refused" && result.message
             ? result.message
-            : t("product.wishlistUnavailable");
-        startTransition(() => setProblem(text));
+            : t("product.wishlistUnavailable"),
+        );
       } catch {
-        startTransition(() => setProblem(t("product.wishlistUnavailable")));
+        refused(t("product.wishlistUnavailable"));
       }
     });
   return (
-    <>
-      <button
-        type="button"
-        data-slot="wishlist-remove"
-        aria-label={t("account.wishlistRemoveLabel", { name })}
-        disabled={pending}
-        onClick={press}
-        className={buttonVariants({ variant: "ghost", size: "sm" })}
-      >
-        {t("account.wishlistRemove")}
-      </button>
-      {problem && (
-        <span role="alert" className="basis-full text-[13px] leading-[18px] text-destructive">
-          {problem}
-        </span>
-      )}
-    </>
+    <button
+      type="button"
+      data-slot="wishlist-remove"
+      aria-label={t("account.wishlistRemoveLabel", { name })}
+      disabled={pending}
+      onClick={press}
+      className={buttonVariants({ variant: "ghost", size: "sm" })}
+    >
+      {t("account.wishlistRemove")}
+    </button>
   );
 }
 

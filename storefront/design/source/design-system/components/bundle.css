@@ -345,6 +345,27 @@ body {
 .nl-toast-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .nl-toast-title { margin: 0; font-weight: 600; }
 .nl-toast-description { margin: 0; color: var(--muted-foreground); }
+/* ToastRegion: where toasts sit, outside every container, so nothing on the page moves (Toast README).
+   The page's region is fixed to the bottom of the window: on phones 8 px from the edge with 16 px gutters,
+   full width; from md 32 px from the bottom and right edges, 380 px wide. Physical sides, as the sheet is
+   fixed to the physical right. Newest nearest the edge, 8 px apart, never collapsed or scaled. */
+.nl-toast-region {
+  position: fixed;
+  z-index: 40;
+  left: 16px;
+  right: 16px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  pointer-events: none;
+}
+.nl-toast-region .nl-toast { max-width: none; pointer-events: auto; animation: nl-toast-in-bottom var(--duration-slow) var(--ease-standard); }
+@media (min-width: 768px) {
+  .nl-toast-region { left: auto; right: 32px; bottom: calc(32px + env(safe-area-inset-bottom, 0px)); width: 380px; }
+}
+.nl-toast--leaving { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
+@keyframes nl-toast-in-bottom { from { opacity: 0; transform: translateY(8px); } }
 
 /* Skeleton, Spinner */
 .nl-skeleton { background: var(--muted); border-radius: var(--radius-sm); animation: nl-pulse 1.6s var(--ease-standard) infinite; }

@@ -88,7 +88,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
-import { PageToaster } from "@/components/ui/toast";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { MegaMenu } from "@/components/header/mega-menu";
@@ -476,13 +475,13 @@ function Scheme({ theme }: { theme: "light" | "dark" }) {
 
 export default function DesignPreviewPage() {
   return (
-    <PageToaster closeLabel={ui.close} regionLabel={ui.toastRegion}>
+    <>
       <TooltipProvider>
         <main id="top" data-template="design-preview" className="grid xl:grid-cols-2">
           <Scheme theme="light" />
           <Scheme theme="dark" />
         </main>
       </TooltipProvider>
-    </PageToaster>
+    </>
   );
 }

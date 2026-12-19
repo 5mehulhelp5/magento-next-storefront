@@ -343,8 +343,8 @@ describe("design:source", () => {
 });
 
 describe("the manifest", () => {
-  it("lists the 106 boards; the shell, P3-9's areas included, enforced on every active board", () => {
-    expect(BOARDS).toHaveLength(106);
+  it("lists the 111 boards; the shell, P3-9's areas included, enforced on every active board", () => {
+    expect(BOARDS).toHaveLength(111);
     const notFound = BOARDS.find((entry) => entry.board === "NotFound.dc.html")!;
     expect(notFound.status).toBe("active");
     expect(notFound.regions?.map((region) => [region.name, region.status, region.issue])).toEqual([
@@ -382,6 +382,8 @@ describe("the manifest", () => {
       "CartDrawer-edit-unavailable-mobile.dc.html",
       "CartDrawer-empty-mobile.dc.html",
       "CartDrawer-mobile.dc.html",
+      "CartDrawer-refused-mobile.dc.html",
+      "CartDrawer-refused.dc.html",
       "CartDrawer-updating-mobile.dc.html",
       "CartDrawer.dc.html",
       "CartPage-coupon-mobile.dc.html",
@@ -415,6 +417,7 @@ describe("the manifest", () => {
       "Product-fullscreen.dc.html",
       "Product-mobile-dark.dc.html",
       "Product-mobile.dc.html",
+      "Product-wishlist-error-mobile.dc.html",
       "Product.dc.html",
       "ProductType-bundle.dc.html",
       "ProductType-downloadable.dc.html",
@@ -430,6 +433,8 @@ describe("the manifest", () => {
       "SignIn-mobile.dc.html",
       "SignIn-submitting-mobile.dc.html",
       "SignIn.dc.html",
+      "Toasts-mobile.dc.html",
+      "Toasts.dc.html",
     ]);
     // DS-8: a pending Product board names why it waits.
     for (const entry of BOARDS.filter(

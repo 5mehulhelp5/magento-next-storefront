@@ -101,6 +101,7 @@ There is no logo. The name is set as a wordmark in the heading style: Archivo at
 
 - Transitions use `duration-fast` (120 ms) and `ease-standard`; panels and the card-to-gallery view transition use `duration-slow` (240 ms).
 - Under `prefers-reduced-motion: reduce` both durations are 0 and every transition and animation is cut to near zero.
+- Toasts enter with `duration-slow` (opacity and an 8 px move from their edge) and leave with `duration-fast` (opacity); under reduced motion they appear and go at once.
 - No scroll-jacking, no auto-rotating carousels, no smooth-scroll library. Novelty lives in transitions between conventional states.
 
 ### States
@@ -109,6 +110,7 @@ There is no logo. The name is set as a wordmark in the heading style: Archivo at
 - Disabled: 50 % opacity and `cursor: not-allowed`; never the only cue that something is unavailable (a sold-out size also says so).
 - Invalid: a 2 px `destructive` border plus the error line (icon and words) under the field, linked with `aria-describedby`.
 - Loading: a skeleton with the exact dimensions of what it replaces, or a `Spinner` with a label for an action the shopper started. Unknown text is `SkeletonText`: one line of the element's own type, with a thin bar (`0.6em`, round ends) centred in it, so it reads as text and never as a block the size of the font. Repeated items take the widths 9, 7, 11, 6 and 8 characters in turn, so a list never reads as identical boxes. An unknown count is `SkeletonCount`, a pill in the count's own box, never "0". The product card's skeleton keeps its bars (`ProductCardSkeleton`). The pulse starts after 300 ms; under reduced motion it stands still.
+- Messages: the result of a one-press action, or of a form whose whole result is "done", that the page does not show by itself and that needs no fix, is a toast (Toast README). A field's error stays with the field; a form's error stays inline where the form shows it; page states, messages inside a dialog or the cart drawer, and messages that arrive with a full page load stay inline. An error the shopper must act on never vanishes: error toasts stay until closed, and so does a success that is the only confirmation.
 
 ### Imagery
 

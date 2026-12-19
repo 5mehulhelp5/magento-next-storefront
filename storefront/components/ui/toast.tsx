@@ -12,16 +12,9 @@ import { TOAST_LIMIT, toastOptions, type NotifyInput } from "@/components/ui/toa
  * Toasts as the design system's Toast and ToastRegion draw them (#546; research 20): one region,
  * fixed to the bottom of the window, outside every container, so nothing on the page moves. The
  * cart drawer has no toasts and a dialog keeps its messages inside it (the owner's second round,
- * #546). Callers raise one only through `notify()`; the timing rules are `toast-policy.ts`'s.
+ * #546). This module is loaded lazily by `toaster.tsx`, whose `useNotify()` callers use; the timing
+ * rules are `toast-policy.ts`'s.
  */
-
-// Base UI's global manager: the bridge from `notify()` to the region the shop frame mounts.
-const pageToasts = ToastPrimitive.createToastManager();
-
-/** Raises a toast in the page's region; returns its id. */
-function notify(input: NotifyInput): string {
-  return pageToasts.add(toastOptions(input));
-}
 
 const ACTION_RENDER = <Button variant="outline" size="sm" />;
 const CLOSE_RENDER = <Button variant="ghost" size="icon-sm" />;
@@ -85,25 +78,31 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
 }
 
 /**
- * The page's region, mounted once by the shop frame at hydration, empty, so it is a live region
- * before its first toast. Above the overlays of sheets and dialogs (`z-50`), so a toast raised
- * while one is open is never hidden under its scrim. On phones 8 px above the bottom edge with 16 px gutters; from `md` 32 px
- * from the bottom and right edges, 380 px wide. The newest toast is nearest the edge.
+ * The page's region, mounted by the shop frame's `Toasts` once the page has loaded, empty, so it is
+ * a live region before its first toast. Above the overlays of sheets and dialogs (`z-50`), so a
+ * toast raised while one is open is never hidden under its scrim. On phones 8 px above the bottom
+ * edge with 16 px gutters; from `md` 32 px from the bottom and right edges, 380 px wide. The newest
+ * toast is nearest the edge.
  */
-function PageToaster({
+export default function PageToaster({
   closeLabel,
   regionLabel,
-  children,
+  onReady,
 }: {
   /** The close button's accessible name on every toast (from the message catalogue). */
   closeLabel: string;
   /** The region's accessible name (from the message catalogue). */
   regionLabel: string;
-  children?: React.ReactNode;
+  /** Receives the function that adds a toast, once Base UI's provider listens. */
+  onReady: (add: (input: NotifyInput) => void) => void;
 }) {
+  const [manager] = React.useState(ToastPrimitive.createToastManager);
+  // After the provider's own effect (a child's effects run first), so nothing added is missed.
+  React.useEffect(() => {
+    onReady((input) => manager.add(toastOptions(input)));
+  }, [manager, onReady]);
   return (
-    <ToastPrimitive.Provider toastManager={pageToasts} limit={TOAST_LIMIT} timeout={0}>
-      {children}
+    <ToastPrimitive.Provider toastManager={manager} limit={TOAST_LIMIT} timeout={0}>
       <ToastPrimitive.Portal data-slot="toast-portal">
         <ToastPrimitive.Viewport
           data-slot="toast-region"
@@ -119,5 +118,3 @@ function PageToaster({
     </ToastPrimitive.Provider>
   );
 }
-
-export { PageToaster, notify };

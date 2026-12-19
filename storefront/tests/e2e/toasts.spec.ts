@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 // on the bench page tests/e2e/pages/toasts.test: where toasts sit, how long they stay, how many
 // show, how they are announced, that they never take focus, and that a sheet's overlay never hides
 // them (the cart drawer and dialogs have no toasts of their own; #546, the owner's second round).
-// Needs no Magento data beyond the shop frame.
+// The region is the shop frame's (`components/ui/toaster.tsx`). Needs no Magento data beyond it.
 
 const BENCH = "/default/e2e/toasts.test";
 const PAGE_REGION = '[data-slot="toast-region"]';
@@ -19,11 +19,15 @@ async function open(page: Page) {
 
 const shown = (page: Page) => page.locator(`${PAGE_REGION} ${TOAST}:not([data-limited])`);
 
-test("the page's region is a live region, mounted empty before the first toast", async ({
+test("the page's region loads on the first press, a live region mounted empty before the first toast", async ({
   page,
 }) => {
   await open(page);
+  // Not in the first load: Base UI's toast loads on the first press or key, before any toast.
+  await page.clock.runFor(2000);
   const region = page.locator(PAGE_REGION);
+  await expect(region).toHaveCount(0);
+  await page.mouse.click(1, 1);
   await expect(region).toHaveCount(1);
   await expect(region).toHaveAttribute("aria-label", "Notifications");
   await expect(region.locator(TOAST)).toHaveCount(0);
