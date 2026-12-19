@@ -3715,8 +3715,13 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
       ],
       mask: {
         // The fields' own controls (the board's checkbox is an input too, outside any field),
-        // and the first field's label: "First name" stands for the board's "Full name on the bill".
-        board: [".nl-field input", ".nl-field select", 'label[for="b-name"]'],
+        // and the first field's label (the field with no field before it): "First name" stands for
+        // the board's "Full name on the bill".
+        board: [
+          ".nl-field input",
+          ".nl-field select",
+          ".nl-field:not(.nl-field ~ .nl-field) label",
+        ],
         page: [
           '[data-slot="input"]',
           '[data-slot="native-select"]',
