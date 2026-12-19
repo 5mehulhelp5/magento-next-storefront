@@ -150,7 +150,14 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
    * given one more, which Magento's answer does not have, and the page loaded again.
    */
   "remember-gone-line": async (page) => {
-    await page.waitForFunction((key) => localStorage.getItem(key) !== null, "sf_cart_known");
+    // The memory holds the page's own read of the cart, not only the summary's (which has none):
+    // otherwise the first load's comparison could see the added line before the reload.
+    await page.waitForFunction(
+      (key) =>
+        (JSON.parse(localStorage.getItem(key) ?? "null") as { read: string | null } | null)?.read !=
+        null,
+      "sf_cart_known",
+    );
     await page.evaluate((key) => {
       const known = JSON.parse(localStorage.getItem(key) ?? "{}") as { lines: string[] };
       localStorage.setItem(

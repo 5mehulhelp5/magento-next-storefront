@@ -262,8 +262,8 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
   function confirm(result: CartActionResult, removed: string | null = null) {
     if (!result.ok && result.reason === "expired") onExpired();
     if (result.cart && typeof window !== "undefined") {
-      const answered = result.cart.lines.map((line) => line.uid);
-      writeKnown(afterAnswer(readKnown(), removed, answered));
+      const lines = result.cart.lines.map((line) => line.uid);
+      writeKnown(afterAnswer(readKnown(), removed, { cart: result.cartKey, lines }));
     }
     const cart = result.cart ?? snapshot.cart;
     const known = new Set((cart?.lines ?? []).map((line) => line.uid));

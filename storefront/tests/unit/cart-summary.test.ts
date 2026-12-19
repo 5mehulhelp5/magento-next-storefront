@@ -5,6 +5,7 @@ import {
   MagentoUnauthenticated,
   MagentoUnavailable,
 } from "@/lib/magento/magento";
+import { cartKey } from "@/lib/cart/cart-key";
 import { storeFromCode } from "@/lib/store/request";
 
 const readCartCookie = vi.hoisted(() => vi.fn());
@@ -44,11 +45,7 @@ beforeEach(() => {
 describe("cartSummary", () => {
   it("is empty without a cart cookie, and Magento is not called", async () => {
     readCartCookie.mockResolvedValue(null);
-    await expect(cartSummary(store)).resolves.toEqual({
-      itemCount: 0,
-      lineCount: 0,
-      owner: "guest",
-    });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 0, lineCount: 0 });
     expect(fetchCart).not.toHaveBeenCalled();
   });
 
@@ -60,7 +57,7 @@ describe("cartSummary", () => {
       lineCount: 2,
       cart: true,
       contents: cartOf(4, 2),
-      owner: "guest",
+      cartKey: cartKey("masked"),
     });
     expect(fetchCart).toHaveBeenCalledWith({ store }, "masked");
   });
@@ -73,7 +70,7 @@ describe("cartSummary", () => {
       lineCount: 0,
       cart: true,
       contents: cartOf(0, 0),
-      owner: "guest",
+      cartKey: cartKey("masked"),
     });
   });
 
@@ -86,31 +83,21 @@ describe("cartSummary", () => {
       lineCount: 1,
       cart: true,
       contents: cartOf(1, 1),
-      owner: "customer",
+      cartKey: cartKey("masked"),
     });
     expect(fetchCart).toHaveBeenCalledWith({ store, token: "t" }, "masked");
   });
 
   it("is stale for a customer's cart without a session, without calling Magento", async () => {
     readCartCookie.mockResolvedValue({ ...guestCart, owner: "customer" });
-    await expect(cartSummary(store)).resolves.toEqual({
-      itemCount: 0,
-      lineCount: 0,
-      stale: true,
-      owner: "guest",
-    });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 0, lineCount: 0, stale: true });
     expect(fetchCart).not.toHaveBeenCalled();
   });
 
   it("is stale when Magento answers no cart", async () => {
     readCartCookie.mockResolvedValue(guestCart);
     fetchCart.mockResolvedValue(null);
-    await expect(cartSummary(store)).resolves.toEqual({
-      itemCount: 0,
-      lineCount: 0,
-      stale: true,
-      owner: "guest",
-    });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 0, lineCount: 0, stale: true });
   });
 
   it("is stale when Magento no longer has the cart", async () => {
@@ -120,12 +107,7 @@ describe("cartSummary", () => {
         { message: "Could not find a cart", category: "graphql-no-such-entity" },
       ]),
     );
-    await expect(cartSummary(store)).resolves.toEqual({
-      itemCount: 0,
-      lineCount: 0,
-      stale: true,
-      owner: "guest",
-    });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 0, lineCount: 0, stale: true });
   });
 
   it("is stale when Magento refuses the session's token, so the provider's repair ends the session (P5-3)", async () => {
@@ -137,12 +119,7 @@ describe("cartSummary", () => {
         status: 401,
       }),
     );
-    await expect(cartSummary(store)).resolves.toEqual({
-      itemCount: 0,
-      lineCount: 0,
-      stale: true,
-      owner: "customer",
-    });
+    await expect(cartSummary(store)).resolves.toEqual({ itemCount: 0, lineCount: 0, stale: true });
     expect(console.error).not.toHaveBeenCalled();
   });
 

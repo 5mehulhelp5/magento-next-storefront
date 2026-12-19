@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { useNotify } from "@/components/ui/toaster";
 import { compareRead, readKnown, writeKnown } from "@/lib/cart/known-lines";
-import type { CartOwner } from "@/lib/cart/known-lines";
 
 // The cart page's two toasts (#579, #562; the CartPage boards "reorder partly added" and "an item
 // was removed"): messages about the shopper's own cart that the page cannot show in place without
@@ -29,7 +28,9 @@ export function ReorderToast({ partial }: { partial: boolean }) {
     // The server's read of an address this entry no longer has (Back to an entry already shown).
     if (url.searchParams.get(REORDER_PARAM) !== "partial") return;
     url.searchParams.delete(REORDER_PARAM);
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    // `null`, not the entry's state: Next.js passes a call whose data carries its own markers
+    // (`__NA`) straight through, so its router would keep the old address and write it back.
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     notify({ tone: "error", title, id: "cart-reorder-partial" });
   }, [partial, notify, title]);
   return null;
@@ -38,10 +39,11 @@ export function ReorderToast({ partial }: { partial: boolean }) {
 /**
  * The cart page's read against the lines this browser last knew (#562): when a line it knew in the
  * same cart is gone from Magento's answer (a product disabled or deleted, which Magento 2.4.9 drops
- * without an error), the error toast. Each read is compared once; the memory then holds its lines.
+ * without an error), the error toast. Each read is compared once, and never one older than the last
+ * (Back); the memory then holds its lines.
  */
 export function useGoneLineToast(
-  owner: CartOwner | null,
+  cart: string | null,
   lines: readonly string[],
   read: string,
 ): void {
@@ -52,11 +54,11 @@ export function useGoneLineToast(
   const known = lines.join(" ");
   useEffect(() => {
     const { gone, next } = compareRead(readKnown(), {
-      owner,
+      cart,
       lines: known === "" ? [] : known.split(" "),
       read,
     });
     writeKnown(next);
     if (gone) notify({ tone: "error", title, id: "cart-line-gone" });
-  }, [owner, known, read, notify, title]);
+  }, [cart, known, read, notify, title]);
 }

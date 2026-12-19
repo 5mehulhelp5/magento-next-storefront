@@ -25,6 +25,7 @@ import {
 import type { CartCookie, CustomerSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
+import { cartKey } from "./cart-key";
 import { isCartGone, isCartRefusal } from "./errors";
 import {
   addToCartSchema,
@@ -166,6 +167,11 @@ function refusalMessages(error: MagentoGraphQLError): string[] {
  * dropped and, for an add, a new cart takes the mutation once; when the cart is still there, the
  * refusal is Magento's message about the input, with the cart unchanged.
  */
+/** An answer with the cart it is of (#562: the browser's memory of the cart's lines). */
+function of(cartId: string, result: CartActionResult): CartActionResult {
+  return { ...result, cartKey: cartKey(cartId) };
+}
+
 async function mutate(
   action: string,
   create: boolean,
@@ -201,7 +207,7 @@ async function mutate(
       const cart = await cartExists(shopper, cartId);
       if (cart) {
         await keepCookie(shopper, cartId);
-        return { ok: false, reason: "refused", cart, errors: refusalMessages(error) };
+        return of(cartId, { ok: false, reason: "refused", cart, errors: refusalMessages(error) });
       }
       await clearCartCookie();
       if (!create) return { ok: false, reason: "refused", cart: EMPTY_CART, errors: [] };
@@ -213,25 +219,28 @@ async function mutate(
       } catch (retryError) {
         unstable_rethrow(retryError);
         if (!isCartRefusal(retryError)) throw retryError;
-        return {
+        return of(cartId, {
           ok: false,
           reason: "refused",
           cart: EMPTY_CART,
           errors: refusalMessages(retryError),
-        };
+        });
       }
     }
     await keepCookie(holder, cartId);
+    const answered = cartId;
+    const done = (result: CartActionResult): CartActionResult => of(answered, result);
     if (outcome.kept && outcome.cart) {
-      return { ok: false, reason: "kept", cart: outcome.cart, errors: [] };
+      return done({ ok: false, reason: "kept", cart: outcome.cart, errors: [] });
     }
-    if (outcome.raised) return { ok: false, reason: "raised", cart: outcome.cart, errors: [] };
-    if (outcome.stale) return { ok: false, reason: "stale", cart: outcome.cart, errors: [] };
+    if (outcome.raised)
+      return done({ ok: false, reason: "raised", cart: outcome.cart, errors: [] });
+    if (outcome.stale) return done({ ok: false, reason: "stale", cart: outcome.cart, errors: [] });
     // Magento answers an add it refused (not enough stock) with the cart unchanged and a message.
     if (!outcome.cart || outcome.errors.length > 0) {
-      return { ok: false, reason: "refused", cart: outcome.cart, errors: outcome.errors };
+      return done({ ok: false, reason: "refused", cart: outcome.cart, errors: outcome.errors });
     }
-    return { ok: true, cart: outcome.cart, errors: [] };
+    return done({ ok: true, cart: outcome.cart, errors: [] });
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof MagentoUnauthenticated && current?.session) {

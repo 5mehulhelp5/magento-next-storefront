@@ -240,9 +240,19 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     await setCartCookie(page.context(), cartId);
     await page.goto("/cart");
     await expect(lines(page)).toHaveCount(6);
+    // The memory holds the page's own read of the cart (the summary may write it first, with none).
     await expect
-      .poll(() => page.evaluate(() => localStorage.getItem("sf_cart_known")))
-      .toContain('"owner":"guest"');
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (
+              JSON.parse(localStorage.getItem("sf_cart_known") ?? "null") as {
+                read: string | null;
+              } | null
+            )?.read ?? null,
+        ),
+      )
+      .not.toBeNull();
     await expect(toasts(page)).toHaveCount(0);
 
     await fixtures.setStock(UNBUYABLE.soldOut, 0);

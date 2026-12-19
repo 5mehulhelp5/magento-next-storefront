@@ -122,13 +122,13 @@ export function CartProvider({
       if (!live) return;
       if (typeof load === "function") cell.set(summary);
       store.know(knownCart(summary), seen);
-      // The memory of the cart's lines (#562) starts with the summary, or again when its owner
-      // changed; a line Magento dropped stays known until the cart page compares its own read.
-      if (!summary.failed && summary.owner) {
+      // The memory of the cart's lines (#562) starts with the summary, or again for another cart;
+      // a line Magento dropped stays known until the cart page compares its own read. Not when an
+      // action answered meanwhile: its answer is newer than this read.
+      if (!summary.failed && store.get().answers === seen) {
         writeKnown(
           afterSummary(readKnown(), {
-            owner: summary.owner,
-            cart: summary.cart === true,
+            cart: summary.cartKey ?? null,
             lines: summary.contents?.lines.map((line) => line.uid) ?? [],
           }),
         );

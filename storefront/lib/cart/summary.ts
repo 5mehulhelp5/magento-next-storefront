@@ -8,6 +8,7 @@ import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
+import { cartKey } from "./cart-key";
 import { isCartGone } from "./errors";
 import { fetchCart } from "./operations";
 import { EMPTY_CART_SUMMARY } from "./types";
@@ -29,10 +30,9 @@ const STALE: CartSummary = { itemCount: 0, lineCount: 0, stale: true };
 export const cartSummary = cache(async (store: StoreContext): Promise<CartSummary> => {
   try {
     const [cookie, session] = await Promise.all([readCartCookie(), readSession()]);
-    const owner = session === null ? "guest" : "customer";
-    if (!cookie) return { ...EMPTY_CART_SUMMARY, owner };
+    if (!cookie) return EMPTY_CART_SUMMARY;
     if (cookie.store !== store.code || (cookie.owner === "customer") !== (session !== null)) {
-      return { ...STALE, owner };
+      return STALE;
     }
     try {
       const cart = await fetchCart(
@@ -40,17 +40,17 @@ export const cartSummary = cache(async (store: StoreContext): Promise<CartSummar
         cookie.cartId,
       );
       return cart === null
-        ? { ...STALE, owner }
+        ? STALE
         : {
             itemCount: cart.quantity,
             lineCount: cart.lines.length,
             cart: true,
             contents: cart,
-            owner,
+            cartKey: cartKey(cookie.cartId),
           };
     } catch (error) {
       unstable_rethrow(error);
-      if (isCartGone(error) || error instanceof MagentoUnauthenticated) return { ...STALE, owner };
+      if (isCartGone(error) || error instanceof MagentoUnauthenticated) return STALE;
       throw error;
     }
   } catch (error) {

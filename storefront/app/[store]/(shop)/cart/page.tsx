@@ -30,8 +30,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function CartContents({ store }: { store: StoreContext }) {
-  const { cart, owner, read } = await readCart(store);
-  return <CartPageView cart={cart} owner={owner} read={read} empty={<EmptyCart store={store} />} />;
+  const { cart, cartKey, read } = await readCart(store);
+  return (
+    <CartPageView cart={cart} cartKey={cartKey} read={read} empty={<EmptyCart store={store} />} />
+  );
 }
 
 /**

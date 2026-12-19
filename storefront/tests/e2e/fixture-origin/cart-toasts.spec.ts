@@ -21,6 +21,15 @@ const VIEWPORTS = {
 } as const;
 const STORAGE_KEY = "sf_cart_known";
 
+/** The cart page read the memory last compared, or null (none yet, or only the summary's). */
+const memoryRead = (page: Page) =>
+  page.evaluate(
+    (key) =>
+      (JSON.parse(localStorage.getItem(key) ?? "null") as { read: string | null } | null)?.read ??
+      null,
+    STORAGE_KEY,
+  );
+
 const toast = (page: Page, title: string) =>
   page.locator(`${REGION} ${TOAST}`).filter({ hasText: title });
 
@@ -133,11 +142,9 @@ test("a line the browser knew that Magento's cart no longer has raises the toast
   await setCartCookie(context, "e2e-board-cart");
   await page.goto("/cart");
   await expect(page.locator(LINES)).toHaveCount(3);
-  // The first read with no memory raises nothing and leaves the cart's lines known.
-  await expect
-    .poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY))
-    .toContain('"owner":"guest"');
-  await page.waitForTimeout(500);
+  // The first read with no memory raises nothing and leaves the cart's lines known: wait until the
+  // memory holds the page's own read (the summary may write it first, with no read).
+  await expect.poll(() => memoryRead(page)).not.toBeNull();
   await expect(toast(page, en.cart.lineGone)).toHaveCount(0);
 
   // A line this browser knew in the same cart: Magento's answer no longer has it, as when its
@@ -162,7 +169,7 @@ test("a line the browser knew that Magento's cart no longer has raises the toast
   await expect(toast(page, en.cart.lineGone)).toHaveCount(0);
 });
 
-test("a line known in another owner's cart raises nothing (a guest's cart merged at sign-in)", async ({
+test("a line known in another cart raises nothing (a guest's cart merged at sign-in)", async ({
   page,
   context,
 }) => {
@@ -172,7 +179,7 @@ test("a line known in another owner's cart raises nothing (a guest's cart merged
     sessionStorage.setItem("seeded", "1");
     localStorage.setItem(
       key,
-      JSON.stringify({ owner: "customer", lines: ["MTIzNDU2Nzg="], read: null }),
+      JSON.stringify({ cart: "ffffffffffffffff", lines: ["MTIzNDU2Nzg="], read: null }),
     );
   }, STORAGE_KEY);
   await page.goto("/cart");
