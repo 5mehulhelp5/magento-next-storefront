@@ -622,22 +622,22 @@
    "files": {
     "board.png": "41dd9f2cf90850ed939f91d777203d68f2c3daa4bb8b2bc1b5e735db9cfed6b5",
     "dark/board.png": "47b8cca43b60ad099647c56323944d6a3c69923b41683ad74bff06288d11ef91",
-    "dark/drawer-refused.png": "3dd76f54a295064610b48c95e83827934230825e9f1125dd997d3204b1b40957",
-    "dark/layout.json": "efaf6218e491a8a198d68d59e05e5bb4638387ce529cc11be67992f321686d62",
-    "drawer-refused.png": "3e1a05340fda3170d0062d8f51aed427e8af569ca30c918925a2207ef3903a84",
-    "layout.json": "f7c335e784eea55e935f18081dbc43b5cf93d86b372cf1c14c299cb7f95efb39"
+    "dark/drawer-refused.png": "300caf6a01e1fb2d7b1894402661c03575591fdc010d4a566ed3d90190b4f0c4",
+    "dark/layout.json": "16da4ac42bb84d45b225a0e04d7d807350fb129f9745fda4fdf828bdfdc1c388",
+    "drawer-refused.png": "f105e4bf6c2c24124f40d64cd9434d9eb2336cc71a0dfc2b9b3f91924be1ae0b",
+    "layout.json": "4f03308660a7d08f218c356102a24d36151faa01ab8347775fc8049a7bb80af2"
    }
   },
   "CartDrawer-refused.dc.html": {
    "page": "cart",
    "source": "1d8e9391bfd3e0b455ef598a2bb065f3b3dd52bb0c1fcf77ecfe36f6c12e6088",
    "files": {
-    "board.png": "2e6eadd0b5cd266ab38c5db7d4ef6fb7e875412bc174d218b21ed94d50a06a5e",
-    "dark/board.png": "aac95da8937bbcd415f07d61b8d5ab9262241eb2e2876e0db9610c702f60c6ab",
-    "dark/drawer-refused.png": "404184647a854bc03e0b137fb41b629967def151a675a87d4ba8269b2cce6ebb",
-    "dark/layout.json": "428bdd1c3f62b5b84c2ed79e7088b3fc8b775550c42930e0d4b11e81e4cdd217",
-    "drawer-refused.png": "afa825c336777e18d518b3123d55b38256e1f69065d787662a60877f64fafc27",
-    "layout.json": "38edf6196949a418bea8788562962ee29f894300930c8b64a7b92a3c652b0512"
+    "board.png": "56d23a3692f7dc46774c2282aad57a3cc12295e70e570afe303aebbe749eaa2a",
+    "dark/board.png": "a886cc67587acea0a096aebde95c2ed57618fc75bdc951cddc6478be28cc0b83",
+    "dark/drawer-refused.png": "4652818621715cee2dca6f56f1fc5c96c31204594d9c9420c44e4368f5175b02",
+    "dark/layout.json": "d2ca3b893d448d180469ce994f51159ff68f6838d475b4f6ee8c15bef89c4587",
+    "drawer-refused.png": "ee4ae3968fdaa4043f4e5fcd8709f11d18ad718b3b2309af5d2a487f883333b1",
+    "layout.json": "31760671810ee5281316e2fee1ddef6944f8cd689400bbf7a2dee59a077e207c"
    }
   },
   "CartDrawer-updating-mobile.dc.html": {
