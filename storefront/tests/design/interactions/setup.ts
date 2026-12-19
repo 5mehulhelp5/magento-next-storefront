@@ -140,6 +140,28 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
   },
   /** "Toasts · three at once" (#546): the bench's three. */
   "raise-board-toasts": (page) => raiseToasts(page, "board", 3),
+  /** "Cart page · reorder partly added, toast" (#579): the toast `/cart?reorder=partial` raised. */
+  "wait-cart-toast": async (page) => {
+    await page.locator('[data-slot="toast-region"] [data-slot="toast"]').waitFor();
+    await page.mouse.move(0, 0);
+  },
+  /**
+   * "Cart page · an item was removed, toast" (#562): the browser's memory of the board cart's lines
+   * given one more, which Magento's answer does not have, and the page loaded again.
+   */
+  "remember-gone-line": async (page) => {
+    await page.waitForFunction((key) => localStorage.getItem(key) !== null, "sf_cart_known");
+    await page.evaluate((key) => {
+      const known = JSON.parse(localStorage.getItem(key) ?? "{}") as { lines: string[] };
+      localStorage.setItem(
+        key,
+        JSON.stringify({ ...known, lines: [...known.lines, "MTIzNDU2Nzg="] }),
+      );
+    }, "sf_cart_known");
+    await page.reload();
+    await page.locator('[data-slot="toast-region"] [data-slot="toast"]').waitFor();
+    await page.mouse.move(0, 0);
+  },
   /** "Product · mobile · wishlist refused" (#546): the bench's wishlist refusal. */
   "raise-wishlist-refused": (page) => raiseToasts(page, "board-wishlist", 1),
   /**

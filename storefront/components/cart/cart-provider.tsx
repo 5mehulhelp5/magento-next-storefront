@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { repairCart } from "@/lib/cart/action";
 import { createCartStore, INITIAL_SNAPSHOT, loadSummary, viewLines } from "@/lib/cart/browser";
+import { afterSummary, readKnown, writeKnown } from "@/lib/cart/known-lines";
 import type { CartSnapshot, CartStore } from "@/lib/cart/browser";
 import { EMPTY_CART, EMPTY_CART_SUMMARY } from "@/lib/cart/types";
 import type { Cart, CartSummary } from "@/lib/cart/types";
@@ -121,6 +122,17 @@ export function CartProvider({
       if (!live) return;
       if (typeof load === "function") cell.set(summary);
       store.know(knownCart(summary), seen);
+      // The memory of the cart's lines (#562) starts with the summary, or again when its owner
+      // changed; a line Magento dropped stays known until the cart page compares its own read.
+      if (!summary.failed && summary.owner) {
+        writeKnown(
+          afterSummary(readKnown(), {
+            owner: summary.owner,
+            cart: summary.cart === true,
+            lines: summary.contents?.lines.map((line) => line.uid) ?? [],
+          }),
+        );
+      }
     });
     return () => {
       live = false;

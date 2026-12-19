@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cart page, an item was removed, mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="nl-tokens.css">
+<link rel="stylesheet" href="ds/northloom/components/bundle.css">
+<script src="ds/northloom/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wf {{notesClass}}" data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--background); color: var(--foreground);">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0px; height: 2300px;">
+<dc-import name="CartPage" theme="{{theme}}" notes="{{no}}" state="item-removed" hint-size="390px,2300px"></dc-import>
+</div>
+<x-import component-from-global-scope="NorthLoom.ToastRegion" label="Notifications" style="position: absolute;">
+<x-import component-from-global-scope="NorthLoom.Toast" tone="destructive" title="An item in your cart is no longer available and was removed." close-label="Close"></x-import>
+</x-import>
+<span class="wf-tag" style="position: absolute; left: 16px; right: 16px; top: 16px;">A line the browser last knew is gone from Magento's cart (its product was disabled or deleted): an error toast in the page's region; the cart shows Magento's lines as they are, and it stays until closed</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const notes = this.props.notes ?? true;
+    return { theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes', no: false, yes: true };
+  }
+}
+</script>
+</body>
+</html>

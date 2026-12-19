@@ -204,8 +204,9 @@ const UNBUYABLE = {
   bundle: "E2E-BUNDLE", // its selection E2E-PART-A sold out
 } as const;
 const DISABLED = "E2E-PAGE-44";
+const toasts = (page: Page) => page.locator('[data-slot="toast-region"] [data-slot="toast"]');
 
-test("every line that cannot be bought is marked with Magento's errors, a backorder line is not, and a disabled product's line is gone", async ({
+test("every line that cannot be bought is marked with Magento's errors, a backorder line is not, and a disabled product's line is gone with the page's toast", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -234,6 +235,16 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     { sku: "E2E-BACKORDER", quantity: 3 },
   ]);
   try {
+    // The shopper sees the cart while every line is buyable, so the browser knows its six lines
+    // (#562), the disabled product's among them.
+    await setCartCookie(page.context(), cartId);
+    await page.goto("/cart");
+    await expect(lines(page)).toHaveCount(6);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("sf_cart_known")))
+      .toContain('"owner":"guest"');
+    await expect(toasts(page)).toHaveCount(0);
+
     await fixtures.setStock(UNBUYABLE.soldOut, 0);
     await fixtures.setStock(UNBUYABLE.short, 1);
     await fixtures.setStatus(DISABLED, false);
@@ -278,7 +289,6 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     expect(bySku.has(DISABLED), fields).toBe(false);
 
     // The shopper's view of the same cart.
-    await setCartCookie(page.context(), cartId);
     await page.goto("/cart");
     await expect(lines(page)).toHaveCount(bySku.size);
     const line = (name: string) =>
@@ -300,8 +310,11 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     }
     await expect(line("E2E Backorder")).toHaveCount(1);
     await expect(line("E2E Backorder").getByRole("alert")).toHaveCount(0);
-    // The disabled product's line is gone without a word (#562); the count and total are Magento's.
+    // The disabled product's line is gone, and the page's error toast says so (#562); the count and
+    // total are Magento's.
     await expect(line("E2E Paging 44")).toHaveCount(0);
+    await expect(toasts(page).filter({ hasText: en.cart.lineGone })).toHaveCount(1);
+    await expect(toasts(page)).toHaveAttribute("data-tone", "error");
     await expect(cartCount(page)).toHaveText(String(cart.total_quantity));
     const total = cart.prices?.grand_total?.value;
     if (total == null) throw new Error("Magento answered no grand total");

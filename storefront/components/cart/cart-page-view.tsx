@@ -5,6 +5,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { CartLineItem, CartLinePlaceholder } from "@/components/cart/cart-line";
+import { useGoneLineToast } from "@/components/cart/cart-toasts";
 import {
   useCart,
   useCartSnapshot,
@@ -19,6 +20,7 @@ import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
 import { isUpdating, viewLines } from "@/lib/cart/browser";
 import { readCartLinesInBrowser } from "@/lib/session/cart-lines";
+import type { CartOwner } from "@/lib/cart/known-lines";
 import type { Cart } from "@/lib/cart/types";
 import {
   PRODUCT_CARDS,
@@ -30,10 +32,26 @@ import {
  * code, totals and Checkout on the right (below on phones). `cart` is the hole's read of Magento's
  * cart; the store takes it in, and every change after it is the actions' answer. When a line needs
  * attention (Magento's message on it), a notice says so and Checkout waits until it is fixed. With no
- * lines it shows `empty`, the server's empty state.
+ * lines it shows `empty`, the server's empty state. `owner` and `read` are the read's (`readCart`):
+ * a line this browser knew that the read no longer has raises the cart's toast (#562).
  */
-export function CartPageView({ cart, empty }: { cart: Cart; empty: ReactNode }) {
+export function CartPageView({
+  cart,
+  owner,
+  read,
+  empty,
+}: {
+  cart: Cart;
+  owner: CartOwner | null;
+  read: string;
+  empty: ReactNode;
+}) {
   const t = useTranslator();
+  useGoneLineToast(
+    owner,
+    cart.lines.map((line) => line.uid),
+    read,
+  );
   const { store, money } = useCart();
   // The store's count of answers when this read was first rendered: the read is taken in only if
   // none has arrived since (Back to this page shows it again with its old read).

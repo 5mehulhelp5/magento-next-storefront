@@ -29,9 +29,10 @@ const STALE: CartSummary = { itemCount: 0, lineCount: 0, stale: true };
 export const cartSummary = cache(async (store: StoreContext): Promise<CartSummary> => {
   try {
     const [cookie, session] = await Promise.all([readCartCookie(), readSession()]);
-    if (!cookie) return EMPTY_CART_SUMMARY;
+    const owner = session === null ? "guest" : "customer";
+    if (!cookie) return { ...EMPTY_CART_SUMMARY, owner };
     if (cookie.store !== store.code || (cookie.owner === "customer") !== (session !== null)) {
-      return STALE;
+      return { ...STALE, owner };
     }
     try {
       const cart = await fetchCart(
@@ -39,16 +40,17 @@ export const cartSummary = cache(async (store: StoreContext): Promise<CartSummar
         cookie.cartId,
       );
       return cart === null
-        ? STALE
+        ? { ...STALE, owner }
         : {
             itemCount: cart.quantity,
             lineCount: cart.lines.length,
             cart: true,
             contents: cart,
+            owner,
           };
     } catch (error) {
       unstable_rethrow(error);
-      if (isCartGone(error) || error instanceof MagentoUnauthenticated) return STALE;
+      if (isCartGone(error) || error instanceof MagentoUnauthenticated) return { ...STALE, owner };
       throw error;
     }
   } catch (error) {

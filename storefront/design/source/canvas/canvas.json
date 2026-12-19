@@ -943,6 +943,38 @@
       "h": 900,
       "title": "Cart drawer · desktop · add refused, inline",
       "page": "cart"
+    },
+    "CartPage-reorder.dc.html": {
+      "x": 0,
+      "y": 7600,
+      "w": 1440,
+      "h": 900,
+      "title": "Cart page · desktop · reorder partly added, toast",
+      "page": "cart"
+    },
+    "CartPage-reorder-mobile.dc.html": {
+      "x": 1520,
+      "y": 7600,
+      "w": 390,
+      "h": 844,
+      "title": "Cart page · mobile · reorder partly added, toast",
+      "page": "cart"
+    },
+    "CartPage-removed.dc.html": {
+      "x": 1990,
+      "y": 7600,
+      "w": 1440,
+      "h": 900,
+      "title": "Cart page · desktop · an item was removed, toast",
+      "page": "cart"
+    },
+    "CartPage-removed-mobile.dc.html": {
+      "x": 3510,
+      "y": 7600,
+      "w": 390,
+      "h": 844,
+      "title": "Cart page · mobile · an item was removed, toast",
+      "page": "cart"
     }
   },
   "order": [
@@ -982,6 +1014,10 @@
     "CartDrawer-edit-error-mobile.dc.html",
     "CartDrawer-refused-mobile.dc.html",
     "CartDrawer-refused.dc.html",
+    "CartPage-reorder.dc.html",
+    "CartPage-reorder-mobile.dc.html",
+    "CartPage-removed.dc.html",
+    "CartPage-removed-mobile.dc.html",
     "CartPage-edit.dc.html",
     "CartPage-edit-saving.dc.html",
     "CartPage-edit-unavailable.dc.html",

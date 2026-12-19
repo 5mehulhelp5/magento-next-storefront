@@ -1,5 +1,6 @@
 import { addToCart, applyCoupon, removeCoupon, removeLine, updateLine } from "@/lib/cart/action";
 import { addedQuantity, raisesLine } from "@/lib/cart/buy-item";
+import { afterAnswer, readKnown, writeKnown } from "@/lib/cart/known-lines";
 import type { AddToCartInput } from "@/lib/cart/input";
 import { EMPTY_CART_SUMMARY, NO_CHOICE } from "@/lib/cart/types";
 import type { AddedProduct, Cart, CartActionResult, CartLine, CartSummary } from "@/lib/cart/types";
@@ -254,10 +255,16 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
 
   /**
    * Takes Magento's answer in: its cart, when it sent one. Lines it no longer has are forgotten. An
-   * answer that the session expired sends the browser to sign-in.
+   * answer that the session expired sends the browser to sign-in. The browser's memory of the cart's
+   * lines (#562) learns the answer's lines and forgets `removed`, the line this change removed or
+   * replaced.
    */
-  function confirm(result: CartActionResult) {
+  function confirm(result: CartActionResult, removed: string | null = null) {
     if (!result.ok && result.reason === "expired") onExpired();
+    if (result.cart && typeof window !== "undefined") {
+      const answered = result.cart.lines.map((line) => line.uid);
+      writeKnown(afterAnswer(readKnown(), removed, answered));
+    }
     const cart = result.cart ?? snapshot.cart;
     const known = new Set((cart?.lines ?? []).map((line) => line.uid));
     const lines = Object.fromEntries(
@@ -453,7 +460,7 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       patchLine(uid, { removing: true, failure: null });
       set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
       const result = await settle(removeLine({ line: uid }));
-      confirm(result);
+      confirm(result, uid);
       if (expired(result)) return;
       if (!result.ok && snapshot.lines[uid]) {
         patchLine(uid, { removing: false, failure: failureOf(result) });
@@ -478,7 +485,7 @@ export function createCartStore(messages: CartMessages, onExpired: () => void = 
       patchLine(uid, { changing: true, failure: null });
       set({ ...snapshot, added: null, changed: null, inFlight: snapshot.inFlight + 1 });
       const result = await settle(send());
-      confirm(result);
+      confirm(result, uid);
       if (expired(result)) return null;
       const made = result.ok || result.reason === "kept" || result.reason === "raised";
       const fresh = made ? result.cart?.lines.find((line) => !before.has(line.uid)) : undefined;

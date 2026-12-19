@@ -1,5 +1,7 @@
 // Cart domain types. Pages and components use these, never GraphQL result types.
 
+import type { CartOwner } from "./known-lines";
+
 /**
  * The visitor's cart as the page reads it once it shows: the header badge's item quantity, and the
  * cart itself for the drawer.
@@ -31,6 +33,12 @@ export type CartSummary = {
    * so the drawer opens on Add to cart with the cart's lines. Only when the cookie names a cart.
    */
   readonly contents?: Cart;
+  /**
+   * Whose cart the visitor has, or gets with their first add: the customer's when signed in, else a
+   * guest's (#562: the browser's memory of the cart's lines starts again when it changes). Absent
+   * when the summary failed.
+   */
+  readonly owner?: CartOwner;
 };
 
 export const EMPTY_CART_SUMMARY: CartSummary = { itemCount: 0, lineCount: 0 };
@@ -121,6 +129,16 @@ export const EMPTY_CART: Cart = {
  * What a cart action answers (spec 05, section 4.2): the full cart and Magento's messages, or why
  * nothing was done. `cart` is the cart as it is after the action; null when it could not be read.
  */
+/**
+ * The cart page's read (`read.ts`): the cart, whose it is (null when the cookie names no usable
+ * cart) and an id new for each read, so the browser compares each read once (#562).
+ */
+export type CartPageRead = {
+  readonly cart: Cart;
+  readonly owner: CartOwner | null;
+  readonly read: string;
+};
+
 export type CartActionResult =
   | { readonly ok: true; readonly cart: Cart; readonly errors: readonly string[] }
   | {

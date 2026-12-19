@@ -168,6 +168,7 @@ const P3_9: Owner = { task: "P3-9", issue: 50 };
 /** A line's options edited in place (#547, D-197): not a roadmap task, its issue owns its boards. */
 const EDIT_LINE: Owner = { task: "#547", issue: 547 };
 const TOASTS: Owner = { task: "#546", issue: 546 };
+const CART_TOASTS: Owner = { task: "#579", issue: 579 };
 
 // The shell regions every shop board shares (DS-6, spec 11). The header board is one component on
 // every page board (`[data-sc-name="Header"]`), drawn with the announcement bar above the header:
@@ -3153,6 +3154,40 @@ const WISHLIST_REFUSED_BOARD: Partial<Board> = {
   regions: [toastRegion(["Your wishlist could not be changed just now. Try again."])],
 };
 
+/**
+ * "Cart page · reorder partly added, toast" (#579): `/cart?reorder=partial` on the board cart raises
+ * the reorder's error toast in the page's region. The cart under it is the Cart page boards' to
+ * compare (CartPage-filled); this board compares the toast.
+ */
+const CART_PAGE_REORDER: Partial<Board> = {
+  status: "active",
+  antialias: "grayscale",
+  route: `${CART_ROUTE}?reorder=partial`,
+  origin: "fixtures",
+  cart: "e2e-board-cart",
+  setup: ["wait-cart-toast"],
+  regions: [
+    { ...toastRegion(["Some items could not be added to your cart."]), owner: CART_TOASTS },
+  ],
+};
+
+/**
+ * "Cart page · an item was removed, toast" (#562): the board cart's page after the browser's memory
+ * of its lines is given one Magento no longer has, as when its product was disabled; the page's
+ * error toast. The cart under it is the Cart page boards' to compare; this board compares the toast.
+ */
+const CART_PAGE_REMOVED: Partial<Board> = {
+  ...CART_PAGE_REORDER,
+  route: CART_ROUTE,
+  setup: ["remember-gone-line"],
+  regions: [
+    {
+      ...toastRegion(["An item in your cart is no longer available and was removed."]),
+      owner: CART_TOASTS,
+    },
+  ],
+};
+
 /** "Cart drawer · mobile · updating, line error": the skirt raised to 3 while it is on its way. */
 const CART_DRAWER_UPDATING: Partial<Board> = {
   ...CART_DRAWER,
@@ -4115,6 +4150,50 @@ export const BOARDS: Board[] = [
     "light",
     true,
     cartPageEdit("error"),
+  ),
+  board(
+    "CartPage-reorder.dc.html",
+    "cart",
+    "Cart page · desktop · reorder partly added, toast",
+    CART_TOASTS,
+    1440,
+    900,
+    "light",
+    true,
+    CART_PAGE_REORDER,
+  ),
+  board(
+    "CartPage-reorder-mobile.dc.html",
+    "cart",
+    "Cart page · mobile · reorder partly added, toast",
+    CART_TOASTS,
+    390,
+    844,
+    "light",
+    true,
+    CART_PAGE_REORDER,
+  ),
+  board(
+    "CartPage-removed.dc.html",
+    "cart",
+    "Cart page · desktop · an item was removed, toast",
+    CART_TOASTS,
+    1440,
+    900,
+    "light",
+    true,
+    CART_PAGE_REMOVED,
+  ),
+  board(
+    "CartPage-removed-mobile.dc.html",
+    "cart",
+    "Cart page · mobile · an item was removed, toast",
+    CART_TOASTS,
+    390,
+    844,
+    "light",
+    true,
+    CART_PAGE_REMOVED,
   ),
   board(
     "SearchPalette.dc.html",
