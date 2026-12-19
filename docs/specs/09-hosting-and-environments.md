@@ -120,6 +120,12 @@ A personal Hobby account (D-042). `storefront/vercel.ts` sets the function regio
 **Firewall:** Hobby allows three custom rules, of which at most one is a rate limit (fixed window, keyed by IP or JA4 digest, window 10 s to 10 min). Rules, in order:
 
 1. **Bypass:** request path starts with one of the callback prefixes the adapters declare, **or** request path **equals** `/api/revalidate` (it authenticates by signature). One rule, its conditions joined by OR. `/api/revalidate/manual` and `/api/ops/maintenance` are not bypassed.
+
+   **The firewall bypass list:** the callback prefixes of the rule's "starts with" conditions, one per line, exactly the union of the prefixes the registered adapters declare in their manifests (spec 06, section 6). `check:rules` (rule 28 of spec 00) fails when it differs from them, as it does for the proxy matcher and the platform rewrites. The dashboard's rule is set from this list and updated in the same change that changes it. No adapter declares a prefix yet: the offline methods and the built-in carriers have none, and the provider's comes with P6-3.
+
+   <!-- callback-prefixes:begin -->
+   <!-- callback-prefixes:end -->
+
 2. **Rate limit** (logged first, then enforced with 429): POST requests to `/sign-in`, `/register`, `/forgot-password` and `/checkout`, per IP. Server Actions post to the URL of the page they are used on, so these paths cover the sign-in, registration, reset and checkout actions. These are the costliest abuse for a shop (credential stuffing, card testing). The coupon action lives in the cart drawer and can post from any page, so it cannot be matched by path; it is covered by the bot check inside the action (spec 05).
 3. **Reserve:** left empty for an incident, for a temporary deny or challenge (rules apply within seconds, without a deploy). Attack Mode (all plans) is the other lever.
 
