@@ -249,6 +249,7 @@ export const en = {
     emailInvalid: "Enter an email address, such as name@example.com.",
     continue: "Continue to delivery",
     change: "Change",
+    stepDone: "Done",
     shipTo: "Ship to",
     newAddress: "Use a new address",
     saveAddress: "Save in address book",

@@ -79,7 +79,11 @@ async function refusedFields(input: AddressStep, signedIn: boolean): Promise<str
 export async function setCheckoutAddress(input: unknown): Promise<AddressResult> {
   const parsed = AddressStepInput.safeParse(input);
   if (!parsed.success) {
-    const fields = parsed.error.issues.map((issue) => issue.path.join("."));
+    // A new address's field is named as the rules name it (`shipping.firstName`), a union's own
+    // refusal by its address (`shipping`).
+    const fields = parsed.error.issues.map((issue) =>
+      issue.path.filter((segment) => segment !== "address").join("."),
+    );
     return { ok: false, reason: "invalid", fields: [...new Set(fields)] };
   }
   const step = parsed.data;

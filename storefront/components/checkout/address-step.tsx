@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlertIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, PlusIcon } from "lucide-react";
 import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
@@ -28,6 +28,7 @@ import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { sameAddress } from "@/lib/checkout/address";
 import { setCheckoutAddress } from "@/lib/checkout/action";
 import type { CheckoutAddress } from "@/lib/checkout/types";
+import { addressProblems } from "@/lib/address/rules";
 import type { AddressField } from "@/lib/address/types";
 import { isEmail } from "@/lib/customer/limits";
 import type { AccountAddress } from "@/lib/customer/types";
@@ -118,7 +119,12 @@ export function AddressStep({
     return (
       <>
         <StepHead
-          number="✓"
+          number={
+            <>
+              <CheckIcon aria-hidden="true" className="size-3" />
+              <span className="sr-only">{t("checkout.stepDone")}</span>
+            </>
+          }
           title={t("checkout.stepContact")}
           state="done"
           action={
@@ -188,12 +194,15 @@ export function AddressStepForm({
   const billing = quote.isVirtual ? null : quote.billingAddress;
   const lines = (address: CheckoutAddress | null) =>
     Math.max(config.streetLines, address?.street.length ?? 0, 1);
+  // A quote address typed in, not from the address book, opens in the new address's form.
   const chosen =
-    (first?.customerAddressUid &&
-      addresses.find((entry) => entry.uid === first.customerAddressUid)?.uid) ||
-    addresses.find((entry) => entry.defaultShipping)?.uid ||
-    addresses[0]?.uid ||
-    "";
+    first && !first.customerAddressUid
+      ? ""
+      : (first?.customerAddressUid &&
+          addresses.find((entry) => entry.uid === first.customerAddressUid)?.uid) ||
+        addresses.find((entry) => entry.defaultShipping)?.uid ||
+        addresses[0]?.uid ||
+        "";
   const billingSame = !billing || !first || sameAddress(first, billing);
   const { form, pending, formError, action, refuse } = useServerForm<Values>({
     defaultValues: {
@@ -204,7 +213,8 @@ export function AddressStepForm({
         country,
         lines(first),
       ),
-      save: true,
+      // "Save in address book" shows beside a saved address's list; with none, nothing is saved.
+      save: addresses.length > 0,
       billingSame,
       billing: addressValues(billingSame ? null : start(billing), country, lines(billing)),
     },
@@ -230,7 +240,7 @@ export function AddressStepForm({
           t,
           locale,
           field as AddressField,
-          "required",
+          addressProblems(values, config)[field as AddressField] ?? "invalid",
           values.countryCode,
           config,
         ),

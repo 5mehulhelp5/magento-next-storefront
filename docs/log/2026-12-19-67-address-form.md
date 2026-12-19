@@ -1,0 +1,12 @@
+### 2026-12-19 — #67 P6-5 Address form (and the rest of #66)
+
+**What was done.**
+- **The address form** (spec 06 section 3), one component for the checkout and the address book (`components/address/address-fields.tsx`): fields from Magento's directory data and address configuration, the country's layout (`lib/address/layout.ts`: city, state, ZIP code for the United States; postcode, city, region elsewhere), an optional region not asked for (the account board's note). Spec 06 section 3 now says what was built.
+- **Magento's settings** come from core GraphQL alone, checked against staging Magento 2.4.9's GraphQL: `storeConfig.countries_with_required_region`, `storeConfig.optional_zip_countries`, `countries { available_regions }`, `customAttributeMetadataV2` for `street` (lines) and `telephone` (required). The cached `getAddressForm(store)` reads them; nothing was added to Magento.
+- **The rules on the server:** `lib/address/input.ts` (the strict shape) and `lib/address/rules.ts` (the country's rules against the cached directory data), checked by `setCheckoutAddress` and by the address book's `createAddress` and `updateAddress` after their strict parse. The browser runs the same rules.
+- **Checkout step 1** (`components/checkout/address-step.tsx`): the guest's e-mail and address; a signed-in customer's saved addresses as cards (a new `card` look of `Label`) with "Use a new address"; the billing checkbox and the billing address's own fields; Continue sets the e-mail, the shipping and the billing address on the quote; the step then shows done as the delivery boards draw it. The placeholder draws the guest's form, inert. The two in-between states the owner approved on #66 "until P6-5" are gone.
+- **Boards:** `Checkout` and `Checkout-mobile`'s `address` region enforced; `CheckoutStates-address` active on the test page `checkout-states.test` (its fourth panel, a cart with only services, is P6-6's); `Account-addressform-mobile` active.
+
+**How it was verified.**
+- `check:local --commit` in the cloud session: every static check and every unit test pass, among them `tests/unit/checkout-action.test.ts` (the done-when: an address missing what its country requires is refused by the Server Action with no browser check; a region of another country, a country the store does not allow, a guest's saved address are refused) and the address book's cases in `tests/unit/customer-action.test.ts`.
+- The browser and design tests run in CI, the recording run, the design export and the Magento check of #629; their results are in the pull request.

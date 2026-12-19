@@ -26,8 +26,9 @@ test.beforeAll(async () => {
 });
 
 const steps = (page: Page) => page.locator('[data-slot="checkout-step"]');
+// The live form: the placeholder's, inert, can stand beside it while the page streams.
 const emailField = (page: Page) =>
-  page.locator('[data-slot="checkout-contact"]').getByRole("textbox", { name: en.checkout.email });
+  contactForm(page).getByRole("textbox", { name: en.checkout.email });
 const continueButton = (page: Page) => page.getByRole("button", { name: en.checkout.continue });
 
 test("the checkout shows its three steps and Magento's cart in the summary", async ({
@@ -309,6 +310,13 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
     "CheckoutCart",
     { cartId: CUSTOMER_CART },
     { cart: { ...board, email: "anna.berg@example.com" } },
+    10,
+  );
+  // The session's own check (the shop's session repair) asks Magento for the customer's profile.
+  await injectData(
+    "CustomerProfile",
+    {},
+    { customer: { firstname: "Anna", lastname: "Berg", email: "anna.berg@example.com" } },
     10,
   );
   await setSessionCookie(context, baseURL);

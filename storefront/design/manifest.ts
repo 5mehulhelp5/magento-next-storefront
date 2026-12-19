@@ -1289,7 +1289,6 @@ function wishlistCards(): Region[] {
   ];
 }
 
-/** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
 /**
  * "Account · mobile · address form, error" (P6-5): Anna Berg's Berlin address in the checkout's
  * address form (spec 06 §3; Germany asks for no region), its phone number refused by the browser's
@@ -1346,6 +1345,7 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
   { setup: ["refuse-address-phone"] },
 );
 
+/** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
 const ACCOUNT_PROFILE_BOARD = accountBoard(
   "profile",
   "/account/profile",
