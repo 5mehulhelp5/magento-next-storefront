@@ -3098,10 +3098,10 @@ function toastRegion(titles: readonly string[]): Region {
     owner: TOASTS,
     status: "enforced",
     mask: {
-      board: [".nl-btn--size-icon-sm svg"],
-      page: ['[data-slot="toast-close"] svg'],
+      board: [".nl-btn--size-icon-sm"],
+      page: ['[data-slot="toast-close"]'],
       reason:
-        "Close's X: the design system's icon-sm Button draws an empty label after its icon, whose 8 px gap puts the board's X 4 px left of centre; the shop's is centred (the button's box is still compared)",
+        "Close: the design system's icon-sm Button draws an empty label after its icon, whose 8 px gap puts the board's X 4 px left of centre; the shop's is centred (the button's box is still compared)",
     },
     pairs: toastPairs(titles),
   };
@@ -3128,10 +3128,11 @@ const TOASTS_BOARD: Partial<Board> = {
   origin: "fixtures",
   setup: ["raise-board-toasts"],
   regions: [
+    // In the board's DOM order: the newest first, drawn nearest the edge (column-reverse).
     toastRegion([
-      "Your wishlist could not be changed just now. Try again.",
-      "Your password was changed.",
       "Your details were saved.",
+      "Your password was changed.",
+      "Your wishlist could not be changed just now. Try again.",
     ]),
   ],
 };

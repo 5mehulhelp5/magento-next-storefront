@@ -53,10 +53,12 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
             render={TITLE_RENDER}
             className={cn("m-0 text-sm font-semibold wrap-anywhere", error && "text-destructive")}
           />
-          <ToastPrimitive.Description
-            data-slot="toast-description"
-            className="m-0 text-[13px] leading-[18px] text-muted-foreground"
-          />
+          {item.description && (
+            <ToastPrimitive.Description
+              data-slot="toast-description"
+              className="m-0 text-[13px] leading-[18px] text-muted-foreground"
+            />
+          )}
         </div>
         {item.actionProps && (
           <ToastPrimitive.Action
