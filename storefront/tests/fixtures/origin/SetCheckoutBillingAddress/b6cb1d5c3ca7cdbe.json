@@ -1,0 +1,32 @@
+{
+  "operationName": "SetCheckoutBillingAddress",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-cart-nocoupon",
+    "address": {
+      "address": {
+        "firstname": "Anna",
+        "lastname": "Berg",
+        "company": "",
+        "street": ["Lindenstraße 12"],
+        "city": "Berlin",
+        "postcode": "10969",
+        "country_code": "DE",
+        "region": "",
+        "telephone": "030 123 456",
+        "save_in_address_book": false
+      }
+    }
+  },
+  "documentHash": "e9c5ba934a400287",
+  "response": {
+    "data": {
+      "setBillingAddressOnCart": {
+        "cart": {
+          "is_virtual": false
+        }
+      }
+    }
+  }
+}

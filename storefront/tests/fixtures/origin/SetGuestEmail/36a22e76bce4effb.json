@@ -1,0 +1,19 @@
+{
+  "operationName": "SetGuestEmail",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-cart-nocoupon",
+    "email": "e2e-checkout-billing@example.com"
+  },
+  "documentHash": "5df5e099cae3695d",
+  "response": {
+    "data": {
+      "setGuestEmailOnCart": {
+        "cart": {
+          "email": "e2e-checkout-billing@example.com"
+        }
+      }
+    }
+  }
+}

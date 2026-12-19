@@ -3,10 +3,12 @@
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 
+import { addressProblems } from "@/lib/address/rules";
 import { takeCartAtSignIn } from "@/lib/cart/sign-in";
 import { MagentoGraphQLError, MagentoUnauthenticated } from "@/lib/magento/magento";
 import { isHuman } from "@/lib/platform/bot-check";
 import { browserContext, requestStore } from "@/lib/session/context";
+import { getAddressForm } from "@/lib/store/server";
 import {
   clearCartCookie,
   clearSession,
@@ -425,11 +427,24 @@ function toAddressInput(address: z.infer<typeof addressSchema>): AddressInput {
   return { ...rest, street: [street, ...streetMore.filter((line) => line.length > 0)] };
 }
 
+/**
+ * The country's rules (spec 06 section 3), checked against Magento's cached directory data after
+ * the strict parse: an address Magento's configuration refuses is refused here, whatever the
+ * browser checked. Answers the refused fields, or null.
+ */
+async function addressRefusal(address: z.infer<typeof addressSchema>): Promise<Failure | null> {
+  const problems = addressProblems(address, await getAddressForm(await requestStore()));
+  const fields = Object.keys(problems);
+  return fields.length > 0 ? { ok: false, reason: "invalid", fields } : null;
+}
+
 export async function createAddress(input: unknown): Promise<AccountSaveResult> {
   const parsed = createAddressSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const address = toAddressInput(parsed.data.address);
   return withAccount("the address could not be saved", async (magento, session) => {
+    const refusal = await addressRefusal(parsed.data.address);
+    if (refusal) return refusal;
     await fetchCreateAddress(magento, session.token, address);
     return { ok: true } as const;
   });
@@ -441,6 +456,8 @@ export async function updateAddress(input: unknown): Promise<AccountSaveResult> 
   const { uid } = parsed.data;
   const address = toAddressInput(parsed.data.address);
   return withAccount("the address could not be saved", async (magento, session) => {
+    const refusal = await addressRefusal(parsed.data.address);
+    if (refusal) return refusal;
     await fetchUpdateAddress(magento, session.token, uid, address);
     return { ok: true } as const;
   });

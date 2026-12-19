@@ -6,6 +6,7 @@ import { readAccountCustomer } from "@/lib/customer/read";
 import type { Translate } from "@/lib/i18n/messages";
 import type { StoreContext } from "@/lib/store/request";
 import { getAddressForm } from "@/lib/store/server";
+import type { AddressFormConfig } from "@/lib/store/types";
 
 // The address form's pages (new and edit): the customer is read first, so the countries' cached read
 // never starts before the request's own data (spec 00 rule 1 keeps the customer out of it).
@@ -16,14 +17,32 @@ export function AddressFormHeading({ title }: { title: string }) {
   return <h1 className={TITLE}>{title}</h1>;
 }
 
-/** The form itself, empty and inert, while the address and the countries are read. */
-export function AddressFormPlaceholder() {
+const NO_COUNTRY = {
+  code: "",
+  name: "",
+  regionRequired: false,
+  postcodeRequired: true,
+  regions: [],
+} as const;
+
+/**
+ * The form itself, empty and inert, while the address and the countries are read: as many street
+ * lines and the optional fields the store's form has (its cached settings, `config`), with no
+ * country chosen. Without them, Magento's defaults: two street lines and an optional company.
+ */
+export function AddressFormPlaceholder({ config }: { config: AddressFormConfig | null }) {
   return (
     <AddressForm
       address={null}
-      countries={[{ code: "", name: "", regions: [] }]}
+      config={{
+        countries: [NO_COUNTRY],
+        defaultCountry: null,
+        streetLines: config?.streetLines ?? 2,
+        telephoneRequired: config?.telephoneRequired ?? true,
+        company: config?.company ?? "optional",
+        vatId: config?.vatId ?? "hidden",
+      }}
       country=""
-      streetLines={2}
       waiting
     />
   );
@@ -64,9 +83,8 @@ export async function AddressEdit({
     <AddressForm
       key={address ? JSON.stringify(address) : "new"}
       address={address}
-      countries={config.countries}
+      config={config}
       country={country}
-      streetLines={config.streetLines}
     />
   );
 }

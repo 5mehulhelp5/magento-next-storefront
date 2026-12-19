@@ -82,6 +82,7 @@ export type AccountAddress = {
   readonly postcode: string | null;
   readonly countryCode: string;
   readonly telephone: string | null;
+  readonly vatId: string | null;
   readonly defaultShipping: boolean;
   readonly defaultBilling: boolean;
 };

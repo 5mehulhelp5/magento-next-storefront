@@ -116,6 +116,7 @@ const ACCOUNT_ADDRESSES: readonly AccountAddress[] = [
     telephone: "020 7946 0000",
     defaultShipping: true,
     defaultBilling: false,
+    vatId: null,
   },
   {
     id: 2,
@@ -131,6 +132,7 @@ const ACCOUNT_ADDRESSES: readonly AccountAddress[] = [
     telephone: "503 555 0100",
     defaultShipping: false,
     defaultBilling: true,
+    vatId: null,
   },
   {
     id: 3,
@@ -146,6 +148,7 @@ const ACCOUNT_ADDRESSES: readonly AccountAddress[] = [
     telephone: "030 123 456",
     defaultShipping: false,
     defaultBilling: false,
+    vatId: null,
   },
 ];
 
@@ -714,12 +717,26 @@ async function RecordedPairs({
         content={
           <AddressForm
             address={ACCOUNT_ADDRESSES[0]!}
-            countries={[{ code: "GB", name: "United Kingdom", regions: [] }]}
+            config={{
+              countries: [
+                {
+                  code: "GB",
+                  name: "United Kingdom",
+                  regionRequired: false,
+                  postcodeRequired: true,
+                  regions: [],
+                },
+              ],
+              defaultCountry: "GB",
+              streetLines: 2,
+              telephoneRequired: true,
+              company: "optional",
+              vatId: "hidden",
+            }}
             country="GB"
-            streetLines={2}
           />
         }
-        placeholder={<AddressFormPlaceholder />}
+        placeholder={<AddressFormPlaceholder config={null} />}
       />
       <Pair
         name="account-profile"

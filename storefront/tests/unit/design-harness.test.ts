@@ -363,6 +363,7 @@ describe("the manifest", () => {
     expect(active.map((entry) => entry.board).toSorted()).toEqual([
       "Account-addresses-empty-mobile.dc.html",
       "Account-addresses.dc.html",
+      "Account-addressform-mobile.dc.html",
       "Account-checkemail-mobile.dc.html",
       "Account-forgot-mobile.dc.html",
       "Account-forgot.dc.html",
@@ -400,6 +401,7 @@ describe("the manifest", () => {
       "Category.dc.html",
       "Checkout-mobile.dc.html",
       "Checkout.dc.html",
+      "CheckoutStates-address.dc.html",
       "CmsPage-mobile.dc.html",
       "CmsPage.dc.html",
       "Contact.dc.html",
@@ -753,13 +755,14 @@ describe("subpixelShift (a region's alignSubpixel, spec 11 §6)", () => {
     }
   });
 
-  it("is used only on the phone Home boards' brands and lookbook", () => {
+  it("is used only on the phone Home boards' brands and lookbook, and the phone checkout's step 1", () => {
     const aligned = BOARDS.flatMap((board) =>
       (board.regions ?? [])
         .filter((region) => region.alignSubpixel)
         .map((region) => `${board.board} ${region.name}`),
     );
     expect(aligned.toSorted()).toEqual([
+      "Checkout-mobile.dc.html address",
       "Home-mobile-dark.dc.html brands",
       "Home-mobile-dark.dc.html lookbook",
       "Home-mobile.dc.html brands",

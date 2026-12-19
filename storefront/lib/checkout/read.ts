@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isCartGone } from "@/lib/cart/errors";
+import { fetchAccountCustomer } from "@/lib/customer/operations";
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
@@ -21,13 +22,21 @@ export async function readCheckout(store: StoreContext): Promise<CheckoutState> 
   if (cookie.store !== store.code) return { kind: "empty" };
   if ((cookie.owner === "customer") !== (session !== null)) return { kind: "empty" };
   try {
-    const quote = await fetchCheckoutCart(
-      { store, ...(cookie.owner === "customer" && session && { token: session.token }) },
-      cookie.cartId,
-    );
+    const [quote, customer] = await Promise.all([
+      fetchCheckoutCart(
+        { store, ...(cookie.owner === "customer" && session && { token: session.token }) },
+        cookie.cartId,
+      ),
+      session ? fetchAccountCustomer({ store }, session.token) : null,
+    ]);
     if (!quote) return { kind: "empty" };
     if (quote.cart.lines.length === 0) return { kind: "empty" };
-    return { kind: "open", quote, signedIn: session !== null };
+    return {
+      kind: "open",
+      quote,
+      signedIn: session !== null,
+      addresses: customer?.addresses ?? [],
+    };
   } catch (error) {
     if (isCartGone(error) || error instanceof MagentoUnauthenticated) {
       return { kind: "empty" };
