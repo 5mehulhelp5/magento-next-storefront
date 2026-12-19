@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { writeCartCookie, writeSession } from "@/lib/session/cookies";
 
-// The checkout's contact step and its read of the quote (P6-13, spec 06 section 2) against a stubbed
-// Magento (fetch) and an in-memory cookie jar: the strict schema, the cookie's guest cart only, and
-// the states a cookie the visitor cannot use reads as.
+// The checkout's step 1 and its read of the quote (P6-13, P6-5; spec 06 sections 2 and 3) against a
+// stubbed Magento (fetch) and an in-memory cookie jar: the strict schema, the country's rules on the
+// server, the cookie's cart only, and the states a cookie the visitor cannot use reads as.
 
 type Options = Record<string, unknown>;
 const jar = vi.hoisted(() => new Map<string, { value: string; options?: Options }>());
@@ -19,8 +19,12 @@ vi.mock("next/headers", () => ({
   headers: async () =>
     new Headers({ host: "shop.test:3000", "user-agent": "UA", "x-forwarded-for": "203.0.113.9" }),
 }));
+vi.mock("@/lib/store/server", async () => {
+  const { ADDRESS_FORM } = await import("./support/address-form");
+  return { getAddressForm: async () => ADDRESS_FORM };
+});
 
-const { setCheckoutEmail } = await import("@/lib/checkout/action");
+const { setCheckoutAddress } = await import("@/lib/checkout/action");
 const { readCheckout } = await import("@/lib/checkout/read");
 const { storeFromCode } = await import("@/lib/store/request");
 
@@ -34,7 +38,9 @@ const QUOTE = {
   total_quantity: 1,
   applied_coupons: null,
   email: null,
+  is_virtual: false,
   shipping_addresses: [],
+  billing_address: null,
   itemsV2: {
     items: [
       {
@@ -81,6 +87,23 @@ beforeEach(() => {
   vi.stubEnv("REDIS_URL", "redis://127.0.0.1:6380");
   answers = {
     SetGuestEmail: (v) => ({ data: { setGuestEmailOnCart: { cart: { email: v.email } } } }),
+    SetCheckoutShippingAddress: () => ({
+      data: { setShippingAddressesOnCart: { cart: { is_virtual: false } } },
+    }),
+    SetCheckoutBillingAddress: () => ({
+      data: { setBillingAddressOnCart: { cart: { is_virtual: false } } },
+    }),
+    AccountCustomer: () => ({
+      data: {
+        customer: {
+          firstname: "Anna",
+          lastname: "Berg",
+          email: "anna@example.com",
+          is_subscribed: false,
+          addresses: [],
+        },
+      },
+    }),
     CheckoutCart: () => ({ data: { cart: QUOTE } }),
   };
   vi.stubGlobal("fetch", async (_url: URL, init: RequestInit) => {
@@ -113,63 +136,193 @@ const customer = async (cartId = "theirs") => {
   await writeCartCookie({ cartId, owner: "customer", store: "default" });
 };
 
-describe("setCheckoutEmail", () => {
-  it("sets the address on the cookie's guest cart, with the browser's context", async () => {
+const ADDRESS = {
+  firstName: "Anna",
+  lastName: "Berg",
+  company: "",
+  countryCode: "US",
+  street: "24 Harbour Street",
+  streetMore: [""],
+  postcode: "97204",
+  city: "Portland",
+  regionId: 49,
+  region: "",
+  telephone: "+1 503 555 0142",
+};
+
+const GUEST_STEP = {
+  email: "anna@example.com",
+  shipping: { kind: "new", address: ADDRESS, save: false },
+  billing: "shipping",
+};
+
+describe("setCheckoutAddress", () => {
+  it("sets a guest's e-mail, shipping and billing address on the cookie's cart", async () => {
     await guest();
-    await expect(setCheckoutEmail({ email: "anna@example.com" })).resolves.toEqual({
-      ok: true,
-      email: "anna@example.com",
-    });
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({ ok: true });
     expect(calls.map((call) => [call.operation, call.variables])).toEqual([
       ["SetGuestEmail", { cartId: "mine", email: "anna@example.com" }],
+      [
+        "SetCheckoutShippingAddress",
+        {
+          cartId: "mine",
+          address: {
+            address: {
+              firstname: "Anna",
+              lastname: "Berg",
+              company: "",
+              street: ["24 Harbour Street"],
+              city: "Portland",
+              postcode: "97204",
+              country_code: "US",
+              region_id: 49,
+              telephone: "+1 503 555 0142",
+              save_in_address_book: false,
+            },
+          },
+        },
+      ],
+      ["SetCheckoutBillingAddress", { cartId: "mine", address: { same_as_shipping: true } }],
     ]);
     expect(calls[0]!.headers.get("user-agent")).toBe("UA");
-    expect(calls[0]!.headers.get("authorization")).toBeNull();
+    expect(calls.every((call) => call.headers.get("authorization") === null)).toBe(true);
   });
 
-  it("refuses a cart ID, an extra field or a malformed address, and calls nothing", async () => {
+  it("refuses an address missing what its country requires, with no browser check, and calls nothing", async () => {
+    await guest();
+    const without = (fields: Record<string, unknown>) => ({
+      ...GUEST_STEP,
+      shipping: { kind: "new", address: { ...ADDRESS, ...fields }, save: false },
+    });
+    await expect(setCheckoutAddress(without({ postcode: "" }))).resolves.toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: ["shipping.postcode"],
+    });
+    await expect(setCheckoutAddress(without({ regionId: null }))).resolves.toEqual({
+      ok: false,
+      reason: "invalid",
+      fields: ["shipping.regionId"],
+    });
+    // A region of another country, and a country the store does not allow.
+    await expect(setCheckoutAddress(without({ regionId: 82 }))).resolves.toMatchObject({
+      fields: ["shipping.regionId"],
+    });
+    await expect(
+      setCheckoutAddress(without({ countryCode: "FR", regionId: null })),
+    ).resolves.toMatchObject({ fields: ["shipping.countryCode"] });
+    await expect(
+      setCheckoutAddress({
+        ...GUEST_STEP,
+        billing: { kind: "new", address: { ...ADDRESS, city: " " }, save: false },
+      }),
+    ).resolves.toMatchObject({ fields: ["billing.city"] });
+    expect(calls).toEqual([]);
+  });
+
+  it("takes an address with an optional postcode and no region where the country allows it", async () => {
+    await guest();
+    const address = { ...ADDRESS, countryCode: "GB", postcode: "", regionId: null };
+    await expect(
+      setCheckoutAddress({ ...GUEST_STEP, shipping: { kind: "new", address, save: false } }),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it("refuses a cart ID, an extra field or a malformed input, and calls nothing", async () => {
     await guest();
     for (const input of [
-      { email: "anna@example.com", cartId: "someone-elses" },
-      { email: "not-an-address" },
-      { email: 42 },
+      { ...GUEST_STEP, cartId: "someone-elses" },
+      { ...GUEST_STEP, email: "not-an-address" },
+      { ...GUEST_STEP, shipping: { kind: "new", address: { ...ADDRESS, customerId: 7 } } },
+      { ...GUEST_STEP, billing: "same" },
       {},
       "anna@example.com",
     ]) {
-      await expect(setCheckoutEmail(input)).resolves.toEqual({ ok: false, reason: "invalid" });
+      await expect(setCheckoutAddress(input)).resolves.toMatchObject({
+        ok: false,
+        reason: "invalid",
+      });
     }
     expect(calls).toEqual([]);
   });
 
-  it("refuses a signed-in customer's quote, and a cookie of another store or none", async () => {
+  it("refuses a guest's saved address or saving in an address book, and a guest with no e-mail", async () => {
+    await guest();
+    await expect(
+      setCheckoutAddress({ ...GUEST_STEP, shipping: { kind: "saved", uid: "MQ==" } }),
+    ).resolves.toMatchObject({ reason: "invalid", fields: ["shipping"] });
+    await expect(
+      setCheckoutAddress({
+        ...GUEST_STEP,
+        shipping: { kind: "new", address: ADDRESS, save: true },
+      }),
+    ).resolves.toMatchObject({ reason: "invalid", fields: ["shipping"] });
+    await expect(setCheckoutAddress({ ...GUEST_STEP, email: null })).resolves.toMatchObject({
+      reason: "invalid",
+      fields: ["email"],
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("sets a signed-in customer's saved address with the session's token, and no e-mail", async () => {
     await customer();
-    await expect(setCheckoutEmail({ email: "anna@example.com" })).resolves.toMatchObject({
-      reason: "customer",
-    });
-    jar.clear();
+    await expect(
+      setCheckoutAddress({
+        email: null,
+        shipping: { kind: "saved", uid: "MQ==" },
+        billing: "shipping",
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(calls.map((call) => [call.operation, call.variables])).toEqual([
+      [
+        "SetCheckoutShippingAddress",
+        { cartId: "theirs", address: { customer_address_uid: "MQ==" } },
+      ],
+      ["SetCheckoutBillingAddress", { cartId: "theirs", address: { same_as_shipping: true } }],
+    ]);
+    expect(calls.every((call) => call.headers.get("authorization") === "Bearer t.o.k")).toBe(true);
+  });
+
+  it("sets only the billing address of a cart with no shipping", async () => {
+    await guest();
+    await expect(
+      setCheckoutAddress({
+        email: "anna@example.com",
+        shipping: null,
+        billing: { kind: "new", address: ADDRESS, save: false },
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(calls.map((call) => call.operation)).toEqual([
+      "SetGuestEmail",
+      "SetCheckoutBillingAddress",
+    ]);
+    await expect(
+      setCheckoutAddress({ email: "anna@example.com", shipping: null, billing: "shipping" }),
+    ).resolves.toMatchObject({ reason: "invalid", fields: ["billing"] });
+  });
+
+  it("answers a cookie of another store, none, or a guest cart with a session as gone", async () => {
     await guest("mine", "other");
-    await expect(setCheckoutEmail({ email: "anna@example.com" })).resolves.toMatchObject({
-      reason: "gone",
-    });
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toMatchObject({ reason: "gone" });
     jar.clear();
-    await expect(setCheckoutEmail({ email: "anna@example.com" })).resolves.toMatchObject({
-      reason: "gone",
-    });
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toMatchObject({ reason: "gone" });
+    await writeSession({ token: "t.o.k", expiresAt: NOW / 1000 + 86_400, customerId: 42 });
+    await guest();
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toMatchObject({ reason: "gone" });
     expect(calls).toEqual([]);
   });
 
   it("answers Magento's refusal with its message, and a gone cart as gone", async () => {
     await guest();
-    answers.SetGuestEmail = () => graphqlError("graphql-input", "Invalid email format");
-    await expect(setCheckoutEmail({ email: "anna@example.com" })).resolves.toEqual({
+    answers.SetCheckoutShippingAddress = () =>
+      graphqlError("graphql-input", 'Region is required for "United States".');
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({
       ok: false,
       reason: "refused",
-      message: "Invalid email format",
+      message: 'Region is required for "United States".',
     });
     answers.SetGuestEmail = () => graphqlError("graphql-no-such-entity");
-    await expect(setCheckoutEmail({ email: "anna@example.com" })).resolves.toMatchObject({
-      reason: "gone",
-    });
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toMatchObject({ reason: "gone" });
   });
 });
 
@@ -184,10 +337,52 @@ describe("readCheckout", () => {
     expect(calls[0]!.headers.get("authorization")).toBeNull();
   });
 
-  it("reads a customer's quote with the session's token", async () => {
+  it("reads a customer's quote and address book with the session's token", async () => {
     await customer();
-    await expect(readCheckout(store)).resolves.toMatchObject({ kind: "open", signedIn: true });
-    expect(calls[0]!.headers.get("authorization")).toBe("Bearer t.o.k");
+    await expect(readCheckout(store)).resolves.toMatchObject({
+      kind: "open",
+      signedIn: true,
+      addresses: [],
+    });
+    expect(calls.map((call) => call.operation).sort()).toEqual(["AccountCustomer", "CheckoutCart"]);
+    expect(calls.every((call) => call.headers.get("authorization") === "Bearer t.o.k")).toBe(true);
+  });
+
+  it("reads the quote's addresses, and whether it has only virtual items", async () => {
+    await guest();
+    const address = {
+      firstname: "Anna",
+      lastname: "Berg",
+      company: null,
+      street: ["24 Harbour Street", ""],
+      city: "Portland",
+      region: { code: "OR", label: "Oregon", region_id: 49 },
+      postcode: "97204",
+      country: { code: "US", label: "United States" },
+      telephone: "+1 503 555 0142",
+      customer_address_uid: null,
+    };
+    answers.CheckoutCart = () => ({
+      data: {
+        cart: {
+          ...QUOTE,
+          is_virtual: true,
+          shipping_addresses: [{ ...address, selected_shipping_method: null }],
+          billing_address: address,
+        },
+      },
+    });
+    await expect(readCheckout(store)).resolves.toMatchObject({
+      quote: {
+        isVirtual: true,
+        shippingAddress: {
+          street: ["24 Harbour Street"],
+          region: { id: 49, name: "Oregon", code: "OR" },
+          countryName: "United States",
+        },
+        billingAddress: { postcode: "97204", customerAddressUid: null },
+      },
+    });
   });
 
   it("is empty for no cookie, another store's, a guest cart with a session, or a cart with no lines", async () => {

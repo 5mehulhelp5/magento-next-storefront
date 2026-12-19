@@ -714,9 +714,21 @@ async function RecordedPairs({
         content={
           <AddressForm
             address={ACCOUNT_ADDRESSES[0]!}
-            countries={[{ code: "GB", name: "United Kingdom", regions: [] }]}
+            config={{
+              countries: [
+                {
+                  code: "GB",
+                  name: "United Kingdom",
+                  regionRequired: false,
+                  postcodeRequired: true,
+                  regions: [],
+                },
+              ],
+              defaultCountry: "GB",
+              streetLines: 1,
+              telephoneRequired: true,
+            }}
             country="GB"
-            streetLines={2}
           />
         }
         placeholder={<AddressFormPlaceholder />}

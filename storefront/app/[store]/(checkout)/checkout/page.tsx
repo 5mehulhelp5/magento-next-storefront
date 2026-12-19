@@ -8,6 +8,7 @@ import { env } from "@/lib/config/env";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { getAddressForm } from "@/lib/store/server";
 import { siteSeo } from "@/lib/seo/site";
 import type { StoreContext } from "@/lib/store/request";
 import { storeFromRootParams, storeLocale } from "@/lib/store/root";
@@ -34,10 +35,14 @@ async function CheckoutContents({ store, t }: { store: StoreContext; t: Translat
   // The cart page draws the empty cart (the Cart boards) and its provider repairs a cookie that
   // names no usable cart (spec 05 section 4.3).
   if (state.kind === "empty") redirect("/cart");
+  // The directory's cached read takes the store alone (spec 00 rule 1 keeps the quote out of it).
+  const addressForm = await getAddressForm(store);
   return (
     <CheckoutView
       quote={state.quote}
       signedIn={state.signedIn}
+      addresses={state.addresses}
+      addressForm={addressForm}
       botCheck={env.botCheck}
       money={{ locale, currency: store.currency }}
       t={t}
@@ -48,6 +53,8 @@ async function CheckoutContents({ store, t }: { store: StoreContext; t: Translat
 export default async function CheckoutPage() {
   const store = await storeFromRootParams();
   const t = translator(await storeLocale(store));
+  // The placeholder draws the guest's form from the directory data; without it, the e-mail alone.
+  const addressForm = await getAddressForm(store).catch(() => null);
   return (
     <main
       data-template="checkout"
@@ -56,7 +63,7 @@ export default async function CheckoutPage() {
       <h1 className="heading text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]">
         {t("checkout.pageTitle")}
       </h1>
-      <Hole fallback={<CheckoutFallback t={t} />}>
+      <Hole fallback={<CheckoutFallback addressForm={addressForm} t={t} />}>
         <CheckoutContents store={store} t={t} />
       </Hole>
     </main>

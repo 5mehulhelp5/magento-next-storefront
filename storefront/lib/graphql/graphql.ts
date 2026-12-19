@@ -47,6 +47,20 @@ export type AttributeValueInput = {
   value?: string | null | undefined;
 };
 
+/** Defines the billing address. */
+export type BillingAddressInput = {
+  /** Defines a billing address. */
+  address?: CartAddressInput | null | undefined;
+  /** An ID from the customer's address book that uniquely identifies the address to be used for billing. */
+  customer_address_id?: number | null | undefined;
+  /** The unique ID from the customer's address book that uniquely identifies the address to be used for billing. */
+  customer_address_uid?: string | number | null | undefined;
+  /** Indicates whether to set the billing address to be the same as the existing shipping address on the cart. */
+  same_as_shipping?: boolean | null | undefined;
+  /** Indicates whether to set the shipping address to be the same as this billing address. */
+  use_for_shipping?: boolean | null | undefined;
+};
+
 export type CancelOrderErrorCode =
   | 'INVALID_ORDER_STATUS'
   | 'ORDER_CANCELLATION_DISABLED'
@@ -61,6 +75,42 @@ export type CancelOrderInput = {
   order_id: string | number;
   /** Cancellation reason. */
   reason: string;
+};
+
+/** Defines the billing or shipping address to be applied to the cart. */
+export type CartAddressInput = {
+  /** The city specified for the billing or shipping address. */
+  city: string;
+  /** The company specified for the billing or shipping address. */
+  company?: string | null | undefined;
+  /** The country code and label for the billing or shipping address. */
+  country_code: string;
+  /** The customer's fax number. */
+  fax?: string | null | undefined;
+  /** The first name of the customer or guest. */
+  firstname: string;
+  /** The last name of the customer or guest. */
+  lastname: string;
+  /** The middle name of the person associated with the billing/shipping address. */
+  middlename?: string | null | undefined;
+  /** The ZIP or postal code of the billing or shipping address. */
+  postcode?: string | null | undefined;
+  /** An honorific, such as Dr., Mr., or Mrs. */
+  prefix?: string | null | undefined;
+  /** A string that defines the state or province of the billing or shipping address. */
+  region?: string | null | undefined;
+  /** An integer that defines the state or province of the billing or shipping address. */
+  region_id?: number | null | undefined;
+  /** Determines whether to save the address in the customer's address book. The default value is true. */
+  save_in_address_book?: boolean | null | undefined;
+  /** An array containing the street for the billing or shipping address. */
+  street: Array<string | null | undefined>;
+  /** A value such as Sr., Jr., or III. */
+  suffix?: string | null | undefined;
+  /** The telephone number for the billing or shipping address. */
+  telephone: string;
+  /** The VAT company number for billing or shipping address. */
+  vat_id?: string | null | undefined;
 };
 
 /** Defines an item to be added to the cart. */
@@ -1001,6 +1051,20 @@ export type ProductAttributeSortInput = {
 export type ProductStockStatus =
   | 'IN_STOCK'
   | 'OUT_OF_STOCK';
+
+/** Defines a single shipping address. */
+export type ShippingAddressInput = {
+  /** Defines a shipping address. */
+  address?: CartAddressInput | null | undefined;
+  /** An ID from the customer's address book that uniquely identifies the address to be used for shipping. */
+  customer_address_id?: number | null | undefined;
+  /** The unique ID from the customer's address book that uniquely identifies the address to be used for shipping. */
+  customer_address_uid?: string | number | null | undefined;
+  /** Text provided by the shopper. */
+  customer_notes?: string | null | undefined;
+  /** The code of Pickup Location which will be used for In-Store Pickup. */
+  pickup_location_code?: string | null | undefined;
+};
 
 /** Indicates whether to return results in ascending or descending order. */
 export type SortEnum =
@@ -2046,12 +2110,21 @@ export type RouteQuery = { route:
     | { __typename: 'VirtualProduct', uid: string, sku: string | null, url_key: string | null, type: UrlRewriteEntityTypeEnum | null, relative_url: string | null, redirect_code: number }
    | null };
 
+type CheckoutAddressFields_BillingCartAddress_Fragment = { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } };
+
+type CheckoutAddressFields_ShippingCartAddress_Fragment = { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } };
+
+export type CheckoutAddressFieldsFragment =
+  | CheckoutAddressFields_BillingCartAddress_Fragment
+  | CheckoutAddressFields_ShippingCartAddress_Fragment
+;
+
 export type CheckoutCartQueryVariables = Exact<{
   cartId: string;
 }>;
 
 
-export type CheckoutCartQuery = { cart: { email: string | null, total_quantity: number, shipping_addresses: Array<{ selected_shipping_method: { amount: { value: number | null } } | null } | null>, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
+export type CheckoutCartQuery = { cart: { email: string | null, is_virtual: boolean, total_quantity: number, shipping_addresses: Array<{ firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, selected_shipping_method: { amount: { value: number | null } } | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null>, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, postcode: string | null, telephone: string | null, customer_address_uid: string | null, region: { code: string | null, label: string | null, region_id: number | null } | null, country: { code: string, label: string } } | null, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
         | { uid: string, quantity: number, bundle_options: Array<{ uid: string, label: string, values: Array<{ uid: string, label: string, quantity: number } | null> } | null>, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
             | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
@@ -2108,6 +2181,22 @@ export type SetGuestEmailMutationVariables = Exact<{
 
 
 export type SetGuestEmailMutation = { setGuestEmailOnCart: { cart: { email: string | null } } | null };
+
+export type SetCheckoutShippingAddressMutationVariables = Exact<{
+  cartId: string;
+  address: ShippingAddressInput;
+}>;
+
+
+export type SetCheckoutShippingAddressMutation = { setShippingAddressesOnCart: { cart: { is_virtual: boolean } } | null };
+
+export type SetCheckoutBillingAddressMutationVariables = Exact<{
+  cartId: string;
+  address: BillingAddressInput;
+}>;
+
+
+export type SetCheckoutBillingAddressMutation = { setBillingAddressOnCart: { cart: { is_virtual: boolean } } | null };
 
 export type CmsPageQueryVariables = Exact<{
   identifier: string;
@@ -2531,10 +2620,10 @@ export type StoreConfigQuery = { storeConfig: { locale: string | null, base_curr
 export type AddressFormQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type AddressFormQuery = { storeConfig: { default_country: string | null, locale: string | null } | null, countries: Array<{ id: string | null, full_name_locale: string | null, available_regions: Array<{ id: number | null, code: string | null, name: string | null } | null> | null } | null> | null, customAttributeMetadataV2: { items: Array<
-      | { code: string }
-      | { code: string }
-      | { multiline_count: number | null, code: string }
+export type AddressFormQuery = { storeConfig: { default_country: string | null, locale: string | null, countries_with_required_region: string | null, optional_zip_countries: string | null } | null, countries: Array<{ id: string | null, full_name_locale: string | null, available_regions: Array<{ id: number | null, code: string | null, name: string | null } | null> | null } | null> | null, customAttributeMetadataV2: { items: Array<
+      | { code: string, is_required: boolean }
+      | { code: string, is_required: boolean }
+      | { multiline_count: number | null, code: string, is_required: boolean }
      | null> } };
 
 export type WarmUpUrlsQueryVariables = Exact<{
@@ -3753,6 +3842,27 @@ export const ProductListingFragmentDoc = new TypedDocumentString(`
     }
   }
 }`, {"fragmentName":"ProductListing"}) as unknown as TypedDocumentString<ProductListingFragment, unknown>;
+export const CheckoutAddressFieldsFragmentDoc = new TypedDocumentString(`
+    fragment CheckoutAddressFields on CartAddressInterface {
+  firstname
+  lastname
+  company
+  street
+  city
+  region {
+    code
+    label
+    region_id
+  }
+  postcode
+  country {
+    code
+    label
+  }
+  telephone
+  customer_address_uid
+}
+    `, {"fragmentName":"CheckoutAddressFields"}) as unknown as TypedDocumentString<CheckoutAddressFieldsFragment, unknown>;
 export const AccountAddressFieldsFragmentDoc = new TypedDocumentString(`
     fragment AccountAddressFields on CustomerAddress {
   id
@@ -5880,12 +5990,17 @@ export const CheckoutCartDocument = new TypedDocumentString(`
   cart(cart_id: $cartId) {
     ...CartFields
     email
+    is_virtual
     shipping_addresses {
+      ...CheckoutAddressFields
       selected_shipping_method {
         amount {
           value
         }
       }
+    }
+    billing_address {
+      ...CheckoutAddressFields
     }
   }
 }
@@ -6024,6 +6139,25 @@ export const CheckoutCartDocument = new TypedDocumentString(`
       value
     }
   }
+}
+fragment CheckoutAddressFields on CartAddressInterface {
+  firstname
+  lastname
+  company
+  street
+  city
+  region {
+    code
+    label
+    region_id
+  }
+  postcode
+  country {
+    code
+    label
+  }
+  telephone
+  customer_address_uid
 }`) as unknown as TypedDocumentString<CheckoutCartQuery, CheckoutCartQueryVariables>;
 export const SetGuestEmailDocument = new TypedDocumentString(`
     mutation SetGuestEmail($cartId: String!, $email: String!) {
@@ -6034,6 +6168,26 @@ export const SetGuestEmailDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<SetGuestEmailMutation, SetGuestEmailMutationVariables>;
+export const SetCheckoutShippingAddressDocument = new TypedDocumentString(`
+    mutation SetCheckoutShippingAddress($cartId: String!, $address: ShippingAddressInput!) {
+  setShippingAddressesOnCart(
+    input: { cart_id: $cartId, shipping_addresses: [$address] }
+  ) {
+    cart {
+      is_virtual
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SetCheckoutShippingAddressMutation, SetCheckoutShippingAddressMutationVariables>;
+export const SetCheckoutBillingAddressDocument = new TypedDocumentString(`
+    mutation SetCheckoutBillingAddress($cartId: String!, $address: BillingAddressInput!) {
+  setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: $address }) {
+    cart {
+      is_virtual
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SetCheckoutBillingAddressMutation, SetCheckoutBillingAddressMutationVariables>;
 export const CmsPageDocument = new TypedDocumentString(`
     query CmsPage($identifier: String!) {
   cmsPage(identifier: $identifier) {
@@ -6734,6 +6888,8 @@ export const AddressFormDocument = new TypedDocumentString(`
   storeConfig {
     default_country
     locale
+    countries_with_required_region
+    optional_zip_countries
   }
   countries {
     id
@@ -6745,10 +6901,14 @@ export const AddressFormDocument = new TypedDocumentString(`
     }
   }
   customAttributeMetadataV2(
-    attributes: [{ attribute_code: "street", entity_type: "customer_address" }]
+    attributes: [
+      { attribute_code: "street", entity_type: "customer_address" }
+      { attribute_code: "telephone", entity_type: "customer_address" }
+    ]
   ) {
     items {
       code
+      is_required
       ... on CustomerAttributeMetadata {
         multiline_count
       }

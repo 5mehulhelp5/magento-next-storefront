@@ -34,6 +34,8 @@ const ADDRESS_FORM_DOCUMENT = graphql(`
     storeConfig {
       default_country
       locale
+      countries_with_required_region
+      optional_zip_countries
     }
     countries {
       id
@@ -45,10 +47,14 @@ const ADDRESS_FORM_DOCUMENT = graphql(`
       }
     }
     customAttributeMetadataV2(
-      attributes: [{ attribute_code: "street", entity_type: "customer_address" }]
+      attributes: [
+        { attribute_code: "street", entity_type: "customer_address" }
+        { attribute_code: "telephone", entity_type: "customer_address" }
+      ]
     ) {
       items {
         code
+        is_required
         ... on CustomerAttributeMetadata {
           multiline_count
         }
@@ -58,13 +64,17 @@ const ADDRESS_FORM_DOCUMENT = graphql(`
 `);
 
 /**
- * The address form's settings (spec 05 section 5): the countries the store allows, with their
- * regions, by name in the store's locale; the store's default country; how many street lines
- * Magento takes (`customer/address/street_lines`).
+ * The address form's settings (spec 06 section 3): the countries the store allows, with their
+ * regions, by name in the store's locale; whether each requires a region and a postcode
+ * (`general/region/state_required`, `general/country/optional_zip_countries`); the store's default
+ * country; how many street lines Magento takes (`customer/address/street_lines`); and whether the
+ * phone is required (`customer/address/telephone_show`).
  */
 export async function fetchAddressForm(store: StoreContext): Promise<AddressFormConfig> {
   const { data } = await magento(ADDRESS_FORM_DOCUMENT, {}, { store, method: "GET" });
   const locale = (data.storeConfig?.locale ?? "en_US").replace("_", "-");
+  const regionRequired = codes(data.storeConfig?.countries_with_required_region);
+  const postcodeOptional = codes(data.storeConfig?.optional_zip_countries);
   const countries = (data.countries ?? [])
     .flatMap((country): AddressCountry[] =>
       country?.id
@@ -72,6 +82,8 @@ export async function fetchAddressForm(store: StoreContext): Promise<AddressForm
             {
               code: country.id,
               name: country.full_name_locale || country.id,
+              regionRequired: regionRequired.has(country.id),
+              postcodeRequired: !postcodeOptional.has(country.id),
               regions: (country.available_regions ?? []).flatMap((region) =>
                 region && typeof region.id === "number" && region.name
                   ? [{ id: region.id, code: region.code ?? "", name: region.name }]
@@ -82,9 +94,9 @@ export async function fetchAddressForm(store: StoreContext): Promise<AddressForm
         : [],
     )
     .sort((a, b) => a.name.localeCompare(b.name, locale));
-  const street = (data.customAttributeMetadataV2?.items ?? []).find(
-    (item) => item?.code === "street",
-  );
+  const items = data.customAttributeMetadataV2?.items ?? [];
+  const street = items.find((item) => item?.code === "street");
+  const telephone = items.find((item) => item?.code === "telephone");
   const lines = street && "multiline_count" in street ? (street.multiline_count ?? 0) : 0;
   const defaultCountry = data.storeConfig?.default_country ?? null;
   return {
@@ -93,5 +105,16 @@ export async function fetchAddressForm(store: StoreContext): Promise<AddressForm
       ? defaultCountry
       : null,
     streetLines: Math.min(Math.max(lines, 1), MAX_STREET_LINES),
+    telephoneRequired: telephone?.is_required ?? true,
   };
+}
+
+/** A comma-separated list of country codes from Magento's configuration. */
+function codes(list: string | null | undefined): ReadonlySet<string> {
+  return new Set(
+    (list ?? "")
+      .split(",")
+      .map((code) => code.trim())
+      .filter(Boolean),
+  );
 }

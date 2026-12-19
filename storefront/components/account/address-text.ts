@@ -53,7 +53,7 @@ function cityLine(
   return [city, code].filter(Boolean).join(", ");
 }
 
-type Lines = {
+export type Lines = {
   firstName: string;
   lastName: string;
   company: string | null;
@@ -73,6 +73,31 @@ function lines(address: Lines, locale: string): string[] {
     cityLine(address.city, address.region, address.postcode, country),
     country ? countryName(country, locale) : "",
   ].filter(Boolean);
+}
+
+/**
+ * An address on one line, as a done checkout step shows it: the name, the street, the city line and
+ * the country, joined by commas.
+ */
+export function addressOnOneLine(address: Lines, locale: string): string {
+  return lines({ ...address, company: null }, locale).join(", ");
+}
+
+/**
+ * A saved address in a choice: the name, the street lines, then the city line and the country on
+ * one line, each on its own line (`\n`).
+ */
+export function addressInLines(address: Lines, locale: string): string {
+  const country = address.countryCode ?? "";
+  const city = cityLine(address.city, address.region, address.postcode, country);
+  return [
+    `${address.firstName} ${address.lastName}`.trim(),
+    address.company ?? "",
+    ...address.street,
+    [city, country ? countryName(country, locale) : ""].filter(Boolean).join(", "),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** An address book entry, one line per element; its region by code where it has one. */

@@ -21,9 +21,15 @@ export function AddressFormPlaceholder() {
   return (
     <AddressForm
       address={null}
-      countries={[{ code: "", name: "", regions: [] }]}
+      config={{
+        countries: [
+          { code: "", name: "", regionRequired: false, postcodeRequired: true, regions: [] },
+        ],
+        defaultCountry: null,
+        streetLines: 1,
+        telephoneRequired: true,
+      }}
       country=""
-      streetLines={2}
       waiting
     />
   );
@@ -64,9 +70,8 @@ export async function AddressEdit({
     <AddressForm
       key={address ? JSON.stringify(address) : "new"}
       address={address}
-      countries={config.countries}
+      config={config}
       country={country}
-      streetLines={config.streetLines}
     />
   );
 }
