@@ -84,14 +84,14 @@ async function keep(page: Page, path: string) {
 async function addAddress(page: Page, names: { first: string; last: string }, street: string) {
   await page.goto("/account/addresses/new");
   const form = page.locator('form[data-slot="address-form"]:visible:not([inert])');
-  await form.getByLabel(account.country, { exact: true }).selectOption("US");
-  await form.getByLabel(account.firstName, { exact: true }).fill(names.first);
-  await form.getByLabel(account.lastName, { exact: true }).fill(names.last);
-  await form.getByLabel(account.street, { exact: true }).fill(street);
-  await form.getByLabel(account.city, { exact: true }).fill("Portland");
-  await form.getByLabel(account.region, { exact: true }).selectOption({ label: "Oregon" });
-  await form.getByLabel(account.postcode, { exact: true }).fill("97204");
-  await form.getByLabel(account.telephone, { exact: true }).fill("503 555 0100");
+  await form.getByLabel(en.address.country, { exact: true }).selectOption("US");
+  await form.getByLabel(en.address.firstName, { exact: true }).fill(names.first);
+  await form.getByLabel(en.address.lastName, { exact: true }).fill(names.last);
+  await form.getByLabel(en.address.street, { exact: true }).fill(street);
+  await form.getByLabel(en.address.city, { exact: true }).fill("Portland");
+  await form.getByLabel(en.address.state, { exact: true }).selectOption({ label: "Oregon" });
+  await form.getByLabel(en.address.zip, { exact: true }).fill("97204");
+  await form.getByLabel(en.address.telephone, { exact: true }).fill("503 555 0100");
   await form.getByRole("button", { name: account.saveAddress }).click();
   await expect(page).toHaveURL(/\/account\/addresses$/);
   const card = page

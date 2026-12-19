@@ -321,6 +321,13 @@ describe("setCheckoutAddress", () => {
       reason: "refused",
       message: 'Region is required for "United States".',
     });
+    answers.SetGuestEmail = () => graphqlError("graphql-input", "Invalid email format");
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({
+      ok: false,
+      reason: "refused",
+      message: "Invalid email format",
+      field: "email",
+    });
     answers.SetGuestEmail = () => graphqlError("graphql-no-such-entity");
     await expect(setCheckoutAddress(GUEST_STEP)).resolves.toMatchObject({ reason: "gone" });
   });

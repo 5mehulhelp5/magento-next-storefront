@@ -14,11 +14,12 @@ export async function setCartCookie(
   context: BrowserContext,
   cartId: string,
   baseURL = `http://localhost:${process.env.E2E_PORT || 3100}`,
+  owner: "guest" | "customer" = "guest",
 ): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   const value = await seal(
     "sf_cart",
-    { cartId, owner: "guest", store: "default", writtenAt: now },
+    { cartId, owner, store: "default", writtenAt: now },
     { secret: requiredTestEnv("SESSION_SEAL_SECRET"), expiresAt: now + 30 * DAY },
   );
   await context.addCookies([

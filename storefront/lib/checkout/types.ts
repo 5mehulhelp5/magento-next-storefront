@@ -63,6 +63,9 @@ export type AddressResult =
   | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
   | {
       readonly ok: false;
-      readonly reason: "refused" | "customer" | "gone" | "unavailable";
-      readonly message?: string;
-    };
+      /** Magento refused a call: its message, and `email` when it refused the e-mail address. */
+      readonly reason: "refused";
+      readonly message: string;
+      readonly field?: "email";
+    }
+  | { readonly ok: false; readonly reason: "customer" | "gone" | "unavailable" };

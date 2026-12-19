@@ -96,7 +96,19 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
     if (fields.length > 0) return { ok: false, reason: "invalid", fields };
     const access = { store, browser, ...(session && { token: session.token }) };
     if (!session && step.email !== null) {
-      const email = await fetchSetGuestEmail(access, cookie.cartId, step.email);
+      let email;
+      try {
+        email = await fetchSetGuestEmail(access, cookie.cartId, step.email);
+      } catch (error) {
+        unstable_rethrow(error);
+        if (isCartGone(error) || !isCartRefusal(error)) throw error;
+        return {
+          ok: false,
+          reason: "refused",
+          message: error.errors[0]?.message ?? "",
+          field: "email",
+        };
+      }
       if (!email) return { ok: false, reason: "unavailable" };
     }
     const toQuote = (address: NonNullable<AddressStep["shipping"]>): QuoteAddress =>

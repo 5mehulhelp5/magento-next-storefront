@@ -266,7 +266,9 @@ function AddressForm({
         const shown = result.fields.map(refuseField);
         if (shown.every(Boolean)) return;
       }
-      if (result.reason === "refused" && result.message) refuse(result.message);
+      if (result.reason === "refused" && result.field === "email" && result.message) {
+        form.setError("email", { type: "server", message: result.message });
+      } else if (result.reason === "refused" && result.message) refuse(result.message);
       else refuse(t("checkout.unavailable"));
     } catch (error) {
       if (unstable_isUnrecognizedActionError(error)) return continueFromQuote();
@@ -359,7 +361,7 @@ function AddressForm({
             )}
           />
           {newAddress ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div data-slot="checkout-address" className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {fields}
               <div className="md:col-span-2">
                 <CheckboxField
@@ -383,7 +385,7 @@ function AddressForm({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div data-slot="checkout-address" className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {email}
           {fields}
         </div>
