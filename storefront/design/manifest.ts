@@ -1342,7 +1342,8 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
       // 2026-12-19, #67); the board draws one.
       omit: {
         page: [
-          '[data-slot="address-fields"] [data-slot="account-field"]:has(input[autocomplete="address-line2"])',
+          // Relative to the region's root, the fields' grid.
+          '[data-slot="account-field"]:has(input[autocomplete="address-line2"])',
         ],
         reason: "the store's second street line, which the board does not draw",
         decision:
@@ -3560,8 +3561,10 @@ function checkoutRegions(phone: boolean): Region[] {
  */
 function checkoutAddress(phone: boolean): Pick<Region, "mask" | "waived" | "pairs"> {
   const fields = ["Email", "First name", "Last name", "Street address"];
+  // A masked field is a slot, not a textbox: on a desktop only the ZIP code is masked, so the
+  // board's textboxes are the others; on a phone every field is masked.
   const named = [
-    ...namedFields([...fields, "Apartment, suite, etc. (optional)", "City", "ZIP code", "Phone"]),
+    ...namedFields([...fields, "Apartment, suite, etc. (optional)", "City", "Phone"]),
     { board: "combobox", page: 'combobox "Country"', reason: "named by its label" },
     { board: "combobox #2", page: 'combobox "State"', reason: "named by its label" },
     {
@@ -3676,8 +3679,9 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
         page: [
           '[data-slot="checkout-contact"] > [data-slot="checkout-address"]',
           '[data-slot="checkout-contact"] > div:last-child',
-          '[data-slot="checkout-billing"] > :nth-child(2)',
-          '[data-slot="checkout-billing"] > :nth-child(n+5)',
+          // The billing fields sit in the fieldset's own wrapper (`display: contents`).
+          '[data-slot="checkout-billing"] > div > :nth-child(2)',
+          '[data-slot="checkout-billing"] > div > :nth-child(n+5)',
         ],
         reason:
           "the panel draws the billing checkbox and the billing address's first fields, not the shipping address or Continue",

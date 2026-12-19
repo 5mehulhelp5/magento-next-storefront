@@ -177,9 +177,7 @@ test("the country's rules show in the browser and nothing is sent: a ZIP code fo
   await continueButton(page).click();
   const zip = address.getByLabel(en.address.zip, { exact: true });
   await expect(zip).toHaveAttribute("aria-invalid", "true");
-  await expect(zip).toHaveAccessibleDescription(
-    en.address.zipRequired.replace("{country}", "United States"),
-  );
+  await expect(zip).toHaveAccessibleDescription(en.address.zipRequired);
   expect(await requestCount("SetGuestEmail", { cartId: READ_CART, email })).toBe(before);
 
   // The United Kingdom: no regions in Magento, and its postcode is optional.

@@ -149,11 +149,13 @@ export function addressMessage(
     case "city":
       return t("address.cityRequired");
     case "postcode":
-      return t(us ? "address.zipRequired" : "address.postcodeRequired", { country });
+      return us ? t("address.zipRequired") : t("address.postcodeRequired", { country });
     case "regionId":
       return problem === "invalid"
         ? t("address.regionInvalid", { country })
-        : t(us ? "address.stateRequired" : "address.regionRequired", { country });
+        : us
+          ? t("address.stateRequired")
+          : t("address.regionRequired", { country });
     case "region":
       return t("address.regionTextRequired", { country });
     case "telephone":

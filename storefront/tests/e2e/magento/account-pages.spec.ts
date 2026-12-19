@@ -108,9 +108,7 @@ test("the address book: add, edit, set the defaults, and delete an address", asy
   await expect(form.getByText(en.address.telephoneInvalid)).toBeVisible();
   await form.getByLabel(en.address.telephone, { exact: true }).fill("503 555 0100");
   await form.getByRole("button", { name: account.saveAddress }).click();
-  await expect(
-    form.getByText(en.address.stateRequired.replace("{country}", "United States")),
-  ).toBeVisible();
+  await expect(form.getByText(en.address.stateRequired)).toBeVisible();
   await expect(page).toHaveURL(/\/account\/addresses\/new$/);
   await form.getByLabel(en.address.state, { exact: true }).selectOption({ label: "Oregon" });
   await form.getByLabel(account.defaultShippingCheck).check({ force: true });

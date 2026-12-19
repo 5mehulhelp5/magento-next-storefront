@@ -75,9 +75,7 @@ test("with Magento's own directory data, a US address with no state is refused b
     { timeout: 2_000 },
   );
   await page.getByRole("button", { name: en.checkout.continue }).click();
-  await expect(
-    contactForm(page).getByText(en.address.stateRequired.replace("{country}", "United States")),
-  ).toBeVisible();
+  await expect(contactForm(page).getByText(en.address.stateRequired)).toBeVisible();
   await expect(sent).rejects.toThrow();
 });
 

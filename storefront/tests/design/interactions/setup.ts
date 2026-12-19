@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 
 import { injectCouponRefusal, injectData, injectErrors } from "../../e2e/support/fixture-origin";
+import { hydrated } from "../../e2e/support/hydration";
 import { setSessionCookie } from "../../e2e/support/session";
 
 import { DRAWERS } from "./drawers";
@@ -102,6 +103,8 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     const form = page.locator('form[data-slot="checkout-contact"]:not([inert])');
     const address = form.locator('[data-slot="checkout-address"]');
     const field = (label: string) => address.getByLabel(label, { exact: true });
+    // Typed before hydration, a select's choice is rendered over by React's state.
+    await hydrated(form.getByRole("button", { name: "Continue to delivery" }));
     await field("Email").fill(BOARD_EMAIL);
     await field("First name").fill("Anna");
     await field("Last name").fill("Berg");
@@ -122,6 +125,7 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     const password = "xxxxxxxx";
     await injectErrors("GenerateCustomerToken", { email: BOARD_EMAIL, password }, SIGN_IN_REFUSAL);
     const panel = page.locator('[data-slot="states-sign-in"]');
+    await hydrated(panel.getByRole("link", { name: "Sign in" }));
     await panel.getByRole("link", { name: "Sign in" }).click();
     const card = panel.locator('[data-slot="checkout-sign-in"]');
     await card.getByLabel("Email", { exact: true }).fill(BOARD_EMAIL);
@@ -136,6 +140,7 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
    */
   "refuse-address-phone": async (page) => {
     const form = page.locator('form[data-slot="address-form"]:visible:not([inert])');
+    await hydrated(form.getByRole("button", { name: "Save address" }));
     await form.getByLabel("Phone", { exact: true }).fill("030 12a 345");
     await form.getByRole("button", { name: "Save address" }).click();
     await form.locator('[data-slot="field-error"]').waitFor();
