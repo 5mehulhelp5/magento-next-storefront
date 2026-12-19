@@ -185,13 +185,14 @@ test("toasts sit outside the page's flow: nothing on the page moves", async ({ p
 });
 
 // A toast enters from 8 px below its place (`data-starting-style` in `components/ui/toast.tsx`):
-// its box is read once that style has cleared and its transitions have ended (#631).
+// its box is read once that style has cleared and its transitions have ended (#631). A cancelled
+// transition (the toast re-rendered, or its transition replaced) rejects `finished`: also done.
 async function settledBox(page: Page) {
   const toast = shown(page).first();
   await expect(toast).toBeVisible();
   await expect(toast).not.toHaveAttribute("data-starting-style");
   await toast.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    Promise.allSettled(element.getAnimations().map((animation) => animation.finished)),
   );
   return toast.boundingBox();
 }
