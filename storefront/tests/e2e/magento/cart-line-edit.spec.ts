@@ -174,6 +174,21 @@ test("an option edit and a removal on the cart page raise no toast on the next l
   await hydrated(remove);
   await remove.click();
   await expect(lines(list), "one line after the removal").toHaveCount(1);
+  // The line leaves the view while its removal is on its way: wait for Magento's answer (the
+  // memory's mark of the removal goes once the answer confirms it), or the reload cancels it.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (JSON.parse(localStorage.getItem("sf_cart_known") ?? "null") as {
+              removed: string[];
+              lines: string[];
+            } | null) ?? null,
+        ),
+      { message: "the removal's answer has arrived" },
+    )
+    .toMatchObject({ removed: [], lines: [expect.any(String)] });
   await expect(toasts, "no toast after the removal").toHaveText([]);
   await page.reload();
   await expect(lines(list), "one line after the removal and a reload").toHaveCount(1);
