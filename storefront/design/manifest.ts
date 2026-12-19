@@ -1291,59 +1291,61 @@ function wishlistCards(): Region[] {
 }
 
 /** "Account · profile and password" (`Account-profile`): saved, then a wrong current password. */
-const ACCOUNT_PROFILE_BOARD = accountBoard(
-  "profile",
-  "/account/profile",
-  false,
-  [
-    ACCOUNT_PAGE_HEADING,
-    {
-      name: "details",
-      board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(1)`,
-      page: `${PAGE_CONTENT} section[data-slot="profile-details"]`,
-      owner: P5_4,
-      status: "enforced",
-      pairs: namedFields(["First name", "Last name", "Email"]),
-      extra: [{ page: 'region "Your details"', reason: SECTION_NAMED }],
-    },
-    {
-      // Not "password": the reference index would pair that name with a hash (a secret scan's
-      // false positive).
-      name: "change",
-      board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(2)`,
-      page: `${PAGE_CONTENT} section[data-slot="profile-password"]`,
-      owner: P5_4,
-      status: "enforced",
-      pairs: [
-        ...namedFields(["Current password", "New password"]),
-        {
-          board: 'paragraph "The current password is not correct."',
-          page: "alert",
-          reason:
-            "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
-        },
-      ],
-      extra: [{ page: 'region "Change password"', reason: SECTION_NAMED }],
-      // The refused field's edge: the design system's `nl-input[aria-invalid]` (2 px destructive,
-      // its padding 1 px less), which the board's canvas does not apply to a nested input.
-      mask: {
-        board: ['input[type="password"]'],
-        page: ['input[type="password"]'],
-        reason:
-          "the refused field's edge is the design system's invalid state; the passwords' dots",
+const ACCOUNT_PROFILE_BOARD = toastOverFooter(
+  accountBoard(
+    "profile",
+    "/account/profile",
+    false,
+    [
+      ACCOUNT_PAGE_HEADING,
+      {
+        name: "details",
+        board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(1)`,
+        page: `${PAGE_CONTENT} section[data-slot="profile-details"]`,
+        owner: P5_4,
+        status: "enforced",
+        pairs: namedFields(["First name", "Last name", "Email"]),
+        extra: [{ page: 'region "Your details"', reason: SECTION_NAMED }],
       },
-      waived: ["Top", "Right", "Bottom", "Left"]
-        .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
-        .map((property) => ({
-          element: "slot",
-          property,
-          reason: "a refused field: the design system's invalid state (`nl-input[aria-invalid]`)",
-          decision: "spec 11 §1 item 6: states a board does not draw come from the design system",
-        })),
-    },
-    toastRegion(["Your details were saved."]),
-  ],
-  { setup: ["profile-saved-and-refused"] },
+      {
+        // Not "password": the reference index would pair that name with a hash (a secret scan's
+        // false positive).
+        name: "change",
+        board: `${BOARD_CONTENT} > div.cols-2 > section:nth-child(2)`,
+        page: `${PAGE_CONTENT} section[data-slot="profile-password"]`,
+        owner: P5_4,
+        status: "enforced",
+        pairs: [
+          ...namedFields(["Current password", "New password"]),
+          {
+            board: 'paragraph "The current password is not correct."',
+            page: "alert",
+            reason:
+              "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
+          },
+        ],
+        extra: [{ page: 'region "Change password"', reason: SECTION_NAMED }],
+        // The refused field's edge: the design system's `nl-input[aria-invalid]` (2 px destructive,
+        // its padding 1 px less), which the board's canvas does not apply to a nested input.
+        mask: {
+          board: ['input[type="password"]'],
+          page: ['input[type="password"]'],
+          reason:
+            "the refused field's edge is the design system's invalid state; the passwords' dots",
+        },
+        waived: ["Top", "Right", "Bottom", "Left"]
+          .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
+          .map((property) => ({
+            element: "slot",
+            property,
+            reason: "a refused field: the design system's invalid state (`nl-input[aria-invalid]`)",
+            decision: "spec 11 §1 item 6: states a board does not draw come from the design system",
+          })),
+      },
+      toastRegion(["Your details were saved."]),
+    ],
+    { setup: ["profile-saved-and-refused"] },
+  ),
 );
 
 // ---- Category (DS-7, #249) ----------------------------------------------------------------------
@@ -2694,7 +2696,7 @@ const CONTACT_BOARD: Partial<Board> = {
   route: "/contact",
   origin: "fixtures",
   setup: ["send-contact-message"],
-  regions: [
+  regions: footerUnderToast([
     ...shellRegions(),
     {
       name: "breadcrumb",
@@ -2772,7 +2774,7 @@ const CONTACT_BOARD: Partial<Board> = {
     },
     ...shellRegions({ header: false, footer: true }),
     toastRegion(["Thanks. We received your message."]),
-  ],
+  ]),
 };
 
 const CMS: Partial<Board> = {
@@ -3046,12 +3048,46 @@ const CART_DRAWER_REFUSED: Partial<Board> = {
         reason:
           "the image is DS-4's placeholder on the board; the options are in Magento's order (Size before Colour)",
       },
+      pairs: [
+        {
+          board:
+            'listitem "Linen Wrap Dress Colour: Olive · Size: S Not added. The requested qty is not available Dismiss"',
+          page: 'listitem "Linen Wrap Dress Size: S · Colour: Olive Not added. The requested qty is not available Dismiss"',
+          reason:
+            "Magento's option order (Size before Colour), as the drawer's other lines have it",
+        },
+      ],
     },
   ],
 };
 
 /** The toast bench (#546): the shop frame's region, with buttons that raise the boards' toasts. */
 const TOAST_BENCH = "/default/e2e/toasts.test";
+
+/**
+ * A board that draws the page's toast over the footer's bottom right (#546): the footer is compared
+ * above it, and the toast in its own region. The page's toast is fixed to the window and the
+ * board's to the board, so where it falls on the footer can differ by a pixel.
+ */
+function footerUnderToast(regions: Region[]): Region[] {
+  return regions.map((region) =>
+    region.name === "footer"
+      ? {
+          ...region,
+          crop: {
+            height: 280,
+            reason:
+              "the page's toast covers the footer below 280 px (its own `toasts` region compares it); fixed to the window, it can fall a pixel apart from the board's",
+          },
+        }
+      : region,
+  );
+}
+
+/** `footerUnderToast` on a board's regions. */
+function toastOverFooter(board: Partial<Board>): Partial<Board> {
+  return { ...board, regions: footerUnderToast(board.regions ?? []) };
+}
 
 /** The page's toast region with these toasts (#546), on a board that draws it beside the page. */
 function toastRegion(titles: readonly string[]): Region {
@@ -3061,14 +3097,20 @@ function toastRegion(titles: readonly string[]): Region {
     page: '[data-slot="toast-region"]',
     owner: TOASTS,
     status: "enforced",
+    mask: {
+      board: [".nl-btn--size-icon-sm svg"],
+      page: ['[data-slot="toast-close"] svg'],
+      reason:
+        "Close's X: the design system's icon-sm Button draws an empty label after its icon, whose 8 px gap puts the board's X 4 px left of centre; the shop's is centred (the button's box is still compared)",
+    },
     pairs: toastPairs(titles),
   };
 }
 
 /** A toast is Base UI's non-modal dialog, named by its title, where the boards draw a status. */
 function toastPairs(titles: readonly string[]): Pair[] {
-  return titles.map((title) => ({
-    board: "status",
+  return titles.map((title, index) => ({
+    board: index === 0 ? "status" : `status #${index + 1}`,
     page: `dialog ${JSON.stringify(title)}`,
     reason:
       "Base UI's toast is a non-modal dialog named by its title; it is announced through the region's own polite live copy (spec 07, Toast)",

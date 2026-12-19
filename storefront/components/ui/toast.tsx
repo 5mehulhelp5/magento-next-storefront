@@ -18,6 +18,8 @@ import { TOAST_LIMIT, toastOptions, type NotifyInput } from "@/components/ui/toa
 
 const ACTION_RENDER = <Button variant="outline" size="sm" />;
 const CLOSE_RENDER = <Button variant="ghost" size="icon-sm" />;
+/** A paragraph, as the design system's Toast draws it (Base UI's default is an `h2`). */
+const TITLE_RENDER = <p />;
 
 function ToastList({ closeLabel }: { closeLabel: string }) {
   const { toasts } = ToastPrimitive.useToastManager();
@@ -48,6 +50,7 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
         <div className="grid min-w-0 flex-1 gap-0.5">
           <ToastPrimitive.Title
             data-slot="toast-title"
+            render={TITLE_RENDER}
             className={cn("m-0 text-sm font-semibold wrap-anywhere", error && "text-destructive")}
           />
           <ToastPrimitive.Description

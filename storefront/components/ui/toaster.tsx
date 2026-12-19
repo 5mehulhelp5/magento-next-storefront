@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  lazy,
-  Suspense,
-  use,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, lazy, Suspense, use, useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslator } from "@/components/shell/locale-provider";
@@ -18,9 +9,9 @@ import type { NotifyInput } from "@/components/ui/toast-policy";
 /**
  * The shop's toasts (#546; the design system's Toast README): one region at the bottom of the
  * window, around the whole shop frame. Only this provider and its queue are in the first load (the
- * cart's is at its budget, #618); the region and Base UI's toast (`toast.tsx`) load on the
- * shopper's first press or key, or at once when a toast is raised before that. A toast raised
- * meanwhile waits in the queue until the region is mounted, empty, so it is announced (WCAG 4.1.3).
+ * cart's is at its budget, #618); the region and Base UI's toast (`toast.tsx`) load when the first
+ * toast is raised, so a page that raises none never fetches them. That toast waits in the queue
+ * until the region is in the page, empty, and is then added, so it is announced (WCAG 4.1.3).
  */
 
 type Notify = (input: NotifyInput) => void;
@@ -28,6 +19,9 @@ type Notify = (input: NotifyInput) => void;
 const NotifyContext = createContext<Notify | null>(null);
 
 const PageToaster = lazy(() => import("@/components/ui/toast"));
+
+/** How long the region is in the page, empty, before its first toast goes in. */
+const LIVE_REGION_DELAY_MS = 250;
 
 /** Raises a toast in the page's region. */
 export function useNotify(): Notify {
@@ -42,18 +36,6 @@ export function Toasts({ children }: { children: ReactNode }) {
   const add = useRef<Notify | null>(null);
   const [load, setLoad] = useState(false);
 
-  useEffect(() => {
-    // The first press or key: every toast answers one, after a round trip at least, so the region
-    // is in the page well before its first toast; a page nobody touches never loads it.
-    const start = () => setLoad(true);
-    const events = ["pointerdown", "keydown"] as const;
-    for (const event of events)
-      window.addEventListener(event, start, { once: true, capture: true });
-    return () => {
-      for (const event of events) window.removeEventListener(event, start, { capture: true });
-    };
-  }, []);
-
   const notify = useCallback<Notify>((input) => {
     if (add.current) {
       add.current(input);
@@ -63,12 +45,12 @@ export function Toasts({ children }: { children: ReactNode }) {
     setLoad(true);
   }, []);
 
-  // Called by the region once Base UI's provider listens: what waited is added a frame later, into
-  // a live region that is already in the page.
+  // Called by the region once Base UI's provider listens: what waited is added once the empty live
+  // region has had time to be registered by assistive technology, so its first toast is announced.
   const ready = useCallback((next: Notify) => {
     add.current = next;
     const waiting = queue.current.splice(0);
-    if (waiting.length > 0) requestAnimationFrame(() => waiting.forEach(next));
+    if (waiting.length > 0) setTimeout(() => waiting.forEach(next), LIVE_REGION_DELAY_MS);
   }, []);
 
   return (

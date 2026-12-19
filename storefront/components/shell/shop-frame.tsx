@@ -52,7 +52,7 @@ async function readFooterColumns(store: StoreContext): Promise<FooterColumn[]> {
  * footer's category list and columns are awaited in place, from reads that never reject (#571). The
  * `(shop)` layout renders it inside the cart summary's provider; the global 404 page
  * (`app/global-not-found.tsx`), which no layout wraps, renders it without one, so its cart badge is
- * empty (#232). Around all of it, the toasts' provider (#546): their region loads on the first press or key.
+ * empty (#232). Around all of it, the toasts' provider (#546): their region loads with the first toast.
  */
 export function ShopFrame({
   store,
