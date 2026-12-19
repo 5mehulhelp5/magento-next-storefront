@@ -184,6 +184,19 @@ test("toasts sit outside the page's flow: nothing on the page moves", async ({ p
   expect(position).toBe("fixed");
 });
 
+// A toast enters from 8 px below its place (`data-starting-style` in `components/ui/toast.tsx`):
+// its box is read once that style has cleared and its transitions have ended (#631). A cancelled
+// transition (the toast re-rendered, or its transition replaced) rejects `finished`: also done.
+async function settledBox(page: Page) {
+  const toast = shown(page).first();
+  await expect(toast).toBeVisible();
+  await expect(toast).not.toHaveAttribute("data-starting-style");
+  await toast.evaluate((element) =>
+    Promise.allSettled(element.getAnimations().map((animation) => animation.finished)),
+  );
+  return toast.boundingBox();
+}
+
 test("the page's region: phone gutters and bottom edge, desktop bottom right at 380 px", async ({
   page,
 }) => {
@@ -191,14 +204,14 @@ test("the page's region: phone gutters and bottom edge, desktop bottom right at 
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   await press(page, "error");
-  let box = await shown(page).first().boundingBox();
+  let box = await settledBox(page);
   expect(box).toMatchObject({ x: 16, width: 358 });
   expect(Math.round(box!.y + box!.height)).toBe(844 - 8);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await press(page, "error");
-  box = await shown(page).first().boundingBox();
+  box = await settledBox(page);
   expect(box).toMatchObject({ x: 1440 - 32 - 380, width: 380 });
   expect(Math.round(box!.y + box!.height)).toBe(900 - 32);
 });
