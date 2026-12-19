@@ -120,8 +120,9 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
   /**
    * "Checkout · 2 delivery" (P6-6): step 1 filled with the board's address and sent; Magento's
    * answers are injections built from the board cart's recording (a replay answers every read of a
-   * cart the same): the address takes the demo's two methods, the first, free shipping, is chosen,
-   * and the quote read afterwards holds the address and the choice. The delivery step opens on it.
+   * cart the same): the addresses take the demo's two methods, the first, free shipping, is chosen
+   * after them, and the quote read afterwards holds the address and the choice. The delivery step
+   * opens on it.
    */
   "open-checkout-delivery": async (page) => {
     const cartId = "e2e-board-cart";
@@ -199,7 +200,16 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await injectData(
       "SetCheckoutBillingAddress",
       { cartId, address: { same_as_shipping: true } },
-      { setBillingAddressOnCart: { cart: { is_virtual: false } } },
+      {
+        setBillingAddressOnCart: {
+          cart: {
+            is_virtual: false,
+            shipping_addresses: [
+              { available_shipping_methods: [free, flat], selected_shipping_method: null },
+            ],
+          },
+        },
+      },
     );
     await injectData(
       "CheckoutCart",

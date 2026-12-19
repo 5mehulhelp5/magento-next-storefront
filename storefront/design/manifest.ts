@@ -3821,15 +3821,11 @@ const CHECKOUT_STATES_PAYMENT: Partial<Board> = {
       status: "enforced",
     },
     {
-      // The board draws two 56 px skeleton bars for the methods to come; the shop's placeholder is
-      // the methods' own cards with their text not yet known (D-192, spec 00 rule 27), 70 px each,
-      // 8 px apart. Put to the owner on #68.
       name: "delivery-loading",
       board: "section:nth-of-type(1)",
       page: '[data-slot="states-delivery-loading"]',
       owner: P6_6,
-      status: "expected-fail",
-      issue: 68,
+      status: "enforced",
     },
   ],
 };

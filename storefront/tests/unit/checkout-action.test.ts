@@ -125,7 +125,16 @@ beforeEach(() => {
       data: { setShippingMethodsOnCart: { cart: { is_virtual: false } } },
     }),
     SetCheckoutBillingAddress: () => ({
-      data: { setBillingAddressOnCart: { cart: { is_virtual: false } } },
+      data: {
+        setBillingAddressOnCart: {
+          cart: {
+            is_virtual: false,
+            shipping_addresses: [
+              { available_shipping_methods: METHODS, selected_shipping_method: null },
+            ],
+          },
+        },
+      },
     }),
     AccountCustomer: () => ({
       data: {
@@ -234,11 +243,11 @@ describe("setCheckoutAddress", () => {
           },
         },
       ],
+      ["SetCheckoutBillingAddress", { cartId: "mine", address: { same_as_shipping: true } }],
       [
         "SetCheckoutShippingMethod",
         { cartId: "mine", carrierCode: "freeshipping", methodCode: "freeshipping" },
       ],
-      ["SetCheckoutBillingAddress", { cartId: "mine", address: { same_as_shipping: true } }],
     ]);
     expect(calls[0]!.headers.get("user-agent")).toBe("UA");
     expect(calls.every((call) => call.headers.get("authorization") === null)).toBe(true);
@@ -363,11 +372,11 @@ describe("setCheckoutAddress", () => {
         "SetCheckoutShippingAddress",
         { cartId: "theirs", address: { customer_address_uid: "MQ==" } },
       ],
+      ["SetCheckoutBillingAddress", { cartId: "theirs", address: { same_as_shipping: true } }],
       [
         "SetCheckoutShippingMethod",
         { cartId: "theirs", carrierCode: "freeshipping", methodCode: "freeshipping" },
       ],
-      ["SetCheckoutBillingAddress", { cartId: "theirs", address: { same_as_shipping: true } }],
     ]);
     expect(calls.every((call) => call.headers.get("authorization") === "Bearer t.o.k")).toBe(true);
   });
@@ -536,45 +545,53 @@ function quoteWithAddress(selected: typeof FREE | null = FREE, methods = METHODS
   };
 }
 
-describe("setCheckoutAddress: the first method", () => {
-  it("keeps a chosen method Magento still offers for the new address", async () => {
-    await guest();
-    answers.SetCheckoutShippingAddress = () => ({
-      data: {
-        setShippingAddressesOnCart: {
-          cart: {
-            is_virtual: false,
-            shipping_addresses: [
-              {
-                available_shipping_methods: METHODS,
-                selected_shipping_method: {
-                  ...FLAT,
-                  amount: FLAT.amount,
-                },
-              },
-            ],
-          },
+/** Magento's answer to the billing address: the shipping address's methods and its choice. */
+function billed(methods: unknown[], selected: unknown = null) {
+  return () => ({
+    data: {
+      setBillingAddressOnCart: {
+        cart: {
+          is_virtual: false,
+          shipping_addresses: [
+            { available_shipping_methods: methods, selected_shipping_method: selected },
+          ],
         },
       },
-    });
+    },
+  });
+}
+
+describe("setCheckoutAddress: the first method", () => {
+  it("keeps a chosen method Magento still offers once the addresses are set", async () => {
+    await guest();
+    answers.SetCheckoutBillingAddress = billed(METHODS, FLAT);
     await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({ ok: true });
     expect(calls.map((call) => call.operation)).not.toContain("SetCheckoutShippingMethod");
   });
 
-  it("chooses nothing when Magento offers no method for the address", async () => {
+  it("chooses the first method when the billing address dropped the shipping address's choice", async () => {
     await guest();
+    // The shipping address kept flat rate; the billing address (same as shipping) replaced it.
     answers.SetCheckoutShippingAddress = () => ({
       data: {
         setShippingAddressesOnCart: {
           cart: {
             is_virtual: false,
             shipping_addresses: [
-              { available_shipping_methods: [], selected_shipping_method: null },
+              { available_shipping_methods: METHODS, selected_shipping_method: FLAT },
             ],
           },
         },
       },
     });
+    answers.SetCheckoutBillingAddress = billed(METHODS, null);
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({ ok: true });
+    expect(calls.map((call) => call.operation).at(-1)).toBe("SetCheckoutShippingMethod");
+  });
+
+  it("chooses nothing when Magento offers no method for the address", async () => {
+    await guest();
+    answers.SetCheckoutBillingAddress = billed([]);
     await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({ ok: true });
     expect(calls.map((call) => call.operation)).toEqual([
       "SetGuestEmail",
@@ -585,25 +602,36 @@ describe("setCheckoutAddress: the first method", () => {
 
   it("never chooses a method Magento lists as not available", async () => {
     await guest();
-    answers.SetCheckoutShippingAddress = () => ({
-      data: {
-        setShippingAddressesOnCart: {
-          cart: {
-            is_virtual: false,
-            shipping_addresses: [
-              {
-                available_shipping_methods: [{ ...FREE, available: false }, FLAT],
-                selected_shipping_method: null,
-              },
-            ],
-          },
-        },
-      },
-    });
+    answers.SetCheckoutBillingAddress = billed([{ ...FREE, available: false }, FLAT]);
     await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({ ok: true });
     expect(calls.find((call) => call.operation === "SetCheckoutShippingMethod")?.variables).toEqual(
       { cartId: "mine", carrierCode: "flatrate", methodCode: "flatrate" },
     );
+  });
+
+  it("finishes step 1 when Magento refuses the first method: the delivery step opens with none", async () => {
+    await guest();
+    answers.SetCheckoutShippingMethod = () => graphqlError("graphql-input", "Carrier not found");
+    await expect(setCheckoutAddress(GUEST_STEP)).resolves.toEqual({ ok: true });
+    expect(calls.map((call) => call.operation)).toEqual([
+      "SetGuestEmail",
+      "SetCheckoutShippingAddress",
+      "SetCheckoutBillingAddress",
+      "SetCheckoutShippingMethod",
+    ]);
+  });
+
+  it("chooses no method for a cart with only virtual items", async () => {
+    await guest();
+    answers.SetCheckoutBillingAddress = billed(METHODS);
+    await expect(
+      setCheckoutAddress({
+        email: "anna@example.com",
+        shipping: null,
+        billing: { kind: "new", address: ADDRESS, save: false },
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(calls.map((call) => call.operation)).not.toContain("SetCheckoutShippingMethod");
   });
 });
 
@@ -663,8 +691,9 @@ describe("setCheckoutShippingMethod", () => {
       "freeshipping_freeshipping",
       { carrierCode: "freeshipping" },
       { carrierCode: "free shipping", methodCode: "x" },
+      { carrierCode: "<script>", methodCode: "x" },
       { carrierCode: "freeshipping", methodCode: "freeshipping", cartId: "theirs" },
-      { carrierCode: "a".repeat(65), methodCode: "b" },
+      { carrierCode: "a".repeat(129), methodCode: "b" },
     ]) {
       await expect(setCheckoutShippingMethod(input)).resolves.toEqual({
         ok: false,

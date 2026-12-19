@@ -105,6 +105,7 @@ export function AddressStep({
   config,
   botCheck,
   open,
+  busy,
   onChange,
   onDone,
 }: {
@@ -116,6 +117,8 @@ export function AddressStep({
   botCheck: boolean;
   /** Whether the step is open: always while the quote lacks what it sets, else after Change. */
   open: boolean;
+  /** The quote took the step and the page is reading it again: the form waits, Continue busy. */
+  busy: boolean;
   /** "Change" on the done step. */
   onChange: () => void;
   /** Called when the quote took the step: the checkout opens the next step and reads the quote. */
@@ -165,6 +168,7 @@ export function AddressStep({
       addresses={addresses}
       config={config}
       onDone={onDone}
+      busy={busy}
     />
   );
   return (
@@ -185,6 +189,7 @@ export function AddressStepForm({
   config,
   onDone,
   waiting = false,
+  busy = false,
 }: {
   quote: AddressStepQuote;
   signedIn: boolean;
@@ -194,6 +199,8 @@ export function AddressStepForm({
   onDone?: () => void;
   /** The placeholder: the guest's form, empty and inert, while the quote is read. */
   waiting?: boolean;
+  /** The step was taken and the page is reading the quote: Continue stays busy. */
+  busy?: boolean;
 }) {
   const t = useTranslator();
   const locale = useLocale();
@@ -454,9 +461,9 @@ export function AddressStepForm({
       <div>
         <button
           type="submit"
-          disabled={pending || waiting}
-          aria-busy={pending || undefined}
-          className={buttonVariants({ variant: "secondary", size: "lg", busy: pending })}
+          disabled={pending || busy || waiting}
+          aria-busy={pending || busy || undefined}
+          className={buttonVariants({ variant: "secondary", size: "lg", busy: pending || busy })}
         >
           {t(quote.isVirtual ? "checkout.continuePayment" : "checkout.continue")}
         </button>

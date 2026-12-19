@@ -52,28 +52,25 @@ export function CheckoutSteps({
   const [open, setOpen] = useState<Open>(() =>
     !contactDone(quote) ? "contact" : deliveryDone ? null : "delivery",
   );
-  // The quote decides first: a step it has not done is open, whatever was open before.
-  const current: Open = !contactDone(quote)
-    ? "contact"
-    : open === "contact"
-      ? "contact"
-      : !quote.isVirtual && (open === "delivery" || !deliveryDone)
-        ? "delivery"
-        : null;
+  // After step 1's Continue, until the page has read the quote again: step 1 keeps its form, busy
+  // (the quote in hand is the one before the step), and the delivery step loads.
+  const readingMethods = refreshing && open === "delivery";
+  // The quote decides next: a step it has not done is open, whatever was open before.
+  const contactOpen = readingMethods || open === "contact" || !contactDone(quote);
+  const deliveryState: DeliveryState = readingMethods
+    ? "loading"
+    : contactOpen
+      ? "todo"
+      : open === "delivery" || !deliveryDone
+        ? quote.shippingAddress === null
+          ? "loading"
+          : "open"
+        : "done";
 
   const advance = (next: Open) => {
     setOpen(next);
     startRefresh(() => router.refresh());
   };
-
-  const deliveryState: DeliveryState =
-    current === "contact"
-      ? "todo"
-      : current === "delivery"
-        ? refreshing || quote.shippingAddress === null
-          ? "loading"
-          : "open"
-        : "done";
 
   return (
     <>
@@ -84,7 +81,8 @@ export function CheckoutSteps({
           addresses={addresses}
           config={config}
           botCheck={botCheck}
-          open={current === "contact"}
+          open={contactOpen}
+          busy={readingMethods}
           onChange={() => setOpen("contact")}
           onDone={() => advance(quote.isVirtual ? null : "delivery")}
         />

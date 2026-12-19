@@ -2203,7 +2203,7 @@ export type SetCheckoutBillingAddressMutationVariables = Exact<{
 }>;
 
 
-export type SetCheckoutBillingAddressMutation = { setBillingAddressOnCart: { cart: { is_virtual: boolean } } | null };
+export type SetCheckoutBillingAddressMutation = { setBillingAddressOnCart: { cart: { is_virtual: boolean, shipping_addresses: Array<{ available_shipping_methods: Array<{ carrier_code: string, method_code: string | null, carrier_title: string, method_title: string | null, available: boolean, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, selected_shipping_method: { carrier_code: string, method_code: string, carrier_title: string, method_title: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null } | null> } } | null };
 
 export type SetCheckoutShippingMethodMutationVariables = Exact<{
   cartId: string;
@@ -6272,10 +6272,35 @@ export const SetCheckoutBillingAddressDocument = new TypedDocumentString(`
   setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: $address }) {
     cart {
       is_virtual
+      shipping_addresses {
+        ...CheckoutShippingMethods
+      }
     }
   }
 }
-    `) as unknown as TypedDocumentString<SetCheckoutBillingAddressMutation, SetCheckoutBillingAddressMutationVariables>;
+    fragment CheckoutShippingMethods on ShippingCartAddress {
+  available_shipping_methods {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    available
+    amount {
+      value
+      currency
+    }
+  }
+  selected_shipping_method {
+    carrier_code
+    method_code
+    carrier_title
+    method_title
+    amount {
+      value
+      currency
+    }
+  }
+}`) as unknown as TypedDocumentString<SetCheckoutBillingAddressMutation, SetCheckoutBillingAddressMutationVariables>;
 export const SetCheckoutShippingMethodDocument = new TypedDocumentString(`
     mutation SetCheckoutShippingMethod($cartId: String!, $carrierCode: String!, $methodCode: String!) {
   setShippingMethodsOnCart(

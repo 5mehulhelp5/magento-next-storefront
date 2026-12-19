@@ -12,8 +12,8 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/components/ui/link";
-import { Placeholder } from "@/components/ui/placeholder";
 import { RadioGroupItem } from "@/components/ui/radio-group";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { setCheckoutShippingMethod } from "@/lib/checkout/action";
@@ -113,7 +113,8 @@ export function DeliveryStep({
 
 /**
  * While Magento runs the carriers for the address and the page reads them: the spinner's line and
- * two methods' cards, each its card's own view with its text not yet known (D-192).
+ * two bars where the methods will be, as "Checkout · steps 2 and 3 states" draws them (put to the
+ * owner on #68 beside D-192's placeholders, which are the content's own view).
  */
 export function DeliveryLoading() {
   const t = useTranslator();
@@ -121,7 +122,7 @@ export function DeliveryLoading() {
     <div
       data-slot="checkout-delivery-loading"
       aria-busy="true"
-      className="flex flex-col gap-4 px-5 pb-5"
+      className="flex flex-col gap-2.5 px-5 pb-5"
     >
       <p className="m-0 flex items-center gap-2">
         {/* The design system's spinner: a status whose words are read, beside the line's text. */}
@@ -131,24 +132,10 @@ export function DeliveryLoading() {
         </span>
         {t("checkout.deliveryFinding")}
       </p>
-      <div inert className="flex flex-col gap-2">
-        {[13, 9].map((chars) => (
-          <Label key={chars} variant="option">
-            <RadioGroupItem />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="font-medium">
-                <Placeholder chars={chars} />
-              </span>
-              <span className="text-xs leading-4 text-muted-foreground">
-                <Placeholder chars={16} />
-              </span>
-            </span>
-            <span className="figure font-medium">
-              <Placeholder chars={5} />
-            </span>
-          </Label>
-        ))}
-      </div>
+      {/* placeholder-exception: the board's two 56 px bars for the methods, until the owner answers on #68 */}
+      <Skeleton className="h-14 w-full" />
+      {/* placeholder-exception: the board's two 56 px bars for the methods, until the owner answers on #68 */}
+      <Skeleton className="h-14 w-full" />
     </div>
   );
 }

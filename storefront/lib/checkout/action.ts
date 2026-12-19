@@ -160,15 +160,27 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
     const toQuote = (address: NonNullable<AddressStep["shipping"]>): QuoteAddress =>
       address.kind === "saved" ? address : { ...address, save: address.save && session !== null };
     if (step.shipping !== null) {
-      const methods = await fetchSetShippingAddress(access, cookie.cartId, toQuote(step.shipping));
-      const first = firstChoice(methods);
-      if (first) await fetchSetShippingMethod(access, cookie.cartId, first);
+      await fetchSetShippingAddress(access, cookie.cartId, toQuote(step.shipping));
     }
-    await fetchSetBillingAddress(
+    const methods = await fetchSetBillingAddress(
       access,
       cookie.cartId,
       step.billing === "shipping" ? "shipping" : toQuote(step.billing),
     );
+    // Last: the billing address can replace the shipping address and drop its method. A method
+    // Magento refuses leaves the delivery step to open with none chosen; step 1 is done.
+    const first = step.shipping === null ? null : firstChoice(methods);
+    if (first) {
+      try {
+        await fetchSetShippingMethod(access, cookie.cartId, first);
+      } catch (error) {
+        unstable_rethrow(error);
+        if (isCartGone(error) || !isCartRefusal(error)) throw error;
+        console.error("checkout: Magento refused its first delivery method", {
+          error: String(error),
+        });
+      }
+    }
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -183,12 +195,15 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
   }
 }
 
-/** A Magento carrier or method code: letters, digits and underscores. */
+/**
+ * A Magento carrier or method code: Magento itself does not restrict them, so letters, digits and
+ * the punctuation carriers use (`_ . : -`); the code is checked against the quote's methods anyway.
+ */
 const SHIPPING_CODE = z
   .string()
   .min(1)
-  .max(64)
-  .regex(/^[A-Za-z0-9_]+$/);
+  .max(128)
+  .regex(/^[A-Za-z0-9_.:-]+$/);
 
 const ShippingMethodInput = z.strictObject({
   carrierCode: SHIPPING_CODE,

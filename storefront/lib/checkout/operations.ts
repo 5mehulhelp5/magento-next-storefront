@@ -150,6 +150,9 @@ const SET_BILLING_ADDRESS_DOCUMENT = graphql(`
     setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: $address }) {
       cart {
         is_virtual
+        shipping_addresses {
+          ...CheckoutShippingMethods
+        }
       }
     }
   }
@@ -202,14 +205,16 @@ export async function fetchSetShippingAddress(
 
 /**
  * Sets the quote's billing address (`setBillingAddressOnCart`): the shipping address
- * (`same_as_shipping`), a new address or a saved one.
+ * (`same_as_shipping`), a new address or a saved one. Answers the methods Magento offers for the
+ * quote's shipping address afterwards, and the one chosen: `same_as_shipping` puts a copy of the
+ * address in the shipping address's place, which holds no method.
  */
 export async function fetchSetBillingAddress(
   access: CartAccess,
   cartId: string,
   address: QuoteAddress | "shipping",
-): Promise<void> {
-  await magento(
+): Promise<QuoteShippingMethods> {
+  const { data } = await magento(
     SET_BILLING_ADDRESS_DOCUMENT,
     {
       cartId,
@@ -222,6 +227,8 @@ export async function fetchSetBillingAddress(
     },
     { store: access.store, method: "POST", token: access.token, browser: access.browser },
   );
+  const shipping = data.setBillingAddressOnCart?.cart.shipping_addresses[0];
+  return shipping ? toShippingMethods(shipping) : { available: [], selected: null };
 }
 
 const SET_SHIPPING_METHOD_DOCUMENT = graphql(`
