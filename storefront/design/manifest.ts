@@ -1341,7 +1341,9 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
       // Spec 06 §3: every street line the store takes, also on an edited address (the
       // coordinator's ruling); the board draws one. Asked of the owner on #67.
       omit: {
-        page: ['[data-slot="address-fields"] > :nth-child(6)'],
+        page: [
+          '[data-slot="address-fields"] [data-slot="account-field"]:has(input[autocomplete="address-line2"])',
+        ],
         reason: "the store's second street line, which the board does not draw",
         decision: "spec 06 §3 against the board, asked of the owner on #67",
       },
@@ -3514,6 +3516,13 @@ function checkoutRegions(phone: boolean): Region[] {
       owner: P6_5,
       status: "enforced",
       ...checkoutAddress(phone),
+      // On a phone the last glyphs of the ZIP code's error differ by a sub-pixel phase (449 px in
+      // one 9 px band; the layout check finds every style equal).
+      ...(phone && {
+        alignSubpixel: {
+          reason: "the step's text below its 16 px fields lands on another sub-pixel phase",
+        },
+      }),
     },
     own(
       "delivery",
@@ -3575,7 +3584,9 @@ function checkoutAddress(phone: boolean): Pick<Region, "mask" | "waived" | "pair
             "Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom); the refused ZIP code's edge is the design system's invalid state, which the canvas does not apply to a nested input",
         }
       : {
-          board: [".nl-field:has(.nl-field-error) input"],
+          // The board's ninth field is the ZIP code (its grid's order: e-mail, names, country,
+          // street, line 2, city, state, ZIP code, phone).
+          board: ["div.cols-2 > :nth-child(9) input"],
           page: ['input[aria-invalid="true"]'],
           reason:
             "the refused ZIP code's edge is the design system's invalid state, which the canvas does not apply to a nested input",
@@ -3698,7 +3709,8 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
         ...(phoneFields(3).waived ?? []),
       ],
       mask: {
-        board: ['input:not([type="checkbox"])', "select"],
+        // The fields' own controls: the board's checkbox is an input too, outside any field.
+        board: [".nl-field input", ".nl-field select"],
         page: ['[data-slot="input"]', '[data-slot="native-select"]'],
         reason: `the first name stands for the board's full name; ${STATES_PHONE_FIELDS}`,
       },

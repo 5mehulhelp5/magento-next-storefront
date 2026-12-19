@@ -755,13 +755,14 @@ describe("subpixelShift (a region's alignSubpixel, spec 11 §6)", () => {
     }
   });
 
-  it("is used only on the phone Home boards' brands and lookbook", () => {
+  it("is used only on the phone Home boards' brands and lookbook, and the phone checkout's step 1", () => {
     const aligned = BOARDS.flatMap((board) =>
       (board.regions ?? [])
         .filter((region) => region.alignSubpixel)
         .map((region) => `${board.board} ${region.name}`),
     );
     expect(aligned.toSorted()).toEqual([
+      "Checkout-mobile.dc.html address",
       "Home-mobile-dark.dc.html brands",
       "Home-mobile-dark.dc.html lookbook",
       "Home-mobile.dc.html brands",
