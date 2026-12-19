@@ -5,7 +5,7 @@ import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
 import { BOARD_ADDRESS, contactForm, fillAddress, fillGuestStep } from "../support/checkout";
-import { injectData, injectErrors, requestCount } from "../support/fixture-origin";
+import { injectData, injectErrors, removeInjection, requestCount } from "../support/fixture-origin";
 import { hydrated } from "../support/hydration";
 import { fixtures, recording } from "../support/magento";
 import { setSessionCookie } from "../support/session";
@@ -20,6 +20,31 @@ import { setSessionCookie } from "../support/session";
 
 /** The guest cart the contact step writes to: the reset writes it again with no e-mail. */
 const CONTACT_CART = "e2e-board-cart-nocoupon";
+/** The cart the tests that send nothing to Magento (or only a refused call) open: never written. */
+const READ_CART = "e2e-board-cart";
+
+/**
+ * Opens step 1's form on the contact cart: another test may have set its addresses already (when
+ * recording, on Magento's quote), so the step can open done, with "Change".
+ */
+async function openStep(page: Page) {
+  await page.goto("/checkout");
+  const change = page
+    .locator('[data-slot="checkout-step"][data-step="contact"]')
+    .getByRole("button", { name: en.checkout.change });
+  await expect(emailField(page).or(change)).toBeVisible();
+  if (await change.isVisible()) {
+    await hydrated(change);
+    await change.click();
+  }
+  await hydrated(emailField(page));
+}
+
+/** Answers `operation` with `data` from now on, whatever an earlier test left injected. */
+async function answer(operation: string, variables: Record<string, unknown>, data: unknown) {
+  await removeInjection(operation, variables);
+  await injectData(operation, variables, data, 10);
+}
 
 test.beforeAll(async () => {
   if (recording()) await fixtures.resetCarts(["e2e-board-cart", CONTACT_CART]);
@@ -114,8 +139,7 @@ test("a guest's e-mail and address go onto the quote, billing the same as shippi
 }) => {
   const email = "e2e-checkout-guest@example.com";
   await setCartCookie(context, CONTACT_CART);
-  await page.goto("/checkout");
-  await hydrated(emailField(page));
+  await openStep(page);
   const shipping = { cartId: CONTACT_CART, address: { address: SENT_ADDRESS } };
   const billing = { cartId: CONTACT_CART, address: { same_as_shipping: true } };
   const before = await Promise.all([
@@ -143,7 +167,7 @@ test("the country's rules show in the browser and nothing is sent: a ZIP code fo
   context,
 }) => {
   const email = "e2e-checkout-rules@example.com";
-  await setCartCookie(context, CONTACT_CART);
+  await setCartCookie(context, READ_CART);
   await page.goto("/checkout");
   await hydrated(emailField(page));
   const form = contactForm(page);
@@ -153,7 +177,7 @@ test("the country's rules show in the browser and nothing is sent: a ZIP code fo
   await expect(address.getByLabel(en.address.state, { exact: true })).toBeVisible();
   await expect(address.getByLabel(en.address.streetLine2, { exact: true })).toBeVisible();
   await expect(address.getByLabel(en.address.company, { exact: true })).toHaveCount(0);
-  const before = await requestCount("SetGuestEmail", { cartId: CONTACT_CART, email });
+  const before = await requestCount("SetGuestEmail", { cartId: READ_CART, email });
   await fillGuestStep(page, email, { ...BOARD_ADDRESS, postcode: "" });
   await continueButton(page).click();
   const zip = address.getByLabel(en.address.zip, { exact: true });
@@ -161,7 +185,7 @@ test("the country's rules show in the browser and nothing is sent: a ZIP code fo
   await expect(zip).toHaveAccessibleDescription(
     en.address.zipRequired.replace("{country}", "United States"),
   );
-  expect(await requestCount("SetGuestEmail", { cartId: CONTACT_CART, email })).toBe(before);
+  expect(await requestCount("SetGuestEmail", { cartId: READ_CART, email })).toBe(before);
 
   // The United Kingdom: no regions in Magento, and its postcode is optional.
   await address.getByLabel(en.address.country, { exact: true }).selectOption("GB");
@@ -176,8 +200,7 @@ test("unticking the billing checkbox asks for the billing address, which is sent
 }) => {
   const email = "e2e-checkout-billing@example.com";
   await setCartCookie(context, CONTACT_CART);
-  await page.goto("/checkout");
-  await hydrated(emailField(page));
+  await openStep(page);
   const form = contactForm(page);
   await fillGuestStep(page, email);
   await expect(form.locator('[data-slot="checkout-billing"]')).toHaveCount(0);
@@ -230,7 +253,7 @@ test("an address the browser's rule refuses is not sent; Magento's refusal shows
   page,
   context,
 }) => {
-  await setCartCookie(context, CONTACT_CART);
+  await setCartCookie(context, READ_CART);
   await page.goto("/checkout");
   await hydrated(emailField(page));
   await fillGuestStep(page, "not-an-address");
@@ -241,7 +264,7 @@ test("an address the browser's rule refuses is not sent; Magento's refusal shows
 
   const refused = "e2e-refused@example.com";
   const message = '"e2e-refused@example.com" is not a valid email address.';
-  await injectErrors("SetGuestEmail", { cartId: CONTACT_CART, email: refused }, [
+  await injectErrors("SetGuestEmail", { cartId: READ_CART, email: refused }, [
     { message, extensions: { category: "graphql-input" } },
   ]);
   await emailField(page).fill(refused);
@@ -290,7 +313,7 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
   context,
   baseURL,
 }) => {
-  await injectData(
+  await answer(
     "AccountCustomer",
     {},
     {
@@ -302,22 +325,19 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
         addresses: SAVED,
       },
     },
-    10,
   );
   // The board cart's lines and totals, as the customer's quote.
   const board = await recordedQuote();
-  await injectData(
+  await answer(
     "CheckoutCart",
     { cartId: CUSTOMER_CART },
     { cart: { ...board, email: "anna.berg@example.com" } },
-    10,
   );
   // The session's own check (the shop's session repair) asks Magento for the customer's profile.
-  await injectData(
+  await answer(
     "CustomerProfile",
     {},
     { customer: { firstname: "Anna", lastname: "Berg", email: "anna.berg@example.com" } },
-    10,
   );
   await setSessionCookie(context, baseURL);
   await setCartCookie(context, CUSTOMER_CART, baseURL, "customer");
