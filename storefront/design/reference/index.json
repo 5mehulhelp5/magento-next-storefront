@@ -892,6 +892,54 @@
     "totals.png": "b05f91f04f0cf6866affefa0a40daea6be609d314bc9e8f3a69b02f633755243"
    }
   },
+  "CartPage-removed-mobile.dc.html": {
+   "page": "cart",
+   "source": "d7d34fc9f91c641aa6332b0f5510d318ba7cba26381b6bf3ec063e8bfcecbdbc",
+   "files": {
+    "board.png": "6628f496bbf7eeec9f44ae43b8e69f14397ec942abea7219399fad4edcd65c91",
+    "dark/board.png": "94d9065d92af49d65f85b986dcae73cf9a13c06838fbd0ad4ddf492ac7176bac",
+    "dark/layout.json": "a8b0ed167b9868809b703cb8ba49e1ef3e846a0eff6120ef7291f9bdefab6279",
+    "dark/toasts.png": "f5ce228f09d71833dc7f95e38211cdc64781eb2f55629791549c20c9f969a4f3",
+    "layout.json": "d5a3f2c05a39bf5df7698ea1fb041906ac338e8a45126ca5e7a1f400e100a6fa",
+    "toasts.png": "2fe3c7a4e6196cf35aa0682201209da08073f9ce0c45ffa449fd2bfc137a75cd"
+   }
+  },
+  "CartPage-removed.dc.html": {
+   "page": "cart",
+   "source": "57247a50e1470eda01bf879de275acc9a971759cc0a1c1a1835f384a3d5bcdce",
+   "files": {
+    "board.png": "1a182dd3db441c5a6af4ca5c0ffdf6cd1f2c02070519500166861ff12b28cb76",
+    "dark/board.png": "d4db16e9c398cf347f9cfc29d6bb0ebba4d830d256f5407b0a240a50b91a7490",
+    "dark/layout.json": "7254b454ab44fd24b432720bb400fa1a6c9e00ff5615999a9d8e31dd67c3c71f",
+    "dark/toasts.png": "cac3e5a0966405883492250f41b3d74254c6b3f37292e04895ad69e986b408c1",
+    "layout.json": "fe7115450cdfb9f4a42a7948dc43df8eadad88ad1e8514c85d6095a02b3fe7f4",
+    "toasts.png": "a6d7ef314d9b148a86c77391e5afcaf9b4c73dad2139d9acfacc54450a6c72e3"
+   }
+  },
+  "CartPage-reorder-mobile.dc.html": {
+   "page": "cart",
+   "source": "77791a9aa23fee0d9aa0364cfa37e2feb5022c1c58c2e5358e00ab80eaf5a7e6",
+   "files": {
+    "board.png": "aef8b34092ed60a784392630680822fa97b42c032e9a04b770e92fe147c853ee",
+    "dark/board.png": "952d8c782f04ff431b12f6088d8b242c5d6ba82d166d917a6caa71d1f8b8c12e",
+    "dark/layout.json": "e661921b781f727384bbca6988e5dbc42e5be9f1f213d3b58c7c6f9ab0d33b84",
+    "dark/toasts.png": "8600c34291fc4c791bb1abb23edca6f2950b16fb5da9dd931a224509106b3da4",
+    "layout.json": "9c2925e7e505c02aabccaf27f9bbf152da7d3882fa04ee67d69c1fa0ac1540e1",
+    "toasts.png": "562aa1b5de6ed4caada110cf2dec977f14b4f6995aabf9c2249830fb209b1d99"
+   }
+  },
+  "CartPage-reorder.dc.html": {
+   "page": "cart",
+   "source": "1e60d78a41a167fa047f7c697c33d3982cda2d6688c533d99f137190b7a5fa22",
+   "files": {
+    "board.png": "b264d4806593f06cf6e47b66a1edbdf5afd6830e1bec9b9ee733345c2e86244c",
+    "dark/board.png": "4476120cee58e1e1f3a5836faf30f8695538ca5c907eea68db315183b8d1ffdd",
+    "dark/layout.json": "64e69e35318fdcf23f3e1996f14ad86c097f6e24c17d4ce3973ea01c56c91997",
+    "dark/toasts.png": "63b5a75973638af4e23f888fdf8693de361c9d94492fe3bfa477bc27eb37f621",
+    "layout.json": "8695a259f7bef9c1a171e70987428c287ce874821ee36c98c030fb4fe1a35766",
+    "toasts.png": "0834bdade62667491472cf6633c8a1cd4a96e58ea6d64c98d9d00b2331f48a15"
+   }
+  },
   "CartPage.dc.html": {
    "page": "templates",
    "source": "f81e7347eda2c236b98e72d5413b5458c9e67d80b8011211b4498fb906f70674",
