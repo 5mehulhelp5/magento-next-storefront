@@ -1,0 +1,32 @@
+{
+  "operationName": "SetCheckoutShippingAddress",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-cart-nocoupon",
+    "address": {
+      "address": {
+        "firstname": "Anna",
+        "lastname": "Berg",
+        "company": "",
+        "street": ["24 Harbour Street"],
+        "city": "Portland",
+        "postcode": "97204",
+        "country_code": "US",
+        "region_id": 49,
+        "telephone": "+1 503 555 0142",
+        "save_in_address_book": false
+      }
+    }
+  },
+  "documentHash": "28b58e820d8df111",
+  "response": {
+    "data": {
+      "setShippingAddressesOnCart": {
+        "cart": {
+          "is_virtual": false
+        }
+      }
+    }
+  }
+}
