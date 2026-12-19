@@ -417,7 +417,11 @@ export function AddressStepForm({
             label={t("checkout.billingSame")}
           />
           {!sameChecked && (
-            <div data-slot="checkout-billing" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* The billing address's fields 12 px apart, as "Checkout · step 1 states" draws them. */}
+            <div
+              data-slot="checkout-billing"
+              className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2"
+            >
               <AddressFieldset
                 form={form}
                 name="billing"
