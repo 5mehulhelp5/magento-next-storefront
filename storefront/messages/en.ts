@@ -189,7 +189,7 @@ export const en = {
     added: "Added to cart: {product}",
     notAdded: "Not added. {message}",
     reorderPartial: "Some items could not be added to your cart.",
-    lineGone: "An item in your cart is no longer available and was removed.",
+    lineGone: "An item in your cart is no longer available.",
     dismiss: "Dismiss",
     dismissLine: "Dismiss {name}",
     each: "{price} each",

@@ -3280,7 +3280,7 @@ const CART_PAGE_REMOVED: Partial<Board> = {
   setup: ["remember-gone-line"],
   regions: [
     {
-      ...toastRegion(["An item in your cart is no longer available and was removed."]),
+      ...toastRegion(["An item in your cart is no longer available."]),
       owner: CART_TOASTS,
     },
   ],

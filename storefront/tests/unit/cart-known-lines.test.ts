@@ -123,6 +123,31 @@ describe("compareRead", () => {
     });
   });
 
+  it("learns a line again without a word when Magento brings it back, and tells it again if it goes again", () => {
+    // Magento 2.4.9 only leaves a disabled product's line out, and brings it back when the product
+    // is enabled again (the Magento check of 023629e).
+    const told = compareRead(known(["a", "b"]), { cart: CART, lines: ["a"], read: read(2000) });
+    expect(told.gone).toBe(true);
+    const back = compareRead(told.next, { cart: CART, lines: ["a", "b"], read: read(3000) });
+    expect(back).toEqual({
+      gone: false,
+      next: { cart: CART, lines: ["a", "b"], removed: [], read: read(3000) },
+    });
+    expect(compareRead(back.next, { cart: CART, lines: ["a"], read: read(4000) }).gone).toBe(true);
+  });
+
+  it("learns a line again from an action's answer too, without a word", () => {
+    const told = afterAnswer(known(["a", "b"]), { cart: CART, lines: ["a"], at: 2000 });
+    expect(told.gone).toEqual(["b"]);
+    const back = afterAnswer(forget(told.next, told.gone), {
+      cart: CART,
+      lines: ["a", "b"],
+      at: 3000,
+    });
+    expect(back.gone).toEqual([]);
+    expect(back.next?.lines).toEqual(["a", "b"]);
+  });
+
   it("raises it when the last line is gone and the cart is empty", () => {
     expect(compareRead(known(["a"]), { cart: CART, lines: [], read: read(2000) }).gone).toBe(true);
   });

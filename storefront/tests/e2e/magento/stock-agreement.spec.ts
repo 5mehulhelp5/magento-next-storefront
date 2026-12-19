@@ -335,8 +335,8 @@ test("every line that cannot be bought is marked with Magento's errors, a backor
     await expect(page.getByRole("link", { name: en.cart.checkout })).toHaveCount(0);
 
     // Magento 2.4.9 only leaves the line out (the Magento check of 023629e, run 50540921491): the
-    // read deletes nothing, and the line is back once its product is enabled again. The toast's
-    // "was removed" is the owner's copy, asked on #562.
+    // read deletes nothing, and the line is back once its product is enabled again, so the toast's
+    // message says only that it is no longer available (the owner, on #562).
     await fixtures.setStatus(DISABLED, true);
     const again = await readCart(cartId);
     const skus = again.cart.itemsV2.items.flatMap((item) =>

@@ -2818,7 +2818,7 @@ Rejected:
 
 ## D-203 · 2026-12-19 · Accepted · Owner (2026-12-19, on #579: "Both as toasts", "Approve the boards"), Claude (#630, the mechanism; the coordinator's review of #630)
 
-**The cart page tells the shopper that a line is no longer available by comparing Magento's cart with the lines this browser last knew, in `localStorage` (`sf_cart_known`, `lib/cart/known-lines.ts`), keyed by a hash of the cart. It does not use the `sf_cart_lines` cookie the brief named.** Magento 2.4.9 drops a disabled or deleted product's line from the cart it answers with no error, no item error, and nothing else in its answer that says so (#562; `stock-agreement.spec.ts`).
+**The cart page tells the shopper that a line is no longer available by comparing Magento's cart with the lines this browser last knew, in `localStorage` (`sf_cart_known`, `lib/cart/known-lines.ts`), keyed by a hash of the cart. It does not use the `sf_cart_lines` cookie the brief named.** Magento 2.4.9 leaves a disabled or deleted product's line out of the cart it answers with no error, no item error, and nothing else in its answer that says so (#562; `stock-agreement.spec.ts`). It deletes nothing: the line is back once the product is enabled again (the Magento check of `023629e`, run 50540921491). So the message is "An item in your cart is no longer available.": the owner shortened it from "…and was removed." (#562, "Shorten the message").
 
 How:
 - **The memory:** the line uids of the cart this browser last knew, and which cart it is. The cart is named by `cartKey`, the first 16 hex characters of an HMAC-SHA-256 of the masked cart ID, keyed with `SESSION_SEAL_SECRET` under its own label (`lib/cart/cart-key.ts`, server-only). The browser never sees the ID, a guest cart's only credential, and no one can compute a key from an ID. `readCart`, the badge's summary and every cart action's answer carry it, and an action's answer also carries the server's time (`at`).
@@ -2828,6 +2828,7 @@ How:
   - The cart page compares each of its reads once.
   - While the page shows, every cart action's answer is compared too, so the toast comes when the line goes.
   - The drawer has no toasts (#546), so a line dropped while only the drawer shows is told on the next cart page.
+- **A line that comes back** (its product enabled again) is learnt again without a word; if it goes again later, the toast is raised again.
 - **Starting again:** another cart (a guest's merged into the customer's at sign-in, a new cart after the old one was gone) starts the memory again with no toast. Sign-out clears it, and a visitor who never had a cart gets none.
 
 What it cannot tell:
