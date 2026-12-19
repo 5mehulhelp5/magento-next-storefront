@@ -2815,3 +2815,29 @@ Why: measured on #627, in the design job's way of counting:
 Rejected:
 - **Lazy-loading the search palette's dialog,** to pay for it: measured, it made every route but the home page heavier (`/cart` 284.5 KB), for the same reason.
 - **Moving what the empty cart's prefetched links load:** that changes prefetching, not the page.
+
+## D-203 · 2026-12-19 · Accepted · Owner (2026-12-19, on #579: "Both as toasts", "Approve the boards"), Claude (#630, the mechanism; the coordinator's review of #630)
+
+**The cart page tells the shopper that a line is no longer available by comparing Magento's cart with the lines this browser last knew, in `localStorage` (`sf_cart_known`, `lib/cart/known-lines.ts`), keyed by a hash of the cart. It does not use the `sf_cart_lines` cookie the brief named.** Magento 2.4.9 drops a disabled or deleted product's line from the cart it answers with no error, no item error, and nothing else in its answer that says so (#562; `stock-agreement.spec.ts`).
+
+How:
+- **The memory:** the line uids of the cart this browser last knew, and which cart it is. The cart is named by `cartKey`, the first 16 hex characters of an HMAC-SHA-256 of the masked cart ID, keyed with `SESSION_SEAL_SECRET` under its own label (`lib/cart/cart-key.ts`, server-only). The browser never sees the ID, a guest cart's only credential, and no one can compute a key from an ID. `readCart`, the badge's summary and every cart action's answer carry it, and an action's answer also carries the server's time (`at`).
+- **Removed here:** a line this browser asks to remove or replace is written down before the request is sent, so a missing answer (the connection dropped) never makes it "gone".
+- **Ordered:** the cart page's read has an id that starts with the server's time, taken after Magento's answer. A read no newer than the memory is never compared: Back to an older page, or another tab's read taken before a removal.
+- **When it speaks:**
+  - The cart page compares each of its reads once.
+  - While the page shows, every cart action's answer is compared too, so the toast comes when the line goes.
+  - The drawer has no toasts (#546), so a line dropped while only the drawer shows is told on the next cart page.
+- **Starting again:** another cart (a guest's merged into the customer's at sign-in, a new cart after the old one was gone) starts the memory again with no toast. Sign-out clears it, and a visitor who never had a cart gets none.
+
+What it cannot tell:
+- A line removed on another device, or in the admin, reads the same as a disabled product.
+- A line dropped before this browser first knew the cart is never told (no memory yet).
+- A browser that refuses storage (some private windows) shows nothing.
+
+Why not the cookie: `sf_cart_lines` holds a count for the cart page's placeholder (D-123), which the server reads; line ids in it would grow every request's headers and still not name the cart.
+
+Rejected:
+- **Magento's signal on the cart read:** there is none.
+- **Keying the memory by the cart's owner (guest or customer):** a new cart for the same shopper would have raised a false toast (#630's review).
+- **A bare SHA-256 of the masked ID:** anyone with an ID could compute its key.
