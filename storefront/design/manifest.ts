@@ -3127,21 +3127,19 @@ const TOASTS_BOARD: Partial<Board> = {
   route: TOAST_BENCH,
   origin: "fixtures",
   setup: ["raise-board-toasts"],
+  // Each toast on its own: the gaps between them show what lies under the region, the board's
+  // product page and the bench's empty page. In the board's DOM order: the newest first, drawn
+  // nearest the edge (column-reverse).
   regions: [
-    // Each toast on its own: the gaps between them show what lies under the region, the board's
-    // product page and the bench's empty page. In the board's DOM order: the newest first, drawn
-    // nearest the edge (column-reverse).
-    ...[
-      "Your details were saved.",
-      "Your password was changed.",
-      "Your wishlist could not be changed just now. Try again.",
-    ].map((title, index): Region => ({
-      ...toastRegion([title]),
-      name: `toast-${index + 1}`,
-      board: `.nl-toast-region > :nth-child(${index + 1}) > .nl-toast`,
-      page: `[data-slot="toast-region"] > :nth-child(${index + 1} of [data-slot="toast"])`,
-    })),
-  ],
+    "Your details were saved.",
+    "Your password was changed.",
+    "Your wishlist could not be changed just now. Try again.",
+  ].map((title, index): Region => ({
+    ...toastRegion([title]),
+    name: `toast-${index + 1}`,
+    board: `.nl-toast-region > :nth-child(${index + 1}) > .nl-toast`,
+    page: `[data-slot="toast-region"] > :nth-child(${index + 1} of [data-slot="toast"])`,
+  })),
 };
 
 /**
