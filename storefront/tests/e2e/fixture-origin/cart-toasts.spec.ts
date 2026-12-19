@@ -105,20 +105,17 @@ test("the reorder's toast shows plainly when the toasts' code cannot be loaded",
   context,
 }) => {
   await setCartCookie(context, "e2e-board-cart");
-  // The chunks the cart page loads without a toast; any other one is the toasts' region.
-  const usual = new Set<string>();
-  page.on("request", (request) => {
-    if (request.url().includes("/_next/static/")) usual.add(new URL(request.url()).pathname);
-  });
-  await page.goto("/cart");
-  await expect(page.locator(LINES)).toHaveCount(3);
-  await page.waitForLoadState("networkidle");
+  // The toasts' region and Base UI's toast are their own chunk, loaded with the first toast
+  // (`toaster.tsx`): refuse any chunk that holds the region's code.
   const blocked: string[] = [];
-  await page.route("**/_next/static/**", (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (usual.has(path)) return route.continue();
-    blocked.push(path);
-    return route.abort();
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (body.includes("toast-region")) {
+      blocked.push(route.request().url());
+      return route.abort();
+    }
+    return route.fulfill({ response, body });
   });
   await page.goto("/cart?reorder=partial");
   const fallback = page.locator(FALLBACK);

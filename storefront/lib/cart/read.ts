@@ -11,6 +11,8 @@ import { fetchCart } from "./operations";
 import { EMPTY_CART } from "./types";
 import type { CartPageRead } from "./types";
 
+const NONE: CartPageRead = { cart: EMPTY_CART, owner: null, read: "none" };
+
 /**
  * The visitor's cart for a cart view's hole (spec 05, section 4.1), read at request time and never
  * cached. Without a cookie, or with one that names no usable cart, it is empty; clearing such a
@@ -21,19 +23,20 @@ import type { CartPageRead } from "./types";
  * read, for the browser's comparison with the lines it last knew (#562).
  */
 export async function readCart(store: StoreContext): Promise<CartPageRead> {
-  const read = randomUUID();
-  const none: CartPageRead = { cart: EMPTY_CART, owner: null, read };
   const [cookie, session] = await Promise.all([readCartCookie(), readSession()]);
-  if (!cookie || cookie.store !== store.code) return none;
-  if ((cookie.owner === "customer") !== (session !== null)) return none;
+  // Without a usable cart the browser forgets its lines whatever the read's id, so it needs none.
+  if (!cookie || cookie.store !== store.code) return NONE;
+  if ((cookie.owner === "customer") !== (session !== null)) return NONE;
   try {
     const cart = await fetchCart(
       { store, ...(cookie.owner === "customer" && session && { token: session.token }) },
       cookie.cartId,
     );
-    return cart ? { cart, owner: cookie.owner, read } : none;
+    // The id after Magento's answer, so it is a request's own value and never a prerender's (Cache
+    // Components refuses a random value before any IO).
+    return cart ? { cart, owner: cookie.owner, read: randomUUID() } : NONE;
   } catch (error) {
-    if (isCartGone(error) || error instanceof MagentoUnauthenticated) return none;
+    if (isCartGone(error) || error instanceof MagentoUnauthenticated) return NONE;
     throw error;
   }
 }
