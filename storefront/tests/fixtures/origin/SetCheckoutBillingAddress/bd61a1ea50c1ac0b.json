@@ -1,0 +1,21 @@
+{
+  "operationName": "SetCheckoutBillingAddress",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-cart-nocoupon",
+    "address": {
+      "same_as_shipping": true
+    }
+  },
+  "documentHash": "e9c5ba934a400287",
+  "response": {
+    "data": {
+      "setBillingAddressOnCart": {
+        "cart": {
+          "is_virtual": false
+        }
+      }
+    }
+  }
+}

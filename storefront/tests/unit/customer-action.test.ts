@@ -25,6 +25,10 @@ vi.mock("next/headers", () => ({
 vi.mock("botid/server", () => ({ checkBotId }));
 const withLock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/platform/redis", () => ({ withLock }));
+vi.mock("@/lib/store/server", async () => {
+  const { ADDRESS_FORM } = await import("./support/address-form");
+  return { getAddressForm: async () => ADDRESS_FORM };
+});
 
 const {
   cancelOrder,
@@ -39,6 +43,7 @@ const {
   setNewPassword,
   signIn,
   signOut,
+  updateAddress,
 } = await import("@/lib/customer/action");
 
 const NOW = Date.UTC(2026, 10, 26, 12);
@@ -582,6 +587,7 @@ describe("the account pages' actions", () => {
     regionId: 49,
     region: "",
     telephone: "503 555 0100",
+    vatId: "",
     defaultShipping: true,
     defaultBilling: false,
   };
@@ -600,6 +606,30 @@ describe("the account pages' actions", () => {
     await expect(
       createAddress({ address: { ...ADDRESS, street: " ", telephone: "call me" } }),
     ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["street", "telephone"] });
+  });
+
+  it("refuse an address missing what its country requires, whatever the browser checked", async () => {
+    await signedIn();
+    await expect(
+      createAddress({ address: { ...ADDRESS, postcode: "", regionId: null } }),
+    ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["postcode", "regionId"] });
+    await expect(
+      createAddress({ address: { ...ADDRESS, countryCode: "DE", regionId: 49 } }),
+    ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["regionId"] });
+    await expect(
+      updateAddress({ uid: "MQ==", address: { ...ADDRESS, countryCode: "FR" } }),
+    ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["countryCode", "regionId"] });
+    expect(calls).toEqual([]);
+  });
+
+  it("take an address its country's rules allow: no postcode where it is optional", async () => {
+    await signedIn();
+    answers.CreateAccountAddress = () => ({ data: { createCustomerAddress: { uid: "MQ==" } } });
+    await expect(
+      createAddress({
+        address: { ...ADDRESS, countryCode: "GB", postcode: "", regionId: null, region: "" },
+      }),
+    ).resolves.toEqual({ ok: true });
   });
 
   it("send the address to Magento with the session's token", async () => {

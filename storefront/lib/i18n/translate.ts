@@ -30,6 +30,7 @@ export const CLIENT_NAMESPACES = [
   "notFound",
   "cart",
   "checkout",
+  "address",
   "account",
   "contact",
   "unavailable",

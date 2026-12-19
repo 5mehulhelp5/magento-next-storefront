@@ -1,59 +1,25 @@
 import { ShoppingBagIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { cn } from "cn";
-
-import { ContactForm } from "@/components/checkout/contact-form";
+import { AddressStep, AddressStepPlaceholder } from "@/components/checkout/address-step";
 import { SummaryLines, SummaryTotals } from "@/components/checkout/order-summary";
-import { SignInOffer } from "@/components/checkout/sign-in-offer";
+import { StepHead } from "@/components/checkout/step-head";
 import { Disclosure, DisclosureIcon, DisclosureTrigger } from "@/components/ui/disclosure";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Placeholder } from "@/components/ui/placeholder";
 import type { CheckoutCart } from "@/lib/checkout/types";
+import type { AccountAddress } from "@/lib/customer/types";
 import { formatMoney } from "@/lib/format/money";
 import type { MoneyFormat } from "@/lib/format/money";
 import type { Translate } from "@/lib/i18n/messages";
+import type { AddressFormConfig } from "@/lib/store/types";
 
 // The checkout's steps and order summary (the Checkout boards, spec 06 section 2): three steps that
 // open in order, each a card with its number and title, and Magento's cart beside them (below the
 // heading on phones, as a summary bar that opens). Every state is the quote's: this view is drawn
 // from what Magento answers, at request time.
-
-type StepState = "active" | "done" | "todo";
-
-/**
- * The step's number in its 24 px circle: ink while active, outlined while still to come. Read with
- * its step ("2 Delivery"), as the boards name each step.
- */
-function StepMark({ state, children }: { state: StepState; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "figure inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs",
-        state === "active" && "bg-foreground text-background",
-        state === "done" && "border border-foreground bg-background text-foreground",
-        state === "todo" && "border border-input text-muted-foreground",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function StepHead({ number, title, state }: { number: number; title: string; state: StepState }) {
-  return (
-    <div className="flex items-center gap-3 px-5 py-4">
-      <StepMark state={state}>{number}</StepMark>
-      <h2
-        className={cn("heading m-0 text-lg leading-7", state === "todo" && "text-muted-foreground")}
-      >
-        {title}
-      </h2>
-    </div>
-  );
-}
 
 function itemCount(t: Translate, quantity: number): string {
   return t(quantity === 1 ? "cart.countOne" : "cart.countOther", { count: quantity });
@@ -111,12 +77,16 @@ function SummaryAside({ children, t }: { children: ReactNode; t: Translate }) {
 export function CheckoutView({
   quote,
   signedIn,
+  addresses,
+  addressForm,
   botCheck,
   money,
   t,
 }: {
   quote: CheckoutCart;
   signedIn: boolean;
+  addresses: readonly AccountAddress[];
+  addressForm: AddressFormConfig;
   botCheck: boolean;
   money: MoneyFormat;
   t: Translate;
@@ -130,15 +100,18 @@ export function CheckoutView({
           className="m-0 flex min-w-0 flex-[1_1_560px] list-none flex-col gap-4 p-0"
         >
           <li data-slot="checkout-step" data-step="contact" className="border bg-card">
-            <StepHead number={1} title={t("checkout.stepContact")} state="active" />
-            {/* A customer's quote carries the account's address; the saved addresses are P6-5's. */}
-            {!signedIn && (
-              <div className="flex flex-col gap-5 p-5">
-                <SignInOffer botCheck={botCheck}>
-                  <ContactForm email={quote.email} />
-                </SignInOffer>
-              </div>
-            )}
+            <AddressStep
+              quote={{
+                email: quote.email,
+                isVirtual: quote.isVirtual,
+                shippingAddress: quote.shippingAddress,
+                billingAddress: quote.billingAddress,
+              }}
+              signedIn={signedIn}
+              addresses={addresses}
+              config={addressForm}
+              botCheck={botCheck}
+            />
           </li>
           <li data-slot="checkout-step" data-step="delivery" className="border bg-card">
             <StepHead number={2} title={t("checkout.stepDelivery")} state="todo" />
@@ -165,10 +138,17 @@ export function CheckoutView({
 /**
  * The checkout's placeholder while Magento reads the quote, drawn as a guest's checkout looks so
  * nothing moves when it arrives: the summary bar (its count and total unknown), the three steps with
- * the contact step's offer, e-mail field and Continue (disabled until the quote is read), and the
- * summary's heading; the lines follow with the quote (their count is not known).
+ * the contact step's offer and the guest's form, inert until the quote is read (with no directory
+ * data, the e-mail field and Continue alone), and the summary's heading; the lines follow with the
+ * quote (their count is not known).
  */
-export function CheckoutFallback({ t }: { t: Translate }) {
+export function CheckoutFallback({
+  addressForm,
+  t,
+}: {
+  addressForm: AddressFormConfig | null;
+  t: Translate;
+}) {
   return (
     <div data-slot="checkout" aria-busy="true" className="flex flex-col gap-6">
       <div className="border bg-card md:hidden">
@@ -184,32 +164,38 @@ export function CheckoutFallback({ t }: { t: Translate }) {
       <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
         <ol className="m-0 flex min-w-0 flex-[1_1_560px] list-none flex-col gap-4 p-0">
           <li className="border bg-card">
-            <StepHead number={1} title={t("checkout.stepContact")} state="active" />
-            <div className="flex flex-col gap-5 p-5">
-              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted px-3 py-2.5">
-                <span>{t("checkout.haveAccount")}</span>
-                <span className="underline underline-offset-3">{t("checkout.signIn")}</span>
-                <span className="text-muted-foreground">{t("checkout.signInAfter")}</span>
-              </div>
-              <div className="flex flex-col gap-5">
-                <Field className="max-w-90">
-                  <FieldLabel htmlFor="checkout-email-placeholder">
-                    {t("checkout.email")}
-                  </FieldLabel>
-                  <Input id="checkout-email-placeholder" type="email" disabled />
-                  <FieldDescription>{t("checkout.emailHelp")}</FieldDescription>
-                </Field>
-                <div>
-                  <button
-                    type="button"
-                    disabled
-                    className={buttonVariants({ variant: "secondary", size: "lg" })}
-                  >
-                    {t("checkout.continue")}
-                  </button>
+            {addressForm ? (
+              <AddressStepPlaceholder config={addressForm} />
+            ) : (
+              <>
+                <StepHead number={1} title={t("checkout.stepContact")} state="active" />
+                <div className="flex flex-col gap-5 p-5">
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted px-3 py-2.5">
+                    <span>{t("checkout.haveAccount")}</span>
+                    <span className="underline underline-offset-3">{t("checkout.signIn")}</span>
+                    <span className="text-muted-foreground">{t("checkout.signInAfter")}</span>
+                  </div>
+                  <div className="flex flex-col gap-5">
+                    <Field className="max-w-90">
+                      <FieldLabel htmlFor="checkout-email-placeholder">
+                        {t("checkout.email")}
+                      </FieldLabel>
+                      <Input id="checkout-email-placeholder" type="email" disabled />
+                      <FieldDescription>{t("checkout.emailHelp")}</FieldDescription>
+                    </Field>
+                    <div>
+                      <button
+                        type="button"
+                        disabled
+                        className={buttonVariants({ variant: "secondary", size: "lg" })}
+                      >
+                        {t("checkout.continue")}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </>
+            )}
           </li>
           <li className="border bg-card">
             <StepHead number={2} title={t("checkout.stepDelivery")} state="todo" />

@@ -10,6 +10,7 @@ import { PLACEHOLDER_PARAM } from "@/components/shell/static-params";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
 import type { StoreContext } from "@/lib/store/request";
+import { getAddressForm } from "@/lib/store/server";
 import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 
 // An address of the address book, edited (spec 05 section 5; provisional until P6-5). The ID is
@@ -43,10 +44,12 @@ async function Edit({
 export default async function EditAddressPage({ params }: EditPageProps) {
   const store = await storeFromRootParams();
   const t = translator(await storeLocale(store));
+  // The store's form settings, cached for the store alone (spec 00 rule 1).
+  const placeholder = await getAddressForm(store).catch(() => null);
   return (
-    <AccountPageFrame section="addresses" crumb={t("accountPages.editAddressTitle")} t={t}>
+    <AccountPageFrame section="addresses" crumb={t("accountPages.addresses")} t={t}>
       <AddressFormHeading title={t("accountPages.editAddressTitle")} />
-      <Hole fallback={<AddressFormPlaceholder />}>
+      <Hole fallback={<AddressFormPlaceholder config={placeholder} />}>
         <Edit store={store} params={params} t={t} />
       </Hole>
     </AccountPageFrame>

@@ -96,21 +96,21 @@ test("the address book: add, edit, set the defaults, and delete an address", asy
   await page.getByRole("link", { name: pages.addAddress }).click();
   await expect(page).toHaveURL(/\/account\/addresses\/new$/);
   const form = page.locator('form[data-slot="address-form"]:visible:not([inert])');
-  await form.getByLabel(account.country, { exact: true }).selectOption("US");
-  await form.getByLabel(account.firstName, { exact: true }).fill("Anna");
-  await form.getByLabel(account.lastName, { exact: true }).fill("Berg");
-  await form.getByLabel(account.street, { exact: true }).fill("24 Harbour Street");
-  await form.getByLabel(account.city, { exact: true }).fill("Portland");
-  await form.getByLabel(account.postcode, { exact: true }).fill("97204");
-  await form.getByLabel(account.telephone, { exact: true }).fill("030 12a 345");
+  await form.getByLabel(en.address.country, { exact: true }).selectOption("US");
+  await form.getByLabel(en.address.firstName, { exact: true }).fill("Anna");
+  await form.getByLabel(en.address.lastName, { exact: true }).fill("Berg");
+  await form.getByLabel(en.address.street, { exact: true }).fill("24 Harbour Street");
+  await form.getByLabel(en.address.city, { exact: true }).fill("Portland");
+  await form.getByLabel(en.address.zip, { exact: true }).fill("97204");
+  await form.getByLabel(en.address.telephone, { exact: true }).fill("030 12a 345");
   await form.getByRole("button", { name: account.saveAddress }).click();
-  // The browser's check of the phone number; then Magento's refusal of a US address with no state.
-  await expect(form.getByText(account.telephoneInvalid)).toBeVisible();
-  await form.getByLabel(account.telephone, { exact: true }).fill("503 555 0100");
+  // The browser's checks: the phone number, and the state Magento requires for the United States.
+  await expect(form.getByText(en.address.telephoneInvalid)).toBeVisible();
+  await form.getByLabel(en.address.telephone, { exact: true }).fill("503 555 0100");
   await form.getByRole("button", { name: account.saveAddress }).click();
-  await expect(form.getByRole("alert").first()).toBeVisible();
+  await expect(form.getByText(en.address.stateRequired)).toBeVisible();
   await expect(page).toHaveURL(/\/account\/addresses\/new$/);
-  await form.getByLabel(account.region, { exact: true }).selectOption({ label: "Oregon" });
+  await form.getByLabel(en.address.state, { exact: true }).selectOption({ label: "Oregon" });
   await form.getByLabel(account.defaultShippingCheck).check({ force: true });
   await form.getByLabel(account.defaultBillingCheck).check({ force: true });
   await form.getByRole("button", { name: account.saveAddress }).click();
@@ -127,24 +127,26 @@ test("the address book: add, edit, set the defaults, and delete an address", asy
     .first()
     .getByRole("link", { name: /^Edit / })
     .click();
-  await expect(form.getByLabel(account.city, { exact: true })).toHaveValue("Portland");
-  await form.getByLabel(account.city, { exact: true }).fill("Salem");
-  await form.getByLabel(account.postcode, { exact: true }).fill("97301");
+  await expect(form.getByLabel(en.address.city, { exact: true })).toHaveValue("Portland");
+  await form.getByLabel(en.address.city, { exact: true }).fill("Salem");
+  await form.getByLabel(en.address.zip, { exact: true }).fill("97301");
   await form.getByRole("button", { name: account.saveAddress }).click();
   await expect(page).toHaveURL(/\/account\/addresses$/);
   await expect(cards.first()).toContainText("Salem, OR 97301");
 
   await page.getByRole("link", { name: pages.addAddress }).click();
-  // A new address starts in the customer's shipping country; Magento's two street lines.
-  await expect(form.getByLabel(account.country, { exact: true })).toHaveValue("US");
-  await expect(form.getByLabel("Street address, line 2 (optional)", { exact: true })).toBeVisible();
-  await form.getByLabel(account.country, { exact: true }).selectOption("DE");
-  await form.getByLabel(account.firstName, { exact: true }).fill("Anna");
-  await form.getByLabel(account.lastName, { exact: true }).fill("Berg");
-  await form.getByLabel(account.street, { exact: true }).fill("Lindenstraße 12");
-  await form.getByLabel(account.city, { exact: true }).fill("Berlin");
-  await form.getByLabel(account.postcode, { exact: true }).fill("10969");
-  await form.getByLabel(account.telephone, { exact: true }).fill("030 123 456");
+  // A new address starts in the customer's shipping country; Magento's two street lines. Germany's
+  // regions are optional, so the form asks for none.
+  await expect(form.getByLabel(en.address.country, { exact: true })).toHaveValue("US");
+  await expect(form.getByLabel(en.address.streetLine2, { exact: true })).toBeVisible();
+  await form.getByLabel(en.address.country, { exact: true }).selectOption("DE");
+  await form.getByLabel(en.address.firstName, { exact: true }).fill("Anna");
+  await form.getByLabel(en.address.lastName, { exact: true }).fill("Berg");
+  await form.getByLabel(en.address.street, { exact: true }).fill("Lindenstraße 12");
+  await form.getByLabel(en.address.city, { exact: true }).fill("Berlin");
+  await expect(form.getByLabel(en.address.regionOptional, { exact: true })).toHaveCount(0);
+  await form.getByLabel(en.address.postcode, { exact: true }).fill("10969");
+  await form.getByLabel(en.address.telephone, { exact: true }).fill("030 123 456");
   await form.getByRole("button", { name: account.saveAddress }).click();
   await expect(cards).toHaveCount(2);
   const berlin = cards.filter({ hasText: "10969 Berlin" });

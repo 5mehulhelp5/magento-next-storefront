@@ -28,6 +28,10 @@ export type StoreSeo = {
 export type AddressCountry = {
   readonly code: string;
   readonly name: string;
+  /** Magento requires a region for addresses in this country (`general/region/state_required`). */
+  readonly regionRequired: boolean;
+  /** False where Magento lists the country in `general/country/optional_zip_countries`. */
+  readonly postcodeRequired: boolean;
   readonly regions: readonly {
     readonly id: number;
     readonly code: string;
@@ -45,4 +49,13 @@ export type AddressFormConfig = {
   readonly defaultCountry: string | null;
   /** How many street lines Magento takes. */
   readonly streetLines: number;
+  /** Whether Magento requires a phone number (`customer/address/telephone_show`). */
+  readonly telephoneRequired: boolean;
+  /** The company field: the store's `customer/address/company_show`. */
+  readonly company: AddressFieldVisibility;
+  /** The VAT number: shown where the store shows it on the storefront, never required. */
+  readonly vatId: AddressFieldVisibility;
 };
+
+/** Whether the address form shows a field of Magento's optional ones, and requires it. */
+export type AddressFieldVisibility = "hidden" | "optional" | "required";

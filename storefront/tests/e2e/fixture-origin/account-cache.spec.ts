@@ -52,9 +52,20 @@ async function answerReads() {
     "AddressForm",
     {},
     {
-      storeConfig: { default_country: "US", locale: "en_US" },
+      storeConfig: {
+        default_country: "US",
+        locale: "en_US",
+        countries_with_required_region: "",
+        optional_zip_countries: "",
+        storefront_address_fields: { company: "OPTIONAL", vat_id: "HIDDEN" },
+      },
       countries: [{ id: "US", full_name_locale: "United States", available_regions: [] }],
-      customAttributeMetadataV2: { items: [{ code: "street", multiline_count: 2 }] },
+      customAttributeMetadataV2: {
+        items: [
+          { code: "street", is_required: true, multiline_count: 2 },
+          { code: "telephone", is_required: true, multiline_count: 0 },
+        ],
+      },
     },
     times,
   );

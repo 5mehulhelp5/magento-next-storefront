@@ -18,7 +18,7 @@
         "itemsV2": {
           "items": [
             {
-              "uid": "OTY=",
+              "uid": "MTE1",
               "quantity": 1,
               "errors": null,
               "product": {
@@ -60,7 +60,7 @@
               "customizable_options": []
             },
             {
-              "uid": "OTU=",
+              "uid": "MTE0",
               "quantity": 2,
               "errors": [
                 {

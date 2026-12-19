@@ -1,10 +1,9 @@
 import "server-only";
 import { z } from "zod";
 
-import { MAX_STREET_LINES } from "@/lib/store/types";
+import { addressFieldsSchema } from "@/lib/address/input";
 
 import {
-  ADDRESS_LINE_LENGTH,
   CANCELLATION_REASON_LENGTH,
   EMAIL_LENGTH,
   HTML5_EMAIL,
@@ -12,9 +11,6 @@ import {
   NEXT_MAX_LENGTH,
   ORDER_NUMBER,
   PASSWORD_LENGTH,
-  POSTCODE_LENGTH,
-  TELEPHONE,
-  TELEPHONE_LENGTH,
 } from "./limits";
 
 // The customer actions' input (spec 05, section 3). Every schema is strict; none names a customer:
@@ -90,22 +86,8 @@ export const newPasswordSchema = z.strictObject({
 
 // ---- The account pages (spec 05 section 5, P5-4) ------------------------------------------------
 
-const LINE = z.string().trim().max(ADDRESS_LINE_LENGTH.max);
-const REQUIRED_LINE = LINE.min(ADDRESS_LINE_LENGTH.min);
-
-/** An address of the address book (the provisional form, until P6-5's). */
-export const addressSchema = z.strictObject({
-  firstName: NAME,
-  lastName: NAME,
-  company: LINE,
-  street: REQUIRED_LINE,
-  streetMore: z.array(LINE).max(MAX_STREET_LINES - 1),
-  city: REQUIRED_LINE,
-  postcode: z.string().trim().max(POSTCODE_LENGTH.max),
-  countryCode: z.string().regex(/^[A-Z]{2}$/),
-  regionId: z.number().int().positive().nullable(),
-  region: LINE,
-  telephone: z.string().trim().min(TELEPHONE_LENGTH.min).max(TELEPHONE_LENGTH.max).regex(TELEPHONE),
+/** An address of the address book: the checkout's address (spec 06 section 3) and its defaults. */
+export const addressSchema = addressFieldsSchema.extend({
   defaultShipping: z.boolean(),
   defaultBilling: z.boolean(),
 });

@@ -1,6 +1,6 @@
 # Shubo_HeadlessGraphQl
 
-What the headless storefront needs from Magento's GraphQL that core lacks (spec 08, section 5). Phase 1 (P1-6): the `route` query's hop limit and its answers for the store's 404 and home CMS pages; the depth limit on linked products (#149). Phase 2 (P2-10): `storefrontUrls`. Phase 3 (#225, D-091): `listing_attributes` and `AggregationOption.swatch_data`. #234 (D-107): GraphQL answers with errors are not cached. Phase 5 (P5-5, D-136): the newsletter e-mails' links. Later phases add `orderByCartId` and `shipmentTrackingByHash`.
+What the headless storefront needs from Magento's GraphQL that core lacks (spec 08, section 5). Phase 1 (P1-6): the `route` query's hop limit and its answers for the store's 404 and home CMS pages; the depth limit on linked products (#149). Phase 2 (P2-10): `storefrontUrls`. Phase 3 (#225, D-091): `listing_attributes` and `AggregationOption.swatch_data`. #234 (D-107): GraphQL answers with errors are not cached. Phase 5 (P5-5, D-136): the newsletter e-mails' links. Phase 6 (P6-5): `StoreConfig.storefront_address_fields`. Later phases add `orderByCartId` and `shipmentTrackingByHash`.
 
 ## `route` (and the deprecated `urlResolver`)
 
@@ -72,3 +72,7 @@ The swatch of a facet option, in core's `SwatchDataInterface` types: `ColorSwatc
 - No sign-in and no bot check: the 32 random characters of the code are the proof, as in core. Mutations are not cached.
 
 Tests: `Test/Unit/Model/NewsletterLinkTest.php`, `Test/Unit/Model/Resolver/NewsletterByCodeTest.php`, and `Test/Integration/NewsletterLinksTest.php` (through the GraphQL controller, with the link format Magento builds).
+
+## `storeConfig { storefront_address_fields { company vat_id } }`
+
+Whether the address form shows and requires the company and the VAT number (spec 06 section 3; P6-5): `HIDDEN`, `OPTIONAL` or `REQUIRED`, read from the store's own settings, `customer/address/company_show` (empty, `opt`, `req`) and `customer/create_account/vat_frontend_visibility` (shown or not; never required). Core GraphQL exposes neither: `attributesForm` lists both attributes whatever the settings say. `Model/AddressFields.php` only reads the configuration; no plugin, preference or setting is involved, and Magento's own behaviour is unchanged. Part of `storeConfig`, so it is cached and cleaned with the store's configuration.

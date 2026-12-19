@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 
 import { injectCouponRefusal, injectData, injectErrors } from "../../e2e/support/fixture-origin";
+import { hydrated } from "../../e2e/support/hydration";
 import { setSessionCookie } from "../../e2e/support/session";
 
 import { DRAWERS } from "./drawers";
@@ -93,6 +94,58 @@ async function blur(page: Page) {
 }
 
 export const SETUP: Record<string, (page: Page) => Promise<void>> = {
+  /**
+   * "Checkout · 1 contact and address" (P6-5): the guest's form filled as the boards draw it, with
+   * no ZIP code, and Continue pressed: the browser's check of the country's rule refuses the ZIP
+   * code and nothing is sent.
+   */
+  "fill-checkout-address": async (page) => {
+    const form = page.locator('form[data-slot="checkout-contact"]:not([inert])');
+    const address = form.locator('[data-slot="checkout-address"]');
+    const field = (label: string) => address.getByLabel(label, { exact: true });
+    // Typed before hydration, a select's choice is rendered over by React's state.
+    await hydrated(form.getByRole("button", { name: "Continue to delivery" }));
+    await field("Email").fill(BOARD_EMAIL);
+    await field("First name").fill("Anna");
+    await field("Last name").fill("Berg");
+    await field("Country").selectOption("US");
+    await field("Street address").fill("24 Harbour Street");
+    await field("City").fill("Portland");
+    await field("State").selectOption({ label: "Oregon" });
+    await field("Phone").fill("+1 503 555 0142");
+    await form.getByRole("button", { name: "Continue to delivery" }).click();
+    await address.locator('[data-slot="field-error"]').waitFor();
+    await blur(page);
+  },
+  /**
+   * "Checkout · step 1 states", sign in from checkout (P6-5): the sign-in card opened in the step,
+   * and the board's address with a password Magento refuses.
+   */
+  "open-checkout-sign-in-refused": async (page) => {
+    const password = "xxxxxxxx";
+    await injectErrors("GenerateCustomerToken", { email: BOARD_EMAIL, password }, SIGN_IN_REFUSAL);
+    const panel = page.locator('[data-slot="states-sign-in"]');
+    await hydrated(panel.getByRole("link", { name: "Sign in" }));
+    await panel.getByRole("link", { name: "Sign in" }).click();
+    const card = panel.locator('[data-slot="checkout-sign-in"]');
+    await card.getByLabel("Email", { exact: true }).fill(BOARD_EMAIL);
+    await card.getByLabel("Password", { exact: true }).fill(password);
+    await card.getByRole("button", { name: "Sign in" }).click();
+    await card.locator('[data-slot="field-error"]').waitFor();
+    await blur(page);
+  },
+  /**
+   * "Account · mobile · address form, error" (P6-5): the board's phone number, which the browser's
+   * check refuses, and Save address pressed.
+   */
+  "refuse-address-phone": async (page) => {
+    const form = page.locator('form[data-slot="address-form"]:visible:not([inert])');
+    await hydrated(form.getByRole("button", { name: "Save address" }));
+    await form.getByLabel("Phone", { exact: true }).fill("030 12a 345");
+    await form.getByRole("button", { name: "Save address" }).click();
+    await form.locator('[data-slot="field-error"]').waitFor();
+    await blur(page);
+  },
   /** "Product · desktop · downloadable": the Size M pattern chosen (no link is chosen at first). */
   "choose-size-m": async (page) => {
     const form = page.locator('[data-slot="product-options"][data-kind="downloadable"]');

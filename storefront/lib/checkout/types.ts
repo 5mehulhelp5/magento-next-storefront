@@ -2,12 +2,40 @@
 // types. Every figure is Magento's (spec 00 rule 5).
 
 import type { Cart } from "@/lib/cart/types";
+import type { AccountAddress } from "@/lib/customer/types";
+
+/** An address on the quote. */
+export type CheckoutAddress = {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly company: string | null;
+  readonly street: readonly string[];
+  readonly city: string;
+  /** Magento's region: its ID where Magento lists the country's regions. */
+  readonly region: {
+    readonly id: number | null;
+    readonly name: string | null;
+    readonly code: string | null;
+  } | null;
+  readonly postcode: string | null;
+  readonly countryCode: string;
+  /** The country's name, as Magento answers it. */
+  readonly countryName: string;
+  readonly telephone: string | null;
+  readonly vatId: string | null;
+  /** The signed-in customer's saved address the quote's address came from, if any. */
+  readonly customerAddressUid: string | null;
+};
 
 /** The quote as the checkout reads it: the cart's lines and totals, and what the steps have set. */
 export type CheckoutCart = {
   readonly cart: Cart;
   /** The quote's e-mail address: a guest's once the contact step set it, a customer's own. */
   readonly email: string | null;
+  /** Only virtual or downloadable items: no shipping address and no delivery step. */
+  readonly isVirtual: boolean;
+  readonly shippingAddress: CheckoutAddress | null;
+  readonly billingAddress: CheckoutAddress | null;
   /** The chosen delivery method's price; null until one is chosen. */
   readonly shipping: number | null;
 };
@@ -18,19 +46,27 @@ export type CheckoutCart = {
  */
 export type CheckoutState =
   | { readonly kind: "empty" }
-  | { readonly kind: "open"; readonly quote: CheckoutCart; readonly signedIn: boolean };
+  | {
+      readonly kind: "open";
+      readonly quote: CheckoutCart;
+      readonly signedIn: boolean;
+      /** The signed-in customer's address book; empty for a guest. */
+      readonly addresses: readonly AccountAddress[];
+    };
 
-/** The one step of P6-13: the contact step's answer (`setCheckoutEmail`). */
-export type ContactResult =
-  | { readonly ok: true; readonly email: string }
+/**
+ * Step 1's answer (`setCheckoutAddress`): the e-mail and addresses are on the quote, or a refusal.
+ * `invalid` names the refused fields: `email`, or an address's field as `shipping.<field>` or
+ * `billing.<field>`.
+ */
+export type AddressResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
   | {
       readonly ok: false;
-      /**
-       * `invalid`: the address failed the schema; `refused`: Magento refused it (its message in
-       * `message`); `customer`: a signed-in visitor's quote carries the account's address, which
-       * the step does not change; `gone`: the cookie names no usable cart; `unavailable`: Magento
-       * could not be reached.
-       */
-      readonly reason: "invalid" | "refused" | "customer" | "gone" | "unavailable";
-      readonly message?: string;
-    };
+      /** Magento refused a call: its message, and `email` when it refused the e-mail address. */
+      readonly reason: "refused";
+      readonly message: string;
+      readonly field?: "email";
+    }
+  | { readonly ok: false; readonly reason: "customer" | "gone" | "unavailable" };
