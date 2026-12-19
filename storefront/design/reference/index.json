@@ -2152,10 +2152,14 @@
    "files": {
     "board.png": "a7c419a73110c70eed01e9c2058515eab7bcbfb5a69f3e901fde647c02b77e1b",
     "dark/board.png": "fd777c294209830e51d2e4638e3a7f682aa1e3c93e7aa699514c1c17c67927f3",
-    "dark/layout.json": "d514b672f6014e0faa834ad64111a7bd62d508253899ca747110e46f1b003f7a",
-    "dark/toasts.png": "fa55c1be682eab0cb6439bba69dd3d0699268a3879addb0bb464566450570ffe",
-    "layout.json": "5d7e30bd6734cd319c3f933d2c080077d2c51d7defdf4b7e5f0e646e4b16f868",
-    "toasts.png": "a3b83752b9a5a18d9462c3cb11735e35140f17393b13332af8027d2b7c0be4c7"
+    "dark/layout.json": "5b792e155c9c52f613d281e1f148f9067408cd34764c44d9cdd4863daeb4928c",
+    "dark/toast-1.png": "9ffb423891d5211be0a64ffcdd2552175729f2d63aefd9a9046494bf8342e418",
+    "dark/toast-2.png": "42213b428730203f0b7d334f001cbe9076f4436c46bc0f1f686442a5a35a9912",
+    "dark/toast-3.png": "712a4b3f04b64dfcaaddd9767ad75c019f22bc43112246911ccc23ddc58688e1",
+    "layout.json": "b24d77f7d572eb8e78e7b2369fddefa9f676100cc95a943b74af3ef616d7b49a",
+    "toast-1.png": "c198d3cc0b1d4858b22b768d2481fe6c2006b4b891010fdf4a23f3869227d428",
+    "toast-2.png": "c520de3f065244ba3a90702c00bfe73e5253bb4e36bd4f850c50a4a23c7a1dc2",
+    "toast-3.png": "313319ee2dd0f99155842d144cb126b4e17d82c56b549258cde6db8172a047ba"
    }
   },
   "Toasts.dc.html": {
@@ -2164,10 +2168,14 @@
    "files": {
     "board.png": "d8271be809c70e6a0d3e58641010d247b1daa9b491daa24e36448f57eb2aead0",
     "dark/board.png": "a06707d25e7505ffc5fe1a6fd70b8dbd365ce5b6aa22bfe1d1f1b24eb6277a61",
-    "dark/layout.json": "b3ebc981bae484e70ccf61d847507f92686c03dfb91a29bcb38683627bf2466f",
-    "dark/toasts.png": "3e1148ef0e220a36fc738234813d160f9876d6d778ca15d768a2b5138263e501",
-    "layout.json": "8a01d2bb05f8b2c0005cf8e1f780d0bc94197ff4fbb26bde012f9963a43e29f4",
-    "toasts.png": "9469712eab4acd1919772d5902bba2bc97aee14b7e6269a62c3ebf1fb614d585"
+    "dark/layout.json": "207e4a97993b82abe445d52fb5b6092ab0c34ec5ea5549a73280b2e82f03dd00",
+    "dark/toast-1.png": "6961a980e1923843b14b4a3fd4cc5db89e92370a6d492c7290a368459f331b99",
+    "dark/toast-2.png": "6f97e36641373b6b3722f44fe71c6e69452caf888f3a862e028e42f0fcb26c1a",
+    "dark/toast-3.png": "c1fbae473a285d542143e3b6ea7327efd2bdba31fcd51cddd0022f8638c14b3e",
+    "layout.json": "7d82b98fd05ec0514bbfeb782e0d5fba1966e48ce84776c4432659ecee1c55ff",
+    "toast-1.png": "45723e5f08e464c4d65baebac1b94e68ab61e334b1167d921331b372014ba429",
+    "toast-2.png": "0f11e69f703dc3c9abba2acc48ecd025dfb86842cb931f12600f747be5f3f50f",
+    "toast-3.png": "0270dd033855e70f3812c0aff4da7bd0816a6d333945bfa48651fe4339d28060"
    }
   },
   "Unavailable-mobile.dc.html": {
