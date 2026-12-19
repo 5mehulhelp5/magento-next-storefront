@@ -1338,14 +1338,15 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
             "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
         },
       ],
-      // Spec 06 §3: every street line the store takes, also on an edited address (the
-      // coordinator's ruling); the board draws one. Asked of the owner on #67.
+      // Spec 06 §3: every street line the store takes, also on an edited address (owner,
+      // 2026-12-19, #67); the board draws one.
       omit: {
         page: [
           '[data-slot="address-fields"] [data-slot="account-field"]:has(input[autocomplete="address-line2"])',
         ],
         reason: "the store's second street line, which the board does not draw",
-        decision: "spec 06 §3 against the board, asked of the owner on #67",
+        decision:
+          "owner, 2026-12-19 (#67): every street line the store takes, also on an edited address",
       },
       waived: [...(phoneFields(8).waived ?? []), ...refusedEdge(["slot #8"])],
       mask: {
