@@ -1,0 +1,62 @@
+{
+  "operationName": "AddToCart",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "30pejw4wbuGKZQeXykTC02apmE0VEB4O",
+    "items": [
+      {
+        "sku": "E2E-SIMPLE",
+        "quantity": 1
+      }
+    ]
+  },
+  "documentHash": "44d8da3b5079b46f",
+  "response": {
+    "data": {
+      "addProductsToCart": {
+        "user_errors": [],
+        "cart": {
+          "total_quantity": 1,
+          "applied_coupons": null,
+          "itemsV2": {
+            "items": [
+              {
+                "uid": "NDg=",
+                "quantity": 1,
+                "errors": null,
+                "product": {
+                  "sku": "E2E-SIMPLE",
+                  "name": "E2E Simple",
+                  "url_key": "e2e-simple",
+                  "small_image": {
+                    "url": "http://api.shop.test:8180/static/version1796996467/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/small_image.jpg",
+                    "label": "E2E Simple"
+                  }
+                },
+                "prices": {
+                  "price_including_tax": {
+                    "value": 25
+                  },
+                  "row_total_including_tax": {
+                    "value": 25
+                  }
+                },
+                "customizable_options": []
+              }
+            ]
+          },
+          "prices": {
+            "subtotal_including_tax": {
+              "value": 25
+            },
+            "discounts": null,
+            "grand_total": {
+              "value": 25
+            }
+          }
+        }
+      }
+    }
+  }
+}

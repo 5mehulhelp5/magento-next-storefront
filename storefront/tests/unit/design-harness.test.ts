@@ -396,6 +396,8 @@ describe("the manifest", () => {
       "Category-filters-mobile.dc.html",
       "Category-mobile.dc.html",
       "Category.dc.html",
+      "Checkout-mobile.dc.html",
+      "Checkout.dc.html",
       "CmsPage-mobile.dc.html",
       "CmsPage.dc.html",
       "Contact.dc.html",

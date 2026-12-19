@@ -176,6 +176,17 @@ describe("cookie presence (spec 02 check 10)", () => {
     });
   });
 
+  it("lets a step's Server Action through without a cart cookie, so it can answer that the cart is gone", async () => {
+    const response = await proxy(
+      new NextRequest(`${ORIGIN}/checkout`, {
+        method: "POST",
+        headers: { host: "shop.test:3000", "next-action": "abc123" },
+      }),
+    );
+    expect(getRedirectUrl(response)).toBeFalsy();
+    expect(getRewrittenUrl(response)?.replace(ORIGIN, "")).toBe("/default/checkout");
+  });
+
   it("404s the editor without its cookie, except its entry", async () => {
     expect(await run("/editor/cms-page/1")).toMatchObject({ rewrite: "/default/not-found-page" });
     expect(await run("/editor/enter?token=x")).toMatchObject({

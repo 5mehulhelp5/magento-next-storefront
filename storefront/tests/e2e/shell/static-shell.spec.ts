@@ -3,6 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { setCartCookie } from "../support/cart";
+
 import { E2E_CMS_PAGE, E2E_HERO_TITLE } from "../support/editor";
 import { loadStaticShell } from "../support/static-shell";
 
@@ -378,6 +380,38 @@ test("the cart page's static shell holds its heading and the cart's placeholder"
   );
   await expect(main.locator('[data-slot="cart-empty"]')).toHaveCount(0);
   await expect(page.locator('[data-slot="cart-count"]')).toHaveClass(/bg-muted/);
+});
+
+// The checkout (P6-13, spec 06 section 2): the reduced header and the heading are the shell; the
+// quote is the request-time hole, its placeholder the three steps' heads. The proxy sends a visitor
+// without a cart cookie to /cart, so the shell is read with one.
+test("the checkout's static shell holds its header, heading and the steps' placeholder", async ({
+  page,
+  context,
+}) => {
+  await setCartCookie(context, "e2e-board-cart");
+  await loadStaticShell(page, context.request, "/checkout");
+  const main = page.locator('main[data-template="checkout"]');
+  await expect(main.getByRole("heading", { level: 1, name: en.checkout.pageTitle })).toBeVisible();
+  await expect(main.locator('[data-slot="checkout"][aria-busy="true"]')).toHaveCount(1);
+  await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+    en.checkout.stepContact,
+    en.checkout.stepDelivery,
+    en.checkout.stepPayment,
+    en.checkout.summary,
+  ]);
+  await expect(main.locator('[data-slot="checkout-line"]')).toHaveCount(0);
+  const header = page.locator('header[data-slot="header"]');
+  await expect(header.getByRole("link", { name: en.checkout.backToCart })).toBeVisible();
+});
+
+// The confirmation's stub (P6-13): its heading is the shell; the number is read at request time.
+test("the order confirmation's static shell holds its heading", async ({ page, request }) => {
+  await loadStaticShell(page, request, "/checkout/confirmation/000000123");
+  const main = page.locator('main[data-template="confirmation"]');
+  await expect(
+    main.getByRole("heading", { level: 1, name: en.checkout.confirmationTitle }),
+  ).toBeVisible();
 });
 
 // A query's results are its route's request-time hole (D-078): the shell is the heading, the empty

@@ -414,6 +414,29 @@ for (const cart of ["e2e-board-cart-nocoupon", "e2e-board-cart"]) {
   });
 }
 
+// The checkout (P6-13): its hole's placeholder is the three steps' heads and the summary's heading,
+// whose lines and form follow with the quote; nothing above them moves (the reduced header, the
+// heading), and what is below or inside them may.
+test("the checkout reveals the quote from its placeholder, nothing above it moved", async ({
+  page,
+  context,
+}) => {
+  await setCartCookie(context, "e2e-board-cart");
+  await page.goto("/default/e2e/reveal-links.test");
+  await page.waitForLoadState("networkidle");
+  const result = await revealLoader(page, {
+    link: page.getByRole("link", { name: "Open the checkout" }),
+    url: (url) => url.pathname === "/checkout",
+    fallback: (page) => visible(page, 'main [data-slot="checkout"][aria-busy="true"]'),
+    content: (page) => visible(page, 'main [data-slot="checkout"]:not([aria-busy])'),
+    around: { header: HEADER, title: "main h1" },
+  });
+  expect(result.around).toEqual(["header", "title"]);
+  expect(result.moved).toEqual([]);
+  expect(result.cls, result.shifts.join("\n")).toBeLessThanOrEqual(CLS_BUDGET);
+  await expect(page.locator('main [data-slot="checkout-step"]')).toHaveCount(3);
+});
+
 // A full load of the cart (D-123): the browser's last line count (`sf_cart_lines`) makes the
 // placeholder streamed before the cart the cart's own: three lines, or the empty cart for none, and
 // for a visitor with no cookie at all, who never had a cart (D-181).

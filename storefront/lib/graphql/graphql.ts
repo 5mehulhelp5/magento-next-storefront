@@ -2046,6 +2046,69 @@ export type RouteQuery = { route:
     | { __typename: 'VirtualProduct', uid: string, sku: string | null, url_key: string | null, type: UrlRewriteEntityTypeEnum | null, relative_url: string | null, redirect_code: number }
    | null };
 
+export type CheckoutCartQueryVariables = Exact<{
+  cartId: string;
+}>;
+
+
+export type CheckoutCartQuery = { cart: { email: string | null, total_quantity: number, shipping_addresses: Array<{ selected_shipping_method: { amount: { value: number | null } } | null } | null>, applied_coupons: Array<{ code: string } | null> | null, itemsV2: { items: Array<
+        | { uid: string, quantity: number, bundle_options: Array<{ uid: string, label: string, values: Array<{ uid: string, label: string, quantity: number } | null> } | null>, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+          , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
+        | { uid: string, quantity: number, configurable_options: Array<{ configurable_product_option_value_uid: string, option_label: string, value_label: string } | null>, configured_variant:
+            | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, small_image: { url: string | null, label: string | null } | null }
+          , customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+          , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
+        | { uid: string, quantity: number, links: Array<{ uid: string, title: string | null } | null> | null, product:
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { links_purchased_separately: number | null, sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+          , customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
+        | { uid: string, quantity: number, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+          , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
+        | { uid: string, quantity: number, customizable_options: Array<{ customizable_option_uid: string, label: string, type: string, values: Array<{ customizable_option_value_uid: string, label: string, value: string } | null> } | null>, errors: Array<{ message: string } | null> | null, product:
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+            | { sku: string | null, name: string | null, url_key: string | null, small_image: { url: string | null, label: string | null } | null }
+          , prices: { price_including_tax: { value: number | null }, row_total_including_tax: { value: number | null } } | null }
+       | null> } | null, prices: { subtotal_including_tax: { value: number | null } | null, discounts: Array<{ label: string, amount: { value: number | null } } | null> | null, grand_total: { value: number | null } | null } | null } | null };
+
+export type SetGuestEmailMutationVariables = Exact<{
+  cartId: string;
+  email: string;
+}>;
+
+
+export type SetGuestEmailMutation = { setGuestEmailOnCart: { cart: { email: string | null } } | null };
+
 export type CmsPageQueryVariables = Exact<{
   identifier: string;
 }>;
@@ -5812,6 +5875,165 @@ export const RouteDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<RouteQuery, RouteQueryVariables>;
+export const CheckoutCartDocument = new TypedDocumentString(`
+    query CheckoutCart($cartId: String!) {
+  cart(cart_id: $cartId) {
+    ...CartFields
+    email
+    shipping_addresses {
+      selected_shipping_method {
+        amount {
+          value
+        }
+      }
+    }
+  }
+}
+    fragment CartFields on Cart {
+  total_quantity
+  applied_coupons {
+    code
+  }
+  itemsV2(sort: { field: ITEM_ID, order: DESC }, pageSize: 100) {
+    items {
+      uid
+      quantity
+      errors {
+        message
+      }
+      product {
+        sku
+        name
+        url_key
+        small_image {
+          url
+          label
+        }
+      }
+      prices {
+        price_including_tax {
+          value
+        }
+        row_total_including_tax {
+          value
+        }
+      }
+      ... on ConfigurableCartItem {
+        configurable_options {
+          configurable_product_option_value_uid
+          option_label
+          value_label
+        }
+        configured_variant {
+          sku
+          small_image {
+            url
+            label
+          }
+        }
+        customizable_options {
+          customizable_option_uid
+          label
+          type
+          values {
+            customizable_option_value_uid
+            label
+            value
+          }
+        }
+      }
+      ... on BundleCartItem {
+        bundle_options {
+          uid
+          label
+          values {
+            uid
+            label
+            quantity
+          }
+        }
+        customizable_options {
+          customizable_option_uid
+          label
+          type
+          values {
+            customizable_option_value_uid
+            label
+            value
+          }
+        }
+      }
+      ... on DownloadableCartItem {
+        links {
+          uid
+          title
+        }
+        product {
+          ... on DownloadableProduct {
+            links_purchased_separately
+          }
+        }
+        customizable_options {
+          customizable_option_uid
+          label
+          type
+          values {
+            customizable_option_value_uid
+            label
+            value
+          }
+        }
+      }
+      ... on SimpleCartItem {
+        customizable_options {
+          customizable_option_uid
+          label
+          type
+          values {
+            customizable_option_value_uid
+            label
+            value
+          }
+        }
+      }
+      ... on VirtualCartItem {
+        customizable_options {
+          customizable_option_uid
+          label
+          type
+          values {
+            customizable_option_value_uid
+            label
+            value
+          }
+        }
+      }
+    }
+  }
+  prices {
+    subtotal_including_tax {
+      value
+    }
+    discounts {
+      label
+      amount {
+        value
+      }
+    }
+    grand_total {
+      value
+    }
+  }
+}`) as unknown as TypedDocumentString<CheckoutCartQuery, CheckoutCartQueryVariables>;
+export const SetGuestEmailDocument = new TypedDocumentString(`
+    mutation SetGuestEmail($cartId: String!, $email: String!) {
+  setGuestEmailOnCart(input: { cart_id: $cartId, email: $email }) {
+    cart {
+      email
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SetGuestEmailMutation, SetGuestEmailMutationVariables>;
 export const CmsPageDocument = new TypedDocumentString(`
     query CmsPage($identifier: String!) {
   cmsPage(identifier: $identifier) {

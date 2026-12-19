@@ -26,9 +26,10 @@ storefront/               the Next.js app (Vercel "Root Directory")
         x-design/                         design-system preview; the proxy serves it at /design-preview on a developer's machine only (spec 07, section 4)
         not-found-page                    rewrite target for 404; no route, so global-not-found.tsx answers it
         unavailable-page/route.ts         rewrite target for 503 (a route handler; spec 02, section 8)
-        search/  cart/  checkout/  checkout/confirmation/[number]/  account/
+        search/  cart/  checkout/confirmation/[number]/  account/
         sign-in/  register/  forgot-password/  signed-out/
         customer/ newsletter/ sales/ shipping/    Magento's e-mail link paths (spec 05)
+      (checkout)/         layout.tsx: the reduced header (shop name, "Back to cart"), no footer; checkout/ (spec 06)
       (editor)/editor/    the visual CMS editor: own layout (no shop header, no cart), pages, /editor/api/* handlers
     api/                  route handlers outside [store]; they resolve the store from the host
       revalidate/route.ts           cache-bridge webhook

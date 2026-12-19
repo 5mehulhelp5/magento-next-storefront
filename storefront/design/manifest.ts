@@ -3212,6 +3212,151 @@ const CART_PAGE_EMPTY: Partial<Board> = {
   ],
 };
 
+// ---- Checkout: the shell and the contact step (P6-13, #66) ------------------------------------
+
+// The board cart with WELCOME10 (`e2e-board-cart`): the boards draw its lines and totals. Step 1's
+// address fields, billing checkbox and saved addresses are P6-5's: the whole step is a region it
+// owns, expected to fail until it builds them, while the parts P6-13 builds (the step's head, the
+// sign-in offer, the e-mail field and Continue) are regions of their own, each compared from its own
+// origin, as are the delivery and payment steps' heads below it.
+const BOARD_CHECKOUT_STEP = "main ol > li:first-child";
+const BOARD_CHECKOUT_BODY = `${BOARD_CHECKOUT_STEP} > div:nth-child(2)`;
+const PAGE_CHECKOUT_MAIN = 'main[data-template="checkout"]';
+const PAGE_CHECKOUT_STEP = '[data-slot="checkout-step"][data-step="contact"]';
+const CHECKOUT_LOW_STOCK =
+  "the fixtures' low-stock line stands for the board's socks (#53): its name and options are data";
+
+/** The order summary's lines: the board cart's, the third the fixtures' low-stock product. */
+const CHECKOUT_LINES: Pick<Region, "mask" | "waived" | "extra"> = {
+  mask: {
+    board: [".wf-img", "li > div:nth-child(2)"],
+    page: ['[data-slot="checkout-line-image"]', '[data-slot="checkout-line-details"]'],
+    reason: `DS-4's placeholders; ${CHECKOUT_LOW_STOCK}`,
+  },
+  extra: [{ page: "listitem *", reason: "the lines, matched by what they hold" }],
+  waived: [
+    "Linen Wrap Dress Olive · S Qty 1 $129.00",
+    "Wool Mini Skirt Charcoal · M Qty 1 $79.00",
+    "Merino Hiking Socks One size Qty 2 $36.00",
+  ].map((name) => ({
+    element: `listitem "${name}"`,
+    reason: "a line's name is its content (data, option order); its parts are compared",
+    decision: "P6-13 (#66): the summary's lines are the fixtures' board cart",
+  })),
+};
+
+/** The e-mail field: the board's sample address; a guest's quote has none until the step sets it. */
+function checkoutEmail(phone: boolean): Pick<Region, "mask" | "waived" | "pairs"> {
+  return {
+    mask: {
+      board: ["input"],
+      page: ["input"],
+      reason:
+        "the board's sample address; the board cart's quote has none" +
+        (phone ? "; Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom)" : ""),
+    },
+    pairs: namedFields(["Email"]),
+    ...(phone && {
+      // The masked field is a slot on both sides.
+      waived: ["fontSize", "lineHeight", "paddingTop", "paddingBottom"].map((property) => ({
+        element: "slot",
+        property,
+        reason: "16 px with a 24 px line on phones, its padding 5 px so the box stays 36 px",
+        decision: "Owner: form fields are 16 px on phones, where iOS zooms in on focus below 16 px",
+        approved: "2026-11-23",
+      })),
+    }),
+  };
+}
+
+function checkoutRegions(phone: boolean): Region[] {
+  const own = (name: string, board: string, page: string): Region => ({
+    name,
+    board,
+    page,
+    owner: P6_13,
+    status: "enforced",
+  });
+  return [
+    own("header", BOARD_HEADER, PAGE_HEADER),
+    own("heading", "main > h1", `${PAGE_CHECKOUT_MAIN} > h1`),
+    ...(phone ? [own("summary-bar", "main > details", '[data-slot="checkout-summary-bar"]')] : []),
+    own(
+      "contact-head",
+      `${BOARD_CHECKOUT_STEP} > div:first-child`,
+      `${PAGE_CHECKOUT_STEP} > div:first-child`,
+    ),
+    own(
+      "sign-in-offer",
+      `${BOARD_CHECKOUT_BODY} > div:first-child`,
+      '[data-slot="checkout-sign-in-offer"]',
+    ),
+    {
+      ...own(
+        "email",
+        `${BOARD_CHECKOUT_BODY} > .cols-2 > div:first-child .nl-field`,
+        '[data-slot="checkout-email"]',
+      ),
+      ...checkoutEmail(phone),
+    },
+    own(
+      "continue",
+      `${BOARD_CHECKOUT_BODY} > div:last-child`,
+      '[data-slot="checkout-contact"] > div:last-child',
+    ),
+    {
+      name: "address",
+      board: BOARD_CHECKOUT_STEP,
+      page: PAGE_CHECKOUT_STEP,
+      owner: P6_5,
+      status: "expected-fail",
+      issue: 67,
+    },
+    own(
+      "delivery",
+      "main ol > li:nth-child(2)",
+      '[data-slot="checkout-step"][data-step="delivery"]',
+    ),
+    own("payment", "main ol > li:nth-child(3)", '[data-slot="checkout-step"][data-step="payment"]'),
+    ...(phone
+      ? []
+      : [
+          own("summary-heading", "main aside > h2", '[data-slot="checkout-summary"] > h2'),
+          {
+            ...own(
+              "summary-lines",
+              "main aside > ul",
+              '[data-slot="checkout-summary"] [data-slot="checkout-lines"]',
+            ),
+            ...CHECKOUT_LINES,
+          },
+          own(
+            "summary-totals",
+            "main aside > dl",
+            '[data-slot="checkout-summary"] [data-slot="checkout-totals"]',
+          ),
+        ]),
+  ];
+}
+
+/** "Checkout · desktop · 1 contact and address": a guest on the board cart. */
+const CHECKOUT_DESKTOP: Partial<Board> = {
+  status: "active",
+  route: "/checkout",
+  origin: "fixtures",
+  cart: "e2e-board-cart",
+  regions: checkoutRegions(false),
+};
+
+/** "Checkout · mobile · 1 contact and address": the same, the summary a closed bar. */
+const CHECKOUT_MOBILE: Partial<Board> = {
+  status: "active",
+  route: "/checkout",
+  origin: "fixtures",
+  cart: "e2e-board-cart",
+  regions: checkoutRegions(true),
+};
+
 // ---- A line's options edited in place (#547, D-197) ---------------------------------------------
 
 // The editor opens inside the board cart's first line, the Linen Wrap Dress in Olive, size S: in the
@@ -3913,6 +4058,8 @@ export const BOARDS: Board[] = [
     1250,
     "light",
     true,
+
+    CHECKOUT_DESKTOP,
   ),
   board(
     "Checkout-delivery.dc.html",
@@ -3953,6 +4100,8 @@ export const BOARDS: Board[] = [
     1650,
     "light",
     true,
+
+    CHECKOUT_MOBILE,
   ),
   board(
     "Checkout-delivery-mobile.dc.html",

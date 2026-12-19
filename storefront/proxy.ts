@@ -162,7 +162,10 @@ function codeOwned(request: NextRequest, store: StoreContext, path: string) {
   if (
     first === "checkout" &&
     !path.startsWith("/checkout/confirmation/") &&
-    !hasCartCookie(request)
+    !hasCartCookie(request) &&
+    // A step's action whose cookie is gone goes on: it answers that the cart is gone, and the page
+    // reloads, where a redirect would reach the form as an unknown failure.
+    !isServerAction(request)
   ) {
     return NextResponse.redirect(new URL("/cart", request.url), 302);
   }

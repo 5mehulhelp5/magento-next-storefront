@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 // runs it, whichever file gained a hole.
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const SOURCES = ["app/[store]/(shop)", "components", "blocks"];
+const SOURCES = ["app/[store]/(shop)", "app/[store]/(checkout)", "components", "blocks"];
 const PAIR_PAGE = "tests/e2e/pages/placeholders.test/page.tsx";
 /** `Hole` itself, whose `Suspense` passes its caller's fallback on. */
 const HOLE = "components/shell/hole.tsx";
@@ -28,7 +28,7 @@ const VIEW_VARIABLES = new Set(["frame", "range", "shell"]);
 /**
  * Placeholders drawn in their content's own layout where the content's count is not known (D-123):
  * a page of cards (with the chips' row kept free on a filtered refine view, #577), a frame, unknown
- * facets, a rail. Their items may number otherwise than the
+ * facets, a rail, the checkout's steps before the quote. Their items may number otherwise than the
  * content's, so the reveal check (`tests/e2e/reveal.spec.ts`) checks them: nothing above or beside
  * them moves. `FilterPanel` without `money` is the panel itself, its price labels placeholders.
  */
@@ -40,6 +40,7 @@ const SHAPED = new Set([
   "FilterPanel",
   "SearchFramePlaceholder",
   "ProductRailsPlaceholder",
+  "CheckoutFallback",
 ]);
 
 type Fallback = { file: string; line: number; name: string };
