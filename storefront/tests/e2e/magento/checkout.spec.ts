@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { register, uniqueEmail } from "../support/account";
 import { BOARD_ADDRESS, contactForm, fillGuestStep } from "../support/checkout";
 import { hydrated } from "../support/hydration";
 import { fixtures } from "../support/magento";
@@ -78,4 +79,73 @@ test("with Magento's own directory data, a US address with no state is refused b
     contactForm(page).getByText(en.address.stateRequired.replace("{country}", "United States")),
   ).toBeVisible();
   await expect(sent).rejects.toThrow();
+});
+
+/** Adds a US address to the signed-in visitor's address book; answers its `uid` (base64 of its ID). */
+async function addAddress(page: Page, street: string): Promise<string> {
+  await page.goto("/account/addresses/new");
+  const form = page.locator('form[data-slot="address-form"]:visible:not([inert])');
+  await form.getByLabel(en.address.country, { exact: true }).selectOption("US");
+  await form.getByLabel(en.address.firstName, { exact: true }).fill("Anna");
+  await form.getByLabel(en.address.lastName, { exact: true }).fill("Berg");
+  await form.getByLabel(en.address.street, { exact: true }).fill(street);
+  await form.getByLabel(en.address.city, { exact: true }).fill("Portland");
+  await form.getByLabel(en.address.state, { exact: true }).selectOption({ label: "Oregon" });
+  await form.getByLabel(en.address.zip, { exact: true }).fill("97204");
+  await form.getByLabel(en.address.telephone, { exact: true }).fill("503 555 0100");
+  await form.getByLabel(en.account.defaultShippingCheck).check({ force: true });
+  await form.getByRole("button", { name: en.account.saveAddress }).click();
+  await expect(page).toHaveURL(/\/account\/addresses$/);
+  const card = page
+    .locator('[data-slot="addresses"]:visible [data-slot="address-card"]')
+    .filter({ hasText: street });
+  const href = await card.getByRole("link", { name: /^Edit / }).getAttribute("href");
+  const id = /\/account\/addresses\/(\d+)$/.exec(href ?? "")?.[1];
+  expect(id, "the address's ID").toBeTruthy();
+  return Buffer.from(id!).toString("base64");
+}
+
+test("a signed-in customer's quote opens on the saved addresses, and another customer's is refused", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  // Another customer's address, whose uid the visitor's request names below.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await register(otherPage, uniqueEmail("checkout-other"));
+  const foreign = await addAddress(otherPage, `${Date.now()} Other Street`);
+  await other.close();
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await register(page, uniqueEmail("checkout-saved"));
+  const own = await addAddress(page, `${Date.now()} Harbour Street`);
+  await checkoutWithAProduct(page);
+  // Magento puts no default address on the customer's quote: the step opens on the choice, not done.
+  const saved = contactForm(page).locator('[data-slot="checkout-saved-addresses"]');
+  await expect(saved.getByRole("radio")).toHaveCount(1);
+  await expect(saved.getByRole("radio")).toBeChecked();
+  await expect(page.locator('[data-slot="checkout-contact-done"]')).toHaveCount(0);
+
+  // The request names the other customer's address: the action refuses it, and Magento is not asked.
+  await page.route("**/checkout", async (route) => {
+    const body = route.request().postData();
+    if (route.request().method() !== "POST" || !body?.includes(own)) return route.fallback();
+    await route.continue({ postData: body.replaceAll(own, foreign) });
+  });
+  const continueButton = page.getByRole("button", { name: en.checkout.continue });
+  await hydrated(continueButton);
+  await continueButton.click();
+  await expect(page.locator('[data-slot="checkout-contact-error"]')).toHaveText(
+    en.checkout.unavailable,
+  );
+  await page.unroute("**/checkout");
+  await page.reload();
+  await expect(page.locator('[data-slot="checkout-contact-done"]')).toHaveCount(0);
+
+  // The visitor's own address goes onto the quote.
+  await hydrated(continueButton);
+  await continueButton.click();
+  await expect(page.locator('[data-slot="checkout-contact-done"]')).toContainText("Harbour Street");
+  await context.close();
 });
