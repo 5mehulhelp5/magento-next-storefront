@@ -44,7 +44,7 @@ export default async function EditAddressPage({ params }: EditPageProps) {
   const store = await storeFromRootParams();
   const t = translator(await storeLocale(store));
   return (
-    <AccountPageFrame section="addresses" crumb={t("accountPages.editAddressTitle")} t={t}>
+    <AccountPageFrame section="addresses" crumb={t("accountPages.addresses")} t={t}>
       <AddressFormHeading title={t("accountPages.editAddressTitle")} />
       <Hole fallback={<AddressFormPlaceholder />}>
         <Edit store={store} params={params} t={t} />

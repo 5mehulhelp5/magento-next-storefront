@@ -637,6 +637,24 @@ function phoneFields(count: number): Pick<Region, "mask" | "waived"> {
   };
 }
 
+/**
+ * A field refused by the form's rules: the design system's invalid edge (`nl-input[aria-invalid]`,
+ * 2 px destructive, its padding 1 px less), which the canvas does not apply to a nested input.
+ */
+function refusedEdge(elements: string[]): Waiver[] {
+  return elements.flatMap((element) =>
+    ["Top", "Right", "Bottom", "Left"]
+      .flatMap((side) => [`border${side}Width`, `border${side}Color`, `padding${side}`])
+      .map((property) => ({
+        element,
+        property,
+        reason:
+          "a refused field: the design system's invalid state (`nl-input[aria-invalid]`), which the canvas does not apply to a nested input",
+        decision: "spec 11 §1 item 6: states a board does not draw come from the design system",
+      })),
+  );
+}
+
 /** The board's fields have no accessible name (its labels are not tied to them); the shop's do. */
 function namedFields(names: string[]): Pair[] {
   return names.map((name, index) => ({
@@ -1319,7 +1337,7 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
             "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
         },
       ],
-      ...phoneFields(8),
+      waived: [...(phoneFields(8).waived ?? []), ...refusedEdge(["slot #8"])],
       mask: {
         board: ["input:not([type])", 'input[type="tel"]', "select"],
         page: ['[data-slot="input"]', '[data-slot="native-select"]'],
@@ -3414,7 +3432,7 @@ function checkoutAddress(phone: boolean): Pick<Region, "mask" | "waived" | "pair
         "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
     },
   ];
-  const waived = phone ? (phoneFields(10).waived ?? []) : [];
+  const waived = [...(phone ? (phoneFields(10).waived ?? []) : []), ...refusedEdge(["slot #9"])];
   return {
     pairs: named,
     mask: {
@@ -3494,7 +3512,9 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
           reason: "it opens the form in the step: a button drawn as the board's outline button",
         },
       ],
-      extra: [{ page: "radiogroup", reason: "the saved addresses are one group of choices" }],
+      extra: [
+        { page: 'radiogroup "Ship to"', reason: "the saved addresses are one group of choices" },
+      ],
     },
     {
       name: "billing",
@@ -3540,7 +3560,7 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
         ...(phoneFields(3).waived ?? []),
       ],
       mask: {
-        board: ["input", "select"],
+        board: ['input:not([type="checkbox"])', "select"],
         page: ['[data-slot="input"]', '[data-slot="native-select"]'],
         reason: `the first name stands for the board's full name; ${STATES_PHONE_FIELDS}`,
       },
@@ -3566,6 +3586,7 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
         },
       ],
       ...phoneFields(2),
+      waived: [...(phoneFields(2).waived ?? []), ...refusedEdge(["slot #2"])],
     },
   ],
 };

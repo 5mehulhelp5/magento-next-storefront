@@ -1,3 +1,7 @@
+import type { ReactNode } from "react";
+
+import { cn } from "cn";
+
 import { AddressStepForm } from "@/components/checkout/address-step";
 import { SignInOffer } from "@/components/checkout/sign-in-offer";
 import type { AddressStepQuote } from "@/components/checkout/address-step";
@@ -97,15 +101,17 @@ const BILLED_ELSEWHERE: AddressStepQuote = {
 function Panel({
   slot,
   note,
+  className,
   children,
 }: {
   slot: string;
   note: string;
-  children: React.ReactNode;
+  className?: string;
+  children: ReactNode;
 }) {
   return (
-    <section data-slot={slot} className="flex flex-col gap-3 border bg-card p-4">
-      <p className="figure m-0 text-xs text-muted-foreground">{note}</p>
+    <section data-slot={slot} className={cn("flex flex-col gap-3 border bg-card p-4", className)}>
+      <p className="figure m-0 text-xs leading-5 text-muted-foreground">{note}</p>
       {children}
     </section>
   );
@@ -114,14 +120,21 @@ function Panel({
 export default function CheckoutStatesFixture() {
   return (
     <main data-template="checkout-states" className="flex w-full flex-col gap-4 p-4">
-      <h1 className="heading m-0 text-xl leading-7">Step 1 states: address, billing, sign-in</h1>
+      <h1 className="heading m-0 text-[20px] leading-7">
+        Step 1 states: address, billing, sign-in
+      </h1>
       <Panel slot="states-saved" note="signed in · saved addresses">
         <AddressStepForm quote={NOTHING} signedIn addresses={SAVED} config={CONFIG} />
       </Panel>
       <Panel slot="states-billing" note="billing differs from shipping">
         <AddressStepForm quote={BILLED_ELSEWHERE} signedIn={false} addresses={[]} config={CONFIG} />
       </Panel>
-      <Panel slot="states-sign-in" note="sign in from checkout">
+      {/* The sign-in card is the panel itself: its own edge and padding are the panel's. */}
+      <Panel
+        slot="states-sign-in"
+        note="sign in from checkout"
+        className="[&>[data-slot=checkout-sign-in]]:border-0 [&>[data-slot=checkout-sign-in]]:bg-transparent [&>[data-slot=checkout-sign-in]]:p-0"
+      >
         <SignInOffer botCheck={false}>
           <AddressStepForm quote={NOTHING} signedIn={false} addresses={[]} config={CONFIG} />
         </SignInOffer>

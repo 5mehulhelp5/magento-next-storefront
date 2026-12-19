@@ -19,7 +19,7 @@ export default async function NewAddressPage() {
   const store = await storeFromRootParams();
   const t = translator(await storeLocale(store));
   return (
-    <AccountPageFrame section="addresses" crumb={t("accountPages.newAddressTitle")} t={t}>
+    <AccountPageFrame section="addresses" crumb={t("accountPages.addresses")} t={t}>
       <AddressFormHeading title={t("accountPages.newAddressTitle")} />
       <Hole fallback={<AddressFormPlaceholder streetLines={2} />}>
         <AddressEdit store={store} id={null} t={t} />
