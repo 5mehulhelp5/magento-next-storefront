@@ -5,6 +5,7 @@ import {
   MagentoUnauthenticated,
   MagentoUnavailable,
 } from "@/lib/magento/magento";
+import { cartKey } from "@/lib/cart/cart-key";
 import { storeFromCode } from "@/lib/store/request";
 
 const readCartCookie = vi.hoisted(() => vi.fn());
@@ -35,6 +36,8 @@ function cartOf(quantity: number, lines: number) {
 }
 
 beforeEach(() => {
+  // The cart key (#562) is keyed with the session seal's secret.
+  vi.stubEnv("SESSION_SEAL_SECRET", "test-secret-for-the-cart-key-0123456789");
   readCartCookie.mockReset();
   readSession.mockReset().mockResolvedValue(null);
   fetchCart.mockReset();
@@ -56,6 +59,7 @@ describe("cartSummary", () => {
       lineCount: 2,
       cart: true,
       contents: cartOf(4, 2),
+      cartKey: cartKey("masked"),
     });
     expect(fetchCart).toHaveBeenCalledWith({ store }, "masked");
   });
@@ -68,6 +72,7 @@ describe("cartSummary", () => {
       lineCount: 0,
       cart: true,
       contents: cartOf(0, 0),
+      cartKey: cartKey("masked"),
     });
   });
 
@@ -80,6 +85,7 @@ describe("cartSummary", () => {
       lineCount: 1,
       cart: true,
       contents: cartOf(1, 1),
+      cartKey: cartKey("masked"),
     });
     expect(fetchCart).toHaveBeenCalledWith({ store, token: "t" }, "masked");
   });

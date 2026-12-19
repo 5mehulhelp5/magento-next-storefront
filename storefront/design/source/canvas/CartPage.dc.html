@@ -42,9 +42,11 @@
 <sc-if value="{{filled}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start;">
 <div style="flex: 1 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 0;">
+<sc-if value="{{attention}}" hint-placeholder-val="{{ true }}">
 <div role="alert" style="display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--warning) 10%, var(--background)); color: var(--warning); font-size: 13px; line-height: 18px;">
 <x-import component-from-global-scope="NorthLoom.Icon" name="triangle-alert"></x-import><span>Some items changed since you added them. Check the marked line before checkout.</span>
 </div>
+</sc-if>
 <ul class="wf-list" style="border-top: 1px solid var(--border);">
 <sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
 <li style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--border);">
@@ -132,8 +134,10 @@
 <dt style="font-weight: 600; padding-top: 8px; border-top: 1px solid var(--border);">Total</dt><dd class="figure" style="margin: 0 0 0 -16px; padding-left: 16px; padding-top: 8px; border-top: 1px solid var(--border); text-align: right; font-size: 20px; line-height: 24px; font-weight: 500;">{{total}}</dd>
 </dl>
 <div style="display: flex; gap: 8px; align-items: center; color: var(--success); font-size: 13px; line-height: 18px;"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-check"></x-import><span>Your order ships free.</span></div>
-<x-import component-from-global-scope="NorthLoom.Button" size="lg" disabled="{{yes}}">Checkout</x-import>
+<x-import component-from-global-scope="NorthLoom.Button" size="lg" disabled="{{attention}}">Checkout</x-import>
+<sc-if value="{{attention}}" hint-placeholder-val="{{ true }}">
 <p class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px;">Checkout is available once the marked line is fixed.</p>
+</sc-if>
 <span class="wf-tag">"Ships free" is Magento's free-shipping rule, shown only when the cart reports it; the storefront never compares totals itself (open question)</span>
 </aside>
 </div>
@@ -142,12 +146,14 @@
 <dc-import name="Footer" notes="{{notes}}" hint-size="100%,400px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["filled","coupon-error","empty"],"default":"filled"},"edit":{"editor":"enum","options":["none","open","saving","unavailable","error"],"default":"none"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"state":{"editor":"enum","options":["filled","coupon-error","empty","ready","item-removed"],"default":"filled"},"edit":{"editor":"enum","options":["none","open","saving","unavailable","error"],"default":"none"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1400}}'>
 class Component extends DCLogic {
   renderVals() {
     const notes = this.props.notes ?? true;
     const st = this.props.state ?? 'filled';
     const err = st === 'coupon-error';
+    const ready = st === 'ready' || st === 'item-removed';
+    const removed = st === 'item-removed';
     const edit = this.props.edit ?? 'none';
     const editing = edit !== 'none';
     const saving = edit === 'saving';
@@ -173,16 +179,16 @@ class Component extends DCLogic {
       note: edit === 'error' ? "Magento's message, word for word; the line keeps Olive · S until a save succeeds" : (saving ? 'One Server Action: Magento adds Sand · S, then removes Olive · S; totals read Updating… meanwhile' : (edit === 'unavailable' ? "Stock per variant from Magento's product data, as on the product page" : 'Opens under the line; one line edits at a time; Escape or Cancel closes it; Save waits for a different choice'))
     };
     return {
-      ed, subtotal: saving ? 'Updating…' : '$244.00', discount: saving ? 'Updating…' : '−$24.40',
+      ed, subtotal: saving ? 'Updating…' : (removed ? '$208.00' : '$244.00'), discount: saving ? 'Updating…' : (removed ? '−$20.80' : '−$24.40'), attention: !ready,
       theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes', yes: true, s14: 14, s24: 24,
-      empty: st === 'empty', filled: st !== 'empty', count: st === 'empty' ? 0 : 4,
+      empty: st === 'empty', filled: st !== 'empty', count: st === 'empty' ? 0 : (removed ? 2 : 4),
       couponError: err, couponApplied: !err, couponInvalid: err ? 'true' : undefined, couponValue: err ? '[EXPIRED CODE]' : '',
-      total: saving ? 'Updating…' : (err ? '$244.00' : '$219.60'),
+      total: saving ? 'Updating…' : (err ? '$244.00' : (removed ? '$187.20' : '$219.60')),
       lines: [
         { name: 'Linen Wrap Dress', options: 'Colour: Olive · Size: S', unit: '$129.00', qty: 1, total: saving ? 'Updating…' : '$129.00', edit: true, editing, expanded: editing ? 'true' : 'false', warn: '' },
         { name: 'Wool Mini Skirt', options: 'Colour: Charcoal · Size: M', unit: '$79.00', qty: 1, total: '$79.00', edit: true, editing: false, expanded: 'false', warn: '' },
-        { name: 'Merino Hiking Socks', options: 'One size', unit: '$18.00', qty: 2, total: '$36.00', edit: false, editing: false, expanded: 'false', warn: 'Only 1 left. Lower the quantity to 1 to check out.' }
-      ],
+        { name: 'Merino Hiking Socks', options: 'One size', unit: '$18.00', qty: 2, total: '$36.00', edit: false, editing: false, expanded: 'false', warn: ready ? '' : 'Only 1 left. Lower the quantity to 1 to check out.' }
+      ].slice(0, removed ? 2 : 3),
       tops: ['Women', 'Men', 'Accessories', 'New In'],
       rail: [
         { name: 'Linen Chore Jacket', attrs: ['Linen', 'Relaxed fit'], price: { prefix: 'From', price: '$111.20' } },

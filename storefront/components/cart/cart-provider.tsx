@@ -121,6 +121,8 @@ export function CartProvider({
       if (!live) return;
       if (typeof load === "function") cell.set(summary);
       store.know(knownCart(summary), seen);
+      // The memory of the cart's lines (#562), unless an action answered meanwhile.
+      store.noteSummary(summary, seen);
     });
     return () => {
       live = false;

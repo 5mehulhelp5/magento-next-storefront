@@ -133,3 +133,65 @@ test("a downloadable line whose links all come with it has no Edit", async ({ pa
     drawer(page).getByRole("button", { name: editLabel("E2E Downloadable") }),
   ).toHaveCount(0);
 });
+
+test("an option edit and a removal on the cart page raise no toast on the next load (#562)", async ({
+  page,
+}) => {
+  const toasts = page.locator('[data-slot="toast-region"] [data-slot="toast"]');
+  await page.goto("/e2e-config");
+  await hydrated(page.getByRole("button", { name: /Black/ }).first());
+  await page.getByRole("button", { name: /Black/ }).first().click();
+  await page
+    .getByRole("button", { name: /(^|\s)S(,|$)/ })
+    .first()
+    .click();
+  await add(page);
+  await page.goto("/e2e-bundle");
+  const form = page.locator('[data-slot="product-options"]:visible');
+  await hydrated(form.getByLabel("E2E Part B", { exact: true }));
+  await form.getByText("E2E Part B", { exact: true }).click();
+  await add(page);
+
+  await page.goto("/cart");
+  const list = page.locator('[data-slot="cart-lines"]');
+  await expect(lines(list), "the cart page shows both lines").toHaveCount(2);
+  await expect(toasts, "no toast on the cart page's first load").toHaveText([]);
+  // The configurable line takes size M: Magento adds a new line and removes the old one.
+  const panel = await openEditor(list, "E2E Configurable");
+  await panel.getByRole("button", { name: /(^|\s)M(,|$)/ }).click();
+  await save(list);
+  await expect(lines(list), "two lines after the edit").toHaveCount(2);
+  await expect(toasts, "no toast after the edit").toHaveText([]);
+  await page.reload();
+  await expect(lines(list), "two lines after the edit and a reload").toHaveCount(2);
+  await page.waitForTimeout(1500);
+  await expect(toasts, "no toast after the edit and a reload").toHaveText([]);
+
+  // The bundle line removed here.
+  const remove = page.getByRole("button", {
+    name: en.cart.removeLine.replace("{name}", "E2E Bundle"),
+  });
+  await hydrated(remove);
+  await remove.click();
+  await expect(lines(list), "one line after the removal").toHaveCount(1);
+  // The line leaves the view while its removal is on its way: wait for Magento's answer (the
+  // memory's mark of the removal goes once the answer confirms it), or the reload cancels it.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (JSON.parse(localStorage.getItem("sf_cart_known") ?? "null") as {
+              removed: string[];
+              lines: string[];
+            } | null) ?? null,
+        ),
+      { message: "the removal's answer has arrived" },
+    )
+    .toMatchObject({ removed: [], lines: [expect.any(String)] });
+  await expect(toasts, "no toast after the removal").toHaveText([]);
+  await page.reload();
+  await expect(lines(list), "one line after the removal and a reload").toHaveCount(1);
+  await page.waitForTimeout(1500);
+  await expect(toasts, "no toast after the removal and a reload").toHaveText([]);
+});

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NO_CHOICE } from "@/lib/cart/types";
 import type { Cart, CartActionResult, CartLine } from "@/lib/cart/types";
@@ -574,5 +574,111 @@ describe("setEditing (#547)", () => {
     store.setEditing({ line: "c", compact: false });
     store.setOpen(false);
     expect(store.get().editing).toEqual({ line: "c", compact: false });
+  });
+});
+
+describe("the memory of the cart's lines (#562): the store's wiring", () => {
+  const CART = "0123456789abcdef";
+  const KEY = "sf_cart_known";
+  let stored: Map<string, string>;
+  const memory = () => JSON.parse(stored.get(KEY) ?? "null") as Record<string, unknown> | null;
+  const keyed = (value: Cart, at = 5000): CartActionResult => ({
+    ok: true,
+    cart: value,
+    errors: [],
+    cartKey: CART,
+    at,
+  });
+  const lost: CartActionResult = { ok: false, reason: "unavailable", cart: null, errors: [] };
+
+  beforeEach(() => {
+    stored = new Map();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => void stored.set(key, value),
+        removeItem: (key: string) => void stored.delete(key),
+      },
+    });
+    stored.set(
+      KEY,
+      JSON.stringify({ cart: CART, lines: ["a", "b", "c"], removed: [], read: "1000.x" }),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("marks a removal before its request is sent, and keeps it when the answer is lost (A)", async () => {
+    const store = createCartStore({ unavailable: "Unavailable" });
+    const answer = deferred<CartActionResult>();
+    actions.removeLine.mockReturnValue(answer.promise);
+    const done = store.remove("c");
+    expect(memory()?.removed).toEqual(["c"]);
+    answer.resolve(lost);
+    await done;
+    expect(memory()?.removed).toEqual(["c"]);
+    expect(memory()?.lines).toEqual(["a", "b", "c"]);
+  });
+
+  it("marks a change of options before its request is sent (A)", async () => {
+    const store = createCartStore({ unavailable: "Unavailable" });
+    const answer = deferred<CartActionResult>();
+    const done = store.change(
+      "b",
+      () => answer.promise,
+      () => null,
+    );
+    expect(memory()?.removed).toEqual(["b"]);
+    answer.resolve(keyed(cart(line("a", 1), line("c", 1), line("n", 1))));
+    await done;
+    expect(memory()).toMatchObject({ lines: ["a", "c", "n"], removed: [], read: "5000.answer" });
+  });
+
+  it("counts a line an answer drops while the cart page watches, and forgets it (C)", async () => {
+    const store = createCartStore({ unavailable: "Unavailable" });
+    const stop = store.watchGone();
+    actions.updateLine.mockResolvedValue(keyed(cart(line("a", 2), line("b", 1))));
+    store.setQuantity("a", 2);
+    await flush();
+    expect(store.get().linesGone).toBe(1);
+    expect(memory()?.lines).toEqual(["a", "b"]);
+    stop();
+  });
+
+  it("keeps such a line for the cart page when no cart page watches", async () => {
+    const store = createCartStore({ unavailable: "Unavailable" });
+    actions.updateLine.mockResolvedValue(keyed(cart(line("a", 2), line("b", 1))));
+    store.setQuantity("a", 2);
+    await flush();
+    expect(store.get().linesGone).toBe(0);
+    expect(memory()?.lines).toEqual(["a", "b", "c"]);
+  });
+
+  it("does not count the line this browser removed", async () => {
+    const store = createCartStore({ unavailable: "Unavailable" });
+    const stop = store.watchGone();
+    actions.removeLine.mockResolvedValue(keyed(cart(line("a", 1), line("b", 1))));
+    await store.remove("c");
+    expect(store.get().linesGone).toBe(0);
+    expect(memory()).toMatchObject({ lines: ["a", "b"], removed: [] });
+    stop();
+  });
+
+  it("writes the summary only when no action answered while it was on its way", async () => {
+    const store = createCartStore({ unavailable: "Unavailable" });
+    const seen = store.get().answers;
+    actions.updateLine.mockResolvedValue(keyed(cart(line("a", 2), line("b", 1), line("c", 1))));
+    store.setQuantity("a", 2);
+    await flush();
+    const other = "fedcba9876543210";
+    store.noteSummary(
+      { itemCount: 1, lineCount: 1, cart: true, cartKey: other, contents: cart(line("z", 1)) },
+      seen,
+    );
+    expect(memory()?.cart).toBe(CART);
+    store.noteSummary(
+      { itemCount: 1, lineCount: 1, cart: true, cartKey: other, contents: cart(line("z", 1)) },
+      store.get().answers,
+    );
+    expect(memory()).toMatchObject({ cart: other, lines: ["z"] });
   });
 });

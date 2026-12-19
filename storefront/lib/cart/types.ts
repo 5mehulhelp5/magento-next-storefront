@@ -31,6 +31,11 @@ export type CartSummary = {
    * so the drawer opens on Add to cart with the cart's lines. Only when the cookie names a cart.
    */
   readonly contents?: Cart;
+  /**
+   * Which cart the cookie names, when Magento has it (`cartKey`, a hash, never the ID): the
+   * browser's memory of the cart's lines starts again when it changes (#562).
+   */
+  readonly cartKey?: string;
 };
 
 export const EMPTY_CART_SUMMARY: CartSummary = { itemCount: 0, lineCount: 0 };
@@ -118,10 +123,23 @@ export const EMPTY_CART: Cart = {
 };
 
 /**
+ * The cart page's read (`read.ts`): the cart, which cart it is (`cartKey`, null when the cookie
+ * names no usable cart) and an id for each read that orders it (`read`), so the browser compares
+ * each read once and never an older one (#562).
+ */
+export type CartPageRead = {
+  readonly cart: Cart;
+  readonly cartKey: string | null;
+  readonly read: string;
+};
+
+/**
  * What a cart action answers (spec 05, section 4.2): the full cart and Magento's messages, or why
  * nothing was done. `cart` is the cart as it is after the action; null when it could not be read.
+ * `cartKey` names the cart it answered from and `at` is the server's time of the answer (#562),
+ * when there was a cart.
  */
-export type CartActionResult =
+export type CartActionResult = { readonly cartKey?: string; readonly at?: number } & (
   | { readonly ok: true; readonly cart: Cart; readonly errors: readonly string[] }
   | {
       readonly ok: false;
@@ -146,7 +164,8 @@ export type CartActionResult =
         | "stale";
       readonly cart: Cart | null;
       readonly errors: readonly string[];
-    };
+    }
+);
 
 /** What the buy box knows about the product it adds, for the line shown before Magento answers. */
 export type AddedProduct = {

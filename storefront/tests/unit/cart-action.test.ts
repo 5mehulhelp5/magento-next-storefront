@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cartKey } from "@/lib/cart/cart-key";
+
 import { readCartCookie, readSession, writeCartCookie, writeSession } from "@/lib/session/cookies";
 
 // The cart's Server Actions against a stubbed Magento (fetch) and an in-memory cookie jar: the
@@ -440,6 +442,9 @@ describe("the second try of an add (#336's review)", () => {
       reason: "refused",
       cart: { quantity: 0, lines: [], coupons: [], subtotal: null, discounts: [], total: null },
       errors: ["The product that was requested doesn't exist."],
+      // The new cart's (#562): the browser's memory of the cart's lines starts again for it.
+      cartKey: cartKey("new-cart"),
+      at: expect.any(Number),
     });
     await expect(readCartCookie()).resolves.toMatchObject({ cartId: "new-cart", store: "default" });
   });

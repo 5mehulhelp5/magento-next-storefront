@@ -8,6 +8,7 @@ import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
+import { cartKey } from "./cart-key";
 import { isCartGone } from "./errors";
 import { fetchCart } from "./operations";
 import { EMPTY_CART_SUMMARY } from "./types";
@@ -45,6 +46,7 @@ export const cartSummary = cache(async (store: StoreContext): Promise<CartSummar
             lineCount: cart.lines.length,
             cart: true,
             contents: cart,
+            cartKey: cartKey(cookie.cartId),
           };
     } catch (error) {
       unstable_rethrow(error);

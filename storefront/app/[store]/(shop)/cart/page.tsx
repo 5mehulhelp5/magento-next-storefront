@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { ReorderNotice } from "@/components/cart/reorder-notice";
-
 import { CartPageFallback, CartPageView } from "@/components/cart/cart-page-view";
 import { EmptyCart } from "@/components/cart/empty-cart";
+import { ReorderToast } from "@/components/cart/cart-toasts";
 import { Hole } from "@/components/shell/hole";
 import { readCart } from "@/lib/cart/read";
 import { readCartLinesHint } from "@/lib/session/cookies";
@@ -31,8 +30,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function CartContents({ store }: { store: StoreContext }) {
-  const cart = await readCart(store);
-  return <CartPageView cart={cart} empty={<EmptyCart store={store} />} />;
+  const { cart, cartKey, read } = await readCart(store);
+  return (
+    <CartPageView cart={cart} cartKey={cartKey} read={read} empty={<EmptyCart store={store} />} />
+  );
 }
 
 /**
@@ -49,6 +50,14 @@ async function HintedCart({ store }: { store: StoreContext }) {
   );
 }
 
+async function Reordered({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return <ReorderToast partial={(await searchParams).reorder === "partial"} />;
+}
+
 export default async function CartPage({ searchParams }: PageProps<"/[store]/cart">) {
   const store = await storeFromRootParams();
   const t = translator(await storeLocale(store));
@@ -60,9 +69,10 @@ export default async function CartPage({ searchParams }: PageProps<"/[store]/car
       <h1 className="heading text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]">
         {t("cart.pageTitle")}
       </h1>
-      {/* After a reorder that left items out (P5-4): read from the address, so in a hole. */}
+      {/* After a reorder that left items out (P5-4, #579): a toast, so nothing in the cart moves. Read
+          from the address, so in a hole that draws nothing. */}
       <Suspense fallback={null}>
-        <ReorderNotice searchParams={searchParams} t={t} />
+        <Reordered searchParams={searchParams} />
       </Suspense>
       <Hole fallback={<CartPageFallback />}>
         <HintedCart store={store} />
