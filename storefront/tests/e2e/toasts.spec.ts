@@ -17,39 +17,87 @@ async function open(page: Page) {
   await expect(page.getByRole("heading", { name: "Toasts" })).toBeVisible();
 }
 
-/**
- * Presses a bench button. The first toast loads the region, which is in the page empty for 250 ms
- * before the toast goes in (`toaster.tsx`): the test's clock is run past that.
- */
+const ANNOUNCER = '[data-slot="toast-announcer"]';
+
+/** Presses a bench button; the first toast loads the region (`toaster.tsx`). */
 async function press(page: Page, name: string) {
   const first = (await page.locator(PAGE_REGION).count()) === 0;
   await page.locator(`[data-test="${name}"]`).click();
-  if (!first) return;
-  await expect(page.locator(PAGE_REGION)).toHaveCount(1);
-  await page.clock.runFor(300);
+  if (first) await expect(page.locator(PAGE_REGION)).toHaveCount(1);
 }
 
 const shown = (page: Page) => page.locator(`${PAGE_REGION} ${TOAST}:not([data-limited])`);
 
-test("the page's region loads with the first toast, a live region in the page empty before it", async ({
+test("the live region is in the page from its load; the visible region loads with the first toast", async ({
   page,
 }) => {
   await open(page);
-  // Not in the first load, nor on a press: Base UI's toast loads with the first toast.
+  // In the first load: the shop frame's live region, empty. Base UI's toast is not.
+  const announcer = page.locator(ANNOUNCER);
+  await expect(announcer).toHaveAttribute("role", "status");
+  await expect(announcer).toHaveText("");
   await page.mouse.click(1, 1);
   await page.clock.runFor(2000);
   const region = page.locator(PAGE_REGION);
   await expect(region).toHaveCount(0);
-  await page.locator('[data-test="timed"]').click();
-  await expect(region).toHaveCount(1);
-  // Mounted empty first, so its first toast is announced.
-  await expect(region.locator(TOAST)).toHaveCount(0);
-  await page.clock.runFor(300);
+  await press(page, "timed");
   await expect(region).toHaveAttribute("aria-label", "Notifications");
+  // The visible region is not a second live region: the announcer speaks the toast.
+  await expect(region).toHaveAttribute("aria-live", "off");
   await expect(shown(page)).toHaveCount(1);
-  // Announced politely: the title is in a polite live region.
-  const polite = page.locator('[aria-live="polite"]', { hasText: "Saved" });
-  await expect(polite.first()).toBeAttached();
+  await expect(announcer).toHaveText("Saved");
+});
+
+test("a toast raised again with the same words is announced again and restarts", async ({
+  page,
+}) => {
+  await open(page);
+  await press(page, "board-wishlist");
+  await expect(shown(page)).toHaveCount(1);
+  const line = page.locator(`${ANNOUNCER} p`);
+  await line.evaluate((element) => element.setAttribute("data-first", ""));
+  await shown(page)
+    .first()
+    .evaluate((element) => element.setAttribute("data-first", ""));
+  await press(page, "board-wishlist");
+  // A new node in the live region (an addition, so it is announced), with the same words.
+  await expect(page.locator(`${ANNOUNCER} p[data-first]`)).toHaveCount(0);
+  await expect(line).toHaveText(/wishlist/);
+  // The toast is a new one in the old one's place: it comes in anew, so it restarts.
+  await page.clock.runFor(1000);
+  await expect(shown(page)).toHaveCount(1);
+  await expect(page.locator(`${PAGE_REGION} ${TOAST}[data-first]`)).toHaveCount(0);
+});
+
+test("toasts raised before the region has loaded go in in order, the newest nearest the edge", async ({
+  page,
+}) => {
+  await open(page);
+  for (let i = 0; i < 4; i++) await page.locator('[data-test="error"]').click();
+  await expect(shown(page)).toHaveCount(3);
+  await expect(shown(page).filter({ hasText: "Refused 1" })).toHaveCount(0);
+  // The newest is drawn nearest the bottom edge, then the two before it, in order.
+  const tops: number[] = [];
+  for (const name of ["Refused 2", "Refused 3", "Refused 4"]) {
+    tops.push((await shown(page).filter({ hasText: name }).boundingBox())!.y);
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+});
+
+test("when the region's code cannot be loaded, the page stays and the toast is shown and announced plainly", async ({
+  page,
+}) => {
+  await open(page);
+  await page.route("**/_next/static/**", (route) => route.abort());
+  await page.locator('[data-test="error"]').click();
+  await expect(page.getByRole("heading", { name: "Toasts" })).toBeVisible();
+  const fallback = page.locator('[data-slot="toast-fallback"]');
+  await expect(fallback.locator(TOAST)).toHaveText(/Refused/);
+  await expect(page.locator(ANNOUNCER)).toHaveText(/Refused/);
+  await fallback.getByRole("button", { name: "Close" }).click();
+  await expect(fallback.locator(TOAST)).toHaveCount(0);
+  await page.locator('[data-test="only"]').click();
+  await expect(fallback.locator(TOAST)).toHaveText("Sent");
 });
 
 test("a success the page also shows closes after 6 s, not before, and waits while hovered", async ({
@@ -103,6 +151,7 @@ test("the same id replaces its toast instead of stacking a second", async ({ pag
   await open(page);
   await press(page, "same");
   await press(page, "same");
+  await page.clock.runFor(1000);
   await expect(shown(page)).toHaveCount(1);
   await expect(shown(page)).toHaveText(/Added 2/);
 });
@@ -171,6 +220,29 @@ test("a toast raised while a sheet is open is drawn above its overlay, not under
     [box.x + box.width / 2, box.y + box.height / 2],
   );
   expect(top).toBe(true);
+});
+
+test("over an open sheet, a toast's Close closes the toast and F6 reaches it; the sheet stays open", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.locator('[data-test="open"]').click();
+  const sheet = page.locator('[data-test="sheet"]');
+  await expect(sheet).toBeVisible();
+  await press(page, "sheet-error");
+  await shown(page).first().getByRole("button", { name: "Close" }).click();
+  await expect(shown(page)).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await press(page, "sheet-error");
+  await expect(shown(page)).toHaveCount(1);
+  await page.keyboard.press("F6");
+  await expect
+    .poll(() =>
+      page.evaluate(() => !!document.activeElement?.closest('[data-slot="toast-region"]')),
+    )
+    .toBe(true);
+  await expect(sheet).toBeVisible();
 });
 
 test("under reduced motion a toast appears and goes at once", async ({ page }) => {

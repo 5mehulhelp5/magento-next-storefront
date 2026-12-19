@@ -41,7 +41,8 @@ export interface ToastOptions {
   /**
    * Always `low`, errors included: Base UI renders a `high` toast `aria-hidden` and announces only a
    * separate `role="alert"` copy, so its Close button could not be found in a screen reader's
-   * browse mode, and an error stays until closed. Every toast is announced by the region (polite).
+   * browse mode, and an error stays until closed. Every toast is announced politely by the shop
+   * frame's live region (`toaster.tsx`).
    */
   priority: "low";
   actionProps?: { children: string; onClick: () => void };

@@ -239,7 +239,12 @@ function RefusedLine({
             variant="ghost"
             size="sm"
             aria-label={t("cart.dismissLine", { name: product.name })}
-            onClick={onDismiss}
+            onClick={(event) => {
+              // The button goes with its line: focus moves to the drawer, not to the page behind.
+              const drawer = event.currentTarget.closest<HTMLElement>('[data-slot="cart-drawer"]');
+              onDismiss();
+              drawer?.focus();
+            }}
           >
             {t("cart.dismiss")}
           </Button>

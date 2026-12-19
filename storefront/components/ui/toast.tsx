@@ -29,7 +29,7 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
       <ToastPrimitive.Root
         key={item.id}
         toast={item}
-        swipeDirection={["down", "right"]}
+        swipeDirection={["down", "left", "right"]}
         data-slot="toast"
         data-tone={item.type}
         className={cn(
@@ -81,8 +81,8 @@ function ToastList({ closeLabel }: { closeLabel: string }) {
 }
 
 /**
- * The page's region, mounted by the shop frame's `Toasts` once the page has loaded, empty, so it is
- * a live region before its first toast. Above the overlays of sheets and dialogs (`z-50`), so a
+ * The page's region, mounted by the shop frame's `Toasts` with the first toast; the shop frame's
+ * own live region, in the page from its load, announces each toast. Above the overlays of sheets and dialogs (`z-50`), so a
  * toast raised while one is open is never hidden under its scrim. On phones 8 px above the bottom
  * edge with 16 px gutters; from `md` 32 px from the bottom and right edges, 380 px wide. The newest
  * toast is nearest the edge.
@@ -100,9 +100,25 @@ export default function PageToaster({
   onReady: (add: (input: NotifyInput) => void) => void;
 }) {
   const [manager] = React.useState(ToastPrimitive.createToastManager);
+  // The open toast of each id: a toast raised again with its id closes that one and comes in anew,
+  // so it visibly restarts (the Toast README's "the same message replaces itself").
+  const open = React.useRef(new Map<string, string>());
+  const raised = React.useRef(0);
   // After the provider's own effect (a child's effects run first), so nothing added is missed.
   React.useEffect(() => {
-    onReady((input) => manager.add(toastOptions(input)));
+    onReady((input) => {
+      const options = toastOptions(input);
+      if (options.id === undefined) {
+        manager.add(options);
+        return;
+      }
+      const previous = open.current.get(options.id);
+      if (previous !== undefined) manager.close(previous);
+      raised.current += 1;
+      const id = `${options.id}:${raised.current}`;
+      open.current.set(options.id, id);
+      manager.add({ ...options, id });
+    });
   }, [manager, onReady]);
   return (
     <ToastPrimitive.Provider toastManager={manager} limit={TOAST_LIMIT} timeout={0}>
@@ -110,6 +126,8 @@ export default function PageToaster({
         <ToastPrimitive.Viewport
           data-slot="toast-region"
           aria-label={regionLabel}
+          // Announced by the shop frame's own live region (`toaster.tsx`), mounted with the page.
+          aria-live="off"
           className={cn(
             "pointer-events-none fixed right-4 bottom-[calc(8px+env(safe-area-inset-bottom,0px))] left-4 z-[60] flex flex-col-reverse gap-2 outline-none",
             "md:right-8 md:bottom-[calc(32px+env(safe-area-inset-bottom,0px))] md:left-auto md:w-95",

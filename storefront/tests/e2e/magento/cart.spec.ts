@@ -158,9 +158,9 @@ test("an action given a cart ID is refused, and no cart is made (spec 05 check 9
   const button = addButton(page);
   await expect(button).toBeEnabled();
   await button.click();
-  await expect(drawer(page).locator('[data-slot="cart-announcement"]')).toHaveText(
-    en.cart.unavailable,
-  );
+  await expect(
+    drawer(page).locator('[data-slot="cart-line-refused"]').getByRole("alert"),
+  ).toHaveText(en.cart.notAdded.replace("{message}", en.cart.unavailable));
   await expect(lines(page)).toHaveCount(0);
   expect(await cartCookie(page)).toBeUndefined();
   await page.unrouteAll();

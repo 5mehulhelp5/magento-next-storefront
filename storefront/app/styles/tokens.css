@@ -331,12 +331,14 @@
 }
 
 /*
- * The line an add went to (#546, the CartDrawer boards' version A): tinted with `accent`, then the
- * tint fades over 1.2 s after 2 s. Under reduced motion it does not fade: it stays until the next
- * change, as before (`motion-safe:` only).
+ * The line an add went to (#546, the CartDrawer boards' version A, whose note says "tinted (accent)
+ * and fades over 1.2 s (none under reduced motion)"): the tint fades over 1.2 s. Under reduced
+ * motion it shows for the same 1.2 s and goes without a fade (`added-cut`: the delay, since the
+ * reduced-motion rule above cuts every animation's duration to 0.01 ms).
  */
 @theme {
-  --animate-added-fade: added-fade 1.2s var(--ease-standard) 2s forwards;
+  --animate-added-fade: added-fade 1.2s var(--ease-standard) forwards;
+  --animate-added-cut: added-fade 0.01ms linear 1.2s forwards;
 
   @keyframes added-fade {
     to {

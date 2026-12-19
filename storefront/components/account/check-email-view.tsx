@@ -1,13 +1,12 @@
 "use client";
 
 import { InfoIcon } from "lucide-react";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { AccountCard, AccountHeading } from "@/components/account/account-card";
-import { useFailureMessage, useProtectedAction } from "@/components/account/form-parts";
+import { Notice, useFailureMessage, useProtectedAction } from "@/components/account/form-parts";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
-import { useNotify } from "@/components/ui/toaster";
 import { resendConfirmation } from "@/lib/customer/action";
 
 /**
@@ -20,22 +19,18 @@ export function CheckEmailView({ email }: { email: string }) {
   const failureMessage = useFailureMessage();
   const protectedAction = useProtectedAction();
   const [pending, startTransition] = useTransition();
-  const notify = useNotify();
+  const [outcome, setOutcome] = useState<{ ok: boolean; message: string } | null>(null);
   const resend = () => {
     if (pending) return;
     protectedAction.start();
     startTransition(async () => {
       const result = await protectedAction.send(() => resendConfirmation({ email }));
-      // Send again changes nothing on the page: its outcome is a toast (#546) that stays until closed.
-      notify(
-        result.ok
-          ? {
-              tone: "success",
-              title: t("account.sentAgain", { email }),
-              id: "sent-again",
-              confirms: "only",
-            }
-          : { tone: "error", title: failureMessage(result.reason), id: "sent-again" },
+      startTransition(() =>
+        setOutcome(
+          result.ok
+            ? { ok: true, message: t("account.sentAgain", { email }) }
+            : { ok: false, message: failureMessage(result.reason) },
+        ),
       );
     });
   };
@@ -67,6 +62,11 @@ export function CheckEmailView({ email }: { email: string }) {
         </span>
         {t("account.checkEmailHelpAfter")}
       </p>
+      {outcome && (
+        <Notice tone={outcome.ok ? "success" : "error"} compact>
+          {outcome.message}
+        </Notice>
+      )}
     </AccountCard>
   );
 }
