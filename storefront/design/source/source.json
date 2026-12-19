@@ -1,15 +1,15 @@
 {
   "designSystem": {
     "url": "https://claude.ai/artifact/3zwEq3x3M5E1gn4BaJ4LRf",
-    "version": "1797709751-802b"
+    "version": "1797718011-3ef8"
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797709752-9625",
+    "version": "1797718009-5e2e",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-19T19:49:55.367Z",
+  "pulledAt": "2026-12-19T22:08:55.904Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -51,8 +51,8 @@
     "canvas/CartPage-empty-mobile.dc.html": "1b3bde37e7a9c161145f48b96997bfa4a1fd2ec24c0ec79217fc5a9cd85580ca",
     "canvas/CartPage-empty.dc.html": "eb914a6b68c4547ee9971c236ec21892d20abbbb4481b9066b9a81067fc66b8b",
     "canvas/CartPage-filled.dc.html": "a2c411eb20c93651f36f5adb15a1603495b35744158bcb0e9eed0f6fc8e12b25",
-    "canvas/CartPage-removed-mobile.dc.html": "d7d34fc9f91c641aa6332b0f5510d318ba7cba26381b6bf3ec063e8bfcecbdbc",
-    "canvas/CartPage-removed.dc.html": "57247a50e1470eda01bf879de275acc9a971759cc0a1c1a1835f384a3d5bcdce",
+    "canvas/CartPage-removed-mobile.dc.html": "fb7b1cf4abe704de68cc5a6ca2b3d1cd5a93c911d3e24b44cbf9e51c6dfba246",
+    "canvas/CartPage-removed.dc.html": "a995b986625f3a63cc34d0646f943d2676f971f779bdc6548a1e1f05379aba8d",
     "canvas/CartPage-reorder-mobile.dc.html": "77791a9aa23fee0d9aa0364cfa37e2feb5022c1c58c2e5358e00ab80eaf5a7e6",
     "canvas/CartPage-reorder.dc.html": "1e60d78a41a167fa047f7c697c33d3982cda2d6688c533d99f137190b7a5fa22",
     "canvas/CartPage.dc.html": "afbc294247de4cbfa8f7476da0fd59d229d1683fbe097690be33be3db8601060",
@@ -156,7 +156,7 @@
     "design-system/components/StockBadge/README.md": "035de9d252da0591296c79c16ef0751ba9043d2d5a92bf53da0e64b7b149d794",
     "design-system/components/Switch/README.md": "4503a2a38b9cfa29233b49536e807db66169123843d113f7f4ab7f5f06af5f89",
     "design-system/components/Tabs/README.md": "5b148f08cb96cb827152c0801983c6282af8bc44407a8e67fd14ff8a1fe4b1d7",
-    "design-system/components/Toast/README.md": "838a47581d1a1a5521ea57ccfa65fcc1fd656563a82747bf2f3e3eb3e15cb0bb",
+    "design-system/components/Toast/README.md": "5751e650f5d4ac39075a6a47e46fea65348bdcf7db1dde05247e8f23d15afcbc",
     "design-system/components/Tooltip/README.md": "7a60d1b07874fca48a6b392aee83cd861cfa68f4315693efad1060b3b7e0bc03",
     "design-system/components/Wordmark/README.md": "45ea794e66b5a74ba9c5eb968861815ab288e2e52bbb57e803d94983219fe9cb",
     "design-system/components/bundle.css": "bbe8ff303ea1b964fcb9c82ac0be1f7b39a3ea3f29ec36b531461c4471313e57",

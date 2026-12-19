@@ -19,9 +19,9 @@
 <dc-import name="CartPage" theme="{{theme}}" notes="{{no}}" state="item-removed" hint-size="1440px,1400px"></dc-import>
 </div>
 <x-import component-from-global-scope="NorthLoom.ToastRegion" label="Notifications" style="position: absolute;">
-<x-import component-from-global-scope="NorthLoom.Toast" tone="destructive" title="An item in your cart is no longer available and was removed." close-label="Close"></x-import>
+<x-import component-from-global-scope="NorthLoom.Toast" tone="destructive" title="An item in your cart is no longer available." close-label="Close"></x-import>
 </x-import>
-<span class="wf-tag" style="position: absolute; right: 432px; bottom: 32px; max-width: 360px;">A line the browser last knew is gone from Magento's cart (its product was disabled or deleted): an error toast in the page's region; the cart shows Magento's lines as they are, and it stays until closed</span>
+<span class="wf-tag" style="position: absolute; right: 432px; bottom: 32px; max-width: 360px;">A line the browser last knew is missing from Magento's cart: its product was disabled or deleted, and Magento leaves the line out while the product is unavailable (it comes back if the product is enabled again). An error toast in the page's region; the cart shows Magento's lines as they are, and the toast stays until closed</span>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":900}}'>
