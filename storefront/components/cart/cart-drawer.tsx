@@ -227,14 +227,16 @@ function RefusedLine({
             {product.options.map((option) => `${option.label}: ${option.value}`).join(" · ")}
           </p>
         )}
-        <p
-          role="alert"
-          className="m-0 flex items-start gap-1.5 text-xs font-medium text-destructive"
-        >
-          <CircleAlertIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-          <span>{t("cart.notAdded", { message: added.message })}</span>
-        </p>
-        <div>
+        {/* Magento's message and Dismiss on one row, so the line is as tall as the one it
+            replaces (#546, the owner's redraw of 2026-12-19). */}
+        <div className="flex items-center gap-2">
+          <p
+            role="alert"
+            className="m-0 flex min-w-0 flex-1 items-start gap-1.5 text-xs font-medium text-destructive"
+          >
+            <CircleAlertIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+            <span>{t("cart.notAdded", { message: added.message })}</span>
+          </p>
           <Button
             variant="ghost"
             size="sm"

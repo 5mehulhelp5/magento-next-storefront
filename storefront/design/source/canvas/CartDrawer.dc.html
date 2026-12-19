@@ -121,12 +121,14 @@
 <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
 <span style="font-weight: 500; overflow-wrap: anywhere; color: var(--muted-foreground);">Linen Wrap Dress</span>
 <p class="wf-muted" style="margin: 0; font-size: 12px; line-height: 16px;">Colour: Olive · Size: S</p>
-<p role="alert" style="margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--destructive);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert" size="{{s14}}"></x-import><span>Not added. The requested qty is not available</span></p>
-<div><x-import component-from-global-scope="NorthLoom.Button" variant="ghost" size="sm" aria-label="Dismiss Linen Wrap Dress">Dismiss</x-import></div>
+<div style="display: flex; gap: 8px; align-items: center;">
+<p role="alert" style="margin: 0; flex: 1; min-width: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--destructive);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert" size="{{s14}}"></x-import><span>Not added. The requested qty is not available</span></p>
+<x-import component-from-global-scope="NorthLoom.Button" variant="ghost" size="sm" aria-label="Dismiss Linen Wrap Dress">Dismiss</x-import>
+</div>
 </div>
 </li>
 </ul>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 16px 0;"><span class="wf-tag">The refused item keeps the place its line had while it was being added, so nothing moves: the line turns into Magento's message, word for word, and stays until Dismiss or the drawer closes. A failed quantity change shows the same way under its own line (as Cart drawer · updating draws). With a cart already read, the rest of its lines follow below unchanged</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 16px 0;"><span class="wf-tag">The refused item keeps the place its line had while it was being added, at the same height, so nothing moves: the line turns into Magento's message, word for word, with Dismiss beside it, and stays until Dismiss or the drawer closes. A failed quantity change shows the same way under its own line (as Cart drawer · updating draws). With a cart already read, the rest of its lines follow below unchanged</span></div>
 </div>
 <div style="border-top: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--popover);">
 <a href="#" class="wf-link" style="text-align: center;">View cart</a>

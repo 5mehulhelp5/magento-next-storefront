@@ -5,11 +5,11 @@
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797690689-bff9",
+    "version": "1797699584-c73e",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-19T14:32:11.066Z",
+  "pulledAt": "2026-12-19T17:00:01.604Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -42,7 +42,7 @@
     "canvas/CartDrawer-refused-mobile.dc.html": "6e8e506dbd2ac6d741b32a7d691ced966d6a1b4f9b0d60957f348b6408c05532",
     "canvas/CartDrawer-refused.dc.html": "1d8e9391bfd3e0b455ef598a2bb065f3b3dd52bb0c1fcf77ecfe36f6c12e6088",
     "canvas/CartDrawer-updating-mobile.dc.html": "8e4a9a0ba42eab7432bbaef8fe4a67edddb27b0e5e8df255c0c4d8df3c436511",
-    "canvas/CartDrawer.dc.html": "f113d3eedf9bd086760aff4984267febf317ee7c9246db14cf7276e768a9aeed",
+    "canvas/CartDrawer.dc.html": "e4c1984abe3c9cbc912939b5e61af5011a9385e00d40297e984209e9d09d2f94",
     "canvas/CartPage-coupon-mobile.dc.html": "f7476dba61322ce67dd9dcb4befc27087400579353d366daef795bef51ff6da7",
     "canvas/CartPage-edit-error.dc.html": "cacc4d15d7fd22ce4ab26e9270b3be4f899a084d874c38126ca4210878390d3b",
     "canvas/CartPage-edit-saving.dc.html": "a03c1d9af69ddee9c86f3e9bb36ad1df3b9ce792fdef54bc0e2b85f70ab41588",
