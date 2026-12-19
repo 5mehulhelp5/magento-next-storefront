@@ -353,19 +353,8 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
   await expect(form.getByRole("textbox", { name: en.checkout.email })).toHaveCount(0);
   await expect(page.locator('[data-slot="checkout-sign-in-offer"]')).toHaveCount(0);
 
+  // "Use a new address" opens the form in place of a choice; choosing a saved one closes it.
   await hydrated(continueButton(page));
-  const shipping = { cartId: CUSTOMER_CART, address: { customer_address_uid: "MQ==" } };
-  await injectData("SetCheckoutShippingAddress", shipping, {
-    setShippingAddressesOnCart: { cart: { is_virtual: false } },
-  });
-  const billing = { cartId: CUSTOMER_CART, address: { same_as_shipping: true } };
-  await injectData("SetCheckoutBillingAddress", billing, {
-    setBillingAddressOnCart: { cart: { is_virtual: false } },
-  });
-  await continueButton(page).click();
-  await expect.poll(() => requestCount("SetCheckoutBillingAddress", billing)).toBe(1);
-  expect(await requestCount("SetCheckoutShippingAddress", shipping)).toBe(1);
-
   await saved.getByRole("button", { name: en.checkout.newAddress }).click();
   await expect(choices.first()).not.toBeChecked();
   const address = form.locator('[data-slot="checkout-address"]');
@@ -373,6 +362,29 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
   await expect(form.getByLabel(en.checkout.saveAddress)).toBeChecked();
   await choices.nth(1).check({ force: true });
   await expect(address).toHaveCount(0);
+  await choices.first().check({ force: true });
+
+  const shipping = { cartId: CUSTOMER_CART, address: { customer_address_uid: "MQ==" } };
+  const billing = { cartId: CUSTOMER_CART, address: { same_as_shipping: true } };
+  const before = await Promise.all([
+    requestCount("SetCheckoutShippingAddress", shipping),
+    requestCount("SetCheckoutBillingAddress", billing),
+  ]);
+  await answer("SetCheckoutShippingAddress", shipping, {
+    setShippingAddressesOnCart: { cart: { is_virtual: false } },
+  });
+  await answer("SetCheckoutBillingAddress", billing, {
+    setBillingAddressOnCart: { cart: { is_virtual: false } },
+  });
+  await continueButton(page).click();
+  await expect
+    .poll(() =>
+      Promise.all([
+        requestCount("SetCheckoutShippingAddress", shipping),
+        requestCount("SetCheckoutBillingAddress", billing),
+      ]),
+    )
+    .toEqual(before.map((count) => count + 1));
 });
 
 /** The board cart's quote as the fixture origin recorded it. */
