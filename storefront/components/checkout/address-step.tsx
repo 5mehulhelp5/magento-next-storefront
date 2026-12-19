@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, CircleAlertIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, PlusIcon } from "lucide-react";
 import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Controller, useWatch } from "react-hook-form";
@@ -121,7 +121,7 @@ export function AddressStep({
         <StepHead
           number={
             <>
-              <CheckIcon aria-hidden="true" className="size-3" />
+              <span aria-hidden="true">{t("checkout.stepDoneMark")}</span>
               <span className="sr-only">{t("checkout.stepDone")}</span>
             </>
           }

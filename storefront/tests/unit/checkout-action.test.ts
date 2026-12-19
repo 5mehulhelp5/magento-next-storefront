@@ -100,7 +100,23 @@ beforeEach(() => {
           lastname: "Berg",
           email: "anna@example.com",
           is_subscribed: false,
-          addresses: [],
+          addresses: [
+            {
+              id: 1,
+              uid: "MQ==",
+              firstname: "Anna",
+              lastname: "Berg",
+              company: null,
+              street: ["24 Harbour Street"],
+              city: "Portland",
+              region: { region_code: "OR", region: "Oregon", region_id: 49 },
+              postcode: "97204",
+              country_code: "US",
+              telephone: "5035550100",
+              default_shipping: true,
+              default_billing: false,
+            },
+          ],
         },
       },
     }),
@@ -264,6 +280,18 @@ describe("setCheckoutAddress", () => {
     expect(calls).toEqual([]);
   });
 
+  it("refuses a saved address that is not in the signed-in customer's own address book", async () => {
+    await customer();
+    await expect(
+      setCheckoutAddress({
+        email: null,
+        shipping: { kind: "saved", uid: "OTk5" },
+        billing: { kind: "saved", uid: "MQ==" },
+      }),
+    ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["shipping"] });
+    expect(calls.map((call) => call.operation)).toEqual(["AccountCustomer"]);
+  });
+
   it("sets a signed-in customer's saved address with the session's token, and no e-mail", async () => {
     await customer();
     await expect(
@@ -274,6 +302,7 @@ describe("setCheckoutAddress", () => {
       }),
     ).resolves.toEqual({ ok: true });
     expect(calls.map((call) => [call.operation, call.variables])).toEqual([
+      ["AccountCustomer", {}],
       [
         "SetCheckoutShippingAddress",
         { cartId: "theirs", address: { customer_address_uid: "MQ==" } },
@@ -349,7 +378,7 @@ describe("readCheckout", () => {
     await expect(readCheckout(store)).resolves.toMatchObject({
       kind: "open",
       signedIn: true,
-      addresses: [],
+      addresses: [{ uid: "MQ==", city: "Portland" }],
     });
     expect(calls.map((call) => call.operation).sort()).toEqual(["AccountCustomer", "CheckoutCart"]);
     expect(calls.every((call) => call.headers.get("authorization") === "Bearer t.o.k")).toBe(true);

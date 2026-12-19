@@ -24,20 +24,14 @@ const CONTACT_CART = "e2e-board-cart-nocoupon";
 const READ_CART = "e2e-board-cart";
 
 /**
- * Opens step 1's form on the contact cart: another test may have set its addresses already (when
- * recording, on Magento's quote), so the step can open done, with "Change".
+ * Opens step 1's form on the contact cart, empty: when recording, the cart is written again first,
+ * since an earlier test set its addresses on Magento's quote (the replay answers its reset state).
  */
 async function openStep(page: Page) {
+  if (recording()) await fixtures.resetCarts([CONTACT_CART]);
   await page.goto("/checkout");
-  const change = page
-    .locator('[data-slot="checkout-step"][data-step="contact"]')
-    .getByRole("button", { name: en.checkout.change });
-  await expect(emailField(page).or(change)).toBeVisible();
-  if (await change.isVisible()) {
-    await hydrated(change);
-    await change.click();
-  }
   await hydrated(emailField(page));
+  await expect(emailField(page)).toHaveValue("");
 }
 
 /** Answers `operation` with `data` from now on, whatever an earlier test left injected. */
@@ -270,6 +264,88 @@ test("an address the browser's rule refuses is not sent; Magento's refusal shows
   await emailField(page).fill(refused);
   await continueButton(page).click();
   await expect(field.getByRole("alert")).toHaveText(message);
+});
+
+/** A quote address as Magento answers it, for the done step. */
+const QUOTE_ADDRESS = {
+  firstname: "Anna",
+  lastname: "Berg",
+  company: null,
+  street: ["24 Harbour Street"],
+  city: "Portland",
+  region: { code: "OR", label: "Oregon", region_id: 49 },
+  postcode: "97204",
+  country: { code: "US", label: "United States" },
+  telephone: "+1 503 555 0142",
+  customer_address_uid: null,
+};
+
+test("a quote that holds step 1 shows it done; Change opens the form with its address", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-done";
+  const board = await recordedQuote();
+  await answer(
+    "CheckoutCart",
+    { cartId },
+    {
+      cart: {
+        ...board,
+        email: "anna.berg@example.com",
+        shipping_addresses: [{ ...QUOTE_ADDRESS, selected_shipping_method: null }],
+        billing_address: QUOTE_ADDRESS,
+      },
+    },
+  );
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const done = page.locator('[data-slot="checkout-contact-done"]');
+  await expect(done).toHaveText(
+    "anna.berg@example.comAnna Berg, 24 Harbour Street, Portland, OR 97204, United States",
+  );
+  const step = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+  await expect(step.getByText(en.checkout.stepDone)).toHaveCount(1);
+  // Steps 2 and 3 stay as they are until the delivery step is built (P6-6).
+  await expect(page.locator('[data-slot="checkout-step"][data-step="delivery"] h2')).toHaveText(
+    en.checkout.stepDelivery,
+  );
+  const change = step.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  await expect(emailField(page)).toHaveValue("anna.berg@example.com");
+  const address = contactForm(page).locator('[data-slot="checkout-address"]');
+  await expect(address.getByLabel(en.address.street, { exact: true })).toHaveValue(
+    "24 Harbour Street",
+  );
+  await expect(address.getByLabel(en.address.state, { exact: true })).toHaveValue("49");
+  await expect(contactForm(page).getByLabel(en.checkout.billingSame)).toBeChecked();
+});
+
+test("Magento's refusal of the shipping address after the e-mail was set shows above Continue", async ({
+  page,
+  context,
+}) => {
+  const email = "e2e-checkout-partial@example.com";
+  await setCartCookie(context, READ_CART);
+  await page.goto("/checkout");
+  await hydrated(emailField(page));
+  const message = "The address failed validation.";
+  await answer(
+    "SetGuestEmail",
+    { cartId: READ_CART, email },
+    { setGuestEmailOnCart: { cart: { email } } },
+  );
+  await injectErrors(
+    "SetCheckoutShippingAddress",
+    { cartId: READ_CART, address: { address: SENT_ADDRESS } },
+    [{ message, extensions: { category: "graphql-input" } }],
+  );
+  await fillGuestStep(page, email);
+  await continueButton(page).click();
+  await expect(page.locator('[data-slot="checkout-contact-error"]')).toHaveText(message);
+  // The step stays open with what the shopper typed.
+  await expect(emailField(page)).toHaveValue(email);
 });
 
 /** A signed-in customer's cart, answered from injections: Magento's customer reads are not recorded. */

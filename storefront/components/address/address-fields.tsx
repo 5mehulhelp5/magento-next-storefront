@@ -330,14 +330,17 @@ export function AddressFieldset<Values extends FieldValues>({
           autoComplete: "organization",
           span: true,
         })}
-      {select(
-        "countryCode",
-        t("address.country"),
-        "country",
-        config.countries.map((entry) => ({ value: entry.code, label: entry.name })),
-        null,
-        true,
-      )}
+      {/* A store that allows one country asks for none (spec 06 section 3). */}
+      {(config.countries.length !== 1 || !country) &&
+        select(
+          "countryCode",
+          t("address.country"),
+          "country",
+          config.countries.map((entry) => ({ value: entry.code, label: entry.name })),
+          // An address in a country the store no longer allows: nothing valid is chosen.
+          country ? null : t("address.countryChoose"),
+          true,
+        )}
       {text("street", "street", t("address.street"), { autoComplete: "address-line1", span: true })}
       {Array.from({ length: Math.max(streetLines, 1) - 1 }, (_, index) =>
         text(

@@ -16,11 +16,8 @@ export function AddressFormHeading({ title }: { title: string }) {
   return <h1 className={TITLE}>{title}</h1>;
 }
 
-/**
- * The form itself, empty and inert, while the address and the countries are read: a new address
- * with Magento's default two street lines, an edited one with one, as its board draws it.
- */
-export function AddressFormPlaceholder({ streetLines = 1 }: { streetLines?: number }) {
+/** The form itself, empty and inert, while the address and the countries are read. */
+export function AddressFormPlaceholder() {
   return (
     <AddressForm
       address={null}
@@ -29,7 +26,7 @@ export function AddressFormPlaceholder({ streetLines = 1 }: { streetLines?: numb
           { code: "", name: "", regionRequired: false, postcodeRequired: true, regions: [] },
         ],
         defaultCountry: null,
-        streetLines,
+        streetLines: 2,
         telephoneRequired: true,
       }}
       country=""

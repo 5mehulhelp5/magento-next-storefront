@@ -7,6 +7,7 @@ import { addressFieldsSchema } from "@/lib/address/input";
 import { addressProblems } from "@/lib/address/rules";
 import { isCartGone, isCartRefusal } from "@/lib/cart/errors";
 import { emailSchema } from "@/lib/customer/input";
+import { fetchAccountCustomer } from "@/lib/customer/operations";
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import { browserContext, requestStore } from "@/lib/session/context";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
@@ -99,6 +100,20 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
     const fields = await refusedFields(step, session !== null);
     if (fields.length > 0) return { ok: false, reason: "invalid", fields };
     const access = { store, browser, ...(session && { token: session.token }) };
+    const saved = [step.shipping, step.billing].flatMap((address) =>
+      address !== null && address !== "shipping" && address.kind === "saved"
+        ? [{ uid: address.uid, prefix: address === step.shipping ? "shipping" : "billing" }]
+        : [],
+    );
+    if (session && saved.length > 0) {
+      // A saved address is one of this customer's own, read with the session, not Magento's word.
+      const customer = await fetchAccountCustomer({ store, browser }, session.token);
+      const own = new Set(customer.addresses.map((address) => address.uid));
+      const foreign = saved.filter((address) => !own.has(address.uid));
+      if (foreign.length > 0) {
+        return { ok: false, reason: "invalid", fields: foreign.map((address) => address.prefix) };
+      }
+    }
     if (!session && step.email !== null) {
       let email;
       try {

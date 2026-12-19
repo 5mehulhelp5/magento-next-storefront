@@ -45,9 +45,9 @@ const ADDRESS_FIELDS: readonly AddressField[] = [
   "telephone",
 ];
 
-/** An edited address shows the street lines it has; a new one as many as Magento takes. */
+/** As many street lines as Magento takes, and any more an address already has. */
 function streetLinesOf(address: AccountAddress | null, config: AddressFormConfig): number {
-  return address ? Math.max(address.street.length, 1) : config.streetLines;
+  return Math.max(config.streetLines, address?.street.length ?? 0, 1);
 }
 
 function initial(address: AccountAddress | null, country: string, lines: number): Values {

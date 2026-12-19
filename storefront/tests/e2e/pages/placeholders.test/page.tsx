@@ -725,7 +725,7 @@ async function RecordedPairs({
                 },
               ],
               defaultCountry: "GB",
-              streetLines: 1,
+              streetLines: 2,
               telephoneRequired: true,
             }}
             country="GB"

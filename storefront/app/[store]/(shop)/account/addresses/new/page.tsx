@@ -21,7 +21,7 @@ export default async function NewAddressPage() {
   return (
     <AccountPageFrame section="addresses" crumb={t("accountPages.addresses")} t={t}>
       <AddressFormHeading title={t("accountPages.newAddressTitle")} />
-      <Hole fallback={<AddressFormPlaceholder streetLines={2} />}>
+      <Hole fallback={<AddressFormPlaceholder />}>
         <AddressEdit store={store} id={null} t={t} />
       </Hole>
     </AccountPageFrame>

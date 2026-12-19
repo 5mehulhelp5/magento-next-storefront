@@ -1337,6 +1337,13 @@ const ACCOUNT_ADDRESS_FORM_BOARD = accountBoard(
             "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
         },
       ],
+      // Spec 06 §3: every street line the store takes, also on an edited address (the
+      // coordinator's ruling); the board draws one. Asked of the owner on #67.
+      omit: {
+        page: ['[data-slot="address-fields"] > :nth-child(6)'],
+        reason: "the store's second street line, which the board does not draw",
+        decision: "spec 06 §3 against the board, asked of the owner on #67",
+      },
       waived: [...(phoneFields(8).waived ?? []), ...refusedEdge(["slot #8"])],
       mask: {
         board: ["input:not([type])", 'input[type="tel"]', "select"],
@@ -3432,16 +3439,25 @@ function checkoutAddress(phone: boolean): Pick<Region, "mask" | "waived" | "pair
         "the field's error is announced (FieldError, D-121), where the board draws a paragraph",
     },
   ];
-  const waived = [...(phone ? (phoneFields(10).waived ?? []) : []), ...refusedEdge(["slot #9"])];
+  // On phones every field is masked (16 px), the ZIP code the ninth; on a desktop only the ZIP code.
+  const waived = phone
+    ? [...(phoneFields(10).waived ?? []), ...refusedEdge(["slot #9"])]
+    : refusedEdge(["slot"]);
   return {
     pairs: named,
-    mask: {
-      board: ['input[type="email"]', "input:not([type])", 'input[type="tel"]', "select"],
-      page: ['[data-slot="input"]', '[data-slot="native-select"]'],
-      reason:
-        "the refused field's edge is the design system's invalid state, which the canvas does not apply to a nested input; the fields' values are typed by the setup" +
-        (phone ? "; Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom)" : ""),
-    },
+    mask: phone
+      ? {
+          board: ['input[type="email"]', "input:not([type])", 'input[type="tel"]', "select"],
+          page: ['[data-slot="input"]', '[data-slot="native-select"]'],
+          reason:
+            "Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom); the refused ZIP code's edge is the design system's invalid state, which the canvas does not apply to a nested input",
+        }
+      : {
+          board: [".nl-field:has(.nl-field-error) input"],
+          page: ['input[aria-invalid="true"]'],
+          reason:
+            "the refused ZIP code's edge is the design system's invalid state, which the canvas does not apply to a nested input",
+        },
     waived,
   };
 }
