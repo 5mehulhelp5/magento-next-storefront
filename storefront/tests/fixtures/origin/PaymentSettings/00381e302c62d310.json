@@ -3,12 +3,13 @@
   "store": "default",
   "currency": "USD",
   "variables": {},
-  "documentHash": "8cce32bb8ec49698",
+  "documentHash": "a86756db9717ac5c",
   "response": {
     "data": {
       "checkoutAgreements": [
         {
           "agreement_id": 1,
+          "name": "Terms and conditions",
           "checkbox_text": "I agree to the Terms and conditions.",
           "mode": "MANUAL"
         }
