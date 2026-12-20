@@ -4546,13 +4546,13 @@ export const BOARDS: Board[] = [
       "/alterations-service",
       false,
       {
+        // The simple product's buy box, without the wishlist button the type boards leave out; on
+        // phones its quantity field is 16 px, as in the stepper's region (`PHONE_QUANTITY`). The
+        // "No delivery" line above the box is P6-6's region.
         ...PRODUCT_BUY_BOX,
         ...NO_WISHLIST_BUTTON,
-        // The type board's stock line sits 2 px higher, which still fails within the buy box's
-        // 93 px crop (#497's design run; #634). The "No delivery" line above the box is P6-6's region.
+        ...PHONE_QUANTITY,
         owner: DS8,
-        status: "expected-fail",
-        issue: 634,
       },
       PRODUCT_STEPPER_MOBILE,
       {

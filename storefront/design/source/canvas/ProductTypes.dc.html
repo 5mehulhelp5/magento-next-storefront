@@ -82,7 +82,7 @@
 </sc-if>
 
 <sc-if value="{{canBuy}}" hint-placeholder-val="{{ true }}">
-<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border);">
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border);">
 <x-import component-from-global-scope="NorthLoom.StockBadge" status="in" label="In stock"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px;">
 <sc-if value="{{qtyHere}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="NorthLoom.QuantityStepper" label="Quantity" decrease-label="Decrease quantity" increase-label="Increase quantity" default-value="{{one}}"></x-import></sc-if>
