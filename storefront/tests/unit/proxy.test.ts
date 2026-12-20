@@ -74,6 +74,23 @@ describe("before Magento", () => {
     });
   });
 
+  it("sends the guest's cancellation link to its route handler, and the lookup to its page (P6-9)", async () => {
+    const link = "order_id=NDI%3D&confirmation_key=k&orderRef=r&action=cancel";
+    // Next.js keeps a trailing slash on the rewritten URL, as Magento's link has it.
+    expect(await run(`/sales/guest/view/?${link}`)).toMatchObject({
+      rewrite: `/default/sales/guest/cancel/?${link}`,
+    });
+    expect(await run(`/sales/guest/view?${link}`)).toMatchObject({
+      rewrite: `/default/sales/guest/cancel?${link}`,
+    });
+    expect(await run("/sales/guest/view/")).toMatchObject({
+      rewrite: "/default/sales/guest/view/",
+    });
+    expect(await run("/sales/guest/view?order=000000042")).toMatchObject({
+      rewrite: "/default/sales/guest/view?order=000000042",
+    });
+  });
+
   it("passes Magento's sample file paths through unchanged and 404s any other download (D-145)", async () => {
     expect(await run("/downloadable/download/sample/sample_id/1/")).toMatchObject({
       rewrite: "/default/downloadable/download/sample/sample_id/1/",

@@ -183,6 +183,25 @@ export const ROUTES: readonly LeakRoute[] = [
       },
     ],
   },
+  // "Find a guest order" (P6-9): the form without `?order=`; an order only with the cookie that
+  // holds its token, which the visitors' cookies do not.
+  {
+    file: `${SHOP}/sales/guest/view/page.tsx`,
+    probes: [requestTime("/sales/guest/view"), requestTime("/sales/guest/view?order=000000123")],
+  },
+  {
+    // The guest's cancellation link (the proxy routes `action=cancel` here); without Magento's key
+    // it asks Magento nothing.
+    file: `${SHOP}/sales/guest/cancel/route.ts`,
+    probes: [
+      {
+        url: "/sales/guest/view/?action=cancel",
+        status: 303,
+        cache: "no-store",
+        location: "/sales/guest/view?cancel=refused",
+      },
+    ],
+  },
   {
     file: `${SHOP}/downloadable/download/[...link]/route.ts`,
     probes: [

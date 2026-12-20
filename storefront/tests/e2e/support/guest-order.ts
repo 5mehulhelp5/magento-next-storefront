@@ -1,0 +1,85 @@
+import type { BrowserContext } from "@playwright/test";
+
+import { injectData, removeInjection } from "./fixture-origin";
+import { setGuestOrderCookie } from "./session";
+
+// The Confirmation boards' order (P6-9) as Magento's `guestOrderByToken` answers it, for the design
+// state and the fixture-origin tests: Anna Berg's three lines, WELCOME10, free shipping. A guest's
+// reads are never recorded (D-057): the fixture origin answers them from this injection, for the
+// token the sealed `sf_guest_order` cookie holds. The board's number is a placeholder,
+// `[000000042]`: the number here takes the same width in the figures' mono font (eleven
+// characters), its glyphs masked in the manifest. The address's region is the board's `OR`, where
+// Magento keeps an order's region by its name.
+
+export const BOARD_ORDER_NUMBER = "00000000042";
+export const BOARD_ORDER_TOKEN = "0:3:e2e-board-order-token";
+
+const usd = (value: number) => ({ value, currency: "USD" });
+
+const ADDRESS = {
+  firstname: "Anna",
+  lastname: "Berg",
+  company: null,
+  street: ["24 Harbour Street"],
+  city: "Portland",
+  region: "OR",
+  postcode: "97204",
+  country_code: "US",
+};
+
+function line(id: string, name: string, options: string[], quantity: number, total: number) {
+  return {
+    id,
+    product_name: name,
+    product_sku: `BOARD-${id}`,
+    product_url_key: null,
+    quantity_ordered: quantity,
+    quantity_canceled: 0,
+    selected_options: options.map((value, index) => ({ label: `Option ${index + 1}`, value })),
+    prices: { price: usd(total / quantity), row_total: usd(total) },
+    product: { sku: `BOARD-${id}`, thumbnail: null },
+  };
+}
+
+/** The board's order; `payment` names the method (the board draws a card, part 2 of #69). */
+export function boardOrder(payment = { name: "Card", type: "card" }) {
+  return {
+    number: BOARD_ORDER_NUMBER,
+    order_date: "20/12/2026 10:00:00",
+    status: "Pending",
+    available_actions: [],
+    email: "anna.berg@example.com",
+    is_virtual: false,
+    payment_instructions: null,
+    payment_methods: [payment],
+    shipping_method: "Free shipping",
+    shipping_address: ADDRESS,
+    billing_address: ADDRESS,
+    shipments: [],
+    credit_memos: [],
+    items: [
+      line("1", "Linen Wrap Dress", ["Olive", "S"], 1, 129),
+      line("2", "Wool Mini Skirt", ["Charcoal", "M"], 1, 79),
+      line("3", "Merino Hiking Socks", ["One size"], 2, 36),
+    ],
+    total: {
+      grand_total: usd(219.6),
+      subtotal_excl_tax: usd(244),
+      total_shipping: usd(0),
+      total_tax: usd(0),
+      discounts: [{ label: "WELCOME10", amount: usd(24.4) }],
+    },
+  };
+}
+
+/** The guest's cookie for the board's order, and Magento's answer for its token. */
+export async function holdBoardOrder(
+  context: BrowserContext,
+  order: { readonly number: string } & Record<string, unknown> = boardOrder(),
+  times = 20,
+): Promise<void> {
+  await setGuestOrderCookie(context, { number: order.number, token: BOARD_ORDER_TOKEN });
+  const variables = { token: BOARD_ORDER_TOKEN };
+  await removeInjection("GuestOrderByToken", variables);
+  await injectData("GuestOrderByToken", variables, { guestOrderByToken: order }, times);
+}

@@ -405,13 +405,27 @@ test("the checkout's static shell holds its header, heading and the steps' place
   await expect(header.getByRole("link", { name: en.checkout.backToCart })).toBeVisible();
 });
 
-// The confirmation's stub (P6-13): its heading is the shell; the number is read at request time.
-test("the order confirmation's static shell holds its heading", async ({ page, request }) => {
+// The confirmation (P6-9): the order is read at request time with the visitor's cookies, so the
+// shell is its placeholder in the order's layout, with "Order placed" above it.
+test("the order confirmation's static shell holds its placeholder", async ({ page, request }) => {
   await loadStaticShell(page, request, "/checkout/confirmation/000000123");
   const main = page.locator('main[data-template="confirmation"]');
+  const placeholder = main.locator('[data-slot="confirmation"][aria-busy="true"]');
+  await expect(placeholder).toHaveCount(1);
+  await expect(placeholder).toContainText(en.checkout.confirmationPlaced);
+  await expect(placeholder.locator('[data-slot="confirmation-line"]')).toHaveCount(3);
+  await expect(main).not.toContainText("000000123");
+});
+
+// "Find a guest order" (P6-9): whether `?order=` shows an order depends on the visitor's cookie, so
+// the shell is the lookup form, the hole's fallback.
+test("the guest order page's static shell holds the lookup form", async ({ page, request }) => {
+  await loadStaticShell(page, request, "/sales/guest/view");
+  const form = page.locator('main[data-template="guest-order"] [data-slot="guest-order-lookup"]');
   await expect(
-    main.getByRole("heading", { level: 1, name: en.checkout.confirmationTitle }),
+    form.getByRole("heading", { level: 1, name: en.account.findGuestOrder }),
   ).toBeVisible();
+  await expect(form.getByRole("button", { name: en.account.lookupSubmit })).toBeVisible();
 });
 
 // A query's results are its route's request-time hole (D-078): the shell is the heading, the empty

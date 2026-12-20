@@ -5,9 +5,9 @@ import { en } from "@/messages/en";
 
 import { PASSWORD, register, uniqueEmail } from "../support/account";
 import { readCartCookieOf } from "../support/cart";
-import { BOARD_ADDRESS, contactForm, fillAddress, fillGuestStep } from "../support/checkout";
-import { hydrated } from "../support/hydration";
 import { fixtures, graphqlPost } from "../support/magento";
+import { hydrated } from "../support/hydration";
+import { choose, confirmed, paymentStep, placeButton, toPayment } from "../support/placement";
 
 // Step 3 and order placement against Magento (P6-7, #69; spec 06 sections 5.1–5.3 and 8): the
 // demo's offline methods (bank transfer and cash on delivery, `Shubo_DemoContent`), its terms ticked,
@@ -18,46 +18,7 @@ test.beforeAll(async () => {
   await fixtures.reset();
 });
 
-const paymentStep = (page: Page) =>
-  page.locator('[data-slot="checkout-step"][data-step="payment"]');
-const placeButton = (page: Page) => page.locator('[data-slot="checkout-place-order"]');
 const note = (page: Page) => page.locator('[data-slot="checkout-placement-note"]');
-
-/** A product in the cart, and the checkout open. */
-async function checkoutWithAProduct(page: Page) {
-  await page.goto("/e2e-simple");
-  const add = page.locator('[data-slot="add-to-cart"]:visible');
-  await expect(add).toBeEnabled();
-  await add.click();
-  await expect(
-    page.locator('[data-slot="cart-drawer"] [data-slot="cart-announcement"]'),
-  ).toBeVisible();
-  await page.goto("/checkout");
-}
-
-/** Steps 1 and 2 done (a guest's e-mail, or a customer's new address), step 3 open. */
-async function toPayment(page: Page, guestEmail: string | null) {
-  await checkoutWithAProduct(page);
-  const continueButton = page.getByRole("button", { name: en.checkout.continue });
-  await hydrated(continueButton);
-  if (guestEmail) await fillGuestStep(page, guestEmail);
-  else
-    await fillAddress(contactForm(page).locator('[data-slot="checkout-address"]'), BOARD_ADDRESS);
-  await continueButton.click();
-  const delivery = page.locator('[data-slot="checkout-step"][data-step="delivery"]');
-  await expect(delivery.getByRole("radio", { name: /Flat rate/ })).toBeChecked();
-  await delivery.getByRole("button", { name: en.checkout.continuePayment }).click();
-  await expect(paymentStep(page)).toHaveAttribute("data-state", "open");
-  await expect(paymentStep(page).getByRole("heading", { level: 2 })).toBeFocused();
-}
-
-/** Chooses the method and ticks every agreement Magento lists. */
-async function choose(page: Page, method: string) {
-  const step = paymentStep(page);
-  await step.getByRole("radio", { name: new RegExp(method) }).check({ force: true });
-  const agreements = step.locator('[data-slot="checkout-agreements"]').getByRole("checkbox");
-  for (const agreement of await agreements.all()) await agreement.check({ force: true });
-}
 
 type Found = {
   orderByCartId: {
@@ -111,14 +72,6 @@ async function cartIdOf(context: BrowserContext): Promise<string> {
   const cookie = await readCartCookieOf(context);
   expect(cookie, "the cart cookie").not.toBeNull();
   return cookie!.cartId;
-}
-
-/** The confirmation's number, from its address. */
-async function confirmed(page: Page, timeout = 15_000): Promise<string> {
-  await page.waitForURL(/\/checkout\/confirmation\/[A-Za-z0-9-]+$/, { timeout });
-  const number = new URL(page.url()).pathname.split("/").pop()!;
-  await expect(page.locator("main")).toContainText(number);
-  return number;
 }
 
 test("a guest places an order with bank transfer: one order in Magento, with that method", async ({

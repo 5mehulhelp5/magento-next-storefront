@@ -24,3 +24,23 @@ export async function setSessionCookie(
     { name: "sf_session", value, url: baseURL, httpOnly: true, sameSite: "Lax" },
   ]);
 }
+
+/**
+ * The guest order cookie (`sf_guest_order`, spec 06 section 7): a guest's order number and Magento's
+ * order token, sealed as the storefront seals it, for the confirmation and the guest order page
+ * against the fixture origin, which answers `guestOrderByToken` from an injection.
+ */
+export async function setGuestOrderCookie(
+  context: BrowserContext,
+  order: { number: string; token: string },
+  baseURL = `http://localhost:${process.env.E2E_PORT || 3100}`,
+): Promise<void> {
+  const expiresAt = Math.floor(Date.now() / 1000) + 30 * 60;
+  const value = await seal("sf_guest_order", order, {
+    secret: requiredTestEnv("SESSION_SEAL_SECRET"),
+    expiresAt,
+  });
+  await context.addCookies([
+    { name: "sf_guest_order", value, url: baseURL, httpOnly: true, sameSite: "Lax" },
+  ]);
+}

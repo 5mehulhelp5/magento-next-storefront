@@ -4165,6 +4165,10 @@ type CustomerOrder {
   order_number: String! @deprecated(reason: "Use the `number` field instead.")
   """The date the order status was last updated."""
   order_status_change_date: String!
+  """
+  The payment instructions Magento stored on the order when it was placed (the bank transfer or cash on delivery method's Instructions setting at that time), as plain text; null when there are none. Read-only.
+  """
+  payment_instructions: String
   """Payment details for the order."""
   payment_methods: [OrderPaymentMethod]
   """A list of shipments for the order."""

@@ -110,12 +110,19 @@ export function OrderView({
   t,
   locale,
   cancel = null,
+  guest = false,
 }: {
   order: OrderDetail | null;
   t: Translate;
   locale: string;
   cancel?: "sent" | "unknown" | null;
+  /**
+   * A guest's order ("Find a guest order", P6-9): no Reorder, which Magento offers signed-in
+   * customers only, and the cancellation is the guest's request by e-mail.
+   */
+  guest?: boolean;
 }) {
+  const canReorder = !guest && Boolean(order?.canReorder);
   const shipments = order ? order.shipments : [null];
   const lines = order ? order.lines : [null, null];
   const amount = (value: Parameters<typeof money>[0]) =>
@@ -144,17 +151,21 @@ export function OrderView({
         </p>
       )}
       {/* Most orders can be reordered: the placeholder keeps the button's row. */}
-      {(!order || order.canReorder || order.canCancel) && (
+      {((!order && !guest) || canReorder || order?.canCancel) && (
         <div data-slot="order-actions" className="flex flex-wrap gap-2">
           {!order ? (
             <span aria-hidden="true" className={buttonVariants({ variant: "secondary" })}>
               <span className="invisible">{t("account.reorder")}</span>
             </span>
           ) : (
-            order.canReorder && <ReorderButton number={order.number} look="secondary" />
+            canReorder && <ReorderButton number={order.number} look="secondary" />
           )}
           {order?.canCancel && (
-            <CancelOrderButton number={order.number} reasons={order.cancellationReasons} />
+            <CancelOrderButton
+              number={order.number}
+              reasons={order.cancellationReasons}
+              guest={guest}
+            />
           )}
         </div>
       )}

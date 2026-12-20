@@ -4,7 +4,7 @@ import { isPlaceholder } from "@/lib/catalog/product";
 import type {
   AccountAddressFieldsFragment,
   AccountCustomerQuery,
-  AccountOrderQuery,
+  OrderDetailFieldsFragment,
   OrderSummaryFieldsFragment,
 } from "@/lib/graphql/graphql";
 
@@ -125,11 +125,10 @@ export function toOrderSummary(order: OrderSummaryFieldsFragment): OrderSummary 
   };
 }
 
-type DetailOrder = NonNullable<
-  NonNullable<NonNullable<AccountOrderQuery["customer"]>["orders"]>["items"][number]
->;
-
-export function toOrderDetail(order: DetailOrder, cancellationReasons: string[]): OrderDetail {
+export function toOrderDetail(
+  order: OrderDetailFieldsFragment,
+  cancellationReasons: string[],
+): OrderDetail {
   const address = order.shipping_address;
   const images = new Map(
     (order.items ?? []).flatMap((item) =>

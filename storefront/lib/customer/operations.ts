@@ -372,68 +372,75 @@ const ORDERS_DOCUMENT = graphql(`
   }
 `);
 
+/** What an order's page shows (the account's order detail, the guest's order, the confirmation). */
+export const ORDER_DETAIL_FRAGMENT = graphql(`
+  fragment OrderDetailFields on CustomerOrder {
+    ...OrderSummaryFields
+    shipping_method
+    payment_methods {
+      name
+    }
+    shipping_address {
+      firstname
+      lastname
+      company
+      street
+      city
+      region
+      postcode
+      country_code
+    }
+    items {
+      id
+      product_name
+      product_sku
+      product_url_key
+      quantity_ordered
+      selected_options {
+        label
+        value
+      }
+      prices {
+        price {
+          value
+          currency
+        }
+        row_total {
+          value
+          currency
+        }
+      }
+    }
+    total {
+      subtotal_excl_tax {
+        value
+        currency
+      }
+      total_shipping {
+        value
+        currency
+      }
+      total_tax {
+        value
+        currency
+      }
+      discounts {
+        label
+        amount {
+          value
+          currency
+        }
+      }
+    }
+  }
+`);
+
 const ORDER_DOCUMENT = graphql(`
   query AccountOrder($number: String!) {
     customer {
       orders(filter: { number: { eq: $number } }, pageSize: 1) {
         items {
-          ...OrderSummaryFields
-          shipping_method
-          payment_methods {
-            name
-          }
-          shipping_address {
-            firstname
-            lastname
-            company
-            street
-            city
-            region
-            postcode
-            country_code
-          }
-          items {
-            id
-            product_name
-            product_sku
-            product_url_key
-            quantity_ordered
-            selected_options {
-              label
-              value
-            }
-            prices {
-              price {
-                value
-                currency
-              }
-              row_total {
-                value
-                currency
-              }
-            }
-          }
-          total {
-            subtotal_excl_tax {
-              value
-              currency
-            }
-            total_shipping {
-              value
-              currency
-            }
-            total_tax {
-              value
-              currency
-            }
-            discounts {
-              label
-              amount {
-                value
-                currency
-              }
-            }
-          }
+          ...OrderDetailFields
         }
       }
     }
@@ -600,7 +607,10 @@ export async function fetchOrder(
  * request, so a shop without Magento's order cancellation modules (whose schema then lacks the
  * field) still gets its order pages. A failure hides the button only (spec 00 rule 21).
  */
-async function fetchCancellationReasons(access: CustomerAccess, token: string): Promise<string[]> {
+export async function fetchCancellationReasons(
+  access: CustomerAccess,
+  token: string | undefined,
+): Promise<string[]> {
   try {
     const { data } = await magento(
       CANCELLATION_REASONS_DOCUMENT,

@@ -502,6 +502,31 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await openMenuDrawer(page);
   },
   /** "Account · sign in or register": the board's address and a wrong password, refused (P5-2). */
+  /**
+   * "Guest order lookup · not found" (P6-9): the board's three details sent, and Magento finding no
+   * order with them (`graphql-no-such-entity`, as it answers whichever detail is wrong).
+   */
+  "lookup-not-found": async (page) => {
+    await injectErrors(
+      "GuestOrderLookup",
+      { number: "000000042", email: BOARD_EMAIL, lastname: "Berg" },
+      [
+        {
+          message: "We couldn't locate an order with the information provided.",
+          extensions: { category: "graphql-no-such-entity" },
+        },
+      ],
+    );
+    const form = page.locator('[data-slot="guest-order-lookup"]');
+    const submit = form.getByRole("button", { name: "Find order" });
+    await hydrated(submit);
+    await form.getByLabel("Order number", { exact: true }).fill("000000042");
+    await form.getByLabel("Email", { exact: true }).fill(BOARD_EMAIL);
+    await form.getByLabel("Billing last name", { exact: true }).fill("Berg");
+    await submit.click();
+    await form.getByRole("alert").waitFor();
+    await blur(page);
+  },
   "sign-in-refused": async (page) => {
     const password = "xxxxxxxxxx";
     await injectErrors("GenerateCustomerToken", { email: BOARD_EMAIL, password }, SIGN_IN_REFUSAL);

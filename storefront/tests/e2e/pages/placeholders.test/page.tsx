@@ -6,11 +6,13 @@ import { AddressForm } from "@/components/account/address-form";
 import { AddressFormPlaceholder } from "@/components/account/address-edit";
 import { AddressesView } from "@/components/account/addresses-view";
 import { DownloadsView } from "@/components/account/downloads-view";
+import { GuestOrderLookup } from "@/components/account/guest-order-lookup";
 import { OrderView } from "@/components/account/order-view";
 import { OrdersView } from "@/components/account/orders-view";
 import { OverviewView } from "@/components/account/overview-view";
 import { ProfileView } from "@/components/account/profile-view";
 import { CartLineItem, CartLinePlaceholder } from "@/components/cart/cart-line";
+import { ConfirmationView } from "@/components/checkout/confirmation-view";
 import { FOOTER_CATEGORY_PLACEHOLDERS, FooterCategoryList } from "@/components/footer/footer";
 import { CartBadge } from "@/components/header/cart-link";
 import { MegaMenu } from "@/components/header/mega-menu";
@@ -45,6 +47,7 @@ import type { AccountAddress, OrderDetail, OrderSummary } from "@/lib/customer/t
 import type { PurchasedDownload } from "@/lib/downloads/types";
 import { getNavigation, getProduct } from "@/lib/catalog/server";
 import type { ProductTile } from "@/lib/catalog/types";
+import type { OrderConfirmation } from "@/lib/order/types";
 import type { Wishlist } from "@/lib/wishlist/types";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
@@ -208,6 +211,25 @@ const ACCOUNT_ORDER: OrderDetail = {
     discounts: [],
     grandTotal: { value: 198, currency: "USD" },
   },
+};
+
+/** The confirmation's order: three lines, as its placeholder draws, and the board's address. */
+const CONFIRMATION_ORDER: OrderConfirmation = {
+  ...ACCOUNT_ORDER,
+  number: "000000042",
+  lines: [0, 1, 2].map((index) => ({
+    ...ACCOUNT_ORDER.lines[0]!,
+    id: String(index + 1),
+    options: [{ label: "Colour", value: "Olive" }],
+  })),
+  shippingMethod: "Free Shipping",
+  paymentMethods: ["Bank transfer"],
+  firstName: "Ada",
+  email: "ada.lovelace@example.com",
+  isVirtual: false,
+  billingAddress: ACCOUNT_ORDER.shippingAddress,
+  paymentCode: "banktransfer",
+  paymentInstructions: null,
 };
 
 const ACCOUNT_ORDERS: readonly OrderSummary[] = [
@@ -687,6 +709,19 @@ async function RecordedPairs({
         loose={["order-status", "order-image", "reorder", "order-actions"]}
         content={<OrderView order={ACCOUNT_ORDER} t={t} locale={locale} />}
         placeholder={<OrderView order={null} t={t} locale={locale} />}
+      />
+      <Pair
+        name="order-confirmation"
+        fallbacks={["ConfirmationView"]}
+        loose={["order-image"]}
+        content={<ConfirmationView order={CONFIRMATION_ORDER} t={t} locale={locale} />}
+        placeholder={<ConfirmationView order={null} t={t} locale={locale} />}
+      />
+      <Pair
+        name="guest-order-lookup"
+        fallbacks={["GuestOrderLookup"]}
+        content={<GuestOrderLookup />}
+        placeholder={<GuestOrderLookup />}
       />
       <Pair
         name="account-addresses"
