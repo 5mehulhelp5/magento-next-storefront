@@ -78,7 +78,6 @@ export function GuestOrderLookup() {
           autoComplete="off"
           required
           label={t("account.lookupNumber")}
-          className="max-w-none"
         />
         <TextField
           control={form.control}
@@ -89,7 +88,6 @@ export function GuestOrderLookup() {
           autoComplete="email"
           required
           label={t("account.email")}
-          className="max-w-none"
         />
         <TextField
           control={form.control}
@@ -99,7 +97,6 @@ export function GuestOrderLookup() {
           autoComplete="family-name"
           required
           label={t("account.lookupLastName")}
-          className="max-w-none"
         />
         <button
           type="submit"

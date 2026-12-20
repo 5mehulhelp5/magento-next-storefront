@@ -41,8 +41,16 @@ function line(id: string, name: string, options: string[], quantity: number, tot
   };
 }
 
-/** The board's order; `payment` names the method (the board draws a card, part 2 of #69). */
-export function boardOrder(payment = { name: "Card", type: "card" }) {
+/**
+ * The board's payment paragraph, as the method's name: the board draws a card payment (part 2 of
+ * #69) with a note on the other methods, and the manifest masks that paragraph's text and pixels,
+ * so the test's paragraph takes the board's lines and its box is compared.
+ */
+const BOARD_PAYMENT =
+  'Paid by card. With bank transfer this panel shows the instructions; with an order-first provider, "Awaiting payment" until the provider confirms it.';
+
+/** The board's order; `payment` names the method. */
+export function boardOrder(payment = { name: BOARD_PAYMENT, type: "card" }) {
   return {
     number: BOARD_ORDER_NUMBER,
     order_date: "20/12/2026 10:00:00",

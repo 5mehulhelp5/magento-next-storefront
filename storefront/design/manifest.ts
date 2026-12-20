@@ -901,23 +901,29 @@ function withPairs(region: Region, pairs: Pair[]): Region {
  * "Guest order lookup · not found" (P6-9, #71): the AccountPages boards' lookup, outside the account
  * (no trail, no menu), with the board's three details sent and no order found.
  */
-const GUEST_ORDER_LOOKUP: Partial<Board> = {
-  status: "active",
-  route: "/sales/guest/view",
-  origin: "fixtures",
-  setup: ["lookup-not-found"],
-  regions: [
-    ...shellRegions(),
-    {
-      name: "lookup",
-      board: "main section:has(> h1)",
-      page: 'main[data-template="guest-order"] [data-slot="guest-order-lookup"]',
-      owner: P6_9,
-      status: "enforced",
-    },
-    ...shellRegions({ header: false, footer: true }),
-  ],
-};
+function guestOrderLookup(phone: boolean): Partial<Board> {
+  return {
+    status: "active",
+    route: "/sales/guest/view",
+    origin: "fixtures",
+    setup: ["lookup-not-found"],
+    regions: [
+      ...shellRegions(),
+      {
+        name: "lookup",
+        board: "main section:has(> h1)",
+        page: 'main[data-template="guest-order"] [data-slot="guest-order-lookup"]',
+        owner: P6_9,
+        status: "enforced",
+        // On phones the three fields are 16 px (the owner's rule, as the other account forms).
+        ...(phone
+          ? phoneFields(3)
+          : { pairs: namedFields(["Order number", "Email", "Billing last name"]) }),
+      },
+      ...shellRegions({ header: false, footer: true }),
+    ],
+  };
+}
 
 /** "Account · overview" (`Account`): the greeting row, the menu and the three sections. */
 function accountOverviewBoard(phone: boolean): Partial<Board> {
@@ -4002,7 +4008,7 @@ const CHECKOUT_PLACEMENT_STATES: Partial<Board> = {
 // expired cookie (the number-only view, tests/e2e/fixture-origin/guest-order.spec.ts). Its order is
 // a guest's (`guest-confirmation`: the cookie, and Magento's answer injected for its token).
 const PAGE_CONFIRMATION = 'main[data-template="confirmation"] [data-slot="confirmation"]';
-const CONFIRMATION_NUMBER: Region["mask"] = {
+const CONFIRMATION_NUMBER: NonNullable<Region["mask"]> = {
   board: [".figure"],
   page: [".figure"],
   reason:
@@ -4023,6 +4029,14 @@ function confirmationRegions(): Region[] {
       ...own("head", "main > header", '[data-slot="confirmation-head"]'),
       // Only the number's own span: the line around it is compared.
       mask: { ...CONFIRMATION_NUMBER, board: ["p > .figure"], page: ["p > .figure"] },
+      pairs: [
+        {
+          board:
+            'paragraph "Your order number is [000000042] . We sent a confirmation to anna.berg@example.com."',
+          page: 'paragraph "Your order number is 00000000042 . We sent a confirmation to anna.berg@example.com."',
+          reason: CONFIRMATION_NUMBER.reason ?? "",
+        },
+      ],
     },
     {
       ...own("payment", "main > section:nth-of-type(1)", '[data-slot="confirmation-payment"]'),
@@ -4030,11 +4044,18 @@ function confirmationRegions(): Region[] {
         board: ["p"],
         page: ["p"],
         reason:
-          "the board draws a card payment (\"Paid by card.\"), which part 2 of #69 builds; the demo's methods are offline, and the test's order names a method with no line under it, so the box is the board's",
+          "the board draws a card payment (\"Paid by card.\") with a note on the other methods, which part 2 of #69 builds; the test's order names its method with the board's words (tests/e2e/support/guest-order.ts), so the paragraph's box is the board's",
       },
     },
     own("details", "main > div.cols-3", '[data-slot="confirmation-details"]'),
-    own("order", "main > section:nth-of-type(2)", '[data-slot="confirmation-order"]'),
+    {
+      ...own("order", "main > section:nth-of-type(2)", '[data-slot="confirmation-order"]'),
+      mask: {
+        board: [".wf-img"],
+        page: ['[data-slot="order-image"]'],
+        reason: "the board draws the lines' images as placeholders; the test's lines have none",
+      },
+    },
     {
       ...own("actions", "main > div:has(> .sc-host-x)", '[data-slot="confirmation-actions"]'),
       pairs: [
@@ -5372,7 +5393,7 @@ export const BOARDS: Board[] = [
     1300,
     "light",
     true,
-    GUEST_ORDER_LOOKUP,
+    guestOrderLookup(false),
   ),
   board(
     "Account-lookup-mobile.dc.html",
@@ -5383,7 +5404,7 @@ export const BOARDS: Board[] = [
     1700,
     "light",
     true,
-    GUEST_ORDER_LOOKUP,
+    guestOrderLookup(true),
   ),
   board(
     "Account-forgot-mobile.dc.html",

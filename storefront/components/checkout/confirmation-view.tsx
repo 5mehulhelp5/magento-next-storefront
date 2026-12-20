@@ -86,8 +86,8 @@ function Payment({ order, t }: { order: OrderConfirmation | null; t: Translate }
   const help = order?.paymentInstructions ?? (note ? t(note) : null);
   return (
     <section data-slot="confirmation-payment" className="flex items-start gap-3 border bg-card p-4">
-      <InfoIcon aria-hidden="true" className="size-4 shrink-0 translate-y-0.5" />
-      <div className="flex min-w-0 flex-col gap-1">
+      <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className={SECTION_HEADING}>{t("checkout.confirmationPayment")}</h2>
         <p className="m-0 wrap-label">
           {order ? order.paymentMethods.join(", ") : <Placeholder chars={14} />}
@@ -306,7 +306,9 @@ export function ConfirmationView({
       <Payment order={order} t={t} />
       <Details order={order} t={t} locale={locale} />
       <section data-slot="confirmation-order" className="flex flex-col gap-2">
-        <h2 className="heading m-0 text-2xl leading-[30px]">{t("checkout.confirmationOrder")}</h2>
+        <h2 className="heading m-0 text-[24px] leading-[30px]">
+          {t("checkout.confirmationOrder")}
+        </h2>
         <ul className="m-0 list-none p-0">
           {lines.map((line, index) => (
             <Line key={line?.id ?? index} line={line} t={t} locale={locale} />

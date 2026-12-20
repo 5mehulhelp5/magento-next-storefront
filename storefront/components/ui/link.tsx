@@ -118,13 +118,15 @@ function ExternalLink({
 }
 
 /**
- * The account area's entry pages (`/account` and under it, `/sign-in`, `/register`, and the
- * e-mail links' pages such as `/customer/account/createPassword`): a guest's prefetch of `/account`
- * follows the redirect to `/sign-in`, whose forms load React Hook Form (about 14 KB). A link to one prefetches on hover, never because it is
- * in view, so no route carries the account forms' code for a link it shows (D-121; the header's and
- * the footer's account links).
+ * The account area's entry pages (`/account` and under it, `/sign-in`, `/register`, the e-mail
+ * links' pages such as `/customer/account/createPassword`, and "Find a guest order",
+ * `/sales/guest/view`): a guest's prefetch of `/account` follows the redirect to `/sign-in`, whose
+ * forms load React Hook Form (about 14 KB), as the guest order lookup's form does (P6-9). A link to
+ * one prefetches on hover, never because it is in view, so no route carries the account forms' code
+ * for a link it shows (D-121; the header's and the footer's account links).
  */
-const ACCOUNT_ENTRY = /^\/(?:account|sign-in|register|customer\/account)(?:[/?#]|$)/;
+const ACCOUNT_ENTRY =
+  /^\/(?:account|sign-in|register|customer\/account|sales\/guest\/view)(?:[/?#]|$)/;
 
 function SiteLink({
   prefetch: asked = "intent",
