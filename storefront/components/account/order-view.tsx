@@ -118,7 +118,7 @@ export function OrderView({
   cancel?: "sent" | "unknown" | null;
   /**
    * A guest's order ("Find a guest order", P6-9): no Reorder, which Magento offers signed-in
-   * customers only, and the cancellation is the guest's request by e-mail.
+   * customers only. Its cancellation is not offered (the order's reasons are not read).
    */
   guest?: boolean;
 }) {
@@ -161,11 +161,7 @@ export function OrderView({
             canReorder && <ReorderButton number={order.number} look="secondary" />
           )}
           {order?.canCancel && (
-            <CancelOrderButton
-              number={order.number}
-              reasons={order.cancellationReasons}
-              guest={guest}
-            />
+            <CancelOrderButton number={order.number} reasons={order.cancellationReasons} />
           )}
         </div>
       )}

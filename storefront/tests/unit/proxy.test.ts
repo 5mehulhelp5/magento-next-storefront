@@ -74,15 +74,7 @@ describe("before Magento", () => {
     });
   });
 
-  it("sends the guest's cancellation link to its route handler, and the lookup to its page (P6-9)", async () => {
-    const link = "order_id=NDI%3D&confirmation_key=k&orderRef=r&action=cancel";
-    // Next.js keeps a trailing slash on the rewritten URL, as Magento's link has it.
-    expect(await run(`/sales/guest/view/?${link}`)).toMatchObject({
-      rewrite: `/default/sales/guest/cancel/?${link}`,
-    });
-    expect(await run(`/sales/guest/view?${link}`)).toMatchObject({
-      rewrite: `/default/sales/guest/cancel?${link}`,
-    });
+  it("sends the guest order page's path to its page, as Magento's e-mails link it (P6-9)", async () => {
     expect(await run("/sales/guest/view/")).toMatchObject({
       rewrite: "/default/sales/guest/view/",
     });

@@ -607,10 +607,7 @@ export async function fetchOrder(
  * request, so a shop without Magento's order cancellation modules (whose schema then lacks the
  * field) still gets its order pages. A failure hides the button only (spec 00 rule 21).
  */
-export async function fetchCancellationReasons(
-  access: CustomerAccess,
-  token: string | undefined,
-): Promise<string[]> {
+async function fetchCancellationReasons(access: CustomerAccess, token: string): Promise<string[]> {
   try {
     const { data } = await magento(
       CANCELLATION_REASONS_DOCUMENT,

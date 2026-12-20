@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { seal } from "@/lib/session/seal";
 import { en } from "@/messages/en";
 
 import { injectData, injectErrors, removeInjection } from "../support/fixture-origin";
@@ -11,7 +10,6 @@ import {
   boardOrder,
   holdBoardOrder,
 } from "../support/guest-order";
-import { requiredTestEnv } from "../support/env";
 import { hydrated } from "../support/hydration";
 
 // The order confirmation and "Find a guest order" (P6-9; spec 06 section 7, spec 05 section 3)
@@ -172,35 +170,4 @@ test("without the cookie, an order's address shows the lookup form", async ({ pa
   await page.goto(`/sales/guest/view?order=${BOARD_ORDER_NUMBER}`);
   await expect(lookup(page)).toBeVisible();
   await expect(guestMain(page).locator('[data-slot="order"]')).toHaveCount(0);
-});
-
-test("the cancellation link's outcomes", async ({ page, context }) => {
-  await page.goto("/sales/guest/view?cancel=refused");
-  await expect(lookup(page).getByRole("alert")).toHaveText(account.guestCancelRefused);
-  await page.goto("/sales/guest/view?cancel=failed");
-  await expect(lookup(page).getByRole("alert")).toHaveText(account.guestCancelFailed);
-
-  // Done: said only with the link handler's sealed proof of the canceled order's number, never
-  // because the address claims it.
-  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
-  const proof = await seal(
-    "sf_guest_cancel",
-    { number: BOARD_ORDER_NUMBER },
-    { secret: requiredTestEnv("SESSION_SEAL_SECRET"), expiresAt },
-  );
-  await page.goto(`/sales/guest/view?${new URLSearchParams({ cancel: "done", proof })}`);
-  await expect(guestMain(page).getByRole("status")).toHaveText(
-    account.guestCancelDone.replace("{number}", BOARD_ORDER_NUMBER),
-  );
-  await page.goto(
-    `/sales/guest/view?${new URLSearchParams({ cancel: "done", proof: "v1.forged.x" })}`,
-  );
-  await expect(lookup(page)).toBeVisible();
-  await expect(guestMain(page).getByRole("status")).toHaveCount(0);
-
-  // Requested: above the order this browser holds.
-  await holdBoardOrder(context);
-  await page.goto(`/sales/guest/view?order=${BOARD_ORDER_NUMBER}&cancel=requested`);
-  await expect(guestMain(page).getByRole("status")).toHaveText(account.guestCancelRequested);
-  await expect(guestMain(page).locator('[data-slot="order"]:not([aria-busy])')).toBeVisible();
 });

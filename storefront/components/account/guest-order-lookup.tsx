@@ -1,7 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { SubmitLabel } from "@/components/account/account-card";
 import { Notice, useFailureMessage, useProtectedAction } from "@/components/account/form-parts";
 import { TextField, useAccountForm } from "@/components/account/rhf-fields";
@@ -16,8 +14,7 @@ import { findGuestOrder } from "@/lib/order/action";
 // e-mail and the billing last name, sent to `findGuestOrder` through the bot check's client half.
 // Found, the browser goes to the order (a hard navigation, which carries the new cookie). Whichever
 // detail was wrong, the board's one message says so. React Hook Form, as every shop form with two
-// or more fields (D-121). `notice` is what the page says above the form (a cancellation link's
-// outcome); the form's own refusal takes its place.
+// or more fields (D-121).
 
 type Values = { number: string; email: string; lastName: string };
 
@@ -29,7 +26,7 @@ const MESSAGES: Readonly<Record<string, ClientMessageKey>> = {
   lastName: "account.billingLastNameRequired",
 };
 
-export function GuestOrderLookup({ notice }: { notice?: ReactNode }) {
+export function GuestOrderLookup() {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
   const protectedAction = useProtectedAction();
@@ -71,7 +68,7 @@ export function GuestOrderLookup({ notice }: { notice?: ReactNode }) {
         {t("account.findGuestOrder")}
       </h1>
       <p className="m-0 text-muted-foreground">{t("account.lookupIntro")}</p>
-      {formError?.message ? <Notice tone="error">{formError.message}</Notice> : notice}
+      {formError?.message && <Notice tone="error">{formError.message}</Notice>}
       <form className="flex flex-col gap-4" action={submit} noValidate>
         <TextField
           control={form.control}

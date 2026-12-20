@@ -192,19 +192,6 @@ export const ROUTES: readonly LeakRoute[] = [
     probes: [requestTime("/sales/guest/view"), requestTime("/sales/guest/view?order=000000123")],
   },
   {
-    // The guest's cancellation link (the proxy routes `action=cancel` here); without Magento's key
-    // it asks Magento nothing.
-    file: `${SHOP}/sales/guest/cancel/route.ts`,
-    probes: [
-      {
-        url: "/sales/guest/view/?action=cancel",
-        status: 303,
-        cache: "no-store",
-        location: "/sales/guest/view?cancel=refused",
-      },
-    ],
-  },
-  {
     file: `${SHOP}/downloadable/download/[...link]/route.ts`,
     probes: [
       { url: "/downloadable/download/sample/sample_id/999999/", status: 404, cache: "none" },

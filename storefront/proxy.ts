@@ -35,11 +35,6 @@ const INTERNAL_PREFIXES = [
 // Magento's paths contain capitals and trailing segments.
 const EMAIL_LINK_PREFIXES = ["/customer/", "/newsletter/", "/sales/", "/shipping/"];
 
-// The guest's cancellation link (P6-9): Magento puts it on the guest order page's path with
-// `action=cancel`; a page cannot act on a GET, so it goes to its route handler, its query unchanged.
-const GUEST_ORDER_VIEW = /^\/sales\/guest\/view\/?$/;
-const GUEST_CANCEL_LINK = "/sales/guest/cancel";
-
 const CODE_OWNED = new Set([
   "search",
   "cart",
@@ -193,12 +188,6 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (EMAIL_LINK_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
-    if (
-      GUEST_ORDER_VIEW.test(pathname) &&
-      request.nextUrl.searchParams.get("action") === "cancel"
-    ) {
-      return rewrite(request, store, GUEST_CANCEL_LINK);
-    }
     return rewrite(request, store, pathname);
   }
 

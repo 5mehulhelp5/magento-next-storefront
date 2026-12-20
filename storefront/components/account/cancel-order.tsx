@@ -42,12 +42,9 @@ class DialogLoad extends Component<
 export function CancelOrderButton({
   number,
   reasons,
-  guest = false,
 }: {
   number: string;
   reasons: readonly string[];
-  /** A guest's order (P6-9): the request goes to `requestGuestCancellation`. */
-  guest?: boolean;
 }) {
   const t = useTranslator();
   const [open, setOpen] = useState(false);
@@ -80,7 +77,6 @@ export function CancelOrderButton({
             <CancelOrderDialog
               number={number}
               reasons={reasons}
-              guest={guest}
               finalFocus={opener}
               onClose={() => setOpen(false)}
             />

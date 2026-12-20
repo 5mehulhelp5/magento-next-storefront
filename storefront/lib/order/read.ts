@@ -51,6 +51,6 @@ export async function readGuestOrderView(
 ): Promise<OrderConfirmation | null> {
   const guest = await readGuestOrder();
   if (!guest || guest.number !== number) return null;
-  const order = await fetchGuestOrderByToken({ store }, guest.token, { reasons: true });
+  const order = await fetchGuestOrderByToken({ store }, guest.token);
   return order && order.number === number ? order : null;
 }

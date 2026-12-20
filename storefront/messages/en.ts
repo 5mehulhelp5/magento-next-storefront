@@ -412,12 +412,6 @@ export const en = {
     lookupUnavailable: "Orders cannot be looked up just now. Try again in a moment.",
     orderNumberRequired: "Enter the order number.",
     billingLastNameRequired: "Enter the billing last name.",
-    guestCancelRequested: "Check your email: we sent a link to confirm the cancellation.",
-    guestCancelDone: "Your order {number} is canceled.",
-    guestCancelRefused:
-      "This cancellation link no longer works. The order may have shipped, or the link was used already.",
-    guestCancelFailed:
-      "We could not confirm the cancellation just now. Open the link again in a moment.",
     forgotTitle: "Reset your password",
     forgotIntro: "Enter your account's email. We send a link to set a new password.",
     sendLink: "Send the link",

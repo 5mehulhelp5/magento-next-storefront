@@ -30,17 +30,3 @@ export type FindGuestOrderResult =
   | { readonly ok: true; readonly next: string }
   | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
   | { readonly ok: false; readonly reason: "notFound" | "bot" | "unavailable" };
-
-/**
- * A guest's cancellation request (`requestGuestOrderCancel`): Magento e-mailed the link that
- * confirms it, and the browser loads the order again (`next`); or Magento refused it, with its own
- * message; or this browser no longer holds the order (`expired`: its cookie ran out).
- */
-export type GuestCancellationResult =
-  | { readonly ok: true; readonly next: string }
-  | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
-  | { readonly ok: false; readonly reason: "unavailable" | "expired" }
-  | { readonly ok: false; readonly reason: "refused"; readonly message: string };
-
-/** What the e-mail's cancellation link ended in, as `/sales/guest/view?cancel=` says it. */
-export type CancellationLinkOutcome = "done" | "refused" | "failed";

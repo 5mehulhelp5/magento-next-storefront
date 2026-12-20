@@ -163,13 +163,6 @@ export type CheckoutAgreementMode =
   /** Shoppers must manually accept the conditions to place an order. */
   | 'MANUAL';
 
-export type ConfirmCancelOrderInput = {
-  /** Confirmation Key to cancel the order. */
-  confirmation_key: string;
-  /** The unique ID of an `Order` type. */
-  order_id: string | number;
-};
-
 export type ContactUsInput = {
   /** The shopper's comment to the merchant. */
   comment: string;
@@ -1043,14 +1036,6 @@ export type GooglePayMethodInput = {
   payments_order_id?: string | null | undefined;
   /** PayPal order ID */
   paypal_order_id?: string | null | undefined;
-};
-
-/** Input to retrieve a guest order based on token. */
-export type GuestOrderCancelInput = {
-  /** Cancellation reason. */
-  reason: string;
-  /** Order token. */
-  token: string;
 };
 
 /** Hosted Fields payment inputs */
@@ -2933,20 +2918,6 @@ export type CustomerOrderConfirmationQuery = { customer: { orders: { items: Arra
               | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
              | null }
          | null> | null, total: { subtotal_excl_tax: { value: number | null, currency: CurrencyEnum | null }, total_shipping: { value: number | null, currency: CurrencyEnum | null }, total_tax: { value: number | null, currency: CurrencyEnum | null }, discounts: Array<{ label: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, grand_total: { value: number | null, currency: CurrencyEnum | null } } | null, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, shipments: Array<{ number: string, tracking: Array<{ title: string, number: string | null } | null> | null } | null> | null, credit_memos: Array<{ number: string } | null> | null } | null> } | null } | null };
-
-export type RequestGuestOrderCancelMutationVariables = Exact<{
-  input: GuestOrderCancelInput;
-}>;
-
-
-export type RequestGuestOrderCancelMutation = { requestGuestOrderCancel: { error: string | null, errorV2: { code: CancelOrderErrorCode, message: string } | null, order: { number: string } | null } | null };
-
-export type ConfirmGuestOrderCancelMutationVariables = Exact<{
-  input: ConfirmCancelOrderInput;
-}>;
-
-
-export type ConfirmGuestOrderCancelMutation = { confirmCancelOrder: { error: string | null, errorV2: { code: CancelOrderErrorCode, message: string } | null, order: { number: string } | null } | null };
 
 export type SearchResultsQueryVariables = Exact<{
   search: string;
@@ -7657,34 +7628,6 @@ fragment OrderConfirmationFields on CustomerOrder {
     country_code
   }
 }`) as unknown as TypedDocumentString<CustomerOrderConfirmationQuery, CustomerOrderConfirmationQueryVariables>;
-export const RequestGuestOrderCancelDocument = new TypedDocumentString(`
-    mutation RequestGuestOrderCancel($input: GuestOrderCancelInput!) {
-  requestGuestOrderCancel(input: $input) {
-    error
-    errorV2 {
-      code
-      message
-    }
-    order {
-      number
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<RequestGuestOrderCancelMutation, RequestGuestOrderCancelMutationVariables>;
-export const ConfirmGuestOrderCancelDocument = new TypedDocumentString(`
-    mutation ConfirmGuestOrderCancel($input: ConfirmCancelOrderInput!) {
-  confirmCancelOrder(input: $input) {
-    error
-    errorV2 {
-      code
-      message
-    }
-    order {
-      number
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<ConfirmGuestOrderCancelMutation, ConfirmGuestOrderCancelMutationVariables>;
 export const SearchResultsDocument = new TypedDocumentString(`
     query SearchResults($search: String!, $filter: ProductAttributeFilterInput, $sort: ProductAttributeSortInput, $pageSize: Int!, $currentPage: Int!) {
   products(

@@ -7,7 +7,6 @@ import type {
 } from "@/lib/graphql/graphql";
 
 import { toOrderDetail } from "@/lib/customer/account";
-import { fetchCancellationReasons } from "@/lib/customer/operations";
 import type { CustomerAccess } from "@/lib/customer/operations";
 import type { OrderAddress } from "@/lib/customer/types";
 import { magento, MagentoGraphQLError, MagentoUnauthenticated } from "@/lib/magento/magento";
@@ -72,36 +71,6 @@ const CUSTOMER_ORDER_CONFIRMATION_DOCUMENT = graphql(`
   }
 `);
 
-const REQUEST_GUEST_CANCEL_DOCUMENT = graphql(`
-  mutation RequestGuestOrderCancel($input: GuestOrderCancelInput!) {
-    requestGuestOrderCancel(input: $input) {
-      error
-      errorV2 {
-        code
-        message
-      }
-      order {
-        number
-      }
-    }
-  }
-`);
-
-const CONFIRM_GUEST_CANCEL_DOCUMENT = graphql(`
-  mutation ConfirmGuestOrderCancel($input: ConfirmCancelOrderInput!) {
-    confirmCancelOrder(input: $input) {
-      error
-      errorV2 {
-        code
-        message
-      }
-      order {
-        number
-      }
-    }
-  }
-`);
-
 /**
  * Magento's answer to a guest order it will not show: no order with those details (or a token that
  * does not decrypt), `graphql-no-such-entity`; an order placed by a signed-in customer,
@@ -117,18 +86,6 @@ function isNotFound(error: unknown): boolean {
         (category) => category === "graphql-no-such-entity" || category === "graphql-authorization",
       ))
   );
-}
-
-/** A refused `graphql-input` answer: the request reached Magento, which said no. */
-function inputRefusal(error: unknown): string | null {
-  if (
-    !(error instanceof MagentoGraphQLError) ||
-    error.categories.length === 0 ||
-    !error.categories.every((category) => category === "graphql-input")
-  ) {
-    return null;
-  }
-  return error.errors.flatMap((entry) => (entry.message ? [entry.message] : [])).join(" ") || null;
 }
 
 function toOrderAddress(
@@ -167,14 +124,13 @@ function toOrderConfirmation(
 }
 
 /**
- * A guest's order by its token, with the store's cancellation reasons when Magento offers its
- * cancellation; null when Magento does not find it (a token it no longer decrypts, a customer's
- * order). Throws when Magento cannot be asked.
+ * A guest's order by its token; null when Magento does not find it (a token it no longer decrypts,
+ * a customer's order). Throws when Magento cannot be asked. A guest's cancellation waits on the
+ * owner (#71, point 12), so no cancellation is offered: the order's reasons are not read.
  */
 export async function fetchGuestOrderByToken(
   access: CustomerAccess,
   token: string,
-  options: { reasons: boolean } = { reasons: false },
 ): Promise<OrderConfirmation | null> {
   let order;
   try {
@@ -188,12 +144,7 @@ export async function fetchGuestOrderByToken(
     if (isNotFound(error)) return null;
     throw error;
   }
-  if (!order) return null;
-  const cancellable = options.reasons && order.available_actions.includes("CANCEL");
-  return toOrderConfirmation(
-    order,
-    cancellable ? await fetchCancellationReasons(access, undefined) : [],
-  );
+  return order ? toOrderConfirmation(order, []) : null;
 }
 
 /**
@@ -232,68 +183,4 @@ export async function fetchCustomerOrderConfirmation(
   );
   const order = data.customer?.orders?.items?.[0];
   return order && order.number === number ? toOrderConfirmation(order, []) : null;
-}
-
-/**
- * Asks Magento to cancel a guest's order (`requestGuestOrderCancel`): Magento e-mails the guest a
- * link that confirms it and changes nothing else. `sent` when it did; `refused` with Magento's own
- * message (cancellation off in the store, the order shipped or no longer open); `notFound` when
- * Magento no longer finds the order for that token.
- */
-export async function fetchRequestGuestCancellation(
-  access: CustomerAccess,
-  token: string,
-  reason: string,
-): Promise<{ kind: "sent" } | { kind: "refused"; message: string } | { kind: "notFound" }> {
-  try {
-    const { data } = await magento(
-      REQUEST_GUEST_CANCEL_DOCUMENT,
-      { input: { token, reason } },
-      { store: access.store, method: "POST", browser: access.browser },
-    );
-    const output = data.requestGuestOrderCancel;
-    if (!output) throw new Error("requestGuestOrderCancel answered nothing");
-    const refused = output.errorV2?.message || output.error || null;
-    if (refused) return { kind: "refused", message: refused };
-    if (!output.order) throw new Error("requestGuestOrderCancel answered no order and no error");
-    return { kind: "sent" };
-  } catch (error) {
-    if (isNotFound(error)) return { kind: "notFound" };
-    const refused = inputRefusal(error);
-    if (refused) return { kind: "refused", message: refused };
-    throw error;
-  }
-}
-
-/**
- * The e-mail's cancellation link (`confirmCancelOrder` with the link's order ID and key): the
- * canceled order's number, or `refused` when Magento did not cancel it (a key it does not know or
- * already used, the order shipped or no longer open, cancellation off). Throws when Magento
- * cannot be asked, or its answer did not arrive.
- */
-export async function fetchConfirmGuestCancellation(
-  access: CustomerAccess,
-  link: { orderId: string; key: string },
-): Promise<{ canceled: string } | { refused: true }> {
-  try {
-    const { data } = await magento(
-      CONFIRM_GUEST_CANCEL_DOCUMENT,
-      { input: { order_id: link.orderId, confirmation_key: link.key } },
-      {
-        store: access.store,
-        method: "POST",
-        browser: access.browser,
-        // A paid order is refunded through the payment provider within this request, as the
-        // account's `cancelOrder` (D-182). Never retried: a POST is sent once.
-        timeoutMs: 30_000,
-      },
-    );
-    const output = data.confirmCancelOrder;
-    if (!output) throw new Error("confirmCancelOrder answered nothing");
-    if (output.errorV2?.message || output.error || !output.order) return { refused: true };
-    return { canceled: output.order.number };
-  } catch (error) {
-    if (inputRefusal(error) !== null || isNotFound(error)) return { refused: true };
-    throw error;
-  }
 }
