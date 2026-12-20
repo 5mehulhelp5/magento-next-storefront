@@ -1,0 +1,22 @@
+{
+  "operationName": "PaymentSettings",
+  "store": "default",
+  "currency": "USD",
+  "variables": {},
+  "documentHash": "8cce32bb8ec49698",
+  "response": {
+    "data": {
+      "checkoutAgreements": [
+        {
+          "agreement_id": 1,
+          "checkbox_text": "I agree to the Terms and conditions.",
+          "mode": "MANUAL"
+        }
+      ],
+      "storeConfig": {
+        "check_money_order_make_check_payable_to": null,
+        "check_money_order_send_check_to": null
+      }
+    }
+  }
+}
