@@ -988,6 +988,10 @@ test("Continue shows the delivery step loading while the page reads the quote, t
   await expect(page.locator('[data-slot="checkout-status"]')).toHaveText(
     en.checkout.deliveryFinding,
   );
+  // Read once: the live region says the sentence; the spinner's own status says only "Loading".
+  await expect(
+    page.locator('[role="status"]').filter({ hasText: en.checkout.deliveryFinding }),
+  ).toHaveCount(1);
   // Step 1 waits with its form, Continue busy: no second send.
   await expect(continueButton(page)).toBeDisabled();
   await expect(step).toHaveAttribute("data-state", "open", { timeout: 10_000 });
@@ -1014,4 +1018,78 @@ test("Continue to an address Magento finds no method for shows the message in th
       methodCode: "freeshipping",
     }),
   ).toBe(0);
+});
+
+test("a keyboard choice followed at once by Continue sets it first, and the done line names it", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-keys-continue";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  const change = step.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  const toFlat = { cartId, carrierCode: "flatrate", methodCode: "flatrate" };
+  await answer("SetCheckoutShippingMethod", toFlat, {
+    setShippingMethodsOnCart: { cart: { is_virtual: false } },
+  });
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FLAT));
+  const before = await requestCount("SetCheckoutShippingMethod", toFlat);
+  await step.getByRole("radio", { name: /Free shipping/ }).focus();
+  await page.keyboard.press("ArrowDown");
+  await step.getByRole("button", { name: en.checkout.continuePayment }).click();
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveText(
+    "Flat rate · $20.00",
+  );
+  expect(await requestCount("SetCheckoutShippingMethod", toFlat)).toBe(before + 1);
+});
+
+test("a changed address keeps the previous methods dimmed and out of reach while its own load", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-readdress";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const contact = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+  const change = contact.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  const email = BOARD_EMAIL;
+  const answered = {
+    shipping_addresses: [
+      { available_shipping_methods: [FREE, FLAT], selected_shipping_method: FREE },
+    ],
+  };
+  await answer("SetGuestEmail", { cartId, email }, { setGuestEmailOnCart: { cart: { email } } });
+  await answer(
+    "SetCheckoutShippingAddress",
+    { cartId, address: { address: SENT_ADDRESS } },
+    { setShippingAddressesOnCart: { cart: { is_virtual: false, ...answered } } },
+  );
+  await answer(
+    "SetCheckoutBillingAddress",
+    { cartId, address: { same_as_shipping: true } },
+    { setBillingAddressOnCart: { cart: { is_virtual: false, ...answered } } },
+  );
+  await page.route("**/checkout**", async (route) => {
+    if (route.request().method() === "GET" && route.request().headers()["rsc"]) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
+    await route.fallback();
+  });
+  await fillGuestStep(page, email);
+  await continueButton(page).click();
+  const step = deliveryStep(page);
+  await expect(step).toHaveAttribute("data-state", "loading");
+  const old = step.locator('[data-slot="checkout-delivery-loading"] [inert]');
+  await expect(old.locator("label")).toHaveCount(2);
+  await expect(old).toHaveCSS("opacity", "0.5");
+  await expect(step).toHaveAttribute("data-state", "open", { timeout: 10_000 });
+  await expect(step.getByRole("radio", { name: /Free shipping/ })).toBeChecked();
+  await page.unrouteAll({ behavior: "wait" });
 });

@@ -338,25 +338,29 @@ class Installer
             'carriers/flatrate/title' => 'Flat rate',
             'carriers/flatrate/sort_order' => '2',
         ];
-        $written = false;
+        $saved = false;
         foreach ($wanted as $path => $value) {
             $current = $this->configValue($path);
-            $mine = array_key_exists($path, $this->owned['settings']) && $this->owned['settings'][$path] === $current;
+            $written = array_key_exists($path, $this->owned['settings']);
+            $mine = $written && $this->owned['settings'][$path] === $current;
+            // A row this module wrote and an admin removed ("Use system value") is the admin's choice.
             $outcome = match (true) {
                 $current === $value => 'unchanged',
-                $current === null, $mine, $reset => $current === null ? 'created' : 'updated',
+                $reset => $current === null ? 'created' : 'updated',
+                $current === null => $written ? 'kept' : 'created',
+                $mine => 'updated',
                 default => 'kept',
             };
             if ($outcome === 'created' || $outcome === 'updated') {
                 $this->configWriter->save($path, $value, ScopeConfigInterface::SCOPE_TYPE_DEFAULT, 0);
-                $written = true;
+                $saved = true;
             }
             if ($outcome !== 'kept') {
                 $this->owned['settings'][$path] = $value;
             }
             $this->count('delivery setting', $outcome);
         }
-        if ($written) {
+        if ($saved) {
             $this->cacheTypes->cleanType('config');
         }
     }

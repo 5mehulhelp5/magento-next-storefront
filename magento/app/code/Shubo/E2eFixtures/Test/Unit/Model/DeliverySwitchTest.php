@@ -91,7 +91,8 @@ class DeliverySwitchTest extends TestCase
 
         $switch->change(true, false);
         $this->assertCount(2, $this->collectedRates($plugin, $request), 'the switch is read once per request');
-        $plugin = new NoDeliveryRates($switch);
+        $plugin->_resetState();
+        $this->assertSame([], $this->collectedRates($plugin, $request), 'a new request reads it again');
         $on = $this->collected();
         $shipping = $this->createStub(Shipping::class);
         $shipping->method('getResult')->willReturn($on);

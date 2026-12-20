@@ -107,7 +107,10 @@ class InstallerTest extends TestCase
         }
     }
 
-    /** The demo's delivery methods (#68): written once, an admin's later change kept, `--reset` writes them again. */
+    /**
+     * The demo's delivery methods (#68): written once; an admin's later change, or a row set back to "Use system
+     * value", kept; `--reset` writes them again.
+     */
     public function testTheDeliverySettingsAreWrittenAndAnAdminsChangeIsKept(): void
     {
         $db = Bootstrap::getObjectManager()->get(ResourceConnection::class)->getConnection();
@@ -132,9 +135,17 @@ class InstallerTest extends TestCase
             $this->assertSame(['unchanged' => 7, 'kept' => 1], $kept['delivery setting']);
             $this->assertSame('Standard', $value('carriers/flatrate/title'));
 
+            // An admin's "Use system value" removes the row: it stays removed.
+            $db->delete($table, ['path = ?' => 'carriers/freeshipping/sort_order', 'scope = ?' => 'default']);
+            $removed = $this->installer()->install();
+            $this->assertSame(6, $removed['delivery setting']['unchanged'] ?? 0);
+            $this->assertSame(2, $removed['delivery setting']['kept'] ?? 0);
+            $this->assertFalse($value('carriers/freeshipping/sort_order'));
+
             $reset = $this->installer()->install(true);
-            $this->assertSame(['unchanged' => 7, 'updated' => 1], $reset['delivery setting']);
+            $this->assertSame(['unchanged' => 6, 'created' => 1, 'updated' => 1], $reset['delivery setting']);
             $this->assertSame('Flat rate', $value('carriers/flatrate/title'));
+            $this->assertSame('1', $value('carriers/freeshipping/sort_order'));
         } finally {
             $db->delete($table, ['path LIKE ?' => 'carriers/%', 'scope = ?' => 'default']);
         }

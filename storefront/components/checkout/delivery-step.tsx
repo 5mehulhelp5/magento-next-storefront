@@ -270,8 +270,11 @@ function DeliveryMethods({
           methodCode: option.methodCode,
         });
         if (result.ok) {
-          startTransition(() => router.refresh());
-          then?.();
+          // Closing the step waits for the quote it shows, read in the same transition.
+          startTransition(() => {
+            router.refresh();
+            then?.();
+          });
           return;
         }
         if (result.reason === "gone") return continueFromQuote();
@@ -358,6 +361,10 @@ function DeliveryMethods({
                 value={key}
                 checked={chosen === key}
                 onChange={() => pick(option)}
+                onKeyDown={() => {
+                  // A key after a pointer that changed nothing (the chosen card, a drag off).
+                  pointer.current = false;
+                }}
               />
               {option.label}
               <span className="figure font-medium">{option.price}</span>

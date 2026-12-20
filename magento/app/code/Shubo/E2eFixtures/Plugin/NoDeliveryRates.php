@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Shubo\E2eFixtures\Plugin;
 
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Quote\Model\Quote\Address\RateRequest;
 use Magento\Shipping\Model\Shipping;
 use Shubo\E2eFixtures\Model\DeliverySwitch;
@@ -14,13 +15,19 @@ use Shubo\E2eFixtures\Model\DeliverySwitch;
  * Off, it reads the flag once per request and touches nothing. While on, it affects every shopper of that Magento for up
  * to ten minutes, so the tests switch it on only against a local or runner's Magento, never staging (README).
  */
-class NoDeliveryRates
+class NoDeliveryRates implements ResetAfterRequestInterface
 {
     /** The switch as this request first read it: one flag read per request, not one per rate collection. */
     private ?bool $on = null;
 
     public function __construct(private readonly DeliverySwitch $switch)
     {
+    }
+
+    /** A long-lived process (the GraphQL application server) reads the switch again for each request. */
+    public function _resetState(): void
+    {
+        $this->on = null;
     }
 
     /**
