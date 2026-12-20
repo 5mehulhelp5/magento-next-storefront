@@ -13,7 +13,7 @@ import { FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Link } from "@/components/ui/link";
 import { RadioGroupItem } from "@/components/ui/radio-group";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Placeholder } from "@/components/ui/placeholder";
 import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { setCheckoutShippingMethod } from "@/lib/checkout/action";
@@ -143,10 +143,16 @@ function LoadingLine() {
   );
 }
 
+/** The two placeholder methods' text widths, in characters: title, method name, price (D-192). */
+const LOADING_CARDS = [
+  { title: 9, sub: 11, price: 5 },
+  { title: 7, sub: 6, price: 5 },
+] as const;
+
 /**
  * While Magento runs the carriers for the address and the page reads them: the spinner's line and
- * two bars where the methods will be, as "Checkout · steps 2 and 3 states" draws them (put to the
- * owner on #68 beside D-192's placeholders, which are the content's own view).
+ * two methods' cards, each its card's own view with its text not yet known (D-192), as "Checkout ·
+ * steps 2 and 3 states" draws them (the owner, #68 point 3).
  */
 export function DeliveryLoading() {
   return (
@@ -156,10 +162,24 @@ export function DeliveryLoading() {
       className="flex flex-col gap-2.5 px-5 pb-5"
     >
       <LoadingLine />
-      {/* placeholder-exception: the board's two 56 px bars for the methods, until the owner answers on #68 */}
-      <Skeleton className="h-14 w-full" />
-      {/* placeholder-exception: the board's two 56 px bars for the methods, until the owner answers on #68 */}
-      <Skeleton className="h-14 w-full" />
+      <div inert className="flex flex-col gap-2">
+        {LOADING_CARDS.map((card) => (
+          <Label key={card.title} variant="option">
+            <RadioGroupItem />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="font-medium">
+                <Placeholder chars={card.title} />
+              </span>
+              <span className="text-xs leading-4 text-muted-foreground">
+                <Placeholder chars={card.sub} />
+              </span>
+            </span>
+            <span className="figure font-medium">
+              <Placeholder chars={card.price} />
+            </span>
+          </Label>
+        ))}
+      </div>
     </div>
   );
 }
