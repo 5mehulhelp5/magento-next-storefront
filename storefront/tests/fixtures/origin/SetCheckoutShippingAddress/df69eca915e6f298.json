@@ -20,12 +20,41 @@
       }
     }
   },
-  "documentHash": "28b58e820d8df111",
+  "documentHash": "1daf701a7dcee4ab",
   "response": {
     "data": {
       "setShippingAddressesOnCart": {
         "cart": {
-          "is_virtual": false
+          "is_virtual": false,
+          "shipping_addresses": [
+            {
+              "available_shipping_methods": [
+                {
+                  "carrier_code": "freeshipping",
+                  "method_code": "freeshipping",
+                  "carrier_title": "Free shipping",
+                  "method_title": "Orders over $100",
+                  "available": true,
+                  "amount": {
+                    "value": 0,
+                    "currency": "USD"
+                  }
+                },
+                {
+                  "carrier_code": "flatrate",
+                  "method_code": "flatrate",
+                  "carrier_title": "Flat rate",
+                  "method_title": "Fixed",
+                  "available": true,
+                  "amount": {
+                    "value": 20,
+                    "currency": "USD"
+                  }
+                }
+              ],
+              "selected_shipping_method": null
+            }
+          ]
         }
       }
     }
