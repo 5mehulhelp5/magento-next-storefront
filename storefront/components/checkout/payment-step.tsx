@@ -235,7 +235,8 @@ function PaymentBody({
     });
   };
 
-  const note = noteOf(placement);
+  // While the attempt is sent, the board's "placing" state: its note and the disabled button.
+  const note = pending && placement === null ? ({ kind: "placing" } as const) : noteOf(placement);
   const locked =
     pending ||
     placement?.kind === "placing" ||
