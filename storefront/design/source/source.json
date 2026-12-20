@@ -5,11 +5,11 @@
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797746490-c5bc",
+    "version": "1797751631-5dbe",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-20T06:02:25.075Z",
+  "pulledAt": "2026-12-20T07:27:54.348Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -111,7 +111,7 @@
     "canvas/ProductType-grouped-mobile.dc.html": "ca147149baf3d7b0557eaf77fecff26cc6db318d047af9a05139c2c50af7230a",
     "canvas/ProductType-unavailable-mobile.dc.html": "33b60636237e827b724cd48197db007d0fb6a7b6bf972fe79bb99eed2600ac7e",
     "canvas/ProductType-virtual-mobile.dc.html": "8c05c98c44c7cf16dedd02c1413ae94d6ce9161072eb2dcaee068c9428a45863",
-    "canvas/ProductTypes.dc.html": "0166b1dc7e28f8957fd2485a5c2cd60500342ddc287d56c30dab9ab584e3fb01",
+    "canvas/ProductTypes.dc.html": "800b9d9b83502d5466a9fcc102159c8af60e7d2fadc6a7ba4f34f58078881f94",
     "canvas/Register-mobile.dc.html": "c93d0059fff2777ab09ca507622e608fe25c085e28b5b453801a7c9d62195897",
     "canvas/Register.dc.html": "724aa450db5e8ac23ac758fe3f08772a6cc8a370a01af1aa26afd5e38a65c36a",
     "canvas/Search-mobile.dc.html": "c01791600fb8d87e94f1ce2270a2efd3b94b0674bb703b56d91ebd603f2033a8",
