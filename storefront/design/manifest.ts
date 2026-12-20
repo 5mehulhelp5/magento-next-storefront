@@ -3859,6 +3859,11 @@ function paymentRegions(phone: boolean): Region[] {
           page: 'checkbox "I agree to the Terms and conditions."',
           reason: "named by Magento's checkbox text, which the board writes as a placeholder",
         },
+        {
+          board: 'label "I agree to the [Terms and conditions]."',
+          page: 'label "I agree to the Terms and conditions."',
+          reason: "Magento's checkbox text, which the board writes as a placeholder",
+        },
       ],
     },
     own(
