@@ -11,7 +11,8 @@ import type {
   DeliveryOption,
   DeliveryState,
 } from "@/components/checkout/delivery-step";
-import { StepHead } from "@/components/checkout/step-head";
+import { PaymentStep } from "@/components/checkout/payment-step";
+import type { PaymentAgreement, PaymentOption } from "@/components/checkout/payment-step";
 import { useTranslator } from "@/components/shell/locale-provider";
 import type { AccountAddress } from "@/lib/customer/types";
 import type { AddressFormConfig } from "@/lib/store/types";
@@ -21,7 +22,7 @@ import type { AddressFormConfig } from "@/lib/store/types";
 // opens the delivery step (the owner, #67 point 6) while the page reads the quote again, which then
 // holds Magento's methods for the address; a cart with only virtual or downloadable items has no
 // delivery step, so its steps are "Contact and billing address" and "Payment and review" (#67
-// point 5). The payment step's own content is P6-7's (#69): until then it stays a head.
+// point 5). The payment step opens once the steps before it are done (P6-7, #69).
 
 type Open = "contact" | "delivery" | null;
 
@@ -34,9 +35,30 @@ export type DeliveryQuote = {
   readonly done: DeliveryDone | null;
 };
 
+/** The payment part of the quote, as the server drew it. */
+export type PaymentQuote = {
+  readonly options: readonly PaymentOption[];
+  /** The method chosen when the step opens. */
+  readonly selected: string | null;
+  readonly agreements: readonly PaymentAgreement[];
+  /** Magento's grand total, formatted; null when Magento gave none. */
+  readonly total: string | null;
+};
+
+/** Moves the keyboard focus to a step's heading (the owner, #68 point 14). */
+function focusHeading(step: "delivery" | "payment") {
+  const heading = document.querySelector<HTMLElement>(
+    `[data-slot="checkout-step"][data-step="${step}"] h2`,
+  );
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus();
+}
+
 export function CheckoutSteps({
   quote,
   delivery,
+  payment,
   signedIn,
   addresses,
   config,
@@ -44,6 +66,7 @@ export function CheckoutSteps({
 }: {
   quote: AddressStepQuote;
   delivery: DeliveryQuote;
+  payment: PaymentQuote;
   signedIn: boolean;
   addresses: readonly AccountAddress[];
   config: AddressFormConfig;
@@ -69,16 +92,12 @@ export function CheckoutSteps({
         : open === "delivery" || !deliveryDone
           ? "open"
           : "done";
+  const paymentOpen = !contactOpen && (quote.isVirtual || deliveryState === "done");
 
   useEffect(() => {
     if (refreshing || !focusNext.current) return;
-    const heading = document.querySelector<HTMLElement>(
-      `[data-slot="checkout-step"][data-step="${focusNext.current}"] h2`,
-    );
+    focusHeading(focusNext.current);
     focusNext.current = null;
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus();
   }, [refreshing]);
 
   const advance = () => {
@@ -120,15 +139,27 @@ export function CheckoutSteps({
               selected={delivery.selected}
               done={delivery.done}
               onChange={() => setOpen("delivery")}
-              onDone={() => setOpen(null)}
+              onDone={() => {
+                setOpen(null);
+                focusHeading("payment");
+              }}
             />
           </li>
         )}
-        <li data-slot="checkout-step" data-step="payment" className="border bg-card">
-          <StepHead
+        <li
+          data-slot="checkout-step"
+          data-step="payment"
+          data-state={paymentOpen ? "open" : "todo"}
+          className="border bg-card"
+        >
+          <PaymentStep
+            state={paymentOpen ? "open" : "todo"}
             number={quote.isVirtual ? 2 : 3}
-            title={t("checkout.stepPayment")}
-            state="todo"
+            options={payment.options}
+            selected={payment.selected}
+            agreements={payment.agreements}
+            total={payment.total}
+            botCheck={botCheck}
           />
         </li>
       </ol>

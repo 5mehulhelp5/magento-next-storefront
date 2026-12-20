@@ -25,6 +25,11 @@
         <plugin name="shubo_e2efixtures_no_delivery_rates" type="Shubo\E2eFixtures\Plugin\NoDeliveryRates"/>
     </type>
 
+    <!-- #69: the test-only slow answer of one cart's order, in every area (placeOrder runs in graphql). -->
+    <type name="Magento\Quote\Api\CartManagementInterface">
+        <plugin name="shubo_e2efixtures_slow_order_answer" type="Shubo\E2eFixtures\Plugin\SlowOrderAnswer"/>
+    </type>
+
     <!-- P5-4: the fixture order's own quote, saved from the control route (REST). -->
     <type name="Magento\Quote\Api\ChangeQuoteControlInterface">
         <plugin name="shubo_e2efixtures_fixture_order_quote_access" type="Shubo\E2eFixtures\Plugin\FixtureOrderQuoteAccess"/>

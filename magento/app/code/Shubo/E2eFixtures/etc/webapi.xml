@@ -149,6 +149,12 @@ accepts only the fixtures' own SKUs.
             <resource ref="anonymous"/>
         </resources>
     </route>
+    <route url="/V1/shubo-e2e/slow-placement" method="PUT">
+        <service class="Shubo\E2eFixtures\Api\ControlInterface" method="setSlowPlacement"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
     <route url="/V1/shubo-e2e/newsletter/confirmation-request" method="POST">
         <service class="Shubo\E2eFixtures\Api\ControlInterface" method="requestNewsletterConfirmation"/>
         <resources>

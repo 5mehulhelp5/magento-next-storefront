@@ -132,6 +132,13 @@ export const fixtures = {
    */
   newsletterConfirmationRequest: (email: string) =>
     control<number>("POST", "newsletter/confirmation-request", { email }),
+  /**
+   * #69: the next order placed from that cart (its masked ID) is placed, then its answer waits
+   * `seconds` (at most 60; 0 removes it): the storefront's placement runs out of time on an order
+   * Magento has (spec 06 section 8, case 11). Only that cart, once.
+   */
+  slowPlacement: (cartId: string, seconds: number) =>
+    control<number>("PUT", "slow-placement", { cartId, seconds }),
   /** P5-5: a test address's subscriber gets one newsletter with Magento's unsubscribe link. */
   newsletterIssue: (email: string) => control<boolean>("POST", "newsletter/issue", { email }),
 };

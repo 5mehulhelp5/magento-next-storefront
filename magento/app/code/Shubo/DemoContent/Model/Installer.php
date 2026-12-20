@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace Shubo\DemoContent\Model;
 
+use Magento\CheckoutAgreements\Model\AgreementFactory;
+use Magento\CheckoutAgreements\Model\ResourceModel\Agreement as AgreementResource;
+use Magento\CheckoutAgreements\Model\ResourceModel\Agreement\CollectionFactory as AgreementCollectionFactory;
 use Magento\Cms\Model\Block;
 use Magento\Cms\Model\BlockFactory;
 use Magento\Cms\Model\Page;
@@ -56,9 +59,17 @@ class Installer
     /**
      * @var array{blocks: array<string, int>, pages: array<string, array{id: int, hash: string}>,
      *     images: array<string, string>, superseded: array<string, array{hash: string, since: int}>,
-     *     settings: array<string, string>}
+     *     settings: array<string, string>, agreement?: int}
      */
     private array $owned = ['blocks' => [], 'pages' => [], 'images' => [], 'superseded' => [], 'settings' => []];
+
+    /** The demo's checkout agreement (P6-7): its name, the checkbox's words and its text. */
+    public const AGREEMENT = [
+        'name' => 'Terms and conditions',
+        'checkbox_text' => 'I agree to the Terms and conditions.',
+        'content' => 'This is a demonstration shop: nothing is sold and no order is delivered. A shop that uses this '
+            . 'storefront writes its own terms here.',
+    ];
 
     public function __construct(
         private readonly Definition $definition,
@@ -75,7 +86,10 @@ class Installer
         private readonly WriterInterface $configWriter,
         private readonly ConfigCollectionFactory $configCollectionFactory,
         private readonly TypeListInterface $cacheTypes,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly AgreementFactory $agreementFactory,
+        private readonly AgreementResource $agreementResource,
+        private readonly AgreementCollectionFactory $agreementCollectionFactory
     ) {
     }
 
@@ -100,6 +114,8 @@ class Installer
             $this->textPages($reset);
             $this->landingBlocks($reset);
             $this->deliverySettings($reset);
+            $this->paymentSettings($reset);
+            $this->agreement();
         } finally {
             $this->flags->saveFlag(self::FLAG, $this->owned);
         }
@@ -328,7 +344,7 @@ class Installer
         $currency = $this->storeManager->getDefaultStoreView()?->getBaseCurrency();
         $threshold = 100;
         $over = $currency ? $currency->formatPrecision($threshold, 0, [], false) : (string) $threshold;
-        $wanted = [
+        $this->settings('delivery setting', [
             'carriers/freeshipping/active' => '1',
             'carriers/freeshipping/free_shipping_subtotal' => (string) $threshold,
             'carriers/freeshipping/title' => 'Free shipping',
@@ -337,7 +353,35 @@ class Installer
             'carriers/flatrate/active' => '1',
             'carriers/flatrate/title' => 'Flat rate',
             'carriers/flatrate/sort_order' => '2',
-        ];
+        ], $reset);
+    }
+
+    /**
+     * The demo shop's offline payment methods and its terms (P6-7, #69; the owner, 2026-11-22: bank transfer and cash
+     * on delivery): Magento's own methods turned on and titled as the Checkout boards draw them, and Magento's checkout
+     * agreements turned on (`agreement()` adds the terms). Written and kept as the delivery settings are.
+     */
+    private function paymentSettings(bool $reset): void
+    {
+        $this->settings('payment setting', [
+            'payment/banktransfer/active' => '1',
+            'payment/banktransfer/title' => 'Bank transfer',
+            'payment/banktransfer/sort_order' => '1',
+            'payment/cashondelivery/active' => '1',
+            'payment/cashondelivery/title' => 'Cash on delivery',
+            'payment/cashondelivery/sort_order' => '2',
+            'checkout/options/enable_agreements' => '1',
+        ], $reset);
+    }
+
+    /**
+     * Settings at the default scope, each written while nobody else has changed it since this module did ("kept"
+     * otherwise; `$reset` writes it again).
+     *
+     * @param array<string, string> $wanted path => value
+     */
+    private function settings(string $kind, array $wanted, bool $reset): void
+    {
         $saved = false;
         foreach ($wanted as $path => $value) {
             $current = $this->configValue($path);
@@ -358,11 +402,42 @@ class Installer
             if ($outcome !== 'kept') {
                 $this->owned['settings'][$path] = $value;
             }
-            $this->count('delivery setting', $outcome);
+            $this->count($kind, $outcome);
         }
         if ($saved) {
             $this->cacheTypes->cleanType('config');
         }
+    }
+
+    /**
+     * The demo's checkout agreement (P6-7): one the shopper ticks (manual mode), in every store view, created once. As a
+     * block is: one of the same name this module did not create is left alone, and one an admin deleted or changed
+     * stays as the admin left it ("kept"); `--reset` does not recreate it.
+     */
+    private function agreement(): void
+    {
+        $ownId = $this->owned['agreement'] ?? null;
+        $existing = $this->agreementCollectionFactory->create()
+            ->addFieldToFilter('name', self::AGREEMENT['name'])
+            ->getFirstItem()
+            ->getId();
+        if ($ownId !== null || $existing !== null) {
+            $this->count('checkout agreement', $existing !== null && (int) $existing === $ownId ? 'unchanged' : 'kept');
+            return;
+        }
+        $agreement = $this->agreementFactory->create();
+        $agreement->setData([
+            'name' => self::AGREEMENT['name'],
+            'content' => self::AGREEMENT['content'],
+            'checkbox_text' => self::AGREEMENT['checkbox_text'],
+            'is_active' => 1,
+            'is_html' => 0,
+            'mode' => 1,
+            'stores' => [Store::DEFAULT_STORE_ID],
+        ]);
+        $this->agreementResource->save($agreement);
+        $this->owned['agreement'] = (int) $agreement->getId();
+        $this->count('checkout agreement', 'created');
     }
 
     /** A setting's value at the default scope as stored, or null when none is stored (Magento's default applies). */

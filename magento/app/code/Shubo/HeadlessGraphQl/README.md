@@ -1,6 +1,6 @@
 # Shubo_HeadlessGraphQl
 
-What the headless storefront needs from Magento's GraphQL that core lacks (spec 08, section 5). Phase 1 (P1-6): the `route` query's hop limit and its answers for the store's 404 and home CMS pages; the depth limit on linked products (#149). Phase 2 (P2-10): `storefrontUrls`. Phase 3 (#225, D-091): `listing_attributes` and `AggregationOption.swatch_data`. #234 (D-107): GraphQL answers with errors are not cached. Phase 5 (P5-5, D-136): the newsletter e-mails' links. Phase 6 (P6-5): `StoreConfig.storefront_address_fields`. Later phases add `orderByCartId` and `shipmentTrackingByHash`.
+What the headless storefront needs from Magento's GraphQL that core lacks (spec 08, section 5). Phase 1 (P1-6): the `route` query's hop limit and its answers for the store's 404 and home CMS pages; the depth limit on linked products (#149). Phase 2 (P2-10): `storefrontUrls`. Phase 3 (#225, D-091): `listing_attributes` and `AggregationOption.swatch_data`. #234 (D-107): GraphQL answers with errors are not cached. Phase 5 (P5-5, D-136): the newsletter e-mails' links. Phase 6 (P6-5): `StoreConfig.storefront_address_fields`; (P6-7) `orderByCartId`. A later phase adds `shipmentTrackingByHash`.
 
 ## `route` (and the deprecated `urlResolver`)
 
@@ -25,6 +25,15 @@ Admin rule, still: custom rewrites target an entity path. A rewrite to a path wi
 - A fragment is walked once and its own nesting reused wherever it is spread, so a short document that spreads fragments many times cannot make the check itself slow.
 - A selection removed by a literal `@skip(if: true)` or `@include(if: false)` is not counted. A condition on a variable (`@include(if: $deep)`) still counts, because validation runs before variables are applied: write a document so that its deepest possible shape is within the limit.
 - Only these three fields are counted. Other nested product lists (category products, configurable variants, bundle and grouped items) multiply products too and are not limited yet (#176).
+
+## `orderByCartId(cart_id)` (P6-7)
+
+The order placed from a cart, by the cart's masked ID, for a storefront that lost `placeOrder`'s answer (spec 06 section 5.2: the storefront never sends `placeOrder` again; it asks this instead). Read-only: no plugin, no preference (`Model/OrderByCart.php`, `Model/Resolver/OrderByCartId.php`).
+
+- **Answer:** `{ status: PLACED, order }`, the order in `placeOrder`'s `orderV2` shape (core's `Magento\SalesGraphQl\Model\Formatter\Order`, so `number` and a guest's `token` for `guestOrderByToken`), or `{ status: NOT_PLACED, order: null }` while the cart has no order. The cart's newest order (`sales_order.quote_id`, indexed).
+- **Who may ask:** as core's cart queries, on a quote that may no longer be active (read from `quote` as stored, since core's cart loading refuses an inactive one): an unknown masked ID, or a quote of another store, answers core's "Could not find a cart with ID" (`graphql-no-such-entity`); a customer's quote answers only its signed-in customer (core's authorisation refusal otherwise); a guest's quote answers whoever holds its masked ID, as `cart` does before the order.
+- **A guest's order** is answered only while it is younger than `shubo_headless/order_by_cart/guest_max_age` seconds (`etc/config.xml`, 86400): an older one answers as unknown, so an old leaked ID does not show an order for ever.
+- Not cacheable (`@cache(cacheable: false)`): the storefront sends it by POST.
 
 ## `storefrontUrls(type, after_id, page_size)`
 

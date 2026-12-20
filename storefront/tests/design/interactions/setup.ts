@@ -209,6 +209,63 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await blur(page);
   },
   /**
+   * "Checkout · 3 payment and review" (P6-7, #69): the board cart's quote with steps 1 and 2 done,
+   * on a cart of this state's own: Anna Berg's address, free shipping chosen, and Magento's offline
+   * methods for it (the demo's bank transfer and cash on delivery). The page opens on the payment
+   * step, as the board draws, its first method chosen; the store's agreement is its recording's.
+   */
+  "open-checkout-payment": async (page) => {
+    const cartId = `e2e-design-checkout-payment-${crypto.randomUUID()}`;
+    const free = {
+      carrier_code: "freeshipping",
+      method_code: "freeshipping",
+      carrier_title: "Free shipping",
+      method_title: "Orders over $100",
+      available: true,
+      amount: { value: 0, currency: "USD" },
+    };
+    const quoted = {
+      firstname: "Anna",
+      lastname: "Berg",
+      company: null,
+      street: ["24 Harbour Street"],
+      city: "Portland",
+      region: { code: "OR", label: "Oregon", region_id: 49 },
+      postcode: "97204",
+      country: { code: "US", label: "United States" },
+      telephone: "+1 503 555 0142",
+      vat_id: null,
+      customer_address_uid: null,
+    };
+    const board = recorded("CheckoutCart", "8f4ccb9bf2047be2").cart as Record<string, unknown>;
+    await removeInjection("CheckoutCart", { cartId });
+    await injectData(
+      "CheckoutCart",
+      { cartId },
+      {
+        cart: {
+          ...board,
+          email: BOARD_EMAIL,
+          shipping_addresses: [
+            { ...quoted, available_shipping_methods: [free], selected_shipping_method: free },
+          ],
+          billing_address: quoted,
+          available_payment_methods: [
+            { code: "banktransfer", title: "Bank transfer" },
+            { code: "cashondelivery", title: "Cash on delivery" },
+          ],
+          selected_payment_method: { code: "" },
+        },
+      },
+      20,
+    );
+    await setCartCookie(page.context(), cartId);
+    await page.goto("/checkout");
+    const step = page.locator('[data-slot="checkout-step"][data-step="payment"]');
+    await hydrated(step.locator('[data-slot="checkout-place-order"]'));
+    await blur(page);
+  },
+  /**
    * "Checkout · step 1 states", sign in from checkout (P6-5): the sign-in card opened in the step,
    * and the board's address with a password Magento refuses.
    */

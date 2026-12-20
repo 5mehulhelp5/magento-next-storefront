@@ -6,6 +6,10 @@
                 <!-- Comma-separated product attribute codes for listing_attributes (D-091). Empty: none. -->
                 <attributes/>
             </listing>
+            <order_by_cart>
+                <!-- Seconds: orderByCartId answers a guest's order only while it is younger than this. -->
+                <guest_max_age>86400</guest_max_age>
+            </order_by_cart>
         </shubo_headless>
     </default>
 </config>

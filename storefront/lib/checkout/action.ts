@@ -9,20 +9,35 @@ import { isCartGone, isCartRefusal } from "@/lib/cart/errors";
 import { emailSchema } from "@/lib/customer/input";
 import { fetchAccountCustomer } from "@/lib/customer/operations";
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
+import { isHuman } from "@/lib/platform/bot-check";
 import { browserContext, requestStore } from "@/lib/session/context";
-import { readCartCookie, readSession } from "@/lib/session/cookies";
+import {
+  clearCartCookie,
+  readCartCookie,
+  readSession,
+  writeGuestOrder,
+} from "@/lib/session/cookies";
+import { getPaymentSettings } from "@/lib/settings/server";
 import { getAddressForm } from "@/lib/store/server";
 
 import {
   fetchCheckoutCart,
+  fetchOrderByCartId,
+  fetchPlaceOrder,
   fetchSetBillingAddress,
   fetchSetGuestEmail,
+  fetchSetPaymentMethod,
   fetchSetShippingAddress,
   fetchSetShippingMethod,
 } from "./operations";
 import type { QuoteAddress } from "./operations";
+import { OFFLINE_RESULT } from "./payment/offline/adapter";
+import { paymentAdapterFor } from "./payment/registry";
+import { PLACE_TIMEOUT_MS, placeUnderLock, settlePlacement } from "./placement";
+import type { PlacedOrder, Placement, PlacementDeps } from "./placement";
+import { redisPlacementStore } from "./placement-store";
 import type { QuoteShippingMethods } from "./shipping-methods";
-import type { AddressResult, ShippingMethodResult } from "./types";
+import type { AddressResult, PlacementResult, ShippingMethodResult } from "./types";
 
 // The checkout's Server Actions (spec 06, section 2). Each parses its input with a strict schema,
 // reads the session and the cart cookie itself and acts only on the cookie's cart: no action takes
@@ -249,6 +264,158 @@ export async function setCheckoutShippingMethod(input: unknown): Promise<Shippin
       return { ok: false, reason: "refused", message: error.errors[0]?.message ?? "" };
     }
     console.error("checkout: the delivery method could not be set", { error: String(error) });
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** At most this many agreements are sent; a store has a handful. */
+const MAX_AGREEMENTS = 32;
+
+/**
+ * Step 3, "Place order" (spec 06 section 5.2): the chosen method's result, parsed by its adapter's
+ * schema (each registered adapter's result schema joins this union; today the offline adapter's),
+ * and the IDs of the agreements the shopper ticked.
+ */
+const PlaceOrderInput = z.strictObject({
+  payment: OFFLINE_RESULT,
+  agreements: z.array(z.number().int().positive()).max(MAX_AGREEMENTS),
+});
+
+/** A refusal before anything is sent: what the placement action answers in its place. */
+type Refusal = Exclude<PlacementResult, { ok: true }>;
+
+/**
+ * The visitor's cart, as every checkout action reads it: the cookie's cart in this store, a
+ * customer's only with the session. Null when there is none the visitor can use.
+ */
+async function checkoutAccess() {
+  const [store, session, cookie, browser] = await Promise.all([
+    requestStore(),
+    readSession(),
+    readCartCookie(),
+    browserContext(),
+  ]);
+  if (!cookie || cookie.store !== store.code) return null;
+  if ((cookie.owner === "customer") !== (session !== null)) return null;
+  const access = { store, browser, ...(session && { token: session.token }) };
+  const deps: PlacementDeps = {
+    store: redisPlacementStore,
+    cart: `${store.code}:${cookie.cartId}`,
+    now: Date.now,
+  };
+  return { access, cartId: cookie.cartId, guest: session === null, deps };
+}
+
+/**
+ * A placed order: the cart cookie goes (Magento has closed the quote), a guest keeps the order's
+ * number and token for the confirmation page (spec 06 section 7), and the page leaves for it.
+ */
+async function leaveFor(order: PlacedOrder, guest: boolean): Promise<PlacementResult> {
+  await clearCartCookie();
+  if (guest && order.token) await writeGuestOrder({ number: order.number, token: order.token });
+  return { ok: true, next: `/checkout/confirmation/${encodeURIComponent(order.number)}` };
+}
+
+async function answer(placement: Placement, guest: boolean): Promise<PlacementResult> {
+  switch (placement.kind) {
+    case "placed":
+      return leaveFor(placement.order, guest);
+    case "failed":
+      return { ok: false, reason: "failed", message: placement.message };
+    case "pending":
+      return { ok: false, reason: "pending", state: placement.state };
+    case "unavailable":
+      // Without the lock and the state the single placement cannot be kept: an alert (spec 06
+      // section 5.2), and nothing was sent.
+      console.error("checkout: Redis is unreachable; placement is refused");
+      return { ok: false, reason: "busy" };
+    case "none":
+      return { ok: false, reason: "none" };
+  }
+}
+
+/**
+ * "Place order" (spec 06 section 5.2; rule 16 of spec 00): the bot check, then, under the cart's
+ * lock and only when no earlier attempt is in progress or unknown, the checks (Magento offers the
+ * method for this quote, every agreement is ticked, the steps before are done),
+ * `setPaymentMethodOnCart` and one `placeOrder`. Nothing here retries it.
+ */
+export async function placeCheckoutOrder(input: unknown): Promise<PlacementResult> {
+  const parsed = PlaceOrderInput.safeParse(input);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0] === "agreements" ? "agreements" : "payment";
+    return { ok: false, reason: "invalid", field };
+  }
+  const { payment, agreements } = parsed.data;
+  if (!(await isHuman("placeCheckoutOrder"))) return { ok: false, reason: "bot" };
+  const visitor = await checkoutAccess();
+  if (!visitor) return { ok: false, reason: "gone" };
+  const { access, cartId, guest, deps } = visitor;
+  try {
+    const prepare = async (): Promise<Refusal | null> => {
+      const quote = await fetchCheckoutCart(access, cartId);
+      if (!quote || quote.cart.lines.length === 0) return { ok: false, reason: "gone" };
+      const adapter = paymentAdapterFor(payment.code);
+      if (!adapter || !quote.paymentMethods.some((method) => method.code === payment.code)) {
+        return { ok: false, reason: "invalid", field: "payment" };
+      }
+      const stepsDone =
+        quote.email !== null &&
+        quote.billingAddress !== null &&
+        (quote.isVirtual || (quote.shippingAddress !== null && quote.shippingMethod !== null));
+      if (!stepsDone) return { ok: false, reason: "invalid", field: "steps" };
+      const { agreements: required } = await getPaymentSettings(access.store);
+      if (!required.every((agreement) => agreements.includes(agreement.id))) {
+        return { ok: false, reason: "invalid", field: "agreements" };
+      }
+      try {
+        await fetchSetPaymentMethod(access, cartId, adapter.toPaymentInput(payment));
+      } catch (error) {
+        unstable_rethrow(error);
+        if (isCartGone(error) || error instanceof MagentoUnauthenticated) {
+          return { ok: false, reason: "gone" };
+        }
+        if (isCartRefusal(error)) {
+          return { ok: false, reason: "refused", message: error.errors[0]?.message ?? "" };
+        }
+        throw error;
+      }
+      return null;
+    };
+    const placement = await placeUnderLock(deps, prepare, () =>
+      fetchPlaceOrder(access, cartId, PLACE_TIMEOUT_MS),
+    );
+    return placement.kind === "refused" ? placement.refusal : answer(placement, guest);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (isCartGone(error) || error instanceof MagentoUnauthenticated) {
+      return { ok: false, reason: "gone" };
+    }
+    console.error("checkout: the order could not be placed", { error: String(error) });
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/**
+ * Where the visitor's placement stands (spec 06 section 5.2), asked by the page while an attempt is
+ * in progress or its outcome unknown, and on a later visit: an unknown outcome is settled by asking
+ * Magento for the cart's order (`orderByCartId`); a placed order leaves for its confirmation. It
+ * never sends `placeOrder`.
+ */
+export async function checkoutPlacementStatus(): Promise<PlacementResult> {
+  const visitor = await checkoutAccess();
+  if (!visitor) return { ok: false, reason: "gone" };
+  const { access, cartId, guest, deps } = visitor;
+  try {
+    const placement = await settlePlacement(
+      deps,
+      () => fetchOrderByCartId(access, cartId),
+      async () => (await fetchCheckoutCart(access, cartId)) !== null,
+    );
+    return await answer(placement, guest);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("checkout: the placement could not be read", { error: String(error) });
     return { ok: false, reason: "unavailable" };
   }
 }

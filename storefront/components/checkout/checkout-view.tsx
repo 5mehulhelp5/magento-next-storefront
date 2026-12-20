@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 
 import { AddressStepPlaceholder } from "@/components/checkout/address-step";
 import { CheckoutSteps } from "@/components/checkout/checkout-steps";
-import type { DeliveryQuote } from "@/components/checkout/checkout-steps";
+import type { DeliveryQuote, PaymentQuote } from "@/components/checkout/checkout-steps";
+import { PaymentMethodLabel } from "@/components/checkout/payment-method-label";
 import { ShippingMethodLabel } from "@/components/checkout/shipping-method-label";
 import { SummaryLines, SummaryTotals } from "@/components/checkout/order-summary";
 import { StepHead } from "@/components/checkout/step-head";
@@ -12,11 +13,13 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Placeholder } from "@/components/ui/placeholder";
+import { paymentAdapterFor } from "@/lib/checkout/payment/registry";
 import type { CheckoutCart } from "@/lib/checkout/types";
 import type { AccountAddress } from "@/lib/customer/types";
 import { formatMoney } from "@/lib/format/money";
 import type { MoneyFormat } from "@/lib/format/money";
 import type { Translate } from "@/lib/i18n/messages";
+import type { PaymentSettings } from "@/lib/settings/types";
 import type { AddressFormConfig } from "@/lib/store/types";
 
 // The checkout's steps and order summary (the Checkout boards, spec 06 section 2): three steps that
@@ -51,6 +54,40 @@ function deliveryQuote(quote: CheckoutCart, money: MoneyFormat, t: Translate): D
           : chosen.carrierTitle,
       price: formatMoney(chosen.amount.value, money),
     },
+  };
+}
+
+/**
+ * The payment step's methods (Magento's for the quote, those a registered adapter renders: spec 06
+ * section 5), their labels drawn here on the server, the method chosen when the step opens (the
+ * quote's, else Magento's first, as the boards draw the first chosen), the store's agreements and
+ * Magento's grand total.
+ */
+function paymentQuote(
+  quote: CheckoutCart,
+  settings: PaymentSettings,
+  money: MoneyFormat,
+  t: Translate,
+): PaymentQuote {
+  const methods = quote.paymentMethods.filter((method) => {
+    if (paymentAdapterFor(method.code)) return true;
+    console.error("checkout: Magento offers a payment method no adapter renders", {
+      code: method.code,
+    });
+    return false;
+  });
+  const chosen = methods.find((method) => method.code === quote.paymentMethod) ?? methods[0];
+  return {
+    options: methods.map((method) => ({
+      code: method.code,
+      label: <PaymentMethodLabel method={method} settings={settings} t={t} />,
+    })),
+    selected: chosen?.code ?? null,
+    agreements: settings.agreements.map((agreement) => ({
+      id: agreement.id,
+      text: agreement.checkboxText,
+    })),
+    total: quote.cart.total === null ? null : formatMoney(quote.cart.total, money),
   };
 }
 
@@ -112,6 +149,7 @@ export function CheckoutView({
   signedIn,
   addresses,
   addressForm,
+  paymentSettings,
   botCheck,
   money,
   t,
@@ -120,6 +158,7 @@ export function CheckoutView({
   signedIn: boolean;
   addresses: readonly AccountAddress[];
   addressForm: AddressFormConfig;
+  paymentSettings: PaymentSettings;
   botCheck: boolean;
   money: MoneyFormat;
   t: Translate;
@@ -136,6 +175,7 @@ export function CheckoutView({
             billingAddress: quote.billingAddress,
           }}
           delivery={deliveryQuote(quote, money, t)}
+          payment={paymentQuote(quote, paymentSettings, money, t)}
           signedIn={signedIn}
           addresses={addresses}
           config={addressForm}

@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+
+namespace Shubo\HeadlessGraphQl\Model\Resolver;
+
+use Magento\Framework\GraphQl\Config\Element\Field;
+use Magento\Framework\GraphQl\Exception\GraphQlInputException;
+use Magento\Framework\GraphQl\Query\ResolverInterface;
+use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
+use Magento\SalesGraphQl\Model\Formatter\Order as OrderFormatter;
+use Shubo\HeadlessGraphQl\Model\OrderByCart;
+
+/**
+ * `orderByCartId(cart_id)` (spec 08 section 5): `PLACED` with the order in `placeOrder`'s `orderV2` shape, or
+ * `NOT_PLACED` while the cart has no order. The storefront asks it after a `placeOrder` whose answer it lost; it never
+ * sends `placeOrder` again (spec 06 section 5.2).
+ */
+class OrderByCartId implements ResolverInterface
+{
+    public function __construct(
+        private readonly OrderByCart $orders,
+        private readonly OrderFormatter $formatter
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed>|null $value
+     * @param array<string, mixed>|null $args
+     * @return array{status: string, order: array<string, mixed>|null}
+     */
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null): array
+    {
+        $cartId = is_string($args['cart_id'] ?? null) ? trim($args['cart_id']) : '';
+        if ($cartId === '') {
+            throw new GraphQlInputException(__('Required parameter "cart_id" is missing'));
+        }
+        $storeId = (int) $context->getExtensionAttributes()->getStore()->getId();
+        $customer = $context->getExtensionAttributes()->getIsCustomer() ? (int) $context->getUserId() : null;
+        $order = $this->orders->find($cartId, $storeId, $customer ?: null);
+        return $order === null
+            ? ['status' => 'NOT_PLACED', 'order' => null]
+            : ['status' => 'PLACED', 'order' => $this->formatter->format($order)];
+    }
+}
