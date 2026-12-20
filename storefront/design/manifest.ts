@@ -3669,11 +3669,10 @@ const CHECKOUT_MOBILE: Partial<Board> = {
 
 // ---- Checkout · 2 delivery (P6-6, #68) --------------------------------------------------------
 
-// The board cart with step 1 sent (the setup `open-checkout-delivery`): Anna Berg's address goes
-// onto the quote, Magento's methods for it (the demo's free shipping and flat rate) come back, the
-// first is chosen, and the page reads the quote again with the delivery step open. The fixture
-// origin answers each of those calls with an injection built from the board cart's recording: a
-// replay answers every read of a cart the same, so the quote's state after the step is injected.
+// The board cart's quote after step 1 (the setup `open-checkout-delivery`, on a cart of the board's
+// own): Anna Berg's address, Magento's methods for it (the demo's free shipping and flat rate), the
+// delivery step open, and free shipping chosen. The fixture origin answers with injections built
+// from the board cart's recording: a replay answers every read of a cart the same.
 // The board draws "No delivery to this address." below the methods as the state Magento's empty
 // answer gets (spec 06 section 8, case 6); a page shows one or the other, so that box is in no
 // region here and the browser tests check it.
@@ -3682,32 +3681,17 @@ const BOARD_DELIVERY_STEP = "main ol > li:nth-child(2)";
 const BOARD_DELIVERY_BODY = `${BOARD_DELIVERY_STEP} > div:nth-child(2)`;
 const PAGE_DELIVERY_STEP = '[data-slot="checkout-step"][data-step="delivery"]';
 
-/** The second method, flat rate: the board writes its method name and price as placeholders. */
-const DELIVERY_METHODS: Pick<Region, "mask" | "pairs"> = {
+/**
+ * The second method, flat rate, masked whole: the board writes its method name and price as
+ * placeholders ("[Delivery time from the shop]", "[$0.00]"), whose widths move the card's parts.
+ */
+const DELIVERY_METHODS: Pick<Region, "mask"> = {
   mask: {
-    board: [
-      "label:nth-of-type(2) > span:nth-of-type(2) > span:last-child",
-      "label:nth-of-type(2) > span:last-child",
-    ],
-    page: [
-      '[data-slot="checkout-method"]:nth-of-type(2) > span:nth-of-type(2) > span:last-child',
-      '[data-slot="checkout-method"]:nth-of-type(2) > span:last-child',
-    ],
+    board: ["label:nth-of-type(2)"],
+    page: ['[data-slot="checkout-method"]:nth-of-type(2)'],
     reason:
-      "the board's flat rate writes its method name and price as placeholders ([Delivery time from the shop], [$0.00]); the demo's are Magento's (Fixed, $5 per item)",
+      "the board's flat rate writes its method name and price as placeholders ([Delivery time from the shop], [$0.00]); the demo's are Magento's (Fixed, $20.00 for the board cart): the card's box is compared, not its parts",
   },
-  pairs: [
-    {
-      board: 'label "Flat rate [Delivery time from the shop] [$0.00]"',
-      page: 'label "Flat rate Fixed $20.00"',
-      reason: "the board's placeholders for the method name and price, Magento's on the page",
-    },
-    {
-      board: 'radio "Flat rate [Delivery time from the shop] [$0.00]"',
-      page: 'radio "Flat rate Fixed $20.00"',
-      reason: "named by its label, whose method name and price are Magento's",
-    },
-  ],
 };
 
 function deliveryRegions(phone: boolean): Region[] {

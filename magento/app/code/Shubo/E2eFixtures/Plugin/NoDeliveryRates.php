@@ -10,6 +10,7 @@ use Shubo\E2eFixtures\Model\DeliverySwitch;
 /**
  * While a test has the delivery switch on (#68, DeliverySwitch), Magento finds no shipping method for any address: the
  * rates every carrier collected are dropped, as if no carrier shipped there. Off, Magento's rates are untouched.
+ * Magento 2.4.9's result is a `CarrierResult`, which holds each carrier's answer apart until its rates are first read.
  */
 class NoDeliveryRates
 {
@@ -23,7 +24,11 @@ class NoDeliveryRates
     public function afterCollectRates(Shipping $subject, Shipping $result, RateRequest $request): Shipping
     {
         if ($this->switch->isOn()) {
-            $result->resetResult();
+            $rates = $result->getResult();
+            // A CarrierResult keeps each carrier's answer apart until its rates are read: read them
+            // first, so the reset drops them too (Result::reset() empties only the merged list).
+            $rates->getAllRates();
+            $rates->reset();
         }
         return $result;
     }

@@ -3,7 +3,13 @@ import path from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
 
-import { injectCouponRefusal, injectData, injectErrors } from "../../e2e/support/fixture-origin";
+import { setCartCookie } from "../../e2e/support/cart";
+import {
+  injectCouponRefusal,
+  injectData,
+  injectErrors,
+  removeInjection,
+} from "../../e2e/support/fixture-origin";
 import { hydrated } from "../../e2e/support/hydration";
 import { setSessionCookie } from "../../e2e/support/session";
 
@@ -118,18 +124,15 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await blur(page);
   },
   /**
-   * "Checkout · 2 delivery" (P6-6): step 1 filled with the board's address and sent; Magento's
-   * answers are injections built from the board cart's recording (a replay answers every read of a
-   * cart the same): the addresses take the demo's two methods, the first, free shipping, is chosen
-   * after them, and the quote read afterwards holds the address and the choice. The delivery step
-   * opens on it.
+   * "Checkout · 2 delivery" (P6-6): the board cart's quote after step 1, on a cart of this board's
+   * own so no other board's read of the board cart is answered from it: Anna Berg's address, and
+   * Magento's two methods for it (the demo's free shipping and flat rate). The page opens on the
+   * delivery step, and free shipping is chosen, as the board draws: Magento's answers are injections
+   * built from the board cart's recording (a replay answers every read of a cart the same), the
+   * quote read after the choice holding it.
    */
   "open-checkout-delivery": async (page) => {
-    const cartId = "e2e-board-cart";
-    const form = page.locator('form[data-slot="checkout-contact"]:not([inert])');
-    const address = form.locator('[data-slot="checkout-address"]');
-    const field = (label: string) => address.getByLabel(label, { exact: true });
-    await hydrated(form.getByRole("button", { name: "Continue to delivery" }));
+    const cartId = "e2e-design-checkout-delivery";
     const free = {
       carrier_code: "freeshipping",
       method_code: "freeshipping",
@@ -146,19 +149,6 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
       available: true,
       amount: { value: 20, currency: "USD" },
     };
-    const sent = {
-      firstname: "Anna",
-      lastname: "Berg",
-      company: "",
-      street: ["24 Harbour Street"],
-      city: "Portland",
-      postcode: "97204",
-      country_code: "US",
-      region_id: 49,
-      telephone: "+1 503 555 0142",
-      vat_id: "",
-      save_in_address_book: false,
-    };
     const quoted = {
       firstname: "Anna",
       lastname: "Berg",
@@ -173,80 +163,48 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
       customer_address_uid: null,
     };
     const board = recorded("CheckoutCart", "8f4ccb9bf2047be2").cart as Record<string, unknown>;
-    await injectData(
-      "SetGuestEmail",
-      { cartId, email: BOARD_EMAIL },
-      { setGuestEmailOnCart: { cart: { email: BOARD_EMAIL } } },
-    );
-    await injectData(
-      "SetCheckoutShippingAddress",
-      { cartId, address: { address: sent } },
-      {
-        setShippingAddressesOnCart: {
-          cart: {
-            is_virtual: false,
-            shipping_addresses: [
-              { available_shipping_methods: [free, flat], selected_shipping_method: null },
-            ],
+    const quote = (selected: typeof free | null) => ({
+      cart: {
+        ...board,
+        email: BOARD_EMAIL,
+        shipping_addresses: [
+          {
+            ...quoted,
+            available_shipping_methods: [free, flat],
+            selected_shipping_method: selected,
           },
-        },
+        ],
+        billing_address: quoted,
       },
-    );
-    await injectData(
+    });
+    const answer = async (operation: string, variables: Record<string, unknown>, data: unknown) => {
+      await removeInjection(operation, variables);
+      await injectData(operation, variables, data, 20);
+    };
+    await answer("CheckoutCart", { cartId }, quote(null));
+    await setCartCookie(page.context(), cartId);
+    await page.goto("/checkout");
+    const step = page.locator('[data-slot="checkout-step"][data-step="delivery"]');
+    const choice = step.getByRole("radio", { name: /Free shipping/ });
+    await hydrated(choice);
+    await answer(
       "SetCheckoutShippingMethod",
       { cartId, carrierCode: "freeshipping", methodCode: "freeshipping" },
       { setShippingMethodsOnCart: { cart: { is_virtual: false } } },
     );
-    await injectData(
-      "SetCheckoutBillingAddress",
-      { cartId, address: { same_as_shipping: true } },
-      {
-        setBillingAddressOnCart: {
-          cart: {
-            is_virtual: false,
-            shipping_addresses: [
-              { available_shipping_methods: [free, flat], selected_shipping_method: null },
-            ],
-          },
-        },
-      },
+    await answer("CheckoutCart", { cartId }, quote(free));
+    await choice.check({ force: true });
+    await page
+      .locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]')
+      .getByText("$0.00")
+      .waitFor({ state: "attached" });
+    await step.getByRole("button", { name: "Continue to payment" }).waitFor();
+    await page.waitForFunction(
+      () =>
+        !document.querySelector(
+          '[data-slot="checkout-step"][data-step="delivery"] button[aria-busy="true"]',
+        ),
     );
-    await injectData(
-      "CheckoutCart",
-      { cartId },
-      {
-        cart: {
-          ...board,
-          email: BOARD_EMAIL,
-          shipping_addresses: [
-            {
-              ...quoted,
-              available_shipping_methods: [free, flat],
-              selected_shipping_method: free,
-            },
-          ],
-          billing_address: quoted,
-        },
-      },
-      10,
-    );
-    await field("Email").fill(BOARD_EMAIL);
-    await field("First name").fill("Anna");
-    await field("Last name").fill("Berg");
-    await field("Country").selectOption("US");
-    await field("Street address").fill("24 Harbour Street");
-    await field("City").fill("Portland");
-    await field("State").selectOption({ label: "Oregon" });
-    await field("ZIP code").fill("97204");
-    await field("Phone").fill("+1 503 555 0142");
-    await form.getByRole("button", { name: "Continue to delivery" }).click();
-    const step = page.locator(
-      '[data-slot="checkout-step"][data-step="delivery"][data-state="open"]',
-    );
-    await step.getByRole("radio", { name: /Free shipping/, checked: true }).waitFor({
-      state: "attached",
-    });
-    await page.locator('[data-slot="checkout-contact-done"]').waitFor();
     await blur(page);
   },
   /**

@@ -5,7 +5,11 @@ namespace Shubo\E2eFixtures\Test\Unit\Model;
 
 use Magento\Framework\FlagManager;
 use Magento\Quote\Model\Quote\Address\RateRequest;
+use Magento\Quote\Model\Quote\Address\RateResult\Method;
+use Magento\Shipping\Model\Rate\CarrierResult;
+use Magento\Shipping\Model\Rate\Result;
 use Magento\Shipping\Model\Shipping;
+use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Shubo\E2eFixtures\Model\CancellationSwitch;
 use Shubo\E2eFixtures\Model\DeliverySwitch;
@@ -51,16 +55,35 @@ class DeliverySwitchTest extends TestCase
         $this->assertFalse((new CancellationSwitch($flags))->isOn());
     }
 
+    /** Magento's own result of a rate collection: one carrier's answer with one rate, not yet read. */
+    private function collected(): CarrierResult
+    {
+        $stores = $this->createStub(StoreManagerInterface::class);
+        $carrier = new Result($stores);
+        $carrier->append($this->createStub(Method::class));
+        $rates = new CarrierResult($stores);
+        $rates->appendResult($carrier, false);
+        return $rates;
+    }
+
     public function testThePluginDropsTheRatesOnlyWhileOn(): void
     {
         $switch = new DeliverySwitch($this->flagManager());
         $plugin = new NoDeliveryRates($switch);
         $request = $this->createStub(RateRequest::class);
-        $shipping = $this->createMock(Shipping::class);
-        $shipping->expects($this->once())->method('resetResult')->willReturnSelf();
-        $this->assertSame($shipping, $plugin->afterCollectRates($shipping, $shipping, $request), 'off: untouched');
-        $switch->change(true, false);
+
+        $off = $this->collected();
+        $shipping = $this->createStub(Shipping::class);
+        $shipping->method('getResult')->willReturn($off);
         $this->assertSame($shipping, $plugin->afterCollectRates($shipping, $shipping, $request));
+        $this->assertCount(1, $off->getAllRates(), 'off: the rates are untouched');
+
+        $switch->change(true, false);
+        $on = $this->collected();
+        $shipping = $this->createStub(Shipping::class);
+        $shipping->method('getResult')->willReturn($on);
+        $this->assertSame($shipping, $plugin->afterCollectRates($shipping, $shipping, $request));
+        $this->assertSame([], $on->getAllRates(), "on: no rate is left, the carriers' unread answers included");
     }
 
     /**
@@ -71,7 +94,7 @@ class DeliverySwitchTest extends TestCase
     {
         $methods = get_class_methods(Shipping::class);
         $this->assertContains('collectRates', $methods);
-        $this->assertContains('resetResult', $methods);
+        $this->assertContains('getResult', $methods);
         $parameters = (new \ReflectionMethod(Shipping::class, 'collectRates'))->getParameters();
         $this->assertCount(1, $parameters);
     }
