@@ -165,7 +165,7 @@ export function DeliveryLoading() {
       <div inert className="flex flex-col gap-2">
         {LOADING_CARDS.map((card) => (
           <Label key={card.title} variant="option">
-            <RadioGroupItem />
+            <RadioGroupItem disabled />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="font-medium">
                 <Placeholder chars={card.title} />
