@@ -7,6 +7,8 @@ import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
 import { fetchCheckoutCart } from "./operations";
+import { readPlacement } from "./placement";
+import { redisPlacementStore } from "./placement-store";
 import type { CheckoutState } from "./types";
 
 /**
@@ -14,13 +16,22 @@ import type { CheckoutState } from "./types";
  * cached. The cookie's cart is used as the cart page uses it (spec 05, section 4.3): a customer's
  * only with a session, only the store's own. A cart that is gone, refused or has no lines is the
  * empty state, which the page sends to the cart; a failure to reach Magento throws, so the hole
- * shows its error and retry (spec 00 rule 21).
+ * shows its error and retry (spec 00 rule 21). A cart whose order is being placed, or was placed
+ * without the page hearing of it (a reload during placement, a lost answer), is that placement:
+ * the page waits on it and never shows the steps again (spec 06 section 5.2).
  */
 export async function readCheckout(store: StoreContext): Promise<CheckoutState> {
   const [cookie, session] = await Promise.all([readCartCookie(), readSession()]);
   if (!cookie) return { kind: "empty" };
   if (cookie.store !== store.code) return { kind: "empty" };
   if ((cookie.owner === "customer") !== (session !== null)) return { kind: "empty" };
+  const placement = await readPlacement({
+    store: redisPlacementStore,
+    cart: `${store.code}:${cookie.cartId}`,
+    now: Date.now,
+  });
+  if (placement.kind === "placed") return { kind: "placement", state: "placed" };
+  if (placement.kind === "pending") return { kind: "placement", state: placement.state };
   try {
     const [quote, customer] = await Promise.all([
       fetchCheckoutCart(

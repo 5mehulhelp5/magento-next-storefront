@@ -7,6 +7,25 @@ type Query {
         @resolver(class: "Shubo\\HeadlessGraphQl\\Model\\Resolver\\StorefrontUrls")
         @doc(description: "The store's canonical product, category and CMS page URLs, for the storefront's sitemap and warm-up: no redirects, no category paths in product URLs, live entities only, never the store's 404 page. Ordered by id.")
         @cache(cacheable: false)
+    orderByCartId(cart_id: String! @doc(description: "The cart's masked ID, as placeOrder took it.")): OrderByCartIdOutput!
+        @resolver(class: "Shubo\\HeadlessGraphQl\\Model\\Resolver\\OrderByCartId")
+        @doc(description: "The order placed from a cart, for a storefront that lost placeOrder's answer: PLACED with the order, or NOT_PLACED. Authorised like the cart query, on a cart that may no longer be active; a guest's order only while it is younger than shubo_headless/order_by_cart/guest_max_age seconds (24 h). Read-only.")
+        @cache(cacheable: false)
+}
+
+type OrderByCartIdOutput @doc(description: "Whether an order was placed from the cart.") {
+    status: OrderByCartIdStatusEnum!
+    order: OrderByCartIdOrder @doc(description: "What the storefront needs of the order. Null unless status is PLACED.")
+}
+
+type OrderByCartIdOrder @doc(description: "The order placed from the cart: its number and its token. Nothing else of the order is answered.") {
+    number: String! @doc(description: "The order number.")
+    token: String @resolver(class: "Magento\\SalesGraphQl\\Model\\Resolver\\Token") @doc(description: "The order's token, for guestOrderByToken, as placeOrder's orderV2.token (core's resolver).")
+}
+
+enum OrderByCartIdStatusEnum {
+    PLACED @doc(description: "An order was placed from the cart.")
+    NOT_PLACED @doc(description: "The cart exists and has no order.")
 }
 
 enum StorefrontUrlTypeEnum {

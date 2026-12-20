@@ -3780,6 +3780,199 @@ const CHECKOUT_DELIVERY_MOBILE: Partial<Board> = {
   regions: deliveryRegions(true),
 };
 
+// ---- Checkout · 3 payment and review (P6-7, part 1, #69) -------------------------------------
+
+// The board cart's quote with steps 1 and 2 done (the setup `open-checkout-payment`, on a cart of
+// the board's own): Anna Berg's address, free shipping chosen, and Magento's offline methods for it.
+// The board draws a payment provider's card first, chosen, with its form; the provider is part 2 of
+// #69, so the methods' list is in no region here (the browser tests check the offline methods), and
+// neither is the line under the button, whose second sentence is the card's ("With a card, …").
+
+const BOARD_DONE_DELIVERY = "main ol > li:nth-child(2)";
+const BOARD_PAYMENT_STEP = "main ol > li:nth-child(3)";
+const BOARD_PAYMENT_BODY = `${BOARD_PAYMENT_STEP} > div:nth-child(2)`;
+const PAGE_PAYMENT_STEP = '[data-slot="checkout-step"][data-step="payment"]';
+
+function paymentRegions(phone: boolean): Region[] {
+  const own = (name: string, board: string, page: string): Region => ({
+    name,
+    board,
+    page,
+    owner: P6_7,
+    status: "enforced",
+  });
+  const change: Pair = {
+    board: 'link "Change"',
+    page: 'button "Change"',
+    reason: "it opens the step again in place: a button drawn as the board's link",
+  };
+  return [
+    own("header", BOARD_HEADER, PAGE_HEADER),
+    own("heading", "main > h1", `${PAGE_CHECKOUT_MAIN} > h1`),
+    ...(phone ? [own("summary-bar", "main > details", '[data-slot="checkout-summary-bar"]')] : []),
+    {
+      ...own(
+        "contact-head",
+        `${BOARD_CHECKOUT_STEP} > div:first-child`,
+        `${PAGE_CHECKOUT_STEP} > div:first-child`,
+      ),
+      pairs: [change],
+    },
+    own(
+      "contact-done",
+      `${BOARD_CHECKOUT_STEP} > div:nth-child(2)`,
+      '[data-slot="checkout-contact-done"]',
+    ),
+    {
+      ...own(
+        "delivery-head",
+        `${BOARD_DONE_DELIVERY} > div:first-child`,
+        `${PAGE_DELIVERY_STEP} > div:first-child`,
+      ),
+      pairs: [change],
+    },
+    own(
+      "delivery-done",
+      `${BOARD_DONE_DELIVERY} > div:nth-child(2)`,
+      '[data-slot="checkout-delivery-done"]',
+    ),
+    own(
+      "payment-head",
+      `${BOARD_PAYMENT_STEP} > div:first-child`,
+      `${PAGE_PAYMENT_STEP} > div:first-child`,
+    ),
+    {
+      ...own(
+        "agreements",
+        `${BOARD_PAYMENT_BODY} > div:nth-child(3)`,
+        '[data-slot="checkout-agreements"]',
+      ),
+      mask: {
+        board: [".nl-check-text"],
+        page: ["label > span:last-child"],
+        reason:
+          "the board writes the agreement's name as a placeholder ([Terms and conditions]); the demo's words are Magento's checkbox text, I agree to the Terms and conditions.",
+      },
+      pairs: [
+        {
+          board: 'checkbox "I agree to the [Terms and conditions]."',
+          page: 'checkbox "I agree to the Terms and conditions ."',
+          reason:
+            "named by Magento's checkbox text, which the board writes as a placeholder; the harness reads the link's end as a space",
+        },
+        {
+          board: 'label "I agree to the [Terms and conditions]."',
+          page: 'label "I agree to the Terms and conditions ."',
+          reason: "Magento's checkbox text, which the board writes as a placeholder",
+        },
+      ],
+      extra: [
+        {
+          page: 'link "Terms and conditions"',
+          reason:
+            "the agreement's name links to the shop's terms page (the owner, 2026-12-20, #69 point 2), where the board writes it in brackets",
+        },
+      ],
+    },
+    own(
+      "place-order",
+      `${BOARD_PAYMENT_BODY} > .sc-host-x > button`,
+      '[data-slot="checkout-place-order"]',
+    ),
+    ...(phone
+      ? []
+      : [
+          own("summary-heading", "main aside > h2", '[data-slot="checkout-summary"] > h2'),
+          {
+            ...own(
+              "summary-lines",
+              "main aside > ul",
+              '[data-slot="checkout-summary"] [data-slot="checkout-lines"]',
+            ),
+            ...CHECKOUT_LINES,
+          },
+          own(
+            "summary-totals",
+            "main aside > dl",
+            '[data-slot="checkout-summary"] [data-slot="checkout-totals"]',
+          ),
+        ]),
+  ];
+}
+
+/** "Checkout · desktop · 3 payment and review": steps 1 and 2 done, the payment step open. */
+const CHECKOUT_PAYMENT_DESKTOP: Partial<Board> = {
+  status: "active",
+  route: "/checkout",
+  origin: "fixtures",
+  cart: "e2e-board-cart",
+  setup: ["open-checkout-payment"],
+  regions: paymentRegions(false),
+};
+
+/** "Checkout · mobile · 3 payment and review": the same, the summary a closed bar. */
+const CHECKOUT_PAYMENT_MOBILE: Partial<Board> = {
+  ...CHECKOUT_PAYMENT_DESKTOP,
+  regions: paymentRegions(true),
+};
+
+// ---- Checkout · placing the order: states (P6-7, part 1, #69) ----------------------------------
+
+// The board is a collage of the Place order area by state; the test page
+// (tests/e2e/pages/checkout-placement-states.test) frames the real note and button the same way. Its
+// fourth panel, "failed, payment released", needs a payment provider's payment state (part 2 of
+// #69): it is on no region and not on the page. The note is announced (a status while placing and
+// confirming, an alert when the order is refused), where the board draws plain text.
+const BOARD_PLACEMENT_PANEL = (index: number) => `section:nth-of-type(${index})`;
+
+function placementPanel(name: string, index: number, role: "status" | "alert"): Region {
+  return {
+    name,
+    board: BOARD_PLACEMENT_PANEL(index),
+    page: `[data-slot="states-placement-${name}"]`,
+    owner: P6_7,
+    status: "enforced",
+    extra: [
+      {
+        page: role,
+        reason:
+          role === "status"
+            ? "the placement's state is announced as it changes (spec 06 section 5.2)"
+            : "a refused placement is announced at once",
+      },
+    ],
+  };
+}
+
+const CHECKOUT_PLACEMENT_STATES: Partial<Board> = {
+  status: "active",
+  route: "/default/e2e/checkout-placement-states.test",
+  origin: "fixtures",
+  regions: [
+    {
+      name: "heading",
+      board: "h1",
+      page: 'main[data-template="checkout-placement-states"] > h1',
+      owner: P6_7,
+      status: "enforced",
+    },
+    {
+      ...placementPanel("placing", 1, "status"),
+      // The owner, 2026-12-20 (#69 point 7): the icon turns, as the design system's spinner; the
+      // board draws it still. Its box is compared, its frame is not.
+      mask: {
+        board: ["div > .sc-host-x > svg"],
+        page: ['[data-slot="spinner"]'],
+        reason:
+          "the placing icon turns, as the design system's spinner (the owner, #69 point 7), where the board draws it still: its frame differs from run to run",
+      },
+    },
+    placementPanel("unknown", 2, "status"),
+    placementPanel("failed", 3, "alert"),
+    placementPanel("busy", 5, "alert"),
+  ],
+};
+
 // ---- Checkout · steps 2 and 3 states (P6-6's panel; P6-7, #69) --------------------------------
 
 // The board is a collage of panels; its first, "delivery options loading", is the delivery step's
@@ -4770,6 +4963,7 @@ export const BOARDS: Board[] = [
     1300,
     "light",
     true,
+    CHECKOUT_PAYMENT_DESKTOP,
   ),
   board(
     "Confirmation.dc.html",
@@ -4813,6 +5007,7 @@ export const BOARDS: Board[] = [
     1350,
     "light",
     true,
+    CHECKOUT_PAYMENT_MOBILE,
   ),
   board(
     "Checkout-placement-states.dc.html",
@@ -4823,6 +5018,7 @@ export const BOARDS: Board[] = [
     1100,
     "light",
     true,
+    CHECKOUT_PLACEMENT_STATES,
   ),
   board(
     "Confirmation-mobile.dc.html",

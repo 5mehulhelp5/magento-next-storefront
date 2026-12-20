@@ -6,6 +6,8 @@
             <module name="Magento_Catalog"/>
             <module name="Magento_Cms"/>
             <module name="Shubo_Content"/>
+            <module name="Magento_CheckoutAgreements"/>
+            <module name="Magento_OfflinePayments"/>
         </sequence>
     </module>
 </config>

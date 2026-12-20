@@ -57,7 +57,8 @@ class Control implements ControlInterface
         private readonly DeliverySwitch $delivery,
         private readonly OrderFixtures $orders,
         private readonly NewsletterFixtures $newsletter,
-        private readonly CatalogRulePrices $catalogRulePrices
+        private readonly CatalogRulePrices $catalogRulePrices,
+        private readonly SlowPlacement $slowPlacement
     ) {
     }
 
@@ -164,6 +165,12 @@ class Control implements ControlInterface
             ));
         }
         return $this->delivery->isOn();
+    }
+
+    public function setSlowPlacement(string $cartId, int $seconds): int
+    {
+        $this->guard->check();
+        return $this->slowPlacement->set($cartId, $seconds);
     }
 
     public function reset(): array

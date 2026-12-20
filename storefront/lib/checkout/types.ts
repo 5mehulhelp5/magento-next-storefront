@@ -44,7 +44,14 @@ export type CheckoutCart = {
   readonly shippingMethods: readonly ShippingMethod[];
   /** The chosen delivery method; null until one is chosen. */
   readonly shippingMethod: ShippingMethod | null;
+  /** The payment methods Magento offers for the quote, in its order (spec 06 section 5). */
+  readonly paymentMethods: readonly PaymentMethod[];
+  /** The quote's payment method's code; null until one is set. */
+  readonly paymentMethod: string | null;
 };
+
+/** One of Magento's payment methods for the quote: its code and its title in the store. */
+export type PaymentMethod = { readonly code: string; readonly title: string };
 
 /**
  * What the checkout page shows: the steps on the visitor's quote, or the empty-cart state when the
@@ -52,6 +59,8 @@ export type CheckoutCart = {
  */
 export type CheckoutState =
   | { readonly kind: "empty" }
+  /** The cart's order is being placed, or its outcome is not known to the page yet. */
+  | { readonly kind: "placement"; readonly state: "placing" | "unknown" | "placed" }
   | {
       readonly kind: "open";
       readonly quote: CheckoutCart;
@@ -85,3 +94,22 @@ export type ShippingMethodResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: "refused"; readonly message: string }
   | { readonly ok: false; readonly reason: "invalid" | "gone" | "unavailable" };
+
+/**
+ * The placement's answer (`placeCheckoutOrder`, `checkoutPlacementStatus`; spec 06 section 5.2).
+ * `placed` leaves for the confirmation page (`next`); `pending` waits on another attempt or an
+ * outcome not known yet, and the page asks again; `failed` is Magento's refusal, with its words when
+ * it gave any; `busy` is no lock (Redis down): nothing was sent. The other refusals come before
+ * anything is sent: `invalid` names what is missing (`payment`, `agreements`, `steps`).
+ */
+export type PlacementResult =
+  | { readonly ok: true; readonly next: string }
+  | { readonly ok: false; readonly reason: "pending"; readonly state: "placing" | "unknown" }
+  | { readonly ok: false; readonly reason: "failed"; readonly message: string | null }
+  | {
+      readonly ok: false;
+      readonly reason: "invalid";
+      readonly field: "payment" | "agreements" | "steps";
+    }
+  | { readonly ok: false; readonly reason: "refused"; readonly message: string }
+  | { readonly ok: false; readonly reason: "none" | "busy" | "bot" | "gone" | "unavailable" };

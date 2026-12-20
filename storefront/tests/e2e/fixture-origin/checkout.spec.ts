@@ -1093,3 +1093,112 @@ test("a changed address keeps the previous methods dimmed and out of reach while
   await expect(step.getByRole("radio", { name: /Free shipping/ })).toBeChecked();
   await page.unrouteAll({ behavior: "wait" });
 });
+
+// ---- The payment step and placement (P6-7, #69; spec 06 sections 5 and 5.2) ---------------------
+// The board cart's quote with steps 1 and 2 done and Magento's offline methods, for a cart of each
+// test's own; the store's agreement is its recording's (`Shubo_DemoContent`'s). The order itself is
+// an injected answer: that one order arrives in Magento, whatever the shopper does, runs against
+// Magento (tests/e2e/magento/placement.spec.ts).
+
+const OFFLINE = {
+  available_payment_methods: [
+    { code: "banktransfer", title: "Bank transfer" },
+    { code: "cashondelivery", title: "Cash on delivery" },
+  ],
+  selected_payment_method: { code: "" },
+};
+
+const paymentStep = (page: Page) =>
+  page.locator('[data-slot="checkout-step"][data-step="payment"]');
+
+test("the payment step lists Magento's methods, asks for the terms inline, and places the order once", async ({
+  page,
+  context,
+}) => {
+  // A cart of this run's own: the placement it leaves in Redis would answer a later run.
+  const cartId = `e2e-checkout-payment-${crypto.randomUUID()}`;
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE], FREE, OFFLINE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = paymentStep(page);
+  await expect(step).toHaveAttribute("data-state", "open");
+  const methods = step.getByRole("group", { name: en.checkout.paymentMethod });
+  await expect(methods.locator('[data-slot="checkout-payment-method"]')).toHaveText([
+    `Bank transfer${en.checkout.paymentNoteBanktransfer}`,
+    `Cash on delivery${en.checkout.paymentNoteCashondelivery}`,
+  ]);
+  await expect(methods.getByRole("radio", { name: /Bank transfer/ })).toBeChecked();
+  const place = step.locator('[data-slot="checkout-place-order"]');
+  await hydrated(place);
+  const agreements = step.locator('[data-slot="checkout-agreements"]').getByRole("checkbox");
+  const variables = { cartId };
+  await answer(
+    "SetCheckoutPaymentMethod",
+    { cartId, method: { code: "cashondelivery" } },
+    {
+      setPaymentMethodOnCart: { cart: { selected_payment_method: { code: "cashondelivery" } } },
+    },
+  );
+  await answer("PlaceCheckoutOrder", variables, {
+    placeOrder: { errors: [], orderV2: { number: "000000777", token: "guest-token" } },
+  });
+  await methods.getByRole("radio", { name: /Cash on delivery/ }).check({ force: true });
+  if ((await agreements.count()) > 0) {
+    // The agreement's name links to the shop's page of that name (the owner, #69 point 2).
+    await expect(
+      step.locator('[data-slot="checkout-agreements"]').getByRole("link", {
+        name: "Terms and conditions",
+      }),
+    ).toHaveAttribute("href", "/terms-and-conditions");
+    await place.click();
+    await expect(step).toContainText(en.checkout.agreementRequired);
+    expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(0);
+    for (const agreement of await agreements.all()) await agreement.check({ force: true });
+  }
+  await place.dblclick();
+  await page.waitForURL(/\/checkout\/confirmation\/000000777$/);
+  expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(1);
+});
+
+test("Magento's refusal of the order is shown, and Place order can be pressed again", async ({
+  page,
+  context,
+}) => {
+  const cartId = `e2e-checkout-payment-refused-${crypto.randomUUID()}`;
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE], FREE, OFFLINE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = paymentStep(page);
+  const place = step.locator('[data-slot="checkout-place-order"]');
+  await hydrated(place);
+  await answer(
+    "SetCheckoutPaymentMethod",
+    { cartId, method: { code: "banktransfer" } },
+    {
+      setPaymentMethodOnCart: { cart: { selected_payment_method: { code: "banktransfer" } } },
+    },
+  );
+  const message = "The requested qty is not available";
+  // Before a refusal is recorded, Magento is asked whether the cart has an order (D-205): it has none.
+  await answer(
+    "OrderByCartId",
+    { cartId },
+    { orderByCartId: { status: "NOT_PLACED", order: null } },
+  );
+  await answer(
+    "PlaceCheckoutOrder",
+    { cartId },
+    {
+      placeOrder: { errors: [{ code: "UNABLE_TO_PLACE_ORDER", message }], orderV2: null },
+    },
+  );
+  const agreements = step.locator('[data-slot="checkout-agreements"]').getByRole("checkbox");
+  for (const agreement of await agreements.all()) await agreement.check({ force: true });
+  await place.click();
+  const note = step.locator('[data-slot="checkout-placement-note"]');
+  await expect(note).toHaveAttribute("data-state", "failed");
+  await expect(note).toContainText(en.checkout.placeFailed);
+  await expect(note).toContainText(message);
+  await expect(place).toBeEnabled();
+  await expect(place).toHaveText(en.checkout.placeOrder);
+});

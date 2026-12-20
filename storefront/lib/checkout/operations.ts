@@ -5,12 +5,21 @@ import { toCart } from "@/lib/cart/to-cart";
 import type { AddressFields } from "@/lib/address/types";
 import { graphql } from "@/lib/graphql/gql";
 import type { CartAddressInput } from "@/lib/graphql/graphql";
-import { magento } from "@/lib/magento/magento";
+import {
+  MagentoBadRequest,
+  MagentoForbidden,
+  MagentoGraphQLError,
+  MagentoUnauthenticated,
+  magento,
+} from "@/lib/magento/magento";
+import type { MagentoErrorEntry } from "@/lib/magento/magento";
 
 import { toCheckoutAddress } from "./address";
 import { rateTimeoutMs } from "./shipping/registry";
 import { toShippingMethods } from "./shipping-methods";
 import type { QuoteShippingMethods } from "./shipping-methods";
+import type { PlaceAnswer, OrderLookup } from "./placement";
+import type { PaymentMethodInput } from "./payment/types";
 import type { CheckoutCart } from "./types";
 
 // The checkout's Magento calls (spec 06, section 2). Every one is a POST outside any cache (spec 00
@@ -79,6 +88,13 @@ const CHECKOUT_DOCUMENT = graphql(`
       billing_address {
         ...CheckoutAddressFields
       }
+      available_payment_methods {
+        code
+        title
+      }
+      selected_payment_method {
+        code
+      }
     }
   }
 `);
@@ -122,6 +138,10 @@ export async function fetchCheckoutCart(
     shipping: methods?.selected?.amount.value ?? null,
     shippingMethods: methods?.available ?? [],
     shippingMethod: methods?.selected ?? null,
+    paymentMethods: (cart.available_payment_methods ?? []).flatMap((method) =>
+      method?.code ? [{ code: method.code, title: method.title || method.code }] : [],
+    ),
+    paymentMethod: cart.selected_payment_method?.code || null,
   };
 }
 
@@ -286,4 +306,140 @@ export async function fetchSetShippingMethod(
       timeoutMs: rateTimeoutMs(),
     },
   );
+}
+
+const SET_PAYMENT_METHOD_DOCUMENT = graphql(`
+  mutation SetCheckoutPaymentMethod($cartId: String!, $method: PaymentMethodInput!) {
+    setPaymentMethodOnCart(input: { cart_id: $cartId, payment_method: $method }) {
+      cart {
+        selected_payment_method {
+          code
+        }
+      }
+    }
+  }
+`);
+
+/** Sets the quote's payment method (`setPaymentMethodOnCart`), as the method's adapter mapped it. */
+export async function fetchSetPaymentMethod(
+  access: CartAccess,
+  cartId: string,
+  method: PaymentMethodInput,
+): Promise<void> {
+  await magento(
+    SET_PAYMENT_METHOD_DOCUMENT,
+    { cartId, method: { ...method } },
+    { store: access.store, method: "POST", token: access.token, browser: access.browser },
+  );
+}
+
+const PLACE_ORDER_DOCUMENT = graphql(`
+  mutation PlaceCheckoutOrder($cartId: String!) {
+    placeOrder(input: { cart_id: $cartId }) {
+      errors {
+        code
+        message
+      }
+      orderV2 {
+        number
+        token
+      }
+    }
+  }
+`);
+
+/**
+ * Places the order (`placeOrder`), once: the Magento client sends a mutation once and never again
+ * (spec 01 section 1.2), and only the placement action calls this, under the cart's lock (rule 16
+ * of spec 00). An order is `placed`; Magento's own refusal (its `errors`, or a GraphQL error
+ * answered by Magento) is `refused`; anything that leaves it open whether Magento placed it (a
+ * timeout, a broken connection, a fault inside Magento) is `unknown`.
+ */
+export async function fetchPlaceOrder(
+  access: CartAccess,
+  cartId: string,
+  timeoutMs: number,
+): Promise<PlaceAnswer> {
+  let data;
+  let errors;
+  try {
+    ({ data, errors } = await magento(
+      PLACE_ORDER_DOCUMENT,
+      { cartId },
+      {
+        store: access.store,
+        method: "POST",
+        token: access.token,
+        browser: access.browser,
+        timeoutMs,
+      },
+    ));
+  } catch (error) {
+    if (error instanceof MagentoGraphQLError) {
+      return refusedOnly(error.errors) ? refusal(error.errors) : { kind: "unknown" };
+    }
+    // Refused before Magento's resolver ran: our request (400), the token (401), the origin
+    // secret (403). Any other answer, a 500 or another 4xx from a proxy among them, is unknown.
+    if (
+      (error instanceof MagentoBadRequest && error.status === 400) ||
+      error instanceof MagentoUnauthenticated ||
+      error instanceof MagentoForbidden
+    ) {
+      return { kind: "refused", message: null };
+    }
+    return { kind: "unknown" };
+  }
+  const placed = data.placeOrder;
+  const number = placed?.orderV2?.number;
+  if (number) return { kind: "placed", order: { number, token: placed.orderV2?.token || null } };
+  // Magento's own refusal: the output's `errors`, each with one of its codes.
+  const own = (placed?.errors ?? []).flatMap((entry) => (entry ? [entry] : []));
+  if (own.length > 0) return { kind: "refused", message: own[0]?.message || null };
+  // Errors beside a null order: a refusal only when each is about the request.
+  return errors.length > 0 && refusedOnly(errors) ? refusal(errors) : { kind: "unknown" };
+}
+
+/**
+ * Categories with which Magento refuses a request as asked, before it places anything (the cart,
+ * the input, the customer). Anything else, an `internal` error or one with no category among them,
+ * may come after the order was committed (an observer that throws), so its outcome is unknown.
+ */
+const REFUSAL_CATEGORIES = new Set([
+  "graphql-input",
+  "graphql-no-such-entity",
+  "graphql-authorization",
+  "graphql-authentication",
+]);
+
+function refusedOnly(errors: readonly MagentoErrorEntry[]): boolean {
+  return errors.every((entry) => entry.category && REFUSAL_CATEGORIES.has(entry.category));
+}
+
+function refusal(errors: readonly MagentoErrorEntry[]): PlaceAnswer {
+  return { kind: "refused", message: errors[0]?.message || null };
+}
+
+const ORDER_BY_CART_DOCUMENT = graphql(`
+  query OrderByCartId($cartId: String!) {
+    orderByCartId(cart_id: $cartId) {
+      status
+      order {
+        number
+        token
+      }
+    }
+  }
+`);
+
+/** The order placed from the cart, if any (`orderByCartId`, `Shubo_HeadlessGraphQl`). */
+export async function fetchOrderByCartId(access: CartAccess, cartId: string): Promise<OrderLookup> {
+  const { data } = await magento(
+    ORDER_BY_CART_DOCUMENT,
+    { cartId },
+    { store: access.store, method: "POST", token: access.token },
+  );
+  const found = data.orderByCartId;
+  return found.status === "PLACED" && found.order?.number
+    ? { kind: "placed", order: { number: found.order.number, token: found.order.token || null } }
+    : { kind: "none" };
 }

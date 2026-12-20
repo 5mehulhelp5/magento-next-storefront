@@ -1,6 +1,6 @@
 {
     "name": "shubo/module-headless-graph-ql",
-    "description": "Shubo_HeadlessGraphQl: what the headless storefront needs from Magento's GraphQL that core lacks. A hop limit for the route query, route answers for the store's 404 and home CMS pages, a depth limit on linked products, storefrontUrls, listing_attributes, AggregationOption.swatch_data, and the newsletter e-mails' confirm and unsubscribe links.",
+    "description": "Shubo_HeadlessGraphQl: what the headless storefront needs from Magento's GraphQL that core lacks. A hop limit for the route query, route answers for the store's 404 and home CMS pages, a depth limit on linked products, storefrontUrls, listing_attributes, AggregationOption.swatch_data, the newsletter e-mails' confirm and unsubscribe links, and orderByCartId.",
     "type": "magento2-module",
     "license": "proprietary",
     "require": {
@@ -14,6 +14,10 @@
         "magento/module-graph-ql-cache": "*",
         "magento/module-newsletter": "*",
         "magento/module-newsletter-graph-ql": "*",
+        "magento/module-quote": "*",
+        "magento/module-quote-graph-ql": "*",
+        "magento/module-sales": "*",
+        "magento/module-sales-graph-ql": "*",
         "magento/module-store": "*",
         "magento/module-swatches": "*",
         "magento/module-swatches-graph-ql": "*",

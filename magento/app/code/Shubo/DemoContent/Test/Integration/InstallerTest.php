@@ -151,6 +151,63 @@ class InstallerTest extends TestCase
         }
     }
 
+    /**
+     * The demo's offline payment methods and terms (P6-7, #69): Magento's bank transfer and cash on delivery on and
+     * titled, checkout agreements on, and one agreement the shopper ticks, created once and left alone after.
+     */
+    public function testThePaymentMethodsAndTheAgreementAreSetUpOnce(): void
+    {
+        $db = Bootstrap::getObjectManager()->get(ResourceConnection::class)->getConnection();
+        $table = $db->getTableName('core_config_data');
+        $agreements = $db->getTableName('checkout_agreement');
+        $value = fn (string $path) => $db->fetchOne(
+            $db->select()->from($table, 'value')->where('scope = ?', 'default')->where('scope_id = 0')
+                ->where('path = ?', $path)
+        );
+        $paths = [
+            'payment/banktransfer/%',
+            'payment/cashondelivery/%',
+            'payment/checkmo/active',
+            'checkout/options/enable_agreements',
+        ];
+        $clear = function () use ($db, $table, $agreements, $paths): void {
+            foreach ($paths as $path) {
+                $db->delete($table, ['path LIKE ?' => $path, 'scope = ?' => 'default']);
+            }
+            $db->delete($agreements, ['name = ?' => Installer::AGREEMENT['name']]);
+        };
+        try {
+            $clear();
+            $counts = $this->installer()->install();
+            $this->assertSame(['created' => 8], $counts['payment setting']);
+            $this->assertSame(['created' => 1], $counts['checkout agreement']);
+            $this->assertSame('1', $value('payment/banktransfer/active'));
+            $this->assertSame('Bank transfer', $value('payment/banktransfer/title'));
+            $this->assertSame('1', $value('payment/cashondelivery/active'));
+            $this->assertSame('Cash on delivery', $value('payment/cashondelivery/title'));
+            $this->assertSame('1', $value('checkout/options/enable_agreements'));
+            $this->assertSame('0', $value('payment/checkmo/active'));
+            $row = $db->fetchRow($db->select()->from($agreements)->where('name = ?', Installer::AGREEMENT['name']));
+            $this->assertSame(Installer::AGREEMENT['checkbox_text'], $row['checkbox_text'] ?? null);
+            $this->assertSame('1', (string) ($row['is_active'] ?? ''));
+            $this->assertSame('1', (string) ($row['mode'] ?? ''));
+
+            $second = $this->installer()->install();
+            $this->assertSame(['unchanged' => 8], $second['payment setting']);
+            $this->assertSame(['unchanged' => 1], $second['checkout agreement']);
+
+            // An admin who deletes the terms keeps them deleted.
+            $db->delete($agreements, ['name = ?' => Installer::AGREEMENT['name']]);
+            $deleted = $this->installer()->install(true);
+            $this->assertSame(['kept' => 1], $deleted['checkout agreement']);
+            $this->assertFalse($db->fetchOne(
+                $db->select()->from($agreements, 'agreement_id')->where('name = ?', Installer::AGREEMENT['name'])
+            ));
+        } finally {
+            $clear();
+        }
+    }
+
     public function testACopyTheDefinitionNoLongerNamesIsKeptForAWhileThenDeletedUnlessEdited(): void
     {
         $media = Bootstrap::getObjectManager()->get(Filesystem::class)->getDirectoryWrite(DirectoryList::MEDIA);
@@ -334,6 +391,12 @@ class InstallerTest extends TestCase
             }
         }
         $om->get(FlagManager::class)->deleteFlag(Installer::FLAG);
+        // The agreement the install creates: with the flag gone, a later run would read it as an admin's.
+        $resource = $om->get(ResourceConnection::class);
+        $resource->getConnection()->delete(
+            $resource->getTableName('checkout_agreement'),
+            ['name = ?' => Installer::AGREEMENT['name']]
+        );
         $media = $om->get(Filesystem::class)->getDirectoryWrite(DirectoryList::MEDIA);
         foreach (self::OLD_COPIES as $path) {
             if ($media->isFile($path)) {

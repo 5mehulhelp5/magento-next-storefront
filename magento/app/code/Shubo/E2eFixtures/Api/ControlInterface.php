@@ -244,6 +244,17 @@ interface ControlInterface
     public function setNoDelivery(bool $enabled, bool $expected = false): bool;
 
     /**
+     * Makes the next order placed from one cart (its masked ID) answer `seconds` late, after Magento has placed it
+     * (#69): the storefront's placement runs out of time on an order Magento has (spec 06 section 8, case 11). Only that
+     * cart, once, for ten minutes at most; 0 removes it. Answers the seconds set.
+     *
+     * @param string $cartId
+     * @param int $seconds
+     * @return int
+     */
+    public function setSlowPlacement(string $cartId, int $seconds): int;
+
+    /**
      * Subscribes a test address (`e2e-…@example.com`) to the newsletter as a guest who has to confirm, and sends
      * Magento's confirmation request e-mail with its link, as core does when the store asks for a confirmation (P5-5,
      * spec 05 check 10); no configuration is written. Answers the subscriber's ID.

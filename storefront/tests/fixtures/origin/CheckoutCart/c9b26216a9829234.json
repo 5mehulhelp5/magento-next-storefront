@@ -5,7 +5,7 @@
   "variables": {
     "cartId": "e2e-board-cart-nocoupon"
   },
-  "documentHash": "f26e17829a34e0c8",
+  "documentHash": "e1df6133f9f0f0f2",
   "response": {
     "data": {
       "cart": {
@@ -138,7 +138,16 @@
         "email": null,
         "is_virtual": false,
         "shipping_addresses": [],
-        "billing_address": null
+        "billing_address": null,
+        "available_payment_methods": [
+          {
+            "code": "free",
+            "title": "No Payment Information Required"
+          }
+        ],
+        "selected_payment_method": {
+          "code": ""
+        }
       }
     }
   }

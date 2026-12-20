@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { CheckoutFallback, CheckoutView } from "@/components/checkout/checkout-view";
+import { PlacementResume } from "@/components/checkout/payment-step";
 import { Hole } from "@/components/shell/hole";
 import { readCheckout } from "@/lib/checkout/read";
 import { env } from "@/lib/config/env";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { getPaymentSettings } from "@/lib/settings/server";
 import { getAddressForm } from "@/lib/store/server";
 import type { AddressFormConfig } from "@/lib/store/types";
 import { siteSeo } from "@/lib/seo/site";
@@ -34,6 +36,12 @@ function placeholderDirectory(config: AddressFormConfig): AddressFormConfig {
   };
 }
 
+/**
+ * The page's function limit, and so its Server Actions': order placement waits up to 40 s for
+ * Magento and setting an address up to a carrier's rate lookup (spec 09 section 6).
+ */
+export const maxDuration = 60;
+
 /** The checkout is private: `noindex`, no canonical URL. */
 export async function generateMetadata(): Promise<Metadata> {
   const site = await siteSeo(await storeFromRootParams());
@@ -50,14 +58,21 @@ async function CheckoutContents({ store, t }: { store: StoreContext; t: Translat
   // The cart page draws the empty cart (the Cart boards) and its provider repairs a cookie that
   // names no usable cart (spec 05 section 4.3).
   if (state.kind === "empty") redirect("/cart");
-  // The directory's cached read takes the store alone (spec 00 rule 1 keeps the quote out of it).
-  const addressForm = await getAddressForm(store);
+  // A placement in progress, or one the page did not hear the end of: it is waited on, and the
+  // steps are not shown again (spec 06 section 5.2).
+  if (state.kind === "placement") return <PlacementResume state={state.state} />;
+  // The cached reads take the store alone (spec 00 rule 1 keeps the quote out of them).
+  const [addressForm, paymentSettings] = await Promise.all([
+    getAddressForm(store),
+    getPaymentSettings(store),
+  ]);
   return (
     <CheckoutView
       quote={state.quote}
       signedIn={state.signedIn}
       addresses={state.addresses}
       addressForm={addressForm}
+      paymentSettings={paymentSettings}
       botCheck={env.botCheck}
       money={{ locale, currency: store.currency }}
       t={t}

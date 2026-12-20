@@ -273,7 +273,7 @@ test("a cart with only a virtual product goes from the billing address to paymen
     "Anna Berg, 24 Harbour Street, Portland, OR 97204, United States",
   );
   await expect(deliveryStep(page)).toHaveCount(0);
-  // The payment step is the next one (its content is P6-7's): the billing address is on the quote.
+  // The payment step is the next one: the billing address is on the quote.
   await page.reload();
   await expect(done).toContainText(email);
   await expect(steps).toHaveCount(2);
