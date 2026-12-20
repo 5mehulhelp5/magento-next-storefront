@@ -1179,6 +1179,12 @@ test("Magento's refusal of the order is shown, and Place order can be pressed ag
     },
   );
   const message = "The requested qty is not available";
+  // Before a refusal is recorded, Magento is asked whether the cart has an order (D-205): it has none.
+  await answer(
+    "OrderByCartId",
+    { cartId },
+    { orderByCartId: { status: "NOT_PLACED", order: null } },
+  );
   await answer(
     "PlaceCheckoutOrder",
     { cartId },
