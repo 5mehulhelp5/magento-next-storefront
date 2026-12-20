@@ -66,6 +66,17 @@ class DeliverySwitchTest extends TestCase
         return $rates;
     }
 
+    /** Runs the plugin on a fresh collection of two rates and answers the rates left. */
+    private function collectedRates(NoDeliveryRates $plugin, RateRequest $request): array
+    {
+        $rates = $this->collected();
+        $rates->appendResult($this->collected(), false);
+        $shipping = $this->createStub(Shipping::class);
+        $shipping->method('getResult')->willReturn($rates);
+        $plugin->afterCollectRates($shipping, $shipping, $request);
+        return $rates->getAllRates();
+    }
+
     public function testThePluginDropsTheRatesOnlyWhileOn(): void
     {
         $switch = new DeliverySwitch($this->flagManager());
@@ -79,6 +90,8 @@ class DeliverySwitchTest extends TestCase
         $this->assertCount(1, $off->getAllRates(), 'off: the rates are untouched');
 
         $switch->change(true, false);
+        $this->assertCount(2, $this->collectedRates($plugin, $request), 'the switch is read once per request');
+        $plugin = new NoDeliveryRates($switch);
         $on = $this->collected();
         $shipping = $this->createStub(Shipping::class);
         $shipping->method('getResult')->willReturn($on);

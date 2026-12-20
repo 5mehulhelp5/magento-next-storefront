@@ -300,6 +300,42 @@ function Specimens({ text, id }: { text: SpecimenText; id: string }) {
           </RadioGroup>
         </FieldSet>
       </Row>
+      <Row name="Radio cards · card · option">
+        <FieldSet className="w-full max-w-sm">
+          <FieldLegend variant="label">{text.radio}</FieldLegend>
+          <RadioGroup className="gap-3">
+            <Label variant="card">
+              <RadioGroupItem name={`${id}-rc`} value="a" defaultChecked />
+              <span className="min-w-0 flex-1">{text.chip}</span>
+            </Label>
+            <Label variant="card">
+              <RadioGroupItem name={`${id}-rc`} value="b" />
+              <span className="min-w-0 flex-1">{text.tag}</span>
+            </Label>
+          </RadioGroup>
+        </FieldSet>
+        <FieldSet className="w-full max-w-sm">
+          <FieldLegend variant="label">{text.radio}</FieldLegend>
+          <RadioGroup>
+            <Label variant="option">
+              <RadioGroupItem name={`${id}-ro`} value="a" defaultChecked />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-medium">{text.chip}</span>
+                <span className="text-xs leading-4 text-muted-foreground">{text.tag}</span>
+              </span>
+              <span className="figure font-medium">$0.00</span>
+            </Label>
+            <Label variant="option">
+              <RadioGroupItem name={`${id}-ro`} value="b" />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-medium">{text.badge}</span>
+                <span className="text-xs leading-4 text-muted-foreground">{text.tag}</span>
+              </span>
+              <span className="figure font-medium">$20.00</span>
+            </Label>
+          </RadioGroup>
+        </FieldSet>
+      </Row>
       <Row name="Tabs">
         <Tabs defaultValue="one" className="w-full">
           <TabsList aria-label={ui.tabs}>

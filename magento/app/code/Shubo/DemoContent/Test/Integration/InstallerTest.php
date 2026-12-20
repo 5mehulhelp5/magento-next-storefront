@@ -107,6 +107,39 @@ class InstallerTest extends TestCase
         }
     }
 
+    /** The demo's delivery methods (#68): written once, an admin's later change kept, `--reset` writes them again. */
+    public function testTheDeliverySettingsAreWrittenAndAnAdminsChangeIsKept(): void
+    {
+        $db = Bootstrap::getObjectManager()->get(ResourceConnection::class)->getConnection();
+        $table = $db->getTableName('core_config_data');
+        $value = fn (string $path) => $db->fetchOne(
+            $db->select()->from($table, 'value')->where('scope = ?', 'default')->where('scope_id = 0')
+                ->where('path = ?', $path)
+        );
+        try {
+            $db->delete($table, ['path LIKE ?' => 'carriers/%', 'scope = ?' => 'default']);
+            $counts = $this->installer()->install();
+            $this->assertSame(['created' => 8], $counts['delivery setting']);
+            $this->assertSame('1', $value('carriers/freeshipping/active'));
+            $this->assertSame('100', $value('carriers/freeshipping/free_shipping_subtotal'));
+            $this->assertSame('Free shipping', $value('carriers/freeshipping/title'));
+            $this->assertMatchesRegularExpression('/^Orders over \D*100\D*$/u', $value('carriers/freeshipping/name'));
+            $this->assertSame('1', $value('carriers/freeshipping/sort_order'));
+            $this->assertSame('Flat rate', $value('carriers/flatrate/title'));
+
+            $db->update($table, ['value' => 'Standard'], ['path = ?' => 'carriers/flatrate/title', 'scope = ?' => 'default']);
+            $kept = $this->installer()->install();
+            $this->assertSame(['unchanged' => 7, 'kept' => 1], $kept['delivery setting']);
+            $this->assertSame('Standard', $value('carriers/flatrate/title'));
+
+            $reset = $this->installer()->install(true);
+            $this->assertSame(['unchanged' => 7, 'updated' => 1], $reset['delivery setting']);
+            $this->assertSame('Flat rate', $value('carriers/flatrate/title'));
+        } finally {
+            $db->delete($table, ['path LIKE ?' => 'carriers/%', 'scope = ?' => 'default']);
+        }
+    }
+
     public function testACopyTheDefinitionNoLongerNamesIsKeptForAWhileThenDeletedUnlessEdited(): void
     {
         $media = Bootstrap::getObjectManager()->get(Filesystem::class)->getDirectoryWrite(DirectoryList::MEDIA);

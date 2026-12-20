@@ -8,6 +8,7 @@ import type { CartAddressInput } from "@/lib/graphql/graphql";
 import { magento } from "@/lib/magento/magento";
 
 import { toCheckoutAddress } from "./address";
+import { rateTimeoutMs } from "./shipping/registry";
 import { toShippingMethods } from "./shipping-methods";
 import type { QuoteShippingMethods } from "./shipping-methods";
 import type { CheckoutCart } from "./types";
@@ -100,7 +101,13 @@ export async function fetchCheckoutCart(
   const { data } = await magento(
     CHECKOUT_DOCUMENT,
     { cartId },
-    { store: access.store, method: "POST", token: access.token, acceptPartial: true },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      acceptPartial: true,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
   const cart = data.cart;
   if (!cart) return null;
@@ -197,7 +204,13 @@ export async function fetchSetShippingAddress(
           ? { customer_address_uid: address.uid }
           : { address: cartAddressInput(address.address, address.save) },
     },
-    { store: access.store, method: "POST", token: access.token, browser: access.browser },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
   const shipping = data.setShippingAddressesOnCart?.cart.shipping_addresses[0];
   return shipping ? toShippingMethods(shipping) : { available: [], selected: null };
@@ -225,7 +238,13 @@ export async function fetchSetBillingAddress(
             ? { customer_address_uid: address.uid }
             : { address: cartAddressInput(address.address, address.save) },
     },
-    { store: access.store, method: "POST", token: access.token, browser: access.browser },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
   const shipping = data.setBillingAddressOnCart?.cart.shipping_addresses[0];
   return shipping ? toShippingMethods(shipping) : { available: [], selected: null };
@@ -259,6 +278,12 @@ export async function fetchSetShippingMethod(
   await magento(
     SET_SHIPPING_METHOD_DOCUMENT,
     { cartId, carrierCode: method.carrierCode, methodCode: method.methodCode },
-    { store: access.store, method: "POST", token: access.token, browser: access.browser },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
 }

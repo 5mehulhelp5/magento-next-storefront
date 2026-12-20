@@ -1,12 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { AddressStep, done as contactDone } from "@/components/checkout/address-step";
 import type { AddressStepQuote } from "@/components/checkout/address-step";
 import { DeliveryStep } from "@/components/checkout/delivery-step";
-import type { DeliveryOption, DeliveryState } from "@/components/checkout/delivery-step";
+import type {
+  DeliveryDone,
+  DeliveryOption,
+  DeliveryState,
+} from "@/components/checkout/delivery-step";
 import { StepHead } from "@/components/checkout/step-head";
 import { useTranslator } from "@/components/shell/locale-provider";
 import type { AccountAddress } from "@/lib/customer/types";
@@ -27,7 +31,7 @@ export type DeliveryQuote = {
   /** The chosen method (`carrier_method`), or null. */
   readonly selected: string | null;
   /** The done step's line, or null while no method is chosen. */
-  readonly done: string | null;
+  readonly done: DeliveryDone | null;
 };
 
 export function CheckoutSteps({
@@ -52,22 +56,34 @@ export function CheckoutSteps({
   const [open, setOpen] = useState<Open>(() =>
     !contactDone(quote) ? "contact" : deliveryDone ? null : "delivery",
   );
-  // After step 1's Continue, until the page has read the quote again: step 1 keeps its form, busy
-  // (the quote in hand is the one before the step), and the delivery step loads.
-  const readingMethods = refreshing && open === "delivery";
-  // The quote decides next: a step it has not done is open, whatever was open before.
-  const contactOpen = readingMethods || open === "contact" || !contactDone(quote);
-  const deliveryState: DeliveryState = readingMethods
-    ? "loading"
-    : contactOpen
-      ? "todo"
-      : open === "delivery" || !deliveryDone
-        ? quote.shippingAddress === null
-          ? "loading"
-          : "open"
-        : "done";
+  // The step whose heading takes the focus once the page has read the quote after step 1.
+  const focusNext = useRef<"delivery" | "payment" | null>(null);
+  // After step 1's Continue, until the page has read the quote again, step 1 keeps its form with
+  // Continue busy (the quote in hand is the one before the step), and the delivery step loads.
+  const contactOpen = refreshing || open === "contact" || !contactDone(quote);
+  const deliveryState: DeliveryState =
+    refreshing && open === "delivery"
+      ? "loading"
+      : contactOpen
+        ? "todo"
+        : open === "delivery" || !deliveryDone
+          ? "open"
+          : "done";
 
-  const advance = (next: Open) => {
+  useEffect(() => {
+    if (refreshing || !focusNext.current) return;
+    const heading = document.querySelector<HTMLElement>(
+      `[data-slot="checkout-step"][data-step="${focusNext.current}"] h2`,
+    );
+    focusNext.current = null;
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [refreshing]);
+
+  const advance = () => {
+    const next = quote.isVirtual ? null : "delivery";
+    focusNext.current = next ?? "payment";
     setOpen(next);
     startRefresh(() => router.refresh());
   };
@@ -82,9 +98,9 @@ export function CheckoutSteps({
           config={config}
           botCheck={botCheck}
           open={contactOpen}
-          busy={readingMethods}
+          busy={refreshing}
           onChange={() => setOpen("contact")}
-          onDone={() => advance(quote.isVirtual ? null : "delivery")}
+          onDone={advance}
         />
       </li>
       {!quote.isVirtual && (
@@ -102,6 +118,10 @@ export function CheckoutSteps({
             onChange={() => setOpen("delivery")}
             onDone={() => setOpen(null)}
           />
+          {/* Read out when the step starts loading: a live region there before its words. */}
+          <p role="status" className="sr-only">
+            {deliveryState === "loading" ? t("checkout.deliveryFinding") : ""}
+          </p>
         </li>
       )}
       <li data-slot="checkout-step" data-step="payment" className="border bg-card">

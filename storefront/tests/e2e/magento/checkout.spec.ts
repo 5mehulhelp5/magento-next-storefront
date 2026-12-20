@@ -279,3 +279,30 @@ test("a cart with only a virtual product goes from the billing address to paymen
   await expect(steps).toHaveCount(2);
   await expect(steps.nth(1).getByRole("heading", { level: 2 })).toHaveText(en.checkout.stepPayment);
 });
+
+test("a changed address keeps the chosen method Magento still offers, and the step opens on it", async ({
+  page,
+}) => {
+  await checkoutWithAProduct(page);
+  await hydrated(emailField(page));
+  await fillGuestStep(page, `e2e-checkout-readdress-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: en.checkout.continue }).click();
+  const step = deliveryStep(page);
+  await expect(step.getByRole("radio", { name: /Flat rate/ })).toBeChecked();
+  await expect(step.getByRole("heading", { level: 2 })).toBeFocused();
+
+  const contact = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+  await contact.getByRole("button", { name: en.checkout.change }).click();
+  const street = `${Date.now()} Harbour Street`;
+  await contactForm(page)
+    .locator('[data-slot="checkout-address"]')
+    .getByLabel(en.address.street, { exact: true })
+    .fill(street);
+  await page.getByRole("button", { name: en.checkout.continue }).click();
+  await expect(page.locator('[data-slot="checkout-contact-done"]')).toContainText(street);
+  await expect(step).toHaveAttribute("data-state", "open");
+  await expect(step.getByRole("radio", { name: /Flat rate/ })).toBeChecked();
+  await expect(
+    page.locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]'),
+  ).toContainText("$5.00");
+});

@@ -2,7 +2,7 @@
 
 import { CircleAlertIcon, InfoIcon } from "lucide-react";
 import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
-import { useId, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 import { continueFromQuote } from "@/components/checkout/address-step";
@@ -21,7 +21,7 @@ import { setCheckoutShippingMethod } from "@/lib/checkout/action";
 // Step 2 of the checkout, "Delivery" (the boards `Checkout-delivery` and `Checkout-delivery-mobile`,
 // and "delivery options loading" of "Checkout · steps 2 and 3 states"; spec 06 section 4): the
 // methods Magento offers for the quote's shipping address, each a card with Magento's titles and
-// amount, the chosen one set on the quote at once so the summary's shipping and total are Magento's;
+// amount, the chosen one set on the quote so the summary's shipping and total are Magento's;
 // "No delivery to this address." when Magento offers none, with step 1's Change above it (spec 06
 // section 8, case 6); and "Continue to payment", which closes the step. Done, it is one line, the
 // method and its price, with Change. The labels are drawn on the server (a shipping adapter's
@@ -35,10 +35,19 @@ export type DeliveryOption = {
   readonly price: string;
 };
 
+/** The done step's line: the chosen method's title and its price, both drawn by the server. */
+export type DeliveryDone = { readonly title: string; readonly price: string };
+
 export type DeliveryState = "todo" | "loading" | "open" | "done";
 
 /** Where the help's link goes in its sentence. */
 const CONTACT = "{contact}";
+
+/**
+ * A choice made with the arrow keys is sent once the keys rest this long, so moving through the
+ * methods sends one request for the method the shopper stops on; a pointer's choice is sent at once.
+ */
+export const KEYBOARD_CHOICE_MS = 600;
 
 const keyOf = (method: { carrierCode: string; methodCode: string }) =>
   `${method.carrierCode}_${method.methodCode}`;
@@ -62,11 +71,12 @@ export function DeliveryStep({
   onDone,
 }: {
   state: DeliveryState;
+  /** Magento's methods; while loading, those of the address before (drawn dimmed), if any. */
   options: readonly DeliveryOption[];
   /** The quote's chosen method (`carrier_method`), or null. */
   selected: string | null;
-  /** The done step's line: the chosen method's title and price. */
-  done: string | null;
+  /** The done step's line, or null while no method is chosen. */
+  done: DeliveryDone | null;
   /** "Change" on the done step. */
   onChange: () => void;
   /** "Continue to payment". */
@@ -94,7 +104,11 @@ export function DeliveryStep({
           }
         />
         <div data-slot="checkout-delivery-done" className="pr-5 pb-4 pl-14 text-muted-foreground">
-          {done}
+          {done && (
+            <>
+              {done.title} · <span className="figure">{done.price}</span>
+            </>
+          )}
         </div>
       </>
     );
@@ -103,11 +117,29 @@ export function DeliveryStep({
     <>
       <StepHead number={2} title={t("checkout.stepDelivery")} state="active" />
       {state === "loading" ? (
-        <DeliveryLoading />
+        options.length > 0 ? (
+          <DeliveryReloading options={options} selected={selected} />
+        ) : (
+          <DeliveryLoading />
+        )
       ) : (
         <DeliveryMethods options={options} selected={selected} onDone={onDone} />
       )}
     </>
+  );
+}
+
+/** The loading line: the design system's spinner, a status whose words are read, and the text. */
+function LoadingLine() {
+  const t = useTranslator();
+  return (
+    <p className="m-0 flex items-center gap-2">
+      <span role="status" className="inline-flex text-muted-foreground">
+        <Spinner />
+        <span className="sr-only">{t("checkout.deliveryLoading")}</span>
+      </span>
+      {t("checkout.deliveryFinding")}
+    </p>
   );
 }
 
@@ -117,25 +149,49 @@ export function DeliveryStep({
  * owner on #68 beside D-192's placeholders, which are the content's own view).
  */
 export function DeliveryLoading() {
-  const t = useTranslator();
   return (
     <div
       data-slot="checkout-delivery-loading"
       aria-busy="true"
       className="flex flex-col gap-2.5 px-5 pb-5"
     >
-      <p className="m-0 flex items-center gap-2">
-        {/* The design system's spinner: a status whose words are read, beside the line's text. */}
-        <span role="status" className="inline-flex text-muted-foreground">
-          <Spinner />
-          <span className="sr-only">{t("checkout.deliveryLoading")}</span>
-        </span>
-        {t("checkout.deliveryFinding")}
-      </p>
+      <LoadingLine />
       {/* placeholder-exception: the board's two 56 px bars for the methods, until the owner answers on #68 */}
       <Skeleton className="h-14 w-full" />
       {/* placeholder-exception: the board's two 56 px bars for the methods, until the owner answers on #68 */}
       <Skeleton className="h-14 w-full" />
+    </div>
+  );
+}
+
+/**
+ * After a changed address, while Magento runs the carriers for it: the methods of the address
+ * before stay, dimmed and out of reach ("the old rows stay dimmed if the address changes", the
+ * loading panel's note), under the spinner's line.
+ */
+function DeliveryReloading({
+  options,
+  selected,
+}: {
+  options: readonly DeliveryOption[];
+  selected: string | null;
+}) {
+  return (
+    <div
+      data-slot="checkout-delivery-loading"
+      aria-busy="true"
+      className="flex flex-col gap-2.5 px-5 pb-5"
+    >
+      <LoadingLine />
+      <div inert className="flex flex-col gap-2 opacity-50">
+        {options.map((option) => (
+          <Label key={keyOf(option)} variant="option">
+            <RadioGroupItem checked={selected === keyOf(option)} readOnly />
+            {option.label}
+            <span className="figure font-medium">{option.price}</span>
+          </Label>
+        ))}
+      </div>
     </div>
   );
 }
@@ -153,8 +209,20 @@ function DeliveryMethods({
   const router = useRouter();
   const id = useId();
   const [pending, startTransition] = useTransition();
-  const [chosen, choose] = useOptimistic(selected);
+  const [sent, choose] = useOptimistic(selected);
+  // A choice made with the keys, not sent yet (`KEYBOARD_CHOICE_MS`).
+  const [draft, setDraft] = useState<DeliveryOption | null>(null);
+  const timer = useRef<number | null>(null);
+  const pointer = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const chosen = draft ? keyOf(draft) : sent;
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
 
   if (options.length === 0) {
     return (
@@ -167,7 +235,7 @@ function DeliveryMethods({
           <p className="m-0">
             <span className="font-medium">{t("checkout.noDelivery")}</span>{" "}
             <span className="text-muted-foreground">
-              {t("checkout.noDeliveryHelp", { contact: CONTACT })
+              {t("checkout.noDeliveryHelp")
                 .split(CONTACT)
                 .flatMap((part, index) =>
                   index === 0
@@ -190,12 +258,12 @@ function DeliveryMethods({
     );
   }
 
-  const pick = (option: DeliveryOption) => {
-    const key = keyOf(option);
-    if (key === chosen) return;
+  /** Sets the method on the quote; `then` runs once Magento has it. */
+  const send = (option: DeliveryOption, then?: () => void) => {
     setError(null);
     startTransition(async () => {
-      choose(key);
+      setDraft(null);
+      choose(keyOf(option));
       try {
         const result = await setCheckoutShippingMethod({
           carrierCode: option.carrierCode,
@@ -203,6 +271,7 @@ function DeliveryMethods({
         });
         if (result.ok) {
           startTransition(() => router.refresh());
+          then?.();
           return;
         }
         if (result.reason === "gone") return continueFromQuote();
@@ -223,18 +292,67 @@ function DeliveryMethods({
     });
   };
 
+  const cancelTimer = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+
+  const pick = (option: DeliveryOption) => {
+    const key = keyOf(option);
+    cancelTimer();
+    const byPointer = pointer.current;
+    pointer.current = false;
+    if (byPointer) {
+      setDraft(null);
+      if (key !== sent) send(option);
+      return;
+    }
+    // The arrow keys: the radio moves at once, the quote once the keys rest.
+    if (key === sent) {
+      setDraft(null);
+      return;
+    }
+    setDraft(option);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      send(option);
+    }, KEYBOARD_CHOICE_MS);
+  };
+
+  const proceed = () => {
+    if (draft) {
+      // A keyboard choice not sent yet goes first; the step closes once Magento has it.
+      cancelTimer();
+      send(draft, onDone);
+      return;
+    }
+    if (chosen === null) {
+      setError(t("checkout.methodRequired"));
+      return;
+    }
+    onDone();
+  };
+
   return (
     <div data-slot="checkout-delivery-body" className="flex flex-col gap-4 px-5 pb-5">
       <fieldset
         data-slot="checkout-methods"
         aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={error ? true : undefined}
         className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
       >
         <legend className="sr-only">{t("checkout.shippingMethod")}</legend>
         {options.map((option) => {
           const key = keyOf(option);
           return (
-            <Label key={key} variant="option" data-slot="checkout-method">
+            <Label
+              key={key}
+              variant="option"
+              data-slot="checkout-method"
+              onPointerDown={() => {
+                pointer.current = true;
+              }}
+            >
               <RadioGroupItem
                 name={`${id}-method`}
                 value={key}
@@ -256,10 +374,10 @@ function DeliveryMethods({
       <div>
         <button
           type="button"
-          disabled={pending || chosen === null}
+          disabled={pending}
           aria-busy={pending || undefined}
           className={buttonVariants({ variant: "secondary", size: "lg", busy: pending })}
-          onClick={onDone}
+          onClick={proceed}
         >
           {t("checkout.continuePayment")}
         </button>

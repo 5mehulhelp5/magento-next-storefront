@@ -4356,10 +4356,10 @@ export const BOARDS: Board[] = [
         ...PRODUCT_BUY_BOX,
         ...NO_WISHLIST_BUTTON,
         // The type board's stock line sits 2 px higher, which still fails within the buy box's
-        // 93 px crop (#497's design run). The "No delivery" line above the box is its own region.
-        owner: P6_6,
+        // 93 px crop (#497's design run; #634). The "No delivery" line above the box is P6-6's region.
+        owner: DS8,
         status: "expected-fail",
-        issue: 68,
+        issue: 634,
       },
       PRODUCT_STEPPER_MOBILE,
       {

@@ -39,12 +39,18 @@ function deliveryQuote(quote: CheckoutCart, money: MoneyFormat, t: Translate): D
       price: formatMoney(method.amount.value, money),
     })),
     selected: chosen && `${chosen.carrierCode}_${chosen.methodCode}`,
-    done:
-      chosen &&
-      t("checkout.deliveryDone", {
-        method: chosen.carrierTitle,
-        price: formatMoney(chosen.amount.value, money),
-      }),
+    done: chosen && {
+      // The carrier's title, as the boards draw it; with its method's where the carrier offers two.
+      title:
+        quote.shippingMethods.filter((method) => method.carrierCode === chosen.carrierCode).length >
+          1 && chosen.methodTitle
+          ? t("checkout.deliveryMethodTitle", {
+              carrier: chosen.carrierTitle,
+              method: chosen.methodTitle,
+            })
+          : chosen.carrierTitle,
+      price: formatMoney(chosen.amount.value, money),
+    },
   };
 }
 
