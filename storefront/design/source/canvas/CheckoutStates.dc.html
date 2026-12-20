@@ -64,9 +64,17 @@
 <section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); background: var(--card);">
 <p class="figure wf-muted" style="margin: 0; font-size: 12px;">delivery options loading</p>
 <p style="margin: 0; display: flex; gap: 8px; align-items: center;"><x-import component-from-global-scope="NorthLoom.Spinner" label="Loading"></x-import>Finding delivery options for this address…</p>
-<x-import component-from-global-scope="NorthLoom.Skeleton" style="{{sk}}"></x-import>
-<x-import component-from-global-scope="NorthLoom.Skeleton" style="{{sk}}"></x-import>
-<span class="wf-tag">After "Continue": setShippingAddressesOnCart runs the carriers; the old rows stay dimmed if the address changes</span>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<sc-for list="{{skMethods}}" as="m" hint-placeholder-count="2">
+<label style="display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--radius); border: 1px solid var(--input);">
+<input type="radio" name="sk-ship" class="nl-visually-hidden-input" disabled>
+<span class="nl-radio-dot" aria-hidden="true"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;"><span style="font-weight: 500;"><x-import component-from-global-scope="NorthLoom.SkeletonText" width="{{m.title}}"></x-import></span><span class="wf-muted" style="font-size: 12px; line-height: 16px;"><x-import component-from-global-scope="NorthLoom.SkeletonText" width="{{m.sub}}"></x-import></span></span>
+<span class="figure" style="font-weight: 500;"><x-import component-from-global-scope="NorthLoom.SkeletonText" width="{{m.price}}"></x-import></span>
+</label>
+</sc-for>
+</div>
+<span class="wf-tag">After "Continue": setShippingAddressesOnCart runs the carriers; the methods' own cards with their text not yet known (Skeleton rules); the old rows stay dimmed if the address changes</span>
 </section>
 
 <section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); background: var(--card);">
@@ -132,7 +140,8 @@ class Component extends DCLogic {
         Object.assign({ text: 'Anna Berg\nLindenstraße 12\n10969 Berlin, Germany' }, radio(false))
       ],
       countries: [{ value: 'US', label: 'United States' }, { value: 'DE', label: 'Germany' }, { value: 'GB', label: 'United Kingdom' }],
-      sk: 'height: 56px; width: 100%;', skSm: 'height: 36px; width: 100%;',
+      skSm: 'height: 36px; width: 100%;',
+      skMethods: [{ title: 9, sub: 11, price: 5 }, { title: 7, sub: 6, price: 5 }],
       lines: [
         { name: 'Linen Wrap Dress', options: 'Olive · S', qty: '1', total: '$129.00' },
         { name: 'Wool Mini Skirt', options: 'Charcoal · M', qty: '1', total: '$79.00' },

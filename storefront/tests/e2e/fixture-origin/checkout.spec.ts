@@ -1,10 +1,16 @@
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
-import { BOARD_ADDRESS, contactForm, fillAddress, fillGuestStep } from "../support/checkout";
+import {
+  BOARD_ADDRESS,
+  BOARD_EMAIL,
+  contactForm,
+  fillAddress,
+  fillGuestStep,
+} from "../support/checkout";
 import { injectData, injectErrors, removeInjection, requestCount } from "../support/fixture-origin";
 import { hydrated } from "../support/hydration";
 import { fixtures, recording } from "../support/magento";
@@ -266,6 +272,24 @@ test("an address the browser's rule refuses is not sent; Magento's refusal shows
   await expect(field.getByRole("alert")).toHaveText(message);
 });
 
+/** Magento's methods for the board's address (the demo's carriers, free shipping first). */
+const FREE = {
+  carrier_code: "freeshipping",
+  method_code: "freeshipping",
+  carrier_title: "Free shipping",
+  method_title: "Orders over $100",
+  available: true,
+  amount: { value: 0, currency: "USD" },
+};
+const FLAT = {
+  carrier_code: "flatrate",
+  method_code: "flatrate",
+  carrier_title: "Flat rate",
+  method_title: "Fixed",
+  available: true,
+  amount: { value: 20, currency: "USD" },
+};
+
 /** A quote address as Magento answers it, for the done step. */
 const QUOTE_ADDRESS = {
   firstname: "Anna",
@@ -293,7 +317,13 @@ test("a quote that holds step 1 shows it done; Change opens the form with its ad
       cart: {
         ...board,
         email: "anna.berg@example.com",
-        shipping_addresses: [{ ...QUOTE_ADDRESS, selected_shipping_method: null }],
+        shipping_addresses: [
+          {
+            ...QUOTE_ADDRESS,
+            available_shipping_methods: [FREE, FLAT],
+            selected_shipping_method: FREE,
+          },
+        ],
         billing_address: QUOTE_ADDRESS,
       },
     },
@@ -306,9 +336,9 @@ test("a quote that holds step 1 shows it done; Change opens the form with its ad
   );
   const step = page.locator('[data-slot="checkout-step"][data-step="contact"]');
   await expect(step.getByText(en.checkout.stepDone)).toHaveCount(1);
-  // Steps 2 and 3 stay as they are until the delivery step is built (P6-6).
-  await expect(page.locator('[data-slot="checkout-step"][data-step="delivery"] h2')).toHaveText(
-    en.checkout.stepDelivery,
+  // The quote holds a delivery method too: step 2 is done as well.
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveText(
+    "Free shipping · $0.00",
   );
   const change = step.getByRole("button", { name: en.checkout.change });
   await hydrated(change);
@@ -451,10 +481,10 @@ test("a signed-in customer chooses a saved address, or a new one in the same for
     requestCount("SetCheckoutBillingAddress", billing),
   ]);
   await answer("SetCheckoutShippingAddress", shipping, {
-    setShippingAddressesOnCart: { cart: { is_virtual: false } },
+    setShippingAddressesOnCart: { cart: { is_virtual: false, shipping_addresses: [] } },
   });
   await answer("SetCheckoutBillingAddress", billing, {
-    setBillingAddressOnCart: { cart: { is_virtual: false } },
+    setBillingAddressOnCart: { cart: { is_virtual: false, shipping_addresses: [] } },
   });
   await continueButton(page).click();
   await expect
@@ -595,4 +625,471 @@ test("the confirmation's stub shows the order number from the address", async ({
   await expect(page.locator('main[data-template="confirmation"]')).toContainText(
     en.checkout.confirmationNumber.replace("{number}", "000000123"),
   );
+});
+
+// ---- The delivery step (P6-6, #68; spec 06 sections 2 and 4) ------------------------------------
+// Each quote below is an injected answer for a cart of its own (a replay answers every read of a
+// cart the same, so a quote's states are injected): the board cart's lines and totals, Anna Berg's
+// address, and Magento's methods for it. That Magento finds the methods, that the first is chosen
+// when the address is set, and the no-method and virtual flows end to end run against local Magento
+// (tests/e2e/magento/checkout.spec.ts).
+
+/** The board cart's quote with step 1 done, Magento's `methods` and the `selected` one. */
+async function deliveryQuote(
+  methods: readonly (typeof FREE)[],
+  selected: typeof FREE | null,
+  extra: Record<string, unknown> = {},
+) {
+  const board = await recordedQuote();
+  return {
+    cart: {
+      ...board,
+      email: "anna.berg@example.com",
+      shipping_addresses: [
+        {
+          ...QUOTE_ADDRESS,
+          available_shipping_methods: methods,
+          selected_shipping_method: selected,
+        },
+      ],
+      billing_address: QUOTE_ADDRESS,
+      ...extra,
+    },
+  };
+}
+
+const deliveryStep = (page: Page) =>
+  page.locator('[data-slot="checkout-step"][data-step="delivery"]');
+
+test("a quote with its address and no method chosen opens the delivery step on Magento's methods", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], null));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  await expect(step.getByRole("heading", { level: 2 })).toHaveText(en.checkout.stepDelivery);
+  const methods = step.getByRole("group", { name: en.checkout.shippingMethod });
+  await expect(methods.getByRole("radio")).toHaveCount(2);
+  await expect(methods.locator('[data-slot="checkout-method"]')).toHaveText([
+    "Free shippingOrders over $100$0.00",
+    "Flat rateFixed$20.00",
+  ]);
+  // Nothing is chosen on the quote, so nothing is checked; Continue asks for a choice, inline.
+  await expect(methods.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(page.locator('[data-slot="checkout-no-delivery"]')).toHaveCount(0);
+  const continuePayment = step.getByRole("button", { name: en.checkout.continuePayment });
+  await hydrated(continuePayment);
+  await continuePayment.click();
+  await expect(step.locator('[data-slot="checkout-delivery-error"]')).toHaveText(
+    en.checkout.methodRequired,
+  );
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveCount(0);
+  // The summary's shipping waits for Magento's: no amount is computed in the browser.
+  await expect(
+    page.locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]'),
+  ).toContainText(en.checkout.shippingLater);
+});
+
+test("choosing a method sets it on the quote, and Continue to payment closes the step as done", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-choose";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], null));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  const flat = step.getByRole("radio", { name: /Flat rate/ });
+  await hydrated(flat);
+  const variables = { cartId, carrierCode: "flatrate", methodCode: "flatrate" };
+  await answer("SetCheckoutShippingMethod", variables, {
+    setShippingMethodsOnCart: { cart: { is_virtual: false } },
+  });
+  // Magento's quote after the choice: flat rate chosen, its amount in the totals.
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FLAT));
+  const before = await requestCount("SetCheckoutShippingMethod", variables);
+  await flat.check({ force: true });
+  await expect.poll(() => requestCount("SetCheckoutShippingMethod", variables)).toBe(before + 1);
+  await expect(
+    page.locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]'),
+  ).toContainText("$20.00");
+  await expect(flat).toBeChecked();
+  const continuePayment = step.getByRole("button", { name: en.checkout.continuePayment });
+  await expect(continuePayment).toBeEnabled();
+  await continuePayment.click();
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveText(
+    "Flat rate · $20.00",
+  );
+  // Change opens it again, on the chosen method.
+  await step.getByRole("button", { name: en.checkout.change }).click();
+  await expect(step.getByRole("radio", { name: /Flat rate/ })).toBeChecked();
+});
+
+test("Magento's refusal of a method shows under the methods, and the step stays open", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-refused";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  await step.getByRole("button", { name: en.checkout.change }).click();
+  const message = "Carrier with such method not found: flatrate, flatrate";
+  await removeInjection("SetCheckoutShippingMethod", {
+    cartId,
+    carrierCode: "flatrate",
+    methodCode: "flatrate",
+  });
+  await injectErrors(
+    "SetCheckoutShippingMethod",
+    { cartId, carrierCode: "flatrate", methodCode: "flatrate" },
+    [{ message, extensions: { category: "graphql-input" } }],
+  );
+  await step.getByRole("radio", { name: /Flat rate/ }).check({ force: true });
+  await expect(step.locator('[data-slot="checkout-delivery-error"]')).toHaveText(message);
+  // The quote's choice is back: Magento kept free shipping.
+  await expect(step.getByRole("radio", { name: /Free shipping/ })).toBeChecked();
+});
+
+test("an address Magento finds no method for says so, with Change and the contact page: no dead end", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-no-delivery";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([], null));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  const notice = step.locator('[data-slot="checkout-no-delivery"]');
+  await expect(notice).toHaveText(
+    `${en.checkout.noDelivery} ${en.checkout.noDeliveryHelp.replace("{contact}", en.checkout.contactUs)}`,
+  );
+  await expect(notice.getByRole("link", { name: en.checkout.contactUs })).toHaveAttribute(
+    "href",
+    "/contact",
+  );
+  await expect(step.getByRole("radio")).toHaveCount(0);
+  await expect(step.getByRole("button", { name: en.checkout.continuePayment })).toHaveCount(0);
+  // Step 1's Change opens the address form again.
+  const contact = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+  const change = contact.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  await expect(emailField(page)).toHaveValue("anna.berg@example.com");
+  await expect(deliveryStep(page).getByRole("heading", { level: 2 })).toHaveText(
+    en.checkout.stepDelivery,
+  );
+  await expect(notice).toHaveCount(0);
+});
+
+test("a cart with only virtual items has two steps: contact and billing address, then payment", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-virtual";
+  const board = await recordedQuote();
+  await answer("CheckoutCart", { cartId }, { cart: { ...board, is_virtual: true } });
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  await expect(steps(page)).toHaveCount(2);
+  await expect(steps(page).getByRole("heading", { level: 2 })).toHaveText([
+    en.checkout.stepContactVirtual,
+    en.checkout.stepPayment,
+  ]);
+  await expect(steps(page).nth(1).locator("span.figure")).toHaveText("2");
+  const form = contactForm(page);
+  await hydrated(emailField(page));
+  // No billing checkbox and no phone hint about delivery (the owner, #67 point 5).
+  await expect(form.getByLabel(en.checkout.billingSame)).toHaveCount(0);
+  await expect(form.getByText(en.checkout.telephoneHelp)).toHaveCount(0);
+  await expect(form.getByRole("button", { name: en.checkout.continuePayment })).toBeVisible();
+});
+
+test("a virtual quote with its billing address shows step 1 done and no delivery step", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-virtual-done";
+  const board = await recordedQuote();
+  await answer(
+    "CheckoutCart",
+    { cartId },
+    {
+      cart: {
+        ...board,
+        is_virtual: true,
+        email: "anna.berg@example.com",
+        shipping_addresses: [],
+        billing_address: QUOTE_ADDRESS,
+      },
+    },
+  );
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  await expect(page.locator('[data-slot="checkout-contact-done"]')).toContainText(
+    "Anna Berg, 24 Harbour Street, Portland, OR 97204, United States",
+  );
+  await expect(deliveryStep(page)).toHaveCount(0);
+  await expect(steps(page).nth(1).getByRole("heading", { level: 2 })).toHaveText(
+    en.checkout.stepPayment,
+  );
+});
+
+test("a method Magento no longer offers for the quote is refused, said so, and the list read again", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-gone";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  const change = step.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  const flat = step.getByRole("radio", { name: /Flat rate/ });
+  await expect(flat).toBeVisible();
+  // Magento now offers free shipping alone for the quote (the action reads it before it sets).
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE], FREE));
+  const variables = { cartId, carrierCode: "flatrate", methodCode: "flatrate" };
+  const before = await requestCount("SetCheckoutShippingMethod", variables);
+  await flat.check({ force: true });
+  await expect(step.locator('[data-slot="checkout-delivery-error"]')).toHaveText(
+    en.checkout.methodGone,
+  );
+  await expect(step.getByRole("radio")).toHaveCount(1);
+  await expect(step.getByRole("radio", { name: /Free shipping/ })).toBeChecked();
+  expect(await requestCount("SetCheckoutShippingMethod", variables)).toBe(before);
+});
+
+test("the arrow keys move the choice at once and set the method the keys rest on, once", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-keys";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  const change = step.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  const free = step.getByRole("radio", { name: /Free shipping/ });
+  const flat = step.getByRole("radio", { name: /Flat rate/ });
+  const toFlat = { cartId, carrierCode: "flatrate", methodCode: "flatrate" };
+  const toFree = { cartId, carrierCode: "freeshipping", methodCode: "freeshipping" };
+  await answer("SetCheckoutShippingMethod", toFlat, {
+    setShippingMethodsOnCart: { cart: { is_virtual: false } },
+  });
+  const before = await Promise.all([
+    requestCount("SetCheckoutShippingMethod", toFlat),
+    requestCount("SetCheckoutShippingMethod", toFree),
+  ]);
+  await free.focus();
+  // Down and back up before the keys rest: the quote's own choice, so nothing is sent.
+  await page.keyboard.press("ArrowDown");
+  await expect(flat).toBeChecked();
+  await page.keyboard.press("ArrowUp");
+  await expect(free).toBeChecked();
+  await page.waitForTimeout(1_000);
+  // Down, and the keys rest: flat rate is sent once.
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FLAT));
+  await page.keyboard.press("ArrowDown");
+  await expect(flat).toBeChecked();
+  await expect
+    .poll(() =>
+      Promise.all([
+        requestCount("SetCheckoutShippingMethod", toFlat),
+        requestCount("SetCheckoutShippingMethod", toFree),
+      ]),
+    )
+    .toEqual([before[0]! + 1, before[1]]);
+  await expect(
+    page.locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]'),
+  ).toContainText("$20.00");
+});
+
+/**
+ * Step 1 sent through Continue on a cart of the test's own, every Magento answer injected: the
+ * board cart's quote before the step, then `after` once the page reads it again. The page's read
+ * after the step is held back `hold` ms, so the loading state can be seen.
+ */
+async function continueStep1(
+  page: Page,
+  context: BrowserContext,
+  cartId: string,
+  after: unknown,
+  methods: readonly (typeof FREE)[],
+  hold = 0,
+) {
+  const board = await recordedQuote();
+  await answer("CheckoutCart", { cartId }, { cart: board });
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  await hydrated(emailField(page));
+  const email = BOARD_EMAIL;
+  const answered = {
+    shipping_addresses: [{ available_shipping_methods: methods, selected_shipping_method: null }],
+  };
+  await answer("SetGuestEmail", { cartId, email }, { setGuestEmailOnCart: { cart: { email } } });
+  await answer(
+    "SetCheckoutShippingAddress",
+    { cartId, address: { address: SENT_ADDRESS } },
+    { setShippingAddressesOnCart: { cart: { is_virtual: false, ...answered } } },
+  );
+  await answer(
+    "SetCheckoutBillingAddress",
+    { cartId, address: { same_as_shipping: true } },
+    { setBillingAddressOnCart: { cart: { is_virtual: false, ...answered } } },
+  );
+  if (methods.length > 0) {
+    await answer(
+      "SetCheckoutShippingMethod",
+      { cartId, carrierCode: methods[0]!.carrier_code, methodCode: methods[0]!.method_code },
+      { setShippingMethodsOnCart: { cart: { is_virtual: false } } },
+    );
+  }
+  await answer("CheckoutCart", { cartId }, after);
+  if (hold > 0) {
+    // The page's read after the step: a GET of the page for the router (its RSC payload).
+    await page.route("**/checkout**", async (route) => {
+      if (route.request().method() === "GET" && route.request().headers()["rsc"]) {
+        await new Promise((resolve) => setTimeout(resolve, hold));
+      }
+      await route.fallback();
+    });
+  }
+  await fillGuestStep(page, email);
+  await continueButton(page).click();
+}
+
+test("Continue shows the delivery step loading while the page reads the quote, then its methods, focused", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-continue";
+  await continueStep1(
+    page,
+    context,
+    cartId,
+    await deliveryQuote([FREE, FLAT], FREE),
+    [FREE, FLAT],
+    2_000,
+  );
+  const step = deliveryStep(page);
+  await expect(step).toHaveAttribute("data-state", "loading");
+  await expect(step.locator('[data-slot="checkout-delivery-loading"]')).toContainText(
+    en.checkout.deliveryFinding,
+  );
+  await expect(page.locator('[data-slot="checkout-status"]')).toHaveText(
+    en.checkout.deliveryFinding,
+  );
+  // Read once: the live region says the sentence; the spinner's own status says only "Loading".
+  await expect(
+    page.locator('[role="status"]').filter({ hasText: en.checkout.deliveryFinding }),
+  ).toHaveCount(1);
+  // Step 1 waits with its form, Continue busy: no second send.
+  await expect(continueButton(page)).toBeDisabled();
+  await expect(step).toHaveAttribute("data-state", "open", { timeout: 10_000 });
+  await expect(step.getByRole("radio", { name: /Free shipping/ })).toBeChecked();
+  await expect(page.locator('[data-slot="checkout-contact-done"]')).toContainText(BOARD_EMAIL);
+  await expect(step.getByRole("heading", { level: 2 })).toBeFocused();
+  await page.unrouteAll({ behavior: "wait" });
+});
+
+test("Continue to an address Magento finds no method for shows the message in the delivery step", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-no-delivery-continue";
+  await continueStep1(page, context, cartId, await deliveryQuote([], null), []);
+  const notice = deliveryStep(page).locator('[data-slot="checkout-no-delivery"]');
+  await expect(notice).toContainText(en.checkout.noDelivery);
+  await expect(deliveryStep(page).getByRole("radio")).toHaveCount(0);
+  // No method was chosen: Magento offered none.
+  expect(
+    await requestCount("SetCheckoutShippingMethod", {
+      cartId,
+      carrierCode: "freeshipping",
+      methodCode: "freeshipping",
+    }),
+  ).toBe(0);
+});
+
+test("a keyboard choice followed at once by Continue sets it first, and the done line names it", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-keys-continue";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const step = deliveryStep(page);
+  const change = step.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  const toFlat = { cartId, carrierCode: "flatrate", methodCode: "flatrate" };
+  await answer("SetCheckoutShippingMethod", toFlat, {
+    setShippingMethodsOnCart: { cart: { is_virtual: false } },
+  });
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FLAT));
+  const before = await requestCount("SetCheckoutShippingMethod", toFlat);
+  await step.getByRole("radio", { name: /Free shipping/ }).focus();
+  await page.keyboard.press("ArrowDown");
+  await step.getByRole("button", { name: en.checkout.continuePayment }).click();
+  await expect(page.locator('[data-slot="checkout-delivery-done"]')).toHaveText(
+    "Flat rate · $20.00",
+  );
+  expect(await requestCount("SetCheckoutShippingMethod", toFlat)).toBe(before + 1);
+});
+
+test("a changed address keeps the previous methods dimmed and out of reach while its own load", async ({
+  page,
+  context,
+}) => {
+  const cartId = "e2e-checkout-delivery-readdress";
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE, FLAT], FREE));
+  await setCartCookie(context, cartId);
+  await page.goto("/checkout");
+  const contact = page.locator('[data-slot="checkout-step"][data-step="contact"]');
+  const change = contact.getByRole("button", { name: en.checkout.change });
+  await hydrated(change);
+  await change.click();
+  const email = BOARD_EMAIL;
+  const answered = {
+    shipping_addresses: [
+      { available_shipping_methods: [FREE, FLAT], selected_shipping_method: FREE },
+    ],
+  };
+  await answer("SetGuestEmail", { cartId, email }, { setGuestEmailOnCart: { cart: { email } } });
+  await answer(
+    "SetCheckoutShippingAddress",
+    { cartId, address: { address: SENT_ADDRESS } },
+    { setShippingAddressesOnCart: { cart: { is_virtual: false, ...answered } } },
+  );
+  await answer(
+    "SetCheckoutBillingAddress",
+    { cartId, address: { same_as_shipping: true } },
+    { setBillingAddressOnCart: { cart: { is_virtual: false, ...answered } } },
+  );
+  await page.route("**/checkout**", async (route) => {
+    if (route.request().method() === "GET" && route.request().headers()["rsc"]) {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
+    await route.fallback();
+  });
+  await fillGuestStep(page, email);
+  await continueButton(page).click();
+  const step = deliveryStep(page);
+  await expect(step).toHaveAttribute("data-state", "loading");
+  const old = step.locator('[data-slot="checkout-delivery-loading"] [inert]');
+  await expect(old.locator("label")).toHaveCount(2);
+  await expect(old).toHaveCSS("opacity", "0.5");
+  await expect(step).toHaveAttribute("data-state", "open", { timeout: 10_000 });
+  await expect(step.getByRole("radio", { name: /Free shipping/ })).toBeChecked();
+  await page.unrouteAll({ behavior: "wait" });
 });

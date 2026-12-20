@@ -3,7 +3,13 @@ import path from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
 
-import { injectCouponRefusal, injectData, injectErrors } from "../../e2e/support/fixture-origin";
+import { setCartCookie } from "../../e2e/support/cart";
+import {
+  injectCouponRefusal,
+  injectData,
+  injectErrors,
+  removeInjection,
+} from "../../e2e/support/fixture-origin";
 import { hydrated } from "../../e2e/support/hydration";
 import { setSessionCookie } from "../../e2e/support/session";
 
@@ -115,6 +121,91 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await field("Phone").fill("+1 503 555 0142");
     await form.getByRole("button", { name: "Continue to delivery" }).click();
     await address.locator('[data-slot="field-error"]').waitFor();
+    await blur(page);
+  },
+  /**
+   * "Checkout · 2 delivery" (P6-6): the board cart's quote after step 1, on a cart of this state's
+   * own so no other board's or state's read is answered from it: Anna Berg's address, and
+   * Magento's two methods for it (the demo's free shipping and flat rate). The page opens on the
+   * delivery step, and free shipping is chosen, as the board draws: Magento's answers are injections
+   * built from the board cart's recording (a replay answers every read of a cart the same), the
+   * quote read after the choice holding it.
+   */
+  "open-checkout-delivery": async (page) => {
+    // One cart per state: the interaction check opens two states of a board at once.
+    const cartId = `e2e-design-checkout-delivery-${crypto.randomUUID()}`;
+    const free = {
+      carrier_code: "freeshipping",
+      method_code: "freeshipping",
+      carrier_title: "Free shipping",
+      method_title: "Orders over $100",
+      available: true,
+      amount: { value: 0, currency: "USD" },
+    };
+    const flat = {
+      carrier_code: "flatrate",
+      method_code: "flatrate",
+      carrier_title: "Flat rate",
+      method_title: "Fixed",
+      available: true,
+      amount: { value: 20, currency: "USD" },
+    };
+    const quoted = {
+      firstname: "Anna",
+      lastname: "Berg",
+      company: null,
+      street: ["24 Harbour Street"],
+      city: "Portland",
+      region: { code: "OR", label: "Oregon", region_id: 49 },
+      postcode: "97204",
+      country: { code: "US", label: "United States" },
+      telephone: "+1 503 555 0142",
+      vat_id: null,
+      customer_address_uid: null,
+    };
+    const board = recorded("CheckoutCart", "8f4ccb9bf2047be2").cart as Record<string, unknown>;
+    const quote = (selected: typeof free | null) => ({
+      cart: {
+        ...board,
+        email: BOARD_EMAIL,
+        shipping_addresses: [
+          {
+            ...quoted,
+            available_shipping_methods: [free, flat],
+            selected_shipping_method: selected,
+          },
+        ],
+        billing_address: quoted,
+      },
+    });
+    const answer = async (operation: string, variables: Record<string, unknown>, data: unknown) => {
+      await removeInjection(operation, variables);
+      await injectData(operation, variables, data, 20);
+    };
+    await answer("CheckoutCart", { cartId }, quote(null));
+    await setCartCookie(page.context(), cartId);
+    await page.goto("/checkout");
+    const step = page.locator('[data-slot="checkout-step"][data-step="delivery"]');
+    const choice = step.getByRole("radio", { name: /Free shipping/ });
+    await hydrated(choice);
+    await answer(
+      "SetCheckoutShippingMethod",
+      { cartId, carrierCode: "freeshipping", methodCode: "freeshipping" },
+      { setShippingMethodsOnCart: { cart: { is_virtual: false } } },
+    );
+    await answer("CheckoutCart", { cartId }, quote(free));
+    await choice.check({ force: true });
+    await page
+      .locator('[data-slot="checkout-summary"] [data-slot="checkout-totals"]')
+      .getByText("$0.00")
+      .waitFor({ state: "attached" });
+    await step.getByRole("button", { name: "Continue to payment" }).waitFor();
+    await page.waitForFunction(
+      () =>
+        !document.querySelector(
+          '[data-slot="checkout-step"][data-step="delivery"] button[aria-busy="true"]',
+        ),
+    );
     await blur(page);
   },
   /**

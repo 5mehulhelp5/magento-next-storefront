@@ -1,0 +1,20 @@
+{
+  "operationName": "SetCheckoutShippingMethod",
+  "store": "default",
+  "currency": "USD",
+  "variables": {
+    "cartId": "e2e-board-cart-nocoupon",
+    "carrierCode": "freeshipping",
+    "methodCode": "freeshipping"
+  },
+  "documentHash": "f30624b760d00403",
+  "response": {
+    "data": {
+      "setShippingMethodsOnCart": {
+        "cart": {
+          "is_virtual": false
+        }
+      }
+    }
+  }
+}

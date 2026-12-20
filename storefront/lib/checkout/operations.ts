@@ -8,6 +8,9 @@ import type { CartAddressInput } from "@/lib/graphql/graphql";
 import { magento } from "@/lib/magento/magento";
 
 import { toCheckoutAddress } from "./address";
+import { rateTimeoutMs } from "./shipping/registry";
+import { toShippingMethods } from "./shipping-methods";
+import type { QuoteShippingMethods } from "./shipping-methods";
 import type { CheckoutCart } from "./types";
 
 // The checkout's Magento calls (spec 06, section 2). Every one is a POST outside any cache (spec 00
@@ -37,6 +40,32 @@ export const CHECKOUT_ADDRESS_FRAGMENT = graphql(`
   }
 `);
 
+export const CHECKOUT_SHIPPING_METHODS_FRAGMENT = graphql(`
+  fragment CheckoutShippingMethods on ShippingCartAddress {
+    available_shipping_methods {
+      carrier_code
+      method_code
+      carrier_title
+      method_title
+      available
+      amount {
+        value
+        currency
+      }
+    }
+    selected_shipping_method {
+      carrier_code
+      method_code
+      carrier_title
+      method_title
+      amount {
+        value
+        currency
+      }
+    }
+  }
+`);
+
 const CHECKOUT_DOCUMENT = graphql(`
   query CheckoutCart($cartId: String!) {
     cart(cart_id: $cartId) {
@@ -45,11 +74,7 @@ const CHECKOUT_DOCUMENT = graphql(`
       is_virtual
       shipping_addresses {
         ...CheckoutAddressFields
-        selected_shipping_method {
-          amount {
-            value
-          }
-        }
+        ...CheckoutShippingMethods
       }
       billing_address {
         ...CheckoutAddressFields
@@ -76,18 +101,27 @@ export async function fetchCheckoutCart(
   const { data } = await magento(
     CHECKOUT_DOCUMENT,
     { cartId },
-    { store: access.store, method: "POST", token: access.token, acceptPartial: true },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      acceptPartial: true,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
   const cart = data.cart;
   if (!cart) return null;
   const shipping = cart.shipping_addresses[0] ?? null;
+  const methods = shipping ? toShippingMethods(shipping) : null;
   return {
     cart: toCart(cart),
     email: cart.email || null,
     isVirtual: cart.is_virtual === true,
     shippingAddress: shipping && toCheckoutAddress(shipping),
     billingAddress: cart.billing_address ? toCheckoutAddress(cart.billing_address) : null,
-    shipping: shipping?.selected_shipping_method?.amount.value ?? null,
+    shipping: methods?.selected?.amount.value ?? null,
+    shippingMethods: methods?.available ?? [],
+    shippingMethod: methods?.selected ?? null,
   };
 }
 
@@ -110,6 +144,9 @@ const SET_SHIPPING_ADDRESS_DOCUMENT = graphql(`
     setShippingAddressesOnCart(input: { cart_id: $cartId, shipping_addresses: [$address] }) {
       cart {
         is_virtual
+        shipping_addresses {
+          ...CheckoutShippingMethods
+        }
       }
     }
   }
@@ -120,6 +157,9 @@ const SET_BILLING_ADDRESS_DOCUMENT = graphql(`
     setBillingAddressOnCart(input: { cart_id: $cartId, billing_address: $address }) {
       cart {
         is_virtual
+        shipping_addresses {
+          ...CheckoutShippingMethods
+        }
       }
     }
   }
@@ -146,13 +186,16 @@ function cartAddressInput(address: AddressFields, save: boolean): CartAddressInp
   };
 }
 
-/** Sets the quote's shipping address (`setShippingAddressesOnCart`), which runs the carriers. */
+/**
+ * Sets the quote's shipping address (`setShippingAddressesOnCart`), which runs the carriers; answers
+ * the methods Magento found for it and the one still chosen, if any.
+ */
 export async function fetchSetShippingAddress(
   access: CartAccess,
   cartId: string,
   address: QuoteAddress,
-): Promise<void> {
-  await magento(
+): Promise<QuoteShippingMethods> {
+  const { data } = await magento(
     SET_SHIPPING_ADDRESS_DOCUMENT,
     {
       cartId,
@@ -161,20 +204,30 @@ export async function fetchSetShippingAddress(
           ? { customer_address_uid: address.uid }
           : { address: cartAddressInput(address.address, address.save) },
     },
-    { store: access.store, method: "POST", token: access.token, browser: access.browser },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
+  const shipping = data.setShippingAddressesOnCart?.cart.shipping_addresses[0];
+  return shipping ? toShippingMethods(shipping) : { available: [], selected: null };
 }
 
 /**
  * Sets the quote's billing address (`setBillingAddressOnCart`): the shipping address
- * (`same_as_shipping`), a new address or a saved one.
+ * (`same_as_shipping`), a new address or a saved one. Answers the methods Magento offers for the
+ * quote's shipping address afterwards, and the one chosen: `same_as_shipping` puts a copy of the
+ * address in the shipping address's place, which holds no method.
  */
 export async function fetchSetBillingAddress(
   access: CartAccess,
   cartId: string,
   address: QuoteAddress | "shipping",
-): Promise<void> {
-  await magento(
+): Promise<QuoteShippingMethods> {
+  const { data } = await magento(
     SET_BILLING_ADDRESS_DOCUMENT,
     {
       cartId,
@@ -185,6 +238,52 @@ export async function fetchSetBillingAddress(
             ? { customer_address_uid: address.uid }
             : { address: cartAddressInput(address.address, address.save) },
     },
-    { store: access.store, method: "POST", token: access.token, browser: access.browser },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+      timeoutMs: rateTimeoutMs(),
+    },
+  );
+  const shipping = data.setBillingAddressOnCart?.cart.shipping_addresses[0];
+  return shipping ? toShippingMethods(shipping) : { available: [], selected: null };
+}
+
+const SET_SHIPPING_METHOD_DOCUMENT = graphql(`
+  mutation SetCheckoutShippingMethod(
+    $cartId: String!
+    $carrierCode: String!
+    $methodCode: String!
+  ) {
+    setShippingMethodsOnCart(
+      input: {
+        cart_id: $cartId
+        shipping_methods: [{ carrier_code: $carrierCode, method_code: $methodCode }]
+      }
+    ) {
+      cart {
+        is_virtual
+      }
+    }
+  }
+`);
+
+/** Chooses the quote's delivery method (`setShippingMethodsOnCart`), one Magento offered for it. */
+export async function fetchSetShippingMethod(
+  access: CartAccess,
+  cartId: string,
+  method: { readonly carrierCode: string; readonly methodCode: string },
+): Promise<void> {
+  await magento(
+    SET_SHIPPING_METHOD_DOCUMENT,
+    { cartId, carrierCode: method.carrierCode, methodCode: method.methodCode },
+    {
+      store: access.store,
+      method: "POST",
+      token: access.token,
+      browser: access.browser,
+      timeoutMs: rateTimeoutMs(),
+    },
   );
 }

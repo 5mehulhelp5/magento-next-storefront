@@ -4,6 +4,8 @@
 import type { Cart } from "@/lib/cart/types";
 import type { AccountAddress } from "@/lib/customer/types";
 
+import type { ShippingMethod } from "./shipping/types";
+
 /** An address on the quote. */
 export type CheckoutAddress = {
   readonly firstName: string;
@@ -38,6 +40,10 @@ export type CheckoutCart = {
   readonly billingAddress: CheckoutAddress | null;
   /** The chosen delivery method's price; null until one is chosen. */
   readonly shipping: number | null;
+  /** The methods Magento offers for the quote's shipping address (none before one is set). */
+  readonly shippingMethods: readonly ShippingMethod[];
+  /** The chosen delivery method; null until one is chosen. */
+  readonly shippingMethod: ShippingMethod | null;
 };
 
 /**
@@ -70,3 +76,12 @@ export type AddressResult =
       readonly field?: "email";
     }
   | { readonly ok: false; readonly reason: "customer" | "gone" | "unavailable" };
+
+/**
+ * Step 2's answer (`setCheckoutShippingMethod`): the method is on the quote, or a refusal.
+ * `invalid` is a method Magento does not offer for this quote (or a quote with no delivery step).
+ */
+export type ShippingMethodResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: "refused"; readonly message: string }
+  | { readonly ok: false; readonly reason: "invalid" | "gone" | "unavailable" };

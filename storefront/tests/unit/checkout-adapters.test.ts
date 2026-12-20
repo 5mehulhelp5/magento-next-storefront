@@ -9,7 +9,11 @@ import { OFFLINE_RESULT } from "@/lib/checkout/payment/offline/adapter";
 import { PAYMENT_ADAPTERS, paymentAdapterFor } from "@/lib/checkout/payment/registry";
 import type { RegisteredPaymentAdapter } from "@/lib/checkout/payment/registry";
 import type { PaymentAdapterManifest } from "@/lib/checkout/payment/types";
-import { SHIPPING_ADAPTERS, shippingAdapterFor } from "@/lib/checkout/shipping/registry";
+import {
+  rateTimeoutMs,
+  SHIPPING_ADAPTERS,
+  shippingAdapterFor,
+} from "@/lib/checkout/shipping/registry";
 import type { ShippingAdapter, ShippingAdapterManifest } from "@/lib/checkout/shipping/types";
 
 // The adapter registries of spec 06, sections 4.1 and 5.1 (P6-15): the built-in adapters are
@@ -161,5 +165,22 @@ describe("the offline adapter's result", () => {
       expect(OFFLINE_RESULT.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
       expect(() => offline?.toPaymentInput(bad)).toThrow();
     }
+  });
+});
+
+describe("the rate calls' timeout (spec 06 section 4.1, P6-6)", () => {
+  const adapter = (rateTimeoutMs?: number): ShippingAdapter => ({
+    manifest: { id: "x", carrierCodes: ["x"], imageHosts: [], webhookPrefixes: [] },
+    ...(rateTimeoutMs !== undefined && { rateTimeoutMs }),
+  });
+
+  it("is none of its own while no adapter asks: the built-in carriers price at once", () => {
+    expect(rateTimeoutMs()).toBeUndefined();
+    expect(rateTimeoutMs([adapter()])).toBeUndefined();
+  });
+
+  it("is the longest an adapter asks for, within the route's 60 s", () => {
+    expect(rateTimeoutMs([adapter(20_000), adapter(), adapter(30_000)])).toBe(30_000);
+    expect(rateTimeoutMs([adapter(90_000)])).toBe(55_000);
   });
 });

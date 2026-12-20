@@ -2,7 +2,7 @@
 
 import { CircleAlertIcon, PlusIcon } from "lucide-react";
 import { unstable_isUnrecognizedActionError, useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Controller, useWatch } from "react-hook-form";
 import type { Path } from "react-hook-form";
 
@@ -90,7 +90,7 @@ export type AddressStepQuote = {
 };
 
 /** Step 1 is done when the quote holds what it sets: the e-mail and the addresses. */
-function done(quote: AddressStepQuote): boolean {
+export function done(quote: AddressStepQuote): boolean {
   return (
     quote.email !== null &&
     quote.billingAddress !== null &&
@@ -104,6 +104,10 @@ export function AddressStep({
   addresses,
   config,
   botCheck,
+  open,
+  busy,
+  onChange,
+  onDone,
 }: {
   quote: AddressStepQuote;
   signedIn: boolean;
@@ -111,11 +115,20 @@ export function AddressStep({
   addresses: readonly AccountAddress[];
   config: AddressFormConfig;
   botCheck: boolean;
+  /** Whether the step is open: always while the quote lacks what it sets, else after Change. */
+  open: boolean;
+  /** The quote took the step and the page is reading it again: the form waits, Continue busy. */
+  busy: boolean;
+  /** "Change" on the done step. */
+  onChange: () => void;
+  /** Called when the quote took the step: the checkout opens the next step and reads the quote. */
+  onDone: () => void;
 }) {
   const t = useTranslator();
   const locale = useLocale();
-  const [editing, setEditing] = useState(() => !done(quote));
-  if (done(quote) && !editing) {
+  // A cart with only virtual or downloadable items asks for the billing address alone (#67).
+  const title = t(quote.isVirtual ? "checkout.stepContactVirtual" : "checkout.stepContact");
+  if (done(quote) && !open) {
     const address = quote.isVirtual ? quote.billingAddress : quote.shippingAddress;
     return (
       <>
@@ -126,13 +139,13 @@ export function AddressStep({
               <span className="sr-only">{t("checkout.stepDone")}</span>
             </>
           }
-          title={t("checkout.stepContact")}
+          title={title}
           state="done"
           action={
             <button
               type="button"
               className={textLinkVariants({ size: "sm", className: "ml-auto" })}
-              onClick={() => setEditing(true)}
+              onClick={onChange}
             >
               {t("checkout.change")}
             </button>
@@ -154,12 +167,13 @@ export function AddressStep({
       signedIn={signedIn}
       addresses={addresses}
       config={config}
-      onDone={() => setEditing(false)}
+      onDone={onDone}
+      busy={busy}
     />
   );
   return (
     <>
-      <StepHead number={1} title={t("checkout.stepContact")} state="active" />
+      <StepHead number={1} title={title} state="active" />
       <div className="flex flex-col gap-5 p-5">
         {signedIn ? form : <SignInOffer botCheck={botCheck}>{form}</SignInOffer>}
       </div>
@@ -175,15 +189,18 @@ export function AddressStepForm({
   config,
   onDone,
   waiting = false,
+  busy = false,
 }: {
   quote: AddressStepQuote;
   signedIn: boolean;
   addresses: readonly AccountAddress[];
   config: AddressFormConfig;
-  /** Called when the quote took the step, before the page reads it again. */
+  /** Called when the quote took the step; it reads the quote again (without it, the form does). */
   onDone?: () => void;
   /** The placeholder: the guest's form, empty and inert, while the quote is read. */
   waiting?: boolean;
+  /** The step was taken and the page is reading the quote: Continue stays busy. */
+  busy?: boolean;
 }) {
   const t = useTranslator();
   const locale = useLocale();
@@ -270,8 +287,8 @@ export function AddressStepForm({
             : { kind: "new", address: toAddressFields(values.billing, config), save: false },
       });
       if (result.ok) {
-        onDone?.();
-        router.refresh();
+        if (onDone) onDone();
+        else router.refresh();
         return;
       }
       if (result.reason === "gone" || result.reason === "customer") return continueFromQuote();
@@ -331,7 +348,7 @@ export function AddressStepForm({
       config={config}
       streetLines={lines(first)}
       optional={false}
-      telephoneHelp={t("checkout.telephoneHelp")}
+      telephoneHelp={quote.isVirtual ? undefined : t("checkout.telephoneHelp")}
       when={(all) => !signedIn || all.savedUid === ""}
       className="contents"
     />
@@ -444,11 +461,11 @@ export function AddressStepForm({
       <div>
         <button
           type="submit"
-          disabled={pending || waiting}
-          aria-busy={pending || undefined}
-          className={buttonVariants({ variant: "secondary", size: "lg", busy: pending })}
+          disabled={pending || busy || waiting}
+          aria-busy={pending || busy || undefined}
+          className={buttonVariants({ variant: "secondary", size: "lg", busy: pending || busy })}
         >
-          {t("checkout.continue")}
+          {t(quote.isVirtual ? "checkout.continuePayment" : "checkout.continue")}
         </button>
       </div>
     </form>

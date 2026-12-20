@@ -140,6 +140,8 @@ export const fixtures = {
 export const ACCOUNT_CONFIRMATION_TTL_MS = 600_000;
 /** How long the order-cancellation switch holds at most (`CancellationSwitch::TTL`). */
 export const ORDER_CANCELLATION_TTL_MS = 600_000;
+/** How long the no-delivery switch holds at most (`DeliverySwitch::TTL`). */
+export const NO_DELIVERY_TTL_MS = 600_000;
 
 /**
  * Runs `during` with one of the control routes' timed switches on, then switches it off, also when
@@ -149,7 +151,7 @@ export const ORDER_CANCELLATION_TTL_MS = 600_000;
  * (it lapsed meanwhile) is logged, so `during`'s own error is the one reported.
  */
 async function withSwitch(
-  path: "account-confirmation" | "order-cancellation",
+  path: "account-confirmation" | "order-cancellation" | "no-delivery",
   ttl: number,
   during: () => Promise<void>,
 ): Promise<void> {
@@ -181,6 +183,11 @@ export function withAccountConfirmation(during: () => Promise<void>): Promise<vo
 /** Runs `during` with customers allowed to cancel their orders (#401). */
 export function withOrderCancellation(during: () => Promise<void>): Promise<void> {
   return withSwitch("order-cancellation", ORDER_CANCELLATION_TTL_MS, during);
+}
+
+/** Runs `during` with Magento finding no shipping method for any address (#68). */
+export function withNoDelivery(during: () => Promise<void>): Promise<void> {
+  return withSwitch("no-delivery", NO_DELIVERY_TTL_MS, during);
 }
 
 /**

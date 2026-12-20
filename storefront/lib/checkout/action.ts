@@ -13,9 +13,16 @@ import { browserContext, requestStore } from "@/lib/session/context";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
 import { getAddressForm } from "@/lib/store/server";
 
-import { fetchSetBillingAddress, fetchSetGuestEmail, fetchSetShippingAddress } from "./operations";
+import {
+  fetchCheckoutCart,
+  fetchSetBillingAddress,
+  fetchSetGuestEmail,
+  fetchSetShippingAddress,
+  fetchSetShippingMethod,
+} from "./operations";
 import type { QuoteAddress } from "./operations";
-import type { AddressResult } from "./types";
+import type { QuoteShippingMethods } from "./shipping-methods";
+import type { AddressResult, ShippingMethodResult } from "./types";
 
 // The checkout's Server Actions (spec 06, section 2). Each parses its input with a strict schema,
 // reads the session and the cart cookie itself and acts only on the cookie's cart: no action takes
@@ -68,6 +75,26 @@ async function refusedFields(input: AddressStep, signedIn: boolean): Promise<str
     check("billing", input.billing);
   }
   return fields;
+}
+
+/**
+ * The method the delivery step opens on, when the quote has none Magento still offers: Magento's
+ * first (its carriers' sort order), as the Checkout boards draw the step with its first method
+ * chosen, so the summary's shipping and total are Magento's from the start (spec 00 rule 17).
+ * None when Magento offers no method, or the chosen one is still offered.
+ */
+function firstChoice(methods: QuoteShippingMethods) {
+  const { available, selected } = methods;
+  if (
+    selected &&
+    available.some(
+      (method) =>
+        method.carrierCode === selected.carrierCode && method.methodCode === selected.methodCode,
+    )
+  ) {
+    return null;
+  }
+  return available[0] ?? null;
 }
 
 /**
@@ -135,11 +162,25 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
     if (step.shipping !== null) {
       await fetchSetShippingAddress(access, cookie.cartId, toQuote(step.shipping));
     }
-    await fetchSetBillingAddress(
+    const methods = await fetchSetBillingAddress(
       access,
       cookie.cartId,
       step.billing === "shipping" ? "shipping" : toQuote(step.billing),
     );
+    // Last: the billing address can replace the shipping address and drop its method. A method
+    // Magento refuses leaves the delivery step to open with none chosen; step 1 is done.
+    const first = step.shipping === null ? null : firstChoice(methods);
+    if (first) {
+      try {
+        await fetchSetShippingMethod(access, cookie.cartId, first);
+      } catch (error) {
+        unstable_rethrow(error);
+        if (isCartGone(error) || !isCartRefusal(error)) throw error;
+        console.error("checkout: Magento refused its first delivery method", {
+          error: String(error),
+        });
+      }
+    }
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -150,6 +191,64 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
       return { ok: false, reason: "refused", message: error.errors[0]?.message ?? "" };
     }
     console.error("checkout: the address could not be set", { error: String(error) });
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/**
+ * A Magento carrier or method code: Magento itself does not restrict them, so letters, digits and
+ * the punctuation carriers use (`_ . : -`); the code is checked against the quote's methods anyway.
+ */
+const SHIPPING_CODE = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9_.:-]+$/);
+
+const ShippingMethodInput = z.strictObject({
+  carrierCode: SHIPPING_CODE,
+  methodCode: SHIPPING_CODE,
+});
+
+/**
+ * Step 2, a delivery method chosen (spec 06 section 4): `setShippingMethodsOnCart` with a method
+ * Magento offers for this quote's shipping address, read from Magento here, whatever the browser
+ * sent. A quote with only virtual items has no delivery step, so nothing is set on it.
+ */
+export async function setCheckoutShippingMethod(input: unknown): Promise<ShippingMethodResult> {
+  const parsed = ShippingMethodInput.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const chosen = parsed.data;
+  const [store, session, cookie, browser] = await Promise.all([
+    requestStore(),
+    readSession(),
+    readCartCookie(),
+    browserContext(),
+  ]);
+  if (!cookie || cookie.store !== store.code) return { ok: false, reason: "gone" };
+  if ((cookie.owner === "customer") !== (session !== null)) return { ok: false, reason: "gone" };
+  try {
+    const access = { store, browser, ...(session && { token: session.token }) };
+    const quote = await fetchCheckoutCart(access, cookie.cartId);
+    if (!quote || quote.cart.lines.length === 0) return { ok: false, reason: "gone" };
+    const offered = quote.shippingMethods.some(
+      (method) =>
+        method.carrierCode === chosen.carrierCode && method.methodCode === chosen.methodCode,
+    );
+    if (quote.isVirtual || quote.shippingAddress === null || !offered) {
+      return { ok: false, reason: "invalid" };
+    }
+    await fetchSetShippingMethod(access, cookie.cartId, chosen);
+    return { ok: true };
+  } catch (error) {
+    unstable_rethrow(error);
+    if (isCartGone(error) || error instanceof MagentoUnauthenticated) {
+      return { ok: false, reason: "gone" };
+    }
+    if (isCartRefusal(error)) {
+      return { ok: false, reason: "refused", message: error.errors[0]?.message ?? "" };
+    }
+    console.error("checkout: the delivery method could not be set", { error: String(error) });
     return { ok: false, reason: "unavailable" };
   }
 }

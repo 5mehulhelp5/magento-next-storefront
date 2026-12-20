@@ -20,6 +20,11 @@
         <plugin name="shubo_e2efixtures_forced_order_cancellation" type="Shubo\E2eFixtures\Plugin\ForcedOrderCancellation"/>
     </type>
 
+    <!-- #68: the test-only "no delivery" switch, in every area (the cart's rates are read in graphql). -->
+    <type name="Magento\Shipping\Model\Shipping">
+        <plugin name="shubo_e2efixtures_no_delivery_rates" type="Shubo\E2eFixtures\Plugin\NoDeliveryRates"/>
+    </type>
+
     <!-- P5-4: the fixture order's own quote, saved from the control route (REST). -->
     <type name="Magento\Quote\Api\ChangeQuoteControlInterface">
         <plugin name="shubo_e2efixtures_fixture_order_quote_access" type="Shubo\E2eFixtures\Plugin\FixtureOrderQuoteAccess"/>

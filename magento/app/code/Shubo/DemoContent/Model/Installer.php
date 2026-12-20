@@ -11,11 +11,16 @@ use Magento\Cms\Model\ResourceModel\Block as BlockResource;
 use Magento\Cms\Model\ResourceModel\Block\CollectionFactory as BlockCollectionFactory;
 use Magento\Cms\Model\ResourceModel\Page as PageResource;
 use Magento\Cms\Model\ResourceModel\Page\CollectionFactory as PageCollectionFactory;
+use Magento\Config\Model\ResourceModel\Config\Data\CollectionFactory as ConfigCollectionFactory;
+use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Config\Storage\WriterInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\FlagManager;
 use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
 use Shubo\Content\Model\EntityType;
 use Shubo\Content\Model\TreeInstaller;
 
@@ -50,9 +55,10 @@ class Installer
 
     /**
      * @var array{blocks: array<string, int>, pages: array<string, array{id: int, hash: string}>,
-     *     images: array<string, string>, superseded: array<string, array{hash: string, since: int}>}
+     *     images: array<string, string>, superseded: array<string, array{hash: string, since: int}>,
+     *     settings: array<string, string>}
      */
-    private array $owned = ['blocks' => [], 'pages' => [], 'images' => [], 'superseded' => []];
+    private array $owned = ['blocks' => [], 'pages' => [], 'images' => [], 'superseded' => [], 'settings' => []];
 
     public function __construct(
         private readonly Definition $definition,
@@ -65,7 +71,11 @@ class Installer
         private readonly PageCollectionFactory $pageCollectionFactory,
         private readonly BlockFactory $blockFactory,
         private readonly BlockResource $blockResource,
-        private readonly BlockCollectionFactory $blockCollectionFactory
+        private readonly BlockCollectionFactory $blockCollectionFactory,
+        private readonly WriterInterface $configWriter,
+        private readonly ConfigCollectionFactory $configCollectionFactory,
+        private readonly TypeListInterface $cacheTypes,
+        private readonly StoreManagerInterface $storeManager
     ) {
     }
 
@@ -89,6 +99,7 @@ class Installer
             $this->home($reset);
             $this->textPages($reset);
             $this->landingBlocks($reset);
+            $this->deliverySettings($reset);
         } finally {
             $this->flags->saveFlag(self::FLAG, $this->owned);
         }
@@ -304,6 +315,65 @@ class Installer
         $block = $this->blockFactory->create();
         $this->blockResource->load($block, (int) $id);
         return $block;
+    }
+
+    /**
+     * The demo shop's delivery methods (P6-6, #68; spec 06: flat rate, and free shipping above an order total):
+     * Magento's own carriers turned on and titled as the Checkout boards draw them, free shipping first. A shop's
+     * ordinary set-up of Magento's built-in methods, in the demo only. As with the content, a setting is written
+     * while nobody else has changed it since this module did ("kept" otherwise; `$reset` writes it again).
+     */
+    private function deliverySettings(bool $reset): void
+    {
+        $currency = $this->storeManager->getDefaultStoreView()?->getBaseCurrency();
+        $threshold = 100;
+        $over = $currency ? $currency->formatPrecision($threshold, 0, [], false) : (string) $threshold;
+        $wanted = [
+            'carriers/freeshipping/active' => '1',
+            'carriers/freeshipping/free_shipping_subtotal' => (string) $threshold,
+            'carriers/freeshipping/title' => 'Free shipping',
+            'carriers/freeshipping/name' => 'Orders over ' . $over,
+            'carriers/freeshipping/sort_order' => '1',
+            'carriers/flatrate/active' => '1',
+            'carriers/flatrate/title' => 'Flat rate',
+            'carriers/flatrate/sort_order' => '2',
+        ];
+        $saved = false;
+        foreach ($wanted as $path => $value) {
+            $current = $this->configValue($path);
+            $written = array_key_exists($path, $this->owned['settings']);
+            $mine = $written && $this->owned['settings'][$path] === $current;
+            // A row this module wrote and an admin removed ("Use system value") is the admin's choice.
+            $outcome = match (true) {
+                $current === $value => 'unchanged',
+                $reset => $current === null ? 'created' : 'updated',
+                $current === null => $written ? 'kept' : 'created',
+                $mine => 'updated',
+                default => 'kept',
+            };
+            if ($outcome === 'created' || $outcome === 'updated') {
+                $this->configWriter->save($path, $value, ScopeConfigInterface::SCOPE_TYPE_DEFAULT, 0);
+                $saved = true;
+            }
+            if ($outcome !== 'kept') {
+                $this->owned['settings'][$path] = $value;
+            }
+            $this->count('delivery setting', $outcome);
+        }
+        if ($saved) {
+            $this->cacheTypes->cleanType('config');
+        }
+    }
+
+    /** A setting's value at the default scope as stored, or null when none is stored (Magento's default applies). */
+    private function configValue(string $path): ?string
+    {
+        $row = $this->configCollectionFactory->create()
+            ->addFieldToFilter('scope', ScopeConfigInterface::SCOPE_TYPE_DEFAULT)
+            ->addFieldToFilter('scope_id', 0)
+            ->addFieldToFilter('path', $path)
+            ->getFirstItem();
+        return $row->getId() ? (string) $row->getData('value') : null;
     }
 
     private function count(string $kind, string $outcome): void

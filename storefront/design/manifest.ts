@@ -3667,12 +3667,160 @@ const CHECKOUT_MOBILE: Partial<Board> = {
   regions: checkoutRegions(true),
 };
 
+// ---- Checkout · 2 delivery (P6-6, #68) --------------------------------------------------------
+
+// The board cart's quote after step 1 (the setup `open-checkout-delivery`, on a cart of the board's
+// own): Anna Berg's address, Magento's methods for it (the demo's free shipping and flat rate), the
+// delivery step open, and free shipping chosen. The fixture origin answers with injections built
+// from the board cart's recording: a replay answers every read of a cart the same.
+// The board draws "No delivery to this address." below the methods as the state Magento's empty
+// answer gets (spec 06 section 8, case 6); a page shows one or the other, so that box is in no
+// region here and the browser tests check it.
+
+const BOARD_DELIVERY_STEP = "main ol > li:nth-child(2)";
+const BOARD_DELIVERY_BODY = `${BOARD_DELIVERY_STEP} > div:nth-child(2)`;
+const PAGE_DELIVERY_STEP = '[data-slot="checkout-step"][data-step="delivery"]';
+
+/**
+ * The second method, flat rate, masked whole: the board writes its method name and price as
+ * placeholders ("[Delivery time from the shop]", "[$0.00]"), whose widths move the card's parts.
+ */
+const DELIVERY_METHODS: Pick<Region, "mask"> = {
+  mask: {
+    board: ["label:nth-of-type(2)"],
+    page: ['[data-slot="checkout-method"]:nth-of-type(2)'],
+    reason:
+      "the board's flat rate writes its method name and price as placeholders ([Delivery time from the shop], [$0.00]); the demo's are Magento's (Fixed, $20.00 for the board cart): the card's box is compared, not its parts",
+  },
+};
+
+function deliveryRegions(phone: boolean): Region[] {
+  const own = (name: string, board: string, page: string): Region => ({
+    name,
+    board,
+    page,
+    owner: P6_6,
+    status: "enforced",
+  });
+  const change: Pair = {
+    board: 'link "Change"',
+    page: 'button "Change"',
+    reason: "it opens the step again in place: a button drawn as the board's link",
+  };
+  return [
+    own("header", BOARD_HEADER, PAGE_HEADER),
+    own("heading", "main > h1", `${PAGE_CHECKOUT_MAIN} > h1`),
+    ...(phone ? [own("summary-bar", "main > details", '[data-slot="checkout-summary-bar"]')] : []),
+    {
+      ...own(
+        "contact-head",
+        `${BOARD_CHECKOUT_STEP} > div:first-child`,
+        `${PAGE_CHECKOUT_STEP} > div:first-child`,
+      ),
+      pairs: [change],
+    },
+    own(
+      "contact-done",
+      `${BOARD_CHECKOUT_STEP} > div:nth-child(2)`,
+      '[data-slot="checkout-contact-done"]',
+    ),
+    own(
+      "delivery-head",
+      `${BOARD_DELIVERY_STEP} > div:first-child`,
+      `${PAGE_DELIVERY_STEP} > div:first-child`,
+    ),
+    {
+      ...own(
+        "delivery-methods",
+        `${BOARD_DELIVERY_BODY} > fieldset`,
+        '[data-slot="checkout-methods"]',
+      ),
+      ...DELIVERY_METHODS,
+    },
+    own(
+      "delivery-continue",
+      `${BOARD_DELIVERY_BODY} > div:last-child`,
+      '[data-slot="checkout-delivery-body"] > div:last-child',
+    ),
+    own("payment", "main ol > li:nth-child(3)", '[data-slot="checkout-step"][data-step="payment"]'),
+    ...(phone
+      ? []
+      : [
+          own("summary-heading", "main aside > h2", '[data-slot="checkout-summary"] > h2'),
+          {
+            ...own(
+              "summary-lines",
+              "main aside > ul",
+              '[data-slot="checkout-summary"] [data-slot="checkout-lines"]',
+            ),
+            ...CHECKOUT_LINES,
+          },
+          own(
+            "summary-totals",
+            "main aside > dl",
+            '[data-slot="checkout-summary"] [data-slot="checkout-totals"]',
+          ),
+        ]),
+  ];
+}
+
+/** "Checkout · desktop · 2 delivery": step 1 done, the delivery step open on free shipping. */
+const CHECKOUT_DELIVERY_DESKTOP: Partial<Board> = {
+  status: "active",
+  route: "/checkout",
+  origin: "fixtures",
+  cart: "e2e-board-cart",
+  setup: ["open-checkout-delivery"],
+  regions: deliveryRegions(false),
+};
+
+/** "Checkout · mobile · 2 delivery": the same, the summary a closed bar. */
+const CHECKOUT_DELIVERY_MOBILE: Partial<Board> = {
+  ...CHECKOUT_DELIVERY_DESKTOP,
+  regions: deliveryRegions(true),
+};
+
+// ---- Checkout · steps 2 and 3 states (P6-6's panel; P6-7, #69) --------------------------------
+
+// The board is a collage of panels; its first, "delivery options loading", is the delivery step's
+// (P6-6). The test page (tests/e2e/pages/checkout-delivery-states.test) frames the real step's
+// loading body the same way; the payment panels are P6-7's and are not on it yet.
+const CHECKOUT_STATES_PAYMENT: Partial<Board> = {
+  status: "active",
+  route: "/default/e2e/checkout-delivery-states.test",
+  origin: "fixtures",
+  regions: [
+    {
+      name: "heading",
+      board: "h1",
+      page: 'main[data-template="checkout-delivery-states"] > h1',
+      owner: P6_6,
+      status: "enforced",
+    },
+    {
+      name: "delivery-loading-status",
+      board: "section:nth-of-type(1) > p:nth-of-type(2)",
+      page: '[data-slot="states-delivery-loading"] [data-slot="checkout-delivery-loading"] > p',
+      owner: P6_6,
+      status: "enforced",
+    },
+    {
+      name: "delivery-loading",
+      board: "section:nth-of-type(1)",
+      page: '[data-slot="states-delivery-loading"]',
+      owner: P6_6,
+      status: "enforced",
+    },
+  ],
+};
+
 // ---- Checkout · step 1 states (P6-5, #67) -------------------------------------------------------
 
 // The board is a collage of panels, each a framed state of step 1 with a note. The test page
 // (tests/e2e/pages/checkout-states.test) frames the real step's form the same way; what a panel
 // leaves out of the step (its billing checkbox and Continue, the guest's own fields) is omitted.
-// The fourth panel, a cart with only services, is P6-6's delivery step (#68).
+// The fourth panel, a cart with only services, is P6-6's (#68): the test page draws the virtual
+// checkout's two steps in brief, from the real step marks and titles.
 const BOARD_STATES_PANEL = (index: number) => `section:nth-of-type(${index})`;
 const STATES_PHONE_FIELDS = "Owner, 2026-11-23: form fields are 16 px on phones (iOS focus zoom)";
 
@@ -3778,6 +3926,15 @@ const CHECKOUT_STATES_ADDRESS: Partial<Board> = {
       ],
       ...phoneFields(2),
       waived: [...(phoneFields(2).waived ?? []), ...refusedEdge(["slot #2"])],
+    },
+    {
+      // A cart with only services (P6-6, #68; the owner, #67 point 5): the virtual checkout's two
+      // steps, "Contact and billing address" and "Payment and review".
+      name: "virtual",
+      board: BOARD_STATES_PANEL(4),
+      page: '[data-slot="states-virtual"]',
+      owner: P6_6,
+      status: "enforced",
     },
   ],
 };
@@ -4199,12 +4356,20 @@ export const BOARDS: Board[] = [
         ...PRODUCT_BUY_BOX,
         ...NO_WISHLIST_BUTTON,
         // The type board's stock line sits 2 px higher, which still fails within the buy box's
-        // 93 px crop (#497's design run); its "No delivery" line below the row (P6-6) is cut off.
-        owner: P6_6,
+        // 93 px crop (#497's design run; #634). The "No delivery" line above the box is P6-6's region.
+        owner: DS8,
         status: "expected-fail",
-        issue: 68,
+        issue: 634,
       },
       PRODUCT_STEPPER_MOBILE,
+      {
+        // A service is never delivered (P6-6, #68): the line above the buy box.
+        name: "no-delivery",
+        board: `${BOARD_BUY} > p:last-of-type`,
+        page: `${PAGE_BUY} [data-slot="product-no-delivery"]`,
+        owner: P6_6,
+        status: "enforced",
+      },
     ),
   ),
   board(
@@ -4594,6 +4759,7 @@ export const BOARDS: Board[] = [
     900,
     "light",
     true,
+    CHECKOUT_DELIVERY_DESKTOP,
   ),
   board(
     "Checkout-payment.dc.html",
@@ -4636,6 +4802,7 @@ export const BOARDS: Board[] = [
     1000,
     "light",
     true,
+    CHECKOUT_DELIVERY_MOBILE,
   ),
   board(
     "Checkout-payment-mobile.dc.html",
@@ -4687,6 +4854,7 @@ export const BOARDS: Board[] = [
     1700,
     "light",
     true,
+    CHECKOUT_STATES_PAYMENT,
   ),
   board(
     "SignIn.dc.html",

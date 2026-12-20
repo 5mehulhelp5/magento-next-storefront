@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 
+import { en } from "@/messages/en";
+
 import { cn } from "cn";
 
 import { AddressStepForm } from "@/components/checkout/address-step";
 import { SignInOffer } from "@/components/checkout/sign-in-offer";
+import { StepMark } from "@/components/checkout/step-head";
 import type { AddressStepQuote } from "@/components/checkout/address-step";
 import type { CheckoutAddress } from "@/lib/checkout/types";
 import type { AccountAddress } from "@/lib/customer/types";
@@ -13,7 +16,11 @@ import type { AddressFormConfig } from "@/lib/store/types";
 // each the real step 1's form in the state the panel draws (what a panel leaves out is omitted in
 // the manifest), in the board's frame and with its notes'
 // words: a signed-in customer's saved addresses, a billing address that differs from the shipping
-// one, and the sign-in card (opened by the board's setup). Static data: Anna Berg's two addresses
+// one, the sign-in card (opened by the board's setup), and (P6-6, #68) a cart with only services:
+// the panel draws the virtual checkout's two steps in brief, a list of their marks and titles, which
+// is built here from the real `StepMark` and the titles the virtual checkout shows; the real page's
+// two steps are checked by the browser tests (tests/e2e/fixture-origin/checkout.spec.ts and
+// tests/e2e/magento/checkout.spec.ts). Static data: Anna Berg's two addresses
 // of the Account boards, and the directory's countries the panels show.
 
 export const ensureStatic = "navigation";
@@ -142,6 +149,22 @@ export default function CheckoutStatesFixture() {
         <SignInOffer botCheck={false}>
           <AddressStepForm quote={NOTHING} signedIn={false} addresses={[]} config={CONFIG} />
         </SignInOffer>
+      </Panel>
+      <Panel slot="states-virtual" note="cart with only services or downloads" className="gap-2.5">
+        <ol className="m-0 flex list-none flex-col gap-2 p-0">
+          <li className="flex items-center gap-2.5">
+            <StepMark state="active">1</StepMark>
+            <span className="font-semibold">{en.checkout.stepContactVirtual}</span>
+          </li>
+          <li className="flex items-center gap-2.5 text-muted-foreground">
+            <StepMark state="todo">2</StepMark>
+            <span className="font-semibold">{en.checkout.stepPayment}</span>
+          </li>
+        </ol>
+        <p className="m-0 text-muted-foreground">
+          Alterations Service, Wrap Dress Sewing Pattern: no shipping address, no delivery step
+          (spec 06 §2).
+        </p>
       </Panel>
     </main>
   );

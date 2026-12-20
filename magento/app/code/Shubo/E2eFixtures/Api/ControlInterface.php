@@ -232,6 +232,18 @@ interface ControlInterface
     public function setOrderCancellation(bool $enabled, bool $expected = false): bool;
 
     /**
+     * Turns the test-only "no delivery" on or off (#68): while on, Magento finds no shipping method for any address
+     * (every carrier's rates are dropped), without writing any setting. It switches itself off after ten minutes.
+     * Compare-and-set, as `setAccountConfirmation`: refused (400) unless its state is $expected. Not part of `reset`:
+     * the test that turns it on turns it off.
+     *
+     * @param bool $enabled
+     * @param bool $expected whether it is on now (a lapsed one counts as off)
+     * @return bool whether it is on now
+     */
+    public function setNoDelivery(bool $enabled, bool $expected = false): bool;
+
+    /**
      * Subscribes a test address (`e2e-…@example.com`) to the newsletter as a guest who has to confirm, and sends
      * Magento's confirmation request e-mail with its link, as core does when the store asks for a confirmation (P5-5,
      * spec 05 check 10); no configuration is written. Answers the subscriber's ID.
