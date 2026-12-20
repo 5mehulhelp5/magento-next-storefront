@@ -124,15 +124,16 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await blur(page);
   },
   /**
-   * "Checkout · 2 delivery" (P6-6): the board cart's quote after step 1, on a cart of this board's
-   * own so no other board's read of the board cart is answered from it: Anna Berg's address, and
+   * "Checkout · 2 delivery" (P6-6): the board cart's quote after step 1, on a cart of this state's
+   * own so no other board's or state's read is answered from it: Anna Berg's address, and
    * Magento's two methods for it (the demo's free shipping and flat rate). The page opens on the
    * delivery step, and free shipping is chosen, as the board draws: Magento's answers are injections
    * built from the board cart's recording (a replay answers every read of a cart the same), the
    * quote read after the choice holding it.
    */
   "open-checkout-delivery": async (page) => {
-    const cartId = "e2e-design-checkout-delivery";
+    // One cart per state: the interaction check opens two states of a board at once.
+    const cartId = `e2e-design-checkout-delivery-${crypto.randomUUID()}`;
     const free = {
       carrier_code: "freeshipping",
       method_code: "freeshipping",
