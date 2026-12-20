@@ -2,6 +2,8 @@ import "server-only";
 
 import { unstable_rethrow } from "next/navigation";
 
+import { readPlacement } from "@/lib/checkout/placement";
+import { redisPlacementStore } from "@/lib/checkout/placement-store";
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import type { BrowserContext } from "@/lib/magento/magento";
 import { withLock } from "@/lib/platform/redis";
@@ -33,7 +35,8 @@ export function mergeLockKey(customerId: number): string {
  * they write the session: its `customerCart` read also checks the new token. A guest cart the cookie
  * names, in this store view, is merged into the customer's Magento cart once, under a Redis lock
  * keyed by the customer; a caller that finds the lock held waits for it, then merges its own guest
- * cart (the same cart, merged by the holder, is then refused as gone and skipped). Then `sf_cart`
+ * cart (the same cart, merged by the holder, is then refused as gone and skipped); a guest cart whose
+ * order is being placed, or may have been, is not merged (D-205). Then `sf_cart`
  * names the customer's cart, so the badge and the cart page show it from the first page after
  * sign-in. Sign-in never fails because of the cart: when Redis cannot be reached or the merge fails,
  * it is logged and the customer's cart is used. When the customer's cart cannot be read, a guest
@@ -66,9 +69,22 @@ export async function takeCartAtSignIn(
   }
   if (cookie?.owner === "guest" && cookie.store === store.code && cookie.cartId !== cartId) {
     try {
-      await mergeUnderLock(session.customerId, () =>
-        fetchMergeCarts(access, cookie.cartId, cartId),
-      );
+      await mergeUnderLock(session.customerId, async () => {
+        // A guest cart whose order is being placed, or was placed or may have been (spec 06 section
+        // 5.2), is not merged: its lines would go into the customer's cart while that order stands.
+        const placement = await readPlacement({
+          store: redisPlacementStore,
+          cart: `${store.code}:${cookie.cartId}`,
+          now: Date.now,
+        });
+        if (placement.kind !== "none") {
+          console.error("cart: the guest cart was not merged: its order is being placed", {
+            placement: placement.kind,
+          });
+          return;
+        }
+        await fetchMergeCarts(access, cookie.cartId, cartId);
+      });
     } catch (error) {
       unstable_rethrow(error);
       // Gone: merged already by another tab's sign-in, or cleaned up by Magento. Nothing to log.

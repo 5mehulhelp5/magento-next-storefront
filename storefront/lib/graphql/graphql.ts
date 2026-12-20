@@ -2445,7 +2445,7 @@ export type OrderByCartIdQueryVariables = Exact<{
 }>;
 
 
-export type OrderByCartIdQuery = { orderByCartId: { status: OrderByCartIdStatusEnum, order: { number: string, token: string } | null } };
+export type OrderByCartIdQuery = { orderByCartId: { status: OrderByCartIdStatusEnum, order: { number: string, token: string | null } | null } };
 
 export type CmsPageQueryVariables = Exact<{
   identifier: string;

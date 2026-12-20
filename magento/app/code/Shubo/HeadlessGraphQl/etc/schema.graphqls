@@ -15,7 +15,12 @@ type Query {
 
 type OrderByCartIdOutput @doc(description: "Whether an order was placed from the cart.") {
     status: OrderByCartIdStatusEnum!
-    order: CustomerOrder @doc(description: "The order, in placeOrder's orderV2 shape. Null unless status is PLACED.")
+    order: OrderByCartIdOrder @doc(description: "What the storefront needs of the order. Null unless status is PLACED.")
+}
+
+type OrderByCartIdOrder @doc(description: "The order placed from the cart: its number and its token. Nothing else of the order is answered.") {
+    number: String! @doc(description: "The order number.")
+    token: String @resolver(class: "Magento\\SalesGraphQl\\Model\\Resolver\\Token") @doc(description: "The order's token, for guestOrderByToken, as placeOrder's orderV2.token (core's resolver).")
 }
 
 enum OrderByCartIdStatusEnum {

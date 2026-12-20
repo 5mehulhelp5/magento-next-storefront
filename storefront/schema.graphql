@@ -6517,10 +6517,22 @@ enum OrderActionType {
   REORDER
 }
 
+"""
+The order placed from the cart: its number and its token. Nothing else of the order is answered.
+"""
+type OrderByCartIdOrder {
+  """The order number."""
+  number: String!
+  """
+  The order's token, for guestOrderByToken, as placeOrder's orderV2.token (core's resolver).
+  """
+  token: String
+}
+
 """Whether an order was placed from the cart."""
 type OrderByCartIdOutput {
-  """The order, in placeOrder's orderV2 shape. Null unless status is PLACED."""
-  order: CustomerOrder
+  """What the storefront needs of the order. Null unless status is PLACED."""
+  order: OrderByCartIdOrder
   status: OrderByCartIdStatusEnum!
 }
 

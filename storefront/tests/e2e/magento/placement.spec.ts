@@ -62,7 +62,7 @@ async function choose(page: Page, method: string) {
 type Found = {
   orderByCartId: {
     status: "PLACED" | "NOT_PLACED";
-    order: { number: string; payment_methods: { type: string }[] } | null;
+    order: { number: string; token: string | null } | null;
   };
 };
 
@@ -70,11 +70,22 @@ type Found = {
 function orderOf(cartId: string, token?: string) {
   return graphqlPost<Found>(
     `query Placed($cartId: String!) {
-      orderByCartId(cart_id: $cartId) { status order { number payment_methods { type } } }
+      orderByCartId(cart_id: $cartId) { status order { number token } }
     }`,
     { cartId },
     token ? { Authorization: `Bearer ${token}` } : {},
   );
+}
+
+/** A guest's order's payment methods, by its token (`guestOrderByToken`). */
+async function paymentOf(orderToken: string): Promise<string[]> {
+  const data = await graphqlPost<{ guestOrderByToken: { payment_methods: { type: string }[] } }>(
+    `query Paid($token: String!) {
+      guestOrderByToken(input: { token: $token }) { payment_methods { type } }
+    }`,
+    { token: orderToken },
+  );
+  return data.guestOrderByToken.payment_methods.map((method) => method.type);
 }
 
 async function customerToken(email: string): Promise<string> {
@@ -134,9 +145,7 @@ test("a guest places an order with bank transfer: one order in Magento, with tha
   const found = await orderOf(cartId);
   expect(found.orderByCartId.status).toBe("PLACED");
   expect(found.orderByCartId.order?.number).toBe(number);
-  expect(found.orderByCartId.order?.payment_methods.map((method) => method.type)).toEqual([
-    "banktransfer",
-  ]);
+  expect(await paymentOf(found.orderByCartId.order!.token!)).toEqual(["banktransfer"]);
   // The cart is closed: back to the checkout, the visitor goes to the cart.
   await page.goto("/checkout");
   await expect(page).toHaveURL(/\/cart$/);

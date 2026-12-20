@@ -7,20 +7,18 @@ use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Query\ResolverInterface;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
-use Magento\SalesGraphQl\Model\Formatter\Order as OrderFormatter;
 use Shubo\HeadlessGraphQl\Model\OrderByCart;
 
 /**
- * `orderByCartId(cart_id)` (spec 08 section 5): `PLACED` with the order in `placeOrder`'s `orderV2` shape, or
- * `NOT_PLACED` while the cart has no order. The storefront asks it after a `placeOrder` whose answer it lost; it never
+ * `orderByCartId(cart_id)` (spec 08 section 5): `PLACED` with the order's number and token (core's token resolver, as on
+ * `placeOrder`'s `orderV2`), or `NOT_PLACED` while the cart has no order. Nothing else of the order is answered: a guest's
+ * masked cart ID is all it takes to ask. The storefront asks it after a `placeOrder` whose answer it lost; it never
  * sends `placeOrder` again (spec 06 section 5.2).
  */
 class OrderByCartId implements ResolverInterface
 {
-    public function __construct(
-        private readonly OrderByCart $orders,
-        private readonly OrderFormatter $formatter
-    ) {
+    public function __construct(private readonly OrderByCart $orders)
+    {
     }
 
     /**
@@ -39,6 +37,7 @@ class OrderByCartId implements ResolverInterface
         $order = $this->orders->find($cartId, $storeId, $customer ?: null);
         return $order === null
             ? ['status' => 'NOT_PLACED', 'order' => null]
-            : ['status' => 'PLACED', 'order' => $this->formatter->format($order)];
+            // `model` is what core's token resolver reads, as it does on `orderV2`.
+            : ['status' => 'PLACED', 'order' => ['number' => (string) $order->getIncrementId(), 'model' => $order]];
     }
 }

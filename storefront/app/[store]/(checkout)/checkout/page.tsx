@@ -36,6 +36,12 @@ function placeholderDirectory(config: AddressFormConfig): AddressFormConfig {
   };
 }
 
+/**
+ * The page's function limit, and so its Server Actions': order placement waits up to 40 s for
+ * Magento and setting an address up to a carrier's rate lookup (spec 09 section 6).
+ */
+export const maxDuration = 60;
+
 /** The checkout is private: `noindex`, no canonical URL. */
 export async function generateMetadata(): Promise<Metadata> {
   const site = await siteSeo(await storeFromRootParams());

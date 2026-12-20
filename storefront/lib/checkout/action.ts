@@ -382,9 +382,20 @@ export async function placeCheckoutOrder(input: unknown): Promise<PlacementResul
       }
       return null;
     };
-    const placement = await placeUnderLock(deps, prepare, () =>
-      fetchPlaceOrder(access, cartId, PLACE_TIMEOUT_MS),
-    );
+    const placement = await placeUnderLock(deps, prepare, async () => {
+      const answer = await fetchPlaceOrder(access, cartId, PLACE_TIMEOUT_MS);
+      if (answer.kind !== "refused") return answer;
+      // A refusal is recorded `failed`, which lets the shopper press again; Magento can answer one
+      // after it saved the order (an observer that throws after submit). So Magento is asked once
+      // whether the cart has an order: found, it is placed; not asked, unknown.
+      try {
+        const found = await fetchOrderByCartId(access, cartId);
+        return found.kind === "placed" ? found : answer;
+      } catch (error) {
+        unstable_rethrow(error);
+        return { kind: "unknown" } as const;
+      }
+    });
     return placement.kind === "refused" ? placement.refusal : answer(placement, guest);
   } catch (error) {
     unstable_rethrow(error);

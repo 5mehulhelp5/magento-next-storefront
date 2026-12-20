@@ -315,6 +315,52 @@ describe("placeCheckoutOrder", () => {
     expect(sent("PlaceCheckoutOrder")).toHaveLength(2);
   });
 
+  it("asks Magento for the cart's order before it records a refusal: an order saved is placed", async () => {
+    await guest();
+    answers.PlaceCheckoutOrder = () => ({
+      data: {
+        placeOrder: {
+          errors: [{ code: "UNDEFINED", message: "An observer failed after the order was saved." }],
+          orderV2: null,
+        },
+      },
+    });
+    answers.OrderByCartId = () => ({
+      data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
+    });
+    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+      ok: true,
+      next: "/checkout/confirmation/000000101",
+    });
+    // A second press finds the order: no second placeOrder.
+    await guest();
+    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ ok: true });
+    expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
+    expect(sent("OrderByCartId")).toHaveLength(1);
+  });
+
+  it("records a refusal it cannot check with Magento as unknown, and never places again", async () => {
+    await guest();
+    answers.PlaceCheckoutOrder = () => ({
+      data: {
+        placeOrder: {
+          errors: [{ code: "UNDEFINED", message: "Something failed." }],
+          orderV2: null,
+        },
+      },
+    });
+    answers.OrderByCartId = () => {
+      throw new TypeError("socket hang up");
+    };
+    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+      ok: false,
+      reason: "pending",
+      state: "unknown",
+    });
+    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ reason: "pending" });
+    expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
+  });
+
   it("never sends placeOrder again after a lost answer; the status finds the order", async () => {
     await guest();
     answers.PlaceCheckoutOrder = () => {

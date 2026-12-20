@@ -25,6 +25,15 @@ vi.mock("next/headers", () => ({
 vi.mock("botid/server", () => ({ checkBotId }));
 const withLock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/platform/redis", () => ({ withLock }));
+/** The placements the checkout keeps in Redis, by key (`lib/checkout/placement.ts`). */
+const placements = vi.hoisted(() => new Map<string, string>());
+vi.mock("@/lib/checkout/placement-store", () => ({
+  redisPlacementStore: {
+    read: async (key: string) => placements.get(key) ?? null,
+    write: async (key: string, value: string) => void placements.set(key, value),
+    withLock: async () => ({ acquired: false }),
+  },
+}));
 vi.mock("@/lib/store/server", async () => {
   const { ADDRESS_FORM } = await import("./support/address-form");
   return { getAddressForm: async () => ADDRESS_FORM };
@@ -400,6 +409,48 @@ describe("the cart at sign-in (P5-3, spec 05 section 4.3)", () => {
       owner: "customer",
       store: "default",
     });
+  });
+
+  it("does not merge a guest cart whose order is being placed or may have been (D-205)", async () => {
+    for (const state of ["placing", "unknown", "placed"] as const) {
+      calls.length = 0;
+      jar.clear();
+      placements.clear();
+      placements.set(
+        "checkout:placement:default:guest-cart",
+        JSON.stringify(
+          state === "placed"
+            ? { state, at: 1, order: { number: "000000101", token: null } }
+            : state === "unknown"
+              ? { state, at: 1, since: 1 }
+              : { state, at: 1 },
+        ),
+      );
+      await guestCart();
+      await expect(signIn(credentials)).resolves.toMatchObject({ ok: true });
+      expect(operations()).not.toContain("MergeCarts");
+      await expect(readCartCookie()).resolves.toMatchObject({ cartId: "customer-cart" });
+    }
+    // An attempt still running its checks holds the placement's lock: not merged either.
+    calls.length = 0;
+    jar.clear();
+    placements.clear();
+    placements.set("checkout:placement-lock:default:guest-cart", "token");
+    await guestCart();
+    await signIn(credentials);
+    expect(operations()).not.toContain("MergeCarts");
+    // A failed placement: the shopper may go on, so the cart is merged.
+    calls.length = 0;
+    jar.clear();
+    placements.clear();
+    placements.set(
+      "checkout:placement:default:guest-cart",
+      JSON.stringify({ state: "failed", at: 1, message: null }),
+    );
+    await guestCart();
+    await signIn(credentials);
+    expect(operations()).toContain("MergeCarts");
+    placements.clear();
   });
 
   it("waits while another sign-in of the customer holds the lock, then merges its own guest cart", async () => {
