@@ -96,7 +96,9 @@ function Payment({ order, t }: { order: OrderConfirmation | null; t: Translate }
           help && <p className="m-0 whitespace-pre-line text-muted-foreground wrap-label">{help}</p>
         ) : (
           <p className="m-0 text-muted-foreground">
-            <Placeholder chars={40} />
+            {/* The line wraps on phones: two lines there, one from md. */}
+            <Placeholder chars={20} lines={2} className="md:hidden" />
+            <Placeholder chars={40} className="max-md:hidden" />
           </p>
         )}
       </div>
@@ -284,7 +286,11 @@ export function ConfirmationView({
       >
         <p className="m-0 text-base leading-6 wrap-label">
           {!order ? (
-            <Placeholder chars={60} />
+            <>
+              {/* The number and the address wrap on phones: two lines there, one from md. */}
+              <Placeholder chars={20} lines={2} className="md:hidden" />
+              <Placeholder chars={60} className="max-md:hidden" />
+            </>
           ) : (
             <WithFigure
               figure={order.number}
