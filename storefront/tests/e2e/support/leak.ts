@@ -119,8 +119,10 @@ export const ROUTES: readonly LeakRoute[] = [
     ],
   },
   {
+    // With a session the page reads the customer's order by its number (P6-9), as the account does:
+    // the two-visitor test covers that with real sessions.
     file: `${SHOP}/checkout/confirmation/[number]/page.tsx`,
-    probes: [requestTime("/checkout/confirmation/000000123")],
+    probes: [{ ...requestTime("/checkout/confirmation/000000123"), withCookies: false }],
   },
 
   { file: `${SHOP}/register/page.tsx`, probes: [shared("/register")] },
