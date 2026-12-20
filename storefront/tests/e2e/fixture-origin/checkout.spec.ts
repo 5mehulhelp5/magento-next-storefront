@@ -12,6 +12,7 @@ import {
   fillGuestStep,
 } from "../support/checkout";
 import { injectData, injectErrors, removeInjection, requestCount } from "../support/fixture-origin";
+import { boardOrder } from "../support/guest-order";
 import { hydrated } from "../support/hydration";
 import { fixtures, recording } from "../support/magento";
 import { setSessionCookie } from "../support/session";
@@ -1161,9 +1162,21 @@ test("the payment step lists Magento's methods, asks for the terms inline, and p
     expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(0);
     for (const agreement of await agreements.all()) await agreement.check({ force: true });
   }
+  // The confirmation reads the guest's order with the token the placement kept (P6-9).
+  await answer(
+    "GuestOrderByToken",
+    { token: "guest-token" },
+    { guestOrderByToken: { ...boardOrder(), number: "000000777" } },
+  );
   await place.dblclick();
   await page.waitForURL(/\/checkout\/confirmation\/000000777$/);
   expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(1);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: en.checkout.confirmationThanks.replace("{name}", "Anna"),
+    }),
+  ).toBeVisible();
 });
 
 test("Magento's refusal of the order is shown, and Place order can be pressed again", async ({

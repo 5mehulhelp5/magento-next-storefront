@@ -99,8 +99,9 @@ const CartPayload = z
 
 const GuestOrderPayload = z.object({
   number: Text(64),
-  // Magento's guest order token encrypts `number|email|postcode`: about 420 characters for a
-  // 254-character address, longer after key rotations.
+  // Magento's guest order token encrypts `number|email|billing last name` (core's `Token` resolver
+  // passes the last name to a parameter named `$postcode`): about 420 characters for a 254-character
+  // address and a long name, longer after key rotations.
   token: Text(1024),
 }) satisfies z.ZodType<GuestOrderCookie>;
 

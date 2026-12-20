@@ -8,11 +8,13 @@ import { fetchConfirmGuestCancellation, fetchGuestOrderByToken } from "@/lib/ord
 import { GUEST_ORDER_PAGE } from "@/lib/order/paths";
 import type { CancellationLinkOutcome } from "@/lib/order/types";
 import { browserContext, requestStore } from "@/lib/session/context";
+import { sealCanceledOrder } from "@/lib/session/outcome";
 
 // The guest's cancellation link from Magento's e-mail (spec 05 section 3, E-mail links): Magento
 // builds it as `/sales/guest/view/?order_id=…&confirmation_key=…&orderRef=…&action=cancel`, and
 // the proxy sends a `/sales/guest/view` with `action=cancel` here. `confirmCancelOrder` with the
-// link's order ID and key, then the guest order page, which says what it ended in. A GET that
+// link's order ID and key, then the guest order page, which says what it ended in; a cancellation
+// as a sealed proof of the order's number, so the page never trusts the address's claim. A GET that
 // changes data, as an e-mail link must: the query is checked by a strict schema and the key is
 // Magento's own secret for that order's cancellation request, so the only change a request can
 // make, a mail scanner's included, is the cancellation the guest asked for; it reads no session,
@@ -22,11 +24,12 @@ const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"
 
 function toGuestOrderPage(
   outcome: CancellationLinkOutcome,
-  order?: { number: string; ref: string },
+  order?: { number: string; proof: string },
 ) {
+  // The canceled order's number, and its sealed proof (never Magento's order token, a credential).
   const query = new URLSearchParams({
     cancel: outcome,
-    ...(order && { order: order.number, ref: order.ref }),
+    ...(order && { order: order.number, proof: order.proof }),
   });
   // Relative, so the browser stays on the host it used (under `next start`, request.url carries the
   // server's own host).
@@ -47,10 +50,15 @@ function parseLink(request: NextRequest) {
 }
 
 // Its own handler: Next.js would otherwise answer HEAD by running GET, and link checkers and mail
-// gateways send HEAD expecting it to change nothing (D-136). It asks Magento nothing.
-export async function HEAD(request: NextRequest): Promise<Response> {
+// gateways send HEAD expecting it to change nothing (D-136). It asks Magento nothing, so it claims
+// no outcome either.
+export async function HEAD(): Promise<Response> {
   await connection();
-  return toGuestOrderPage(parseLink(request).success ? "done" : "refused");
+  return toGuestOrderPage("refused");
+}
+
+async function done(number: string): Promise<Response> {
+  return toGuestOrderPage("done", { number, proof: await sealCanceledOrder(number) });
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
@@ -61,14 +69,11 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     const [store, browser] = await Promise.all([requestStore(), browserContext()]);
     const answer = await fetchConfirmGuestCancellation({ store, browser }, { orderId, key });
-    if ("canceled" in answer)
-      return toGuestOrderPage("done", { number: answer.canceled, ref: orderRef });
+    if ("canceled" in answer) return done(answer.canceled);
     // A second click, or a mail scanner that opened the link first: Magento refuses a key it has
     // used, and the order says whether it is canceled.
     const order = await fetchGuestOrderByToken({ store }, orderRef);
-    if (order && cancellationOutcome(order) === "done") {
-      return toGuestOrderPage("done", { number: order.number, ref: orderRef });
-    }
+    if (order && cancellationOutcome(order) === "done") return done(order.number);
     return toGuestOrderPage("refused");
   } catch (error) {
     unstable_rethrow(error);

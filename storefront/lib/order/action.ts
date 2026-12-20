@@ -55,7 +55,8 @@ export async function findGuestOrder(input: unknown): Promise<FindGuestOrderResu
  * A guest's cancellation request (`requestGuestOrderCancel`): for the order `sf_guest_order` holds,
  * with one of the store's reasons. Magento e-mails the guest a link that confirms it; the order is
  * unchanged until then. Magento decides whether the order can be canceled: its refusal comes back
- * with its own message. Never retried: a request whose answer did not arrive is `unavailable`.
+ * with its own message. Never retried: a request whose answer did not arrive is `unavailable`. An
+ * order this browser no longer holds, or Magento no longer finds for its token, is `expired`.
  */
 export async function requestGuestCancellation(input: unknown): Promise<GuestCancellationResult> {
   const parsed = guestCancellationSchema.safeParse(input);
@@ -65,14 +66,15 @@ export async function requestGuestCancellation(input: unknown): Promise<GuestCan
   if (!guest || guest.number !== number) return { ok: false, reason: "expired" };
   try {
     const [store, browser] = await Promise.all([requestStore(), browserContext()]);
+    // An empty list is a read that failed (it hides the button on the page, spec 00 rule 21): the
+    // reasons did not change, so it is not the form's "reasons changed".
     const reasons = await fetchCancellationReasons({ store }, undefined);
+    if (reasons.length === 0) return { ok: false, reason: "unavailable" };
     if (!reasons.includes(reason)) return { ok: false, reason: "invalid", fields: ["reason"] };
-    const { refused } = await fetchRequestGuestCancellation(
-      { store, browser },
-      guest.token,
-      reason,
-    );
-    if (refused) return { ok: false, reason: "refused", message: refused };
+    const answer = await fetchRequestGuestCancellation({ store, browser }, guest.token, reason);
+    // Magento no longer finds the order for the cookie's token: back to the lookup.
+    if (answer.kind === "notFound") return { ok: false, reason: "expired" };
+    if (answer.kind === "refused") return { ok: false, reason: "refused", message: answer.message };
     return { ok: true, next: guestOrderPath(number, { cancel: "requested" }) };
   } catch (error) {
     unstable_rethrow(error);

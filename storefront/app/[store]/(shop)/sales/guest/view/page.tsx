@@ -5,13 +5,12 @@ import { Notice } from "@/components/account/form-parts";
 import { GuestOrderLookup } from "@/components/account/guest-order-lookup";
 import { OrderView } from "@/components/account/order-view";
 import { Hole } from "@/components/shell/hole";
-import { cancellationOutcome } from "@/lib/customer/cancellation";
 import { ORDER_NUMBER } from "@/lib/customer/limits";
 import { translator } from "@/lib/i18n/messages";
 import type { Translate } from "@/lib/i18n/messages";
-import { ORDER_TOKEN_LENGTH } from "@/lib/order/limits";
-import { readGuestOrderView, readOrderByToken } from "@/lib/order/read";
+import { readGuestOrderView } from "@/lib/order/read";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { readCanceledOrder } from "@/lib/session/outcome";
 import { siteSeo } from "@/lib/seo/site";
 import type { StoreContext } from "@/lib/store/request";
 import { storeFromRootParams, storeLocale } from "@/lib/store/root";
@@ -21,8 +20,7 @@ import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 // the lookup or by placing the order): the account's order detail without the account menu.
 // Otherwise the lookup form. `?cancel=` is what a guest's cancellation ended in: `requested` (the
 // request's e-mail is on its way), and the e-mail link's outcomes from its route handler (`done`,
-// with the order's token as `ref`, which the page reads to say so only when Magento says the order
-// is canceled; `refused`; `failed`). Read at request time inside the hole, never cached (spec 00
+// said only with the handler's sealed `proof` of the canceled order's number; `refused`; `failed`). Read at request time inside the hole, never cached (spec 00
 // rule 1). The cancellation link itself never reaches this page: the proxy sends it to
 // `sales/guest/cancel`.
 
@@ -44,21 +42,17 @@ function single(value: string | string[] | undefined): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** What the page says of a cancellation, from Magento's answer where it names the order. */
+/** What the page says of a cancellation link's outcome; `done` only with the handler's proof. */
 async function cancelNotice(
-  store: StoreContext,
   query: Awaited<GuestOrderPageProps["searchParams"]>,
   t: Translate,
 ): Promise<ReactNode> {
   const cancel = single(query.cancel);
   if (cancel === "refused") return <Notice tone="error">{t("account.guestCancelRefused")}</Notice>;
   if (cancel === "failed") return <Notice tone="error">{t("account.guestCancelFailed")}</Notice>;
-  const ref = single(query.ref);
-  if (cancel !== "done" || !ref || ref.length > ORDER_TOKEN_LENGTH.max) return null;
-  const order = await readOrderByToken(store, ref);
-  return order && cancellationOutcome(order) === "done" ? (
-    <Notice tone="success">{t("account.guestCancelDone", { number: order.number })}</Notice>
-  ) : null;
+  const proof = single(query.proof);
+  const number = cancel === "done" && proof ? await readCanceledOrder(proof) : null;
+  return number ? <Notice tone="success">{t("account.guestCancelDone", { number })}</Notice> : null;
 }
 
 async function GuestOrder({
@@ -75,7 +69,7 @@ async function GuestOrder({
   const number = single(query.order);
   const order =
     number && ORDER_NUMBER.test(number) ? await readGuestOrderView(store, number) : null;
-  const notice = await cancelNotice(store, query, t);
+  const notice = await cancelNotice(query, t);
   if (!order) return <GuestOrderLookup notice={notice} />;
   return (
     <div data-slot="guest-order" className="flex flex-col gap-6">

@@ -5,7 +5,9 @@
 export const LAST_NAME_LENGTH = { min: 1, max: 255 } as const;
 
 /**
- * Magento's order token: the encrypted `number|email|last name`, about 420 characters for a
- * 254-character address, longer after key rotations (as `sf_guest_order` bounds it).
+ * Magento's order token: the encrypted `number|email|billing last name` (core's `Token` resolver
+ * passes the last name to `Model\Order\Token::encrypt()`, whose parameter is named `$postcode`),
+ * about 420 characters for a 254-character address, longer after key rotations (as
+ * `sf_guest_order` bounds it).
  */
 export const ORDER_TOKEN_LENGTH = { max: 1024 } as const;

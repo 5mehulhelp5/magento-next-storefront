@@ -236,14 +236,15 @@ export async function fetchCustomerOrderConfirmation(
 
 /**
  * Asks Magento to cancel a guest's order (`requestGuestOrderCancel`): Magento e-mails the guest a
- * link that confirms it and changes nothing else. Null when it did, else its refusal's message
- * (cancellation off in the store, the order shipped or no longer open, the token not the order's).
+ * link that confirms it and changes nothing else. `sent` when it did; `refused` with Magento's own
+ * message (cancellation off in the store, the order shipped or no longer open); `notFound` when
+ * Magento no longer finds the order for that token.
  */
 export async function fetchRequestGuestCancellation(
   access: CustomerAccess,
   token: string,
   reason: string,
-): Promise<{ refused: string | null }> {
+): Promise<{ kind: "sent" } | { kind: "refused"; message: string } | { kind: "notFound" }> {
   try {
     const { data } = await magento(
       REQUEST_GUEST_CANCEL_DOCUMENT,
@@ -253,13 +254,13 @@ export async function fetchRequestGuestCancellation(
     const output = data.requestGuestOrderCancel;
     if (!output) throw new Error("requestGuestOrderCancel answered nothing");
     const refused = output.errorV2?.message || output.error || null;
-    if (!refused && !output.order) {
-      throw new Error("requestGuestOrderCancel answered no order and no error");
-    }
-    return { refused };
+    if (refused) return { kind: "refused", message: refused };
+    if (!output.order) throw new Error("requestGuestOrderCancel answered no order and no error");
+    return { kind: "sent" };
   } catch (error) {
-    const refused = inputRefusal(error) ?? (isNotFound(error) ? "not found" : null);
-    if (refused) return { refused };
+    if (isNotFound(error)) return { kind: "notFound" };
+    const refused = inputRefusal(error);
+    if (refused) return { kind: "refused", message: refused };
     throw error;
   }
 }

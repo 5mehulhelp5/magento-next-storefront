@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, HEAD } from "@/app/[store]/(shop)/sales/guest/cancel/route";
 import { findGuestOrder, requestGuestCancellation } from "@/lib/order/action";
 import { readConfirmation, readGuestOrderView } from "@/lib/order/read";
+import { readCanceledOrder } from "@/lib/session/outcome";
 import { seal, unseal } from "@/lib/session/seal";
 import { storeFromHost } from "@/lib/store/request";
 
@@ -242,6 +243,24 @@ describe("requestGuestCancellation", () => {
     expect(calls.map((call) => call.operation)).toEqual(["OrderCancellationReasons"]);
   });
 
+  it("says the request could not be sent when the store's reasons cannot be read", async () => {
+    await holdGuestOrder("000000042");
+    answers.OrderCancellationReasons = () => new Response("down", { status: 503 });
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({ ok: false, reason: "unavailable" });
+    expect(calls.map((call) => call.operation)).toEqual(["OrderCancellationReasons"]);
+  });
+
+  it("goes back to the lookup when Magento no longer finds the cookie's order", async () => {
+    await holdGuestOrder("000000042");
+    answers.OrderCancellationReasons = REASONS;
+    answers.RequestGuestOrderCancel = graphqlError("graphql-no-such-entity");
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({ ok: false, reason: "expired" });
+  });
+
   it("shows Magento's refusal in its own words", async () => {
     await holdGuestOrder("000000042");
     answers.OrderCancellationReasons = REASONS;
@@ -270,8 +289,8 @@ describe("the e-mail's cancellation link", () => {
   const link = (extra = "") =>
     `order_id=NDI%3D&confirmation_key=${KEY}&orderRef=${encodeURIComponent(TOKEN)}&action=cancel${extra}`;
 
-  async function open(query: string, method: typeof GET = GET) {
-    const response = await method(
+  async function open(query: string) {
+    const response = await GET(
       new NextRequest(`http://shop.test:3000/default/sales/guest/view/?${query}`),
     );
     const location = response.headers.get("location");
@@ -289,11 +308,16 @@ describe("the e-mail's cancellation link", () => {
           confirmCancelOrder: { error: null, errorV2: null, order: { number: "000000042" } },
         },
       });
-    await expect(open(link())).resolves.toEqual({
+    const answer = await open(link());
+    expect(answer).toMatchObject({
       status: 303,
       path: "/sales/guest/view",
-      query: { cancel: "done", order: "000000042", ref: TOKEN },
+      query: { cancel: "done", order: "000000042" },
     });
+    // A sealed proof of the canceled order's number, never Magento's order token.
+    expect(JSON.stringify(answer.query)).not.toContain(TOKEN);
+    await expect(readCanceledOrder(answer.query.proof!)).resolves.toBe("000000042");
+    await expect(readCanceledOrder(`${answer.query.proof!.slice(0, -2)}xx`)).resolves.toBeNull();
     expect(calls).toEqual([
       {
         operation: "ConfirmGuestOrderCancel",
@@ -372,7 +396,9 @@ describe("the e-mail's cancellation link", () => {
     await expect(open(link().replace(/orderRef=[^&]*&/, ""))).resolves.toMatchObject({
       query: { cancel: "refused" },
     });
-    await expect(open(link(), HEAD)).resolves.toMatchObject({ status: 303 });
+    await expect(HEAD().then((response) => response.headers.get("location"))).resolves.toBe(
+      "/sales/guest/view?cancel=refused",
+    );
     expect(calls).toEqual([]);
   });
 });

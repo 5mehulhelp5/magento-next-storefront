@@ -501,7 +501,6 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     );
     await openMenuDrawer(page);
   },
-  /** "Account · sign in or register": the board's address and a wrong password, refused (P5-2). */
   /**
    * "Guest order lookup · not found" (P6-9): the board's three details sent, and Magento finding no
    * order with them (`graphql-no-such-entity`, as it answers whichever detail is wrong).
@@ -527,6 +526,7 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await form.getByRole("alert").waitFor();
     await blur(page);
   },
+  /** "Account · sign in or register": the board's address and a wrong password, refused (P5-2). */
   "sign-in-refused": async (page) => {
     const password = "xxxxxxxxxx";
     await injectErrors("GenerateCustomerToken", { email: BOARD_EMAIL, password }, SIGN_IN_REFUSAL);

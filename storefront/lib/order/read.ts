@@ -54,14 +54,3 @@ export async function readGuestOrderView(
   const order = await fetchGuestOrderByToken({ store }, guest.token, { reasons: true });
   return order && order.number === number ? order : null;
 }
-
-/**
- * The order a cancellation link's order token names, to say what the link ended in: Magento's own
- * answer, never the address's claim. Null when Magento does not find it.
- */
-export function readOrderByToken(
-  store: StoreContext,
-  token: string,
-): Promise<OrderConfirmation | null> {
-  return fetchGuestOrderByToken({ store }, token);
-}
