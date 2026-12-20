@@ -12,6 +12,7 @@ import {
   MagentoUnauthenticated,
   magento,
 } from "@/lib/magento/magento";
+import type { MagentoErrorEntry } from "@/lib/magento/magento";
 
 import { toCheckoutAddress } from "./address";
 import { rateTimeoutMs } from "./shipping/registry";
@@ -374,32 +375,48 @@ export async function fetchPlaceOrder(
       },
     ));
   } catch (error) {
+    if (error instanceof MagentoGraphQLError) {
+      return refusedOnly(error.errors) ? refusal(error.errors) : { kind: "unknown" };
+    }
+    // Refused before Magento's resolver ran: our request (400), the token (401), the origin
+    // secret (403). Any other answer, a 500 or another 4xx from a proxy among them, is unknown.
     if (
-      error instanceof MagentoGraphQLError ||
-      error instanceof MagentoBadRequest ||
+      (error instanceof MagentoBadRequest && error.status === 400) ||
       error instanceof MagentoUnauthenticated ||
       error instanceof MagentoForbidden
     ) {
-      return { kind: "refused", message: refusalMessage(error) };
+      return { kind: "refused", message: null };
     }
     return { kind: "unknown" };
   }
   const placed = data.placeOrder;
   const number = placed?.orderV2?.number;
   if (number) return { kind: "placed", order: { number, token: placed.orderV2?.token || null } };
-  // Magento's refusal: the output's own `errors`, or errors beside a null order.
-  const messages = [
-    ...(placed?.errors ?? []).flatMap((entry) => (entry?.message ? [entry.message] : [])),
-    ...errors.map((entry) => entry.message),
-  ];
-  return placed?.errors?.length || errors.length
-    ? { kind: "refused", message: messages[0] || null }
-    : { kind: "unknown" };
+  // Magento's own refusal: the output's `errors`, each with one of its codes.
+  const own = (placed?.errors ?? []).flatMap((entry) => (entry ? [entry] : []));
+  if (own.length > 0) return { kind: "refused", message: own[0]?.message || null };
+  // Errors beside a null order: a refusal only when each is about the request.
+  return errors.length > 0 && refusedOnly(errors) ? refusal(errors) : { kind: "unknown" };
 }
 
-/** Magento's own words for a refusal it answered, when it gave any. */
-function refusalMessage(error: unknown): string | null {
-  return error instanceof MagentoGraphQLError ? (error.errors[0]?.message ?? null) : null;
+/**
+ * Categories with which Magento refuses a request as asked, before it places anything (the cart,
+ * the input, the customer). Anything else, an `internal` error or one with no category among them,
+ * may come after the order was committed (an observer that throws), so its outcome is unknown.
+ */
+const REFUSAL_CATEGORIES = new Set([
+  "graphql-input",
+  "graphql-no-such-entity",
+  "graphql-authorization",
+  "graphql-authentication",
+]);
+
+function refusedOnly(errors: readonly MagentoErrorEntry[]): boolean {
+  return errors.every((entry) => entry.category && REFUSAL_CATEGORIES.has(entry.category));
+}
+
+function refusal(errors: readonly MagentoErrorEntry[]): PlaceAnswer {
+  return { kind: "refused", message: errors[0]?.message || null };
 }
 
 const ORDER_BY_CART_DOCUMENT = graphql(`

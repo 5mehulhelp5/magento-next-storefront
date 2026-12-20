@@ -200,6 +200,55 @@ describe("order placement (rule 16)", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("tells the page that waits a refusal with Magento's words", async () => {
+    const { deps, placeOrder, ready } = setup();
+    await placeUnderLock(deps, ready, placeOrder({ kind: "refused", message: "No stock." }));
+    expect(
+      await settlePlacement(
+        deps,
+        async () => ({ kind: "none" }),
+        async () => true,
+      ),
+    ).toEqual({ kind: "failed", message: "No stock." });
+  });
+
+  it("never turns an outcome written while it looked into unknown", async () => {
+    const { clock, deps, memory } = setup();
+    const state = "checkout:placement:default:cart-1";
+    memory.entries.set(state, {
+      value: JSON.stringify({ state: "placing", at: clock.now }),
+      until: clock.now + 1_000_000,
+    });
+    // The attempt writes its refusal and lets go of the lock right after the status first read it.
+    const read = memory.store.read;
+    let first = true;
+    const racing: Deps = {
+      ...deps,
+      store: {
+        ...memory.store,
+        read: async (key) => {
+          const value = await read(key);
+          if (key === state && first) {
+            first = false;
+            memory.entries.set(state, {
+              value: JSON.stringify({ state: "failed", at: clock.now, message: "No stock." }),
+              until: clock.now + 1_000_000,
+            });
+          }
+          return value;
+        },
+      },
+    };
+    expect(
+      await settlePlacement(
+        racing,
+        async () => ({ kind: "none" }),
+        async () => true,
+      ),
+    ).toEqual({ kind: "failed", message: "No stock." });
+    expect(JSON.parse(memory.entries.get(state)!.value)).toMatchObject({ state: "failed" });
+  });
+
   it("sends nothing when a check before placement refuses", async () => {
     const { deps, sent, placeOrder } = setup();
     const placement = await placeUnderLock(

@@ -70,6 +70,8 @@ function paymentQuote(
   t: Translate,
 ): PaymentQuote {
   const methods = quote.paymentMethods.filter((method) => {
+    // Purchase order needs its PO number field, which no board draws yet (put to the owner, #69).
+    if (method.code === "purchaseorder") return false;
     if (paymentAdapterFor(method.code)) return true;
     console.error("checkout: Magento offers a payment method no adapter renders", {
       code: method.code,

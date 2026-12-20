@@ -1,13 +1,15 @@
 {
     "name": "shubo/module-demo-content",
-    "description": "Shubo_DemoContent: the demo shop's CMS content (the home page's block tree, the storefront's global slots, a terms page). Installed only with the demo catalogue; never in a shop's own setup.",
+    "description": "Shubo_DemoContent: the demo shop's CMS content (the home page's block tree, the storefront's global slots, a terms page) and its delivery and payment set-up. Installed only with the demo catalogue; never in a shop's own setup.",
     "type": "magento2-module",
     "license": "proprietary",
     "require": {
         "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
         "magento/framework": "*",
         "magento/module-catalog": "*",
+        "magento/module-checkout-agreements": "*",
         "magento/module-cms": "*",
+        "magento/module-offline-payments": "*",
         "magento/module-store": "*"
     },
     "autoload": {

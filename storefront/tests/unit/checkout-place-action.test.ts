@@ -349,6 +349,36 @@ describe("placeCheckoutOrder", () => {
     expect(await readGuestOrder()).toEqual({ number: "000000101", token: "tok" });
   });
 
+  it("reads a fault inside Magento as unknown, never as a refusal to place again", async () => {
+    await guest();
+    answers.PlaceCheckoutOrder = () => ({
+      data: { placeOrder: null },
+      errors: [{ message: "Internal server error", extensions: { category: "internal" } }],
+    });
+    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+      ok: false,
+      reason: "pending",
+      state: "unknown",
+    });
+    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ reason: "pending" });
+    expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
+  });
+
+  it("reads a request refused as asked (the cart, the input) as Magento's refusal", async () => {
+    await guest();
+    answers.PlaceCheckoutOrder = () => ({
+      data: { placeOrder: null },
+      errors: [
+        { message: "The cart isn't active.", extensions: { category: "graphql-no-such-entity" } },
+      ],
+    });
+    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+      ok: false,
+      reason: "failed",
+      message: "The cart isn't active.",
+    });
+  });
+
   it("refuses placement and sends nothing when Redis is unreachable", async () => {
     await guest();
     redis.down = true;

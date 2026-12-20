@@ -341,7 +341,6 @@ export function PlacementResume({ state }: { state: "placing" | "unknown" | "pla
   const [placement, setPlacement] = useState<Placement>({
     kind: state === "unknown" ? "unknown" : "placing",
   });
-  const t = useTranslator();
   const answer = async (result: PlacementResult) => {
     if (result.ok) {
       setPlacement({ kind: "leaving" });
@@ -352,15 +351,18 @@ export function PlacementResume({ state }: { state: "placing" | "unknown" | "pla
     if (result.reason === "none" || result.reason === "failed" || result.reason === "gone") {
       return continueFromQuote();
     }
-    setPlacement(shown(result, t));
+    // Redis or Magento cannot be asked just now: the placement is still open, so it is asked again.
   };
   // A placed order leaves at once; the others are asked after the usual pause.
   usePlacementWatch(placement, answer, state === "placed");
   const note = noteOf(placement);
+  const shownState = buttonState(placement, false);
+  const resumeButton = shownState === "idle" ? "confirming" : shownState;
   return (
     <div data-slot="checkout-placement" className="flex flex-col gap-4 border bg-card p-5">
       {note && <PlacementNote state={note} />}
-      <PlaceOrderButton state={buttonState(placement, false)} />
+      {/* Never enabled here: nothing is placed from this view. */}
+      <PlaceOrderButton state={resumeButton} />
     </div>
   );
 }

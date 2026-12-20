@@ -139,7 +139,11 @@ export async function placeUnderLock<Refusal>(
           : answer.kind === "refused"
             ? { state: "failed", at, message: answer.message }
             : { state: "unknown", at, since: at };
-      await writeRecord(deps, record).catch(() => undefined);
+      // Tried twice: a final record lost leaves `placing`, which reads as unknown for up to
+      // UNKNOWN_LIMIT_MS once the lock expires, though this answer was known.
+      await writeRecord(deps, record)
+        .catch(() => writeRecord(deps, record))
+        .catch(() => undefined);
       return answer.kind === "placed"
         ? { kind: "placed" as const, order: answer.order }
         : answer.kind === "refused"
@@ -155,7 +159,7 @@ export async function placeUnderLock<Refusal>(
 
 /**
  * Where a cart's placement stands, for the page that waits on it and for a later visit: a
- * `placing` whose lock has expired is unknown; an unknown one asks Magento for the cart's order
+ * `failed` one is told with Magento's words; a `placing` whose lock has expired is unknown; an unknown one asks Magento for the cart's order
  * (`lookup`, `orderByCartId`): found, it is placed; not found for `UNKNOWN_LIMIT_MS` while the cart
  * is still active (`cartActive`), it is failed. Never sends `placeOrder`.
  */
@@ -167,12 +171,20 @@ export async function settlePlacement(
   try {
     let record = await readRecord(deps);
     if (record?.state === "placing") {
-      if ((await deps.store.read(lockKey(deps.cart))) !== null) {
-        return { kind: "pending", state: "placing" };
-      }
-      record = { state: "unknown", at: deps.now(), since: record.at };
-      await writeRecord(deps, record);
+      // Under the lock, read again: the attempt holding it writes its outcome before it lets go,
+      // and only a `placing` still there once the lock is free (its attempt stopped) is unknown.
+      const converted = await deps.store.withLock(lockKey(deps.cart), LOCK_TTL_MS, async () => {
+        const current = await readRecord(deps);
+        if (current?.state !== "placing") return current;
+        const unknown: PlacementRecord = { state: "unknown", at: deps.now(), since: current.at };
+        await writeRecord(deps, unknown);
+        return unknown;
+      });
+      if (!converted.acquired) return { kind: "pending", state: "placing" };
+      record = converted.result;
     }
+    // A refusal is told to the page that waits on it, with Magento's words; a new attempt may follow.
+    if (record?.state === "failed") return { kind: "failed", message: record.message };
     if (record?.state !== "unknown") return outcomeOf(record);
     let found: OrderLookup;
     try {
