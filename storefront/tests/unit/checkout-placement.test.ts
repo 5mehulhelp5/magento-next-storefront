@@ -249,6 +249,30 @@ describe("order placement (rule 16)", () => {
     expect(JSON.parse(memory.entries.get(state)!.value)).toMatchObject({ state: "failed" });
   });
 
+  it("reads an attempt still running its checks as placing, on a reload and in the status", async () => {
+    const { deps, placeOrder } = setup();
+    let release: () => void = () => undefined;
+    const checking = new Promise<null>((resolve) => (release = () => resolve(null)));
+    const attempt = placeUnderLock(
+      deps,
+      () => checking,
+      placeOrder({ kind: "placed", order: ORDER }),
+    );
+    await vi.waitFor(async () =>
+      expect(await readPlacement(deps)).toEqual({ kind: "pending", state: "placing" }),
+    );
+    expect(
+      await settlePlacement(
+        deps,
+        async () => ({ kind: "none" }),
+        async () => true,
+      ),
+    ).toEqual({ kind: "pending", state: "placing" });
+    release();
+    expect(await attempt).toEqual({ kind: "placed", order: ORDER });
+    expect(await readPlacement(deps)).toEqual({ kind: "placed", order: ORDER });
+  });
+
   it("sends nothing when a check before placement refuses", async () => {
     const { deps, sent, placeOrder } = setup();
     const placement = await placeUnderLock(

@@ -89,6 +89,10 @@ async function readRecord(deps: PlacementDeps): Promise<PlacementRecord | null> 
   return parse(await deps.store.read(stateKey(deps.cart)));
 }
 
+async function lockHeld(deps: PlacementDeps): Promise<boolean> {
+  return (await deps.store.read(lockKey(deps.cart))) !== null;
+}
+
 async function writeRecord(deps: PlacementDeps, record: PlacementRecord): Promise<void> {
   await deps.store.write(stateKey(deps.cart), JSON.stringify(record), STATE_TTL_MS);
 }
@@ -183,6 +187,10 @@ export async function settlePlacement(
       if (!converted.acquired) return { kind: "pending", state: "placing" };
       record = converted.result;
     }
+    // An attempt that holds the lock before it records `placing` (its checks) is placing too.
+    if ((record === null || record.state === "failed") && (await lockHeld(deps))) {
+      return { kind: "pending", state: "placing" };
+    }
     // A refusal is told to the page that waits on it, with Magento's words; a new attempt may follow.
     if (record?.state === "failed") return { kind: "failed", message: record.message };
     if (record?.state !== "unknown") return outcomeOf(record);
@@ -210,7 +218,12 @@ export async function settlePlacement(
 /** Whether a cart has a placement the checkout page must show instead of its steps. */
 export async function readPlacement(deps: PlacementDeps): Promise<Placement> {
   try {
-    return outcomeOf(await readRecord(deps));
+    const outcome = outcomeOf(await readRecord(deps));
+    // A reload while an attempt runs its checks, before it records `placing`.
+    if (outcome.kind === "none" && (await lockHeld(deps))) {
+      return { kind: "pending", state: "placing" };
+    }
+    return outcome;
   } catch (error) {
     if (error instanceof PlacementStoreUnavailable) return { kind: "none" };
     throw error;
