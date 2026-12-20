@@ -164,8 +164,14 @@ export function DeliveryLoading() {
       <LoadingLine />
       <div inert className="flex flex-col gap-2">
         {LOADING_CARDS.map((card) => (
-          <Label key={card.title} variant="option">
-            <RadioGroupItem disabled />
+          // The board draws these radios disabled but not dimmed: the design system dims a disabled
+          // radio's label only when it asks to (`nl-check.is-disabled`), so both dims are undone.
+          <Label
+            key={card.title}
+            variant="option"
+            className="has-disabled:cursor-default has-disabled:opacity-100"
+          >
+            <RadioGroupItem disabled className="*:peer-disabled:opacity-100" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="font-medium">
                 <Placeholder chars={card.title} />
