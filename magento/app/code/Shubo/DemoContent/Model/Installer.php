@@ -359,7 +359,8 @@ class Installer
     /**
      * The demo shop's offline payment methods and its terms (P6-7, #69; the owner, 2026-11-22: bank transfer and cash
      * on delivery): Magento's own methods turned on and titled as the Checkout boards draw them, and Magento's checkout
-     * agreements turned on (`agreement()` adds the terms). Written and kept as the delivery settings are.
+     * agreements turned on (`agreement()` adds the terms), and Check / Money order, on by Magento's default, off (the
+     * owner's approval of that change, for the demo only, 2026-12-20, #69). Written and kept as the delivery settings are.
      */
     private function paymentSettings(bool $reset): void
     {
@@ -371,6 +372,8 @@ class Installer
             'payment/cashondelivery/title' => 'Cash on delivery',
             'payment/cashondelivery/sort_order' => '2',
             'checkout/options/enable_agreements' => '1',
+            // Off in the demo only (the owner, 2026-12-20, #69 point 4): Magento's default is on.
+            'payment/checkmo/active' => '0',
         ], $reset);
     }
 

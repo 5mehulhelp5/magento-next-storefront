@@ -1144,6 +1144,12 @@ test("the payment step lists Magento's methods, asks for the terms inline, and p
   });
   await methods.getByRole("radio", { name: /Cash on delivery/ }).check({ force: true });
   if ((await agreements.count()) > 0) {
+    // The agreement's name links to the shop's page of that name (the owner, #69 point 2).
+    await expect(
+      step.locator('[data-slot="checkout-agreements"]').getByRole("link", {
+        name: "Terms and conditions",
+      }),
+    ).toHaveAttribute("href", "/terms-and-conditions");
     await place.click();
     await expect(step).toContainText(en.checkout.agreementRequired);
     expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(0);

@@ -31,7 +31,8 @@ import type { PlacementResult } from "@/lib/checkout/types";
 /** One of Magento's methods for the quote, its label drawn by the server. */
 export type PaymentOption = { readonly code: string; readonly label: ReactNode };
 
-export type PaymentAgreement = { readonly id: number; readonly text: string };
+/** An agreement to tick: its ID, and its words drawn by the server (`AgreementText`). */
+export type PaymentAgreement = { readonly id: number; readonly label: ReactNode };
 
 /** How often the page asks where a placement stands while it is in progress or unknown. */
 export const PLACEMENT_POLL_MS = 3_000;
@@ -301,7 +302,7 @@ function PaymentBody({
                 }}
               />
               {/* The design system's `nl-check-text`: a flex box, 8 px between its parts. */}
-              <span className="flex min-w-0 flex-1 justify-between gap-2">{agreement.text}</span>
+              <span className="flex min-w-0 flex-1 justify-between gap-2">{agreement.label}</span>
             </Label>
           ))}
           {agreementError && (

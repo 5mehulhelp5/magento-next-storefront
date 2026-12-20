@@ -10,6 +10,7 @@ const PAYMENT_SETTINGS_DOCUMENT = graphql(`
   query PaymentSettings {
     checkoutAgreements {
       agreement_id
+      name
       checkbox_text
       mode
     }
@@ -32,7 +33,13 @@ export async function fetchPaymentSettings(store: StoreContext): Promise<Payment
   return {
     agreements: (data.checkoutAgreements ?? []).flatMap((agreement) =>
       agreement && agreement.mode === "MANUAL" && agreement.checkbox_text.trim()
-        ? [{ id: agreement.agreement_id, checkboxText: agreement.checkbox_text.trim() }]
+        ? [
+            {
+              id: agreement.agreement_id,
+              name: agreement.name.trim(),
+              checkboxText: agreement.checkbox_text.trim(),
+            },
+          ]
         : [],
     ),
     checkPayableTo: text(data.storeConfig?.check_money_order_make_check_payable_to),

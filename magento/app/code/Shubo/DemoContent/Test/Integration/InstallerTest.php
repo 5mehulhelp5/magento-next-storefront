@@ -164,7 +164,12 @@ class InstallerTest extends TestCase
             $db->select()->from($table, 'value')->where('scope = ?', 'default')->where('scope_id = 0')
                 ->where('path = ?', $path)
         );
-        $paths = ['payment/banktransfer/%', 'payment/cashondelivery/%', 'checkout/options/enable_agreements'];
+        $paths = [
+            'payment/banktransfer/%',
+            'payment/cashondelivery/%',
+            'payment/checkmo/active',
+            'checkout/options/enable_agreements',
+        ];
         $clear = function () use ($db, $table, $agreements, $paths): void {
             foreach ($paths as $path) {
                 $db->delete($table, ['path LIKE ?' => $path, 'scope = ?' => 'default']);
@@ -174,20 +179,21 @@ class InstallerTest extends TestCase
         try {
             $clear();
             $counts = $this->installer()->install();
-            $this->assertSame(['created' => 7], $counts['payment setting']);
+            $this->assertSame(['created' => 8], $counts['payment setting']);
             $this->assertSame(['created' => 1], $counts['checkout agreement']);
             $this->assertSame('1', $value('payment/banktransfer/active'));
             $this->assertSame('Bank transfer', $value('payment/banktransfer/title'));
             $this->assertSame('1', $value('payment/cashondelivery/active'));
             $this->assertSame('Cash on delivery', $value('payment/cashondelivery/title'));
             $this->assertSame('1', $value('checkout/options/enable_agreements'));
+            $this->assertSame('0', $value('payment/checkmo/active'));
             $row = $db->fetchRow($db->select()->from($agreements)->where('name = ?', Installer::AGREEMENT['name']));
             $this->assertSame(Installer::AGREEMENT['checkbox_text'], $row['checkbox_text'] ?? null);
             $this->assertSame('1', (string) ($row['is_active'] ?? ''));
             $this->assertSame('1', (string) ($row['mode'] ?? ''));
 
             $second = $this->installer()->install();
-            $this->assertSame(['unchanged' => 7], $second['payment setting']);
+            $this->assertSame(['unchanged' => 8], $second['payment setting']);
             $this->assertSame(['unchanged' => 1], $second['checkout agreement']);
 
             // An admin who deletes the terms keeps them deleted.

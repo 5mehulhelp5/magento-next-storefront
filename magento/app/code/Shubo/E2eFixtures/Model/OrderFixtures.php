@@ -7,6 +7,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Directory\Model\RegionFactory;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
@@ -21,14 +22,16 @@ use Magento\Sales\Api\Data\ShipmentTrackCreationInterfaceFactory;
 use Magento\Sales\Api\InvoiceOrderInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Api\ShipOrderInterface;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * The account's orders (P5-4, spec 05 section 5): a placed, invoiced and shipped order with a tracking number. The
  * first fixture customer has one from the install; a test places one for a customer it registered through the
  * control route, so a test that reorders or reads an order never shares it. Every such order carries the marker in
- * `ext_order_id`, which is how the install finds it and how `--remove` deletes them. Payment is Check / Money order
- * and shipping Flat rate, both on in a fresh Magento; placing an order sends Magento's own e-mails to the mail catcher.
+ * `ext_order_id`, which is how the install finds it and how `--remove` deletes them. Payment is the first offline method the
+ * store has on (Check / Money order in a fresh Magento, bank transfer in the demo), and shipping Flat rate; placing an
+ * order sends Magento's own e-mails to the mail catcher.
  */
 class OrderFixtures
 {
@@ -70,8 +73,28 @@ class OrderFixtures
         private readonly ShipOrderInterface $shipOrder,
         private readonly ShipmentTrackCreationInterfaceFactory $trackFactory,
         private readonly RegionFactory $regionFactory,
-        private readonly ResourceConnection $resource
+        private readonly ResourceConnection $resource,
+        private readonly ScopeConfigInterface $config
     ) {
+    }
+
+    /** Offline methods a fixture order may be paid with, in order of preference. */
+    private const PAYMENT_METHODS = ['checkmo', 'banktransfer', 'cashondelivery'];
+
+    /**
+     * The first offline method the store has on: Check / Money order in a fresh Magento, bank transfer in the demo,
+     * which turns Check / Money order off (`Shubo_DemoContent`, #69).
+     *
+     * @throws LocalizedException when none is on
+     */
+    private function paymentMethod(int $storeId): string
+    {
+        foreach (self::PAYMENT_METHODS as $code) {
+            if ($this->config->isSetFlag("payment/$code/active", ScopeInterface::SCOPE_STORE, $storeId)) {
+                return $code;
+            }
+        }
+        throw new LocalizedException(__('Order fixture: no offline payment method is on.'));
     }
 
     /**
@@ -171,11 +194,12 @@ class OrderFixtures
             $shipping = $quote->getShippingAddress()->addData($address);
             $shipping->setCollectShippingRates(true)->collectShippingRates()->setShippingMethod('flatrate_flatrate');
         }
-        $quote->setPaymentMethod('checkmo');
+        $method = $this->paymentMethod($storeId);
+        $quote->setPaymentMethod($method);
         $quote->setInventoryProcessed(false);
         $quote->collectTotals();
         try {
-            return $this->submit($quote, $invoiced, $ship);
+            return $this->submit($quote, $invoiced, $ship, $method);
         } finally {
             $this->placing = null;
         }
@@ -187,7 +211,7 @@ class OrderFixtures
         return $this->placing !== null && (int) $quote->getId() === $this->placing;
     }
 
-    private function submit(Quote $quote, bool $invoiced, bool $ship): string
+    private function submit(Quote $quote, bool $invoiced, bool $ship, string $method): string
     {
         // The quote has no ID before its first save: the access check lets a new quote through.
         $this->placing = 0;
@@ -195,7 +219,7 @@ class OrderFixtures
         $this->cartRepository->save($quote);
         $this->placing = (int) $quote->getId();
         $quote = $this->cartRepository->get((int) $quote->getId());
-        $quote->getPayment()->importData(['method' => 'checkmo']);
+        $quote->getPayment()->importData(['method' => $method]);
         $quote->collectTotals();
         $this->cartRepository->save($quote);
         $order = $this->cartManagement->submit($quote);

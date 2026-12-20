@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AddressStepPlaceholder } from "@/components/checkout/address-step";
 import { CheckoutSteps } from "@/components/checkout/checkout-steps";
 import type { DeliveryQuote, PaymentQuote } from "@/components/checkout/checkout-steps";
+import { AgreementText } from "@/components/checkout/agreement-text";
 import { PaymentMethodLabel } from "@/components/checkout/payment-method-label";
 import { ShippingMethodLabel } from "@/components/checkout/shipping-method-label";
 import { SummaryLines, SummaryTotals } from "@/components/checkout/order-summary";
@@ -87,7 +88,7 @@ function paymentQuote(
     selected: chosen?.code ?? null,
     agreements: settings.agreements.map((agreement) => ({
       id: agreement.id,
-      text: agreement.checkboxText,
+      label: <AgreementText agreement={agreement} />,
     })),
     total: quote.cart.total === null ? null : formatMoney(quote.cart.total, money),
   };

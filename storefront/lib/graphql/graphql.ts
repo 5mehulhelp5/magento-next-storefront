@@ -2846,7 +2846,7 @@ export type SearchSuggestionsQuery = { products: { items: Array<
 export type PaymentSettingsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type PaymentSettingsQuery = { checkoutAgreements: Array<{ agreement_id: number, checkbox_text: string, mode: CheckoutAgreementMode } | null> | null, storeConfig: { check_money_order_make_check_payable_to: string | null, check_money_order_send_check_to: string | null } | null };
+export type PaymentSettingsQuery = { checkoutAgreements: Array<{ agreement_id: number, name: string, checkbox_text: string, mode: CheckoutAgreementMode } | null> | null, storeConfig: { check_money_order_make_check_payable_to: string | null, check_money_order_send_check_to: string | null } | null };
 
 export type StorefrontUrlsQueryVariables = Exact<{
   type: StorefrontUrlTypeEnum;
@@ -7255,6 +7255,7 @@ export const PaymentSettingsDocument = new TypedDocumentString(`
     query PaymentSettings {
   checkoutAgreements {
     agreement_id
+    name
     checkbox_text
     mode
   }

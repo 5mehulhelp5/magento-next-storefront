@@ -1,13 +1,15 @@
 "use client";
 
-import { CircleAlertIcon, ClockIcon, LoaderCircleIcon, TriangleAlertIcon } from "lucide-react";
+import { CircleAlertIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
 
 import { useTranslator } from "@/components/shell/locale-provider";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "cn";
 
 // The note above "Place order", by the placement's state (the board `Checkout-placement-states`;
 // spec 06 section 5.2): an icon, a title and a line, in ink, or in the destructive or warning
-// colour. Placing and confirming are statuses read as they change; a failure is an alert.
+// colour; while placing, the icon is the design system's spinner, turning (the owner, 2026-12-20,
+// #69 point 7). Placing and confirming are statuses read as they change; a failure is an alert.
 
 export type PlacementNoteState =
   | { readonly kind: "placing" }
@@ -20,7 +22,7 @@ export function PlacementNote({ state }: { state: PlacementNoteState }) {
   const t = useTranslator();
   const [Icon, title, body, tone] =
     state.kind === "placing"
-      ? [LoaderCircleIcon, t("checkout.placing"), t("checkout.placingHelp"), "ink"]
+      ? [Spinner, t("checkout.placing"), t("checkout.placingHelp"), "ink"]
       : state.kind === "unknown"
         ? [ClockIcon, t("checkout.confirming"), t("checkout.confirmingHelp"), "ink"]
         : state.kind === "busy"

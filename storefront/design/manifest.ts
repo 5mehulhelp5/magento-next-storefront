@@ -3865,6 +3865,13 @@ function paymentRegions(phone: boolean): Region[] {
           reason: "Magento's checkbox text, which the board writes as a placeholder",
         },
       ],
+      extra: [
+        {
+          page: 'link "Terms and conditions"',
+          reason:
+            "the agreement's name links to the shop's terms page (the owner, 2026-12-20, #69 point 2), where the board writes it in brackets",
+        },
+      ],
     },
     own(
       "place-order",
@@ -3948,7 +3955,17 @@ const CHECKOUT_PLACEMENT_STATES: Partial<Board> = {
       owner: P6_7,
       status: "enforced",
     },
-    placementPanel("placing", 1, "status"),
+    {
+      ...placementPanel("placing", 1, "status"),
+      // The owner, 2026-12-20 (#69 point 7): the icon turns, as the design system's spinner; the
+      // board draws it still. Its box is compared, its frame is not.
+      mask: {
+        board: ["div > .sc-host-x > svg"],
+        page: ['[data-slot="spinner"]'],
+        reason:
+          "the placing icon turns, as the design system's spinner (the owner, #69 point 7), where the board draws it still: its frame differs from run to run",
+      },
+    },
     placementPanel("unknown", 2, "status"),
     placementPanel("failed", 3, "alert"),
     placementPanel("busy", 5, "alert"),

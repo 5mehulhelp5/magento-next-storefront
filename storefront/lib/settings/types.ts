@@ -4,6 +4,8 @@
 /** A checkout agreement the shopper ticks before placing the order (spec 06 section 5.3). */
 export type CheckoutAgreement = {
   readonly id: number;
+  /** Its name in Magento's admin, which the checkbox's words link to the shop's page of that name. */
+  readonly name: string;
   /** The checkbox's words, as Magento's admin wrote them. */
   readonly checkboxText: string;
 };
