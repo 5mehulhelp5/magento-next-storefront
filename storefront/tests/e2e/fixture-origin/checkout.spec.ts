@@ -985,7 +985,9 @@ test("Continue shows the delivery step loading while the page reads the quote, t
   await expect(step.locator('[data-slot="checkout-delivery-loading"]')).toContainText(
     en.checkout.deliveryFinding,
   );
-  await expect(step.locator('p[role="status"].sr-only')).toHaveText(en.checkout.deliveryFinding);
+  await expect(page.locator('[data-slot="checkout-status"]')).toHaveText(
+    en.checkout.deliveryFinding,
+  );
   // Step 1 waits with its form, Continue busy: no second send.
   await expect(continueButton(page)).toBeDisabled();
   await expect(step).toHaveAttribute("data-state", "open", { timeout: 10_000 });

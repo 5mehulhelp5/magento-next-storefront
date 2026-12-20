@@ -128,24 +128,19 @@ export function CheckoutView({
     <div data-slot="checkout" className="flex flex-col gap-6">
       <SummaryBar quote={quote} money={money} t={t} />
       <div className="flex flex-wrap items-start gap-x-12 gap-y-8">
-        <ol
-          data-slot="checkout-steps"
-          className="m-0 flex min-w-0 flex-[1_1_560px] list-none flex-col gap-4 p-0"
-        >
-          <CheckoutSteps
-            quote={{
-              email: quote.email,
-              isVirtual: quote.isVirtual,
-              shippingAddress: quote.shippingAddress,
-              billingAddress: quote.billingAddress,
-            }}
-            delivery={deliveryQuote(quote, money, t)}
-            signedIn={signedIn}
-            addresses={addresses}
-            config={addressForm}
-            botCheck={botCheck}
-          />
-        </ol>
+        <CheckoutSteps
+          quote={{
+            email: quote.email,
+            isVirtual: quote.isVirtual,
+            shippingAddress: quote.shippingAddress,
+            billingAddress: quote.billingAddress,
+          }}
+          delivery={deliveryQuote(quote, money, t)}
+          signedIn={signedIn}
+          addresses={addresses}
+          config={addressForm}
+          botCheck={botCheck}
+        />
         <SummaryAside t={t}>
           <SummaryLines cart={quote.cart} compact={false} money={money} t={t} />
           <SummaryTotals

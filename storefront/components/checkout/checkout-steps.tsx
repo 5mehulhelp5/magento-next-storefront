@@ -90,43 +90,53 @@ export function CheckoutSteps({
 
   return (
     <>
-      <li data-slot="checkout-step" data-step="contact" className="border bg-card">
-        <AddressStep
-          quote={quote}
-          signedIn={signedIn}
-          addresses={addresses}
-          config={config}
-          botCheck={botCheck}
-          open={contactOpen}
-          busy={refreshing}
-          onChange={() => setOpen("contact")}
-          onDone={advance}
-        />
-      </li>
-      {!quote.isVirtual && (
-        <li
-          data-slot="checkout-step"
-          data-step="delivery"
-          data-state={deliveryState}
-          className="border bg-card"
-        >
-          <DeliveryStep
-            state={deliveryState}
-            options={delivery.options}
-            selected={delivery.selected}
-            done={delivery.done}
-            onChange={() => setOpen("delivery")}
-            onDone={() => setOpen(null)}
+      <ol
+        data-slot="checkout-steps"
+        className="m-0 flex min-w-0 flex-[1_1_560px] list-none flex-col gap-4 p-0"
+      >
+        <li data-slot="checkout-step" data-step="contact" className="border bg-card">
+          <AddressStep
+            quote={quote}
+            signedIn={signedIn}
+            addresses={addresses}
+            config={config}
+            botCheck={botCheck}
+            open={contactOpen}
+            busy={refreshing}
+            onChange={() => setOpen("contact")}
+            onDone={advance}
           />
-          {/* Read out when the step starts loading: a live region there before its words. */}
-          <p role="status" className="sr-only">
-            {deliveryState === "loading" ? t("checkout.deliveryFinding") : ""}
-          </p>
         </li>
-      )}
-      <li data-slot="checkout-step" data-step="payment" className="border bg-card">
-        <StepHead number={quote.isVirtual ? 2 : 3} title={t("checkout.stepPayment")} state="todo" />
-      </li>
+        {!quote.isVirtual && (
+          <li
+            data-slot="checkout-step"
+            data-step="delivery"
+            data-state={deliveryState}
+            className="border bg-card"
+          >
+            <DeliveryStep
+              state={deliveryState}
+              options={delivery.options}
+              selected={delivery.selected}
+              done={delivery.done}
+              onChange={() => setOpen("delivery")}
+              onDone={() => setOpen(null)}
+            />
+          </li>
+        )}
+        <li data-slot="checkout-step" data-step="payment" className="border bg-card">
+          <StepHead
+            number={quote.isVirtual ? 2 : 3}
+            title={t("checkout.stepPayment")}
+            state="todo"
+          />
+        </li>
+      </ol>
+      {/* Read out when the delivery step starts loading: a live region there before its words,
+          beside the list (out of the flow), which the boards draw without it. */}
+      <p role="status" data-slot="checkout-status" className="sr-only">
+        {deliveryState === "loading" ? t("checkout.deliveryFinding") : ""}
+      </p>
     </>
   );
 }
