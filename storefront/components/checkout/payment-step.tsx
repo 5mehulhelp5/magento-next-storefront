@@ -299,7 +299,8 @@ function PaymentBody({
                   if (agreements.every((each) => next.has(each.id))) setAgreementError(false);
                 }}
               />
-              <span className="min-w-0 flex-1">{agreement.text}</span>
+              {/* The design system's `nl-check-text`: a flex box, 8 px between its parts. */}
+              <span className="flex min-w-0 flex-1 justify-between gap-2">{agreement.text}</span>
             </Label>
           ))}
           {agreementError && (
