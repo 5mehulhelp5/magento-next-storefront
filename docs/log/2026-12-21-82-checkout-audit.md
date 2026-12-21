@@ -1,0 +1,11 @@
+### 2026-12-21 — #82 (P7-8, part 2) Checkout, confirmation and guest orders
+
+Spec 07 section 10's checks 1 to 3 on what part 1 left out, on a fixture-origin build in the cloud container's Chromium. The guest order's cancellation (#71) is not in yet.
+
+**Checks 1 and 2.** `templates.spec.ts` gains ten states: the checkout's three steps, its state panels, the confirmation with and without the order's cookie, the guest order lookup and the guest order. No serious or critical axe issue, no skipped heading level on a page, no sideways scroll, also with longer text. Nothing had to be fixed. The panels' test pages are no page's outline, so their heading order is not asked for.
+
+**Check 3.** `checkout-keyboard.spec.ts` goes from step 1's first field to a placed order with the keyboard alone, on desktop and phone. It found two defects, both fixed:
+- **A refused order left the focus on nothing.** The cause is general: a button that is `disabled` while it sends drops the focus. `lib/hooks/use-keep-focus.ts` gives it back when the send ends, unless the shopper has moved on. It is in `useServerForm` and `useFieldForm`, so in every form built on them, and in the payment and delivery steps, Reorder, the newsletter switch, the address actions and the wishlist's Remove. Tested on Place order and on a refused sign-in; the others share the hook and have no test of their own for it.
+- **Change on a done step** went away with the focus. It moves to the heading of the step it opens, as Continue does (#68 point 14).
+
+**Verified:** the new and changed specs with `contact`, `forgot-password` and `cart` beside them; `check:local --commit`. Not run: local Magento, a deployed preview, a screen reader, WebKit. The design boards are CI's.

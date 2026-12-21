@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, test } from "@playwright/test";
-import type { BrowserContext, Locator, Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
-import { injectData, removeInjection } from "../support/fixture-origin";
+import { injectData, injectErrors, removeInjection } from "../support/fixture-origin";
 import { hydrated } from "../support/hydration";
+import { focusShown, tabTo } from "../support/keyboard";
 
 // Spec 07 section 10, check 3 (P7-8, #82): from the product page's options to the checkout with the
 // keyboard alone. No focus() call: every control under test is reached with Tab. The carts are
@@ -76,27 +77,6 @@ const boardCart = () => recorded("Cart", "8f4ccb9bf2047be2").cart as CartData;
 const drawerCart = () => recorded("Cart", "b4aaaf2f022ef7f2").cart as CartData;
 const drawerCartWithDress = () =>
   (recorded("AddToCart", "b9118bfbf17c6471").addProductsToCart as { cart: CartData }).cart;
-
-/** Tab (or Shift+Tab) until the element has the focus; fails when it is not reached. */
-async function tabTo(page: Page, target: Locator, key = "Tab", limit = 80) {
-  for (let step = 0; step < limit; step++) {
-    await page.keyboard.press(key);
-    if (await target.evaluate((element) => element === document.activeElement)) return;
-  }
-  throw new Error(`${target} was not reached in ${limit} presses of ${key}`);
-}
-
-/** The focused element shows it: an outline or a ring of its own, or of the control it stands in. */
-const focusShown = (page: Page) =>
-  page.evaluate(() => {
-    const element = document.activeElement!;
-    const style = getComputedStyle(element);
-    return (
-      element.matches(":focus-visible") &&
-      ((style.outlineStyle !== "none" && style.outlineWidth !== "0px") ||
-        style.boxShadow !== "none")
-    );
-  });
 
 for (const [label, viewport] of [
   ["desktop", { width: 1280, height: 900 }],
@@ -281,3 +261,27 @@ for (const [name, route] of [
     expect(await box()).toBeLessThanOrEqual(1);
   });
 }
+
+test("a refused sign-in leaves the focus on its button", async ({ page }) => {
+  const email = `e2e-keyboard-${crypto.randomUUID()}@example.com`;
+  const variables = { email, password: "xxxxxxxx" };
+  await injectErrors("GenerateCustomerToken", variables, [
+    {
+      message: "The account sign-in was incorrect or your account is disabled temporarily.",
+      extensions: { category: "graphql-authentication" },
+    },
+  ]);
+  injected.push(["GenerateCustomerToken", variables]);
+  await page.goto("/sign-in");
+  const form = page.locator(`[data-slot="sign-in"]`);
+  const send = form.getByRole("button", { name: en.account.signIn, exact: true });
+  await hydrated(send);
+  await tabTo(page, form.getByLabel(en.account.email, { exact: true }));
+  await page.keyboard.type(email);
+  await tabTo(page, form.getByLabel(en.account.password, { exact: true }));
+  await page.keyboard.type(variables.password);
+  await tabTo(page, send);
+  await page.keyboard.press("Enter");
+  await expect(form.getByRole("alert")).toBeVisible();
+  await expect(send).toBeFocused();
+});

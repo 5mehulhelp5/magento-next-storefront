@@ -3,14 +3,14 @@ import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { ACCOUNT_STATES } from "../../design/interactions/account-states";
+import { SETUP } from "../../design/interactions/setup";
 import { setCartCookie } from "../support/cart";
 import { injectData, removeInjection } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
 
-// Spec 07 section 10, checks 1 and 2 (P7-8, #82): every page template outside checkout, in light
-// and dark, at 360, 768 and 1280 px. axe on the whole page (the design tests run it per region of a
+// Spec 07 section 10, checks 1 and 2 (P7-8, #82): every page template, in light and dark, at 360, 768 and 1280 px. axe on the whole page (the design tests run it per region of a
 // board's own state), the heading outline, and no sideways scroll, with the page's own text and with
-// every text longer. The checkout, the confirmation and the guest order pages follow in part 2.
+// every text longer.
 
 const WIDTHS = [360, 768, 1280];
 const DOWNLOADS_TOKEN = "e2e-templates-downloads-token";
@@ -21,6 +21,10 @@ type Template = {
   prepare?: (context: BrowserContext) => Promise<void>;
   /** Shown once the page's request-time parts have arrived. */
   ready?: string;
+  /** The design tests' steps that bring the page into the state (`interactions/setup.ts`). */
+  setup?: string[];
+  /** A test page of a board's panels, which is no page of its own: no `h1` to ask for. */
+  panels?: true;
 };
 
 const account = (state: string) => (context: BrowserContext) => ACCOUNT_STATES[state]!(context);
@@ -110,6 +114,63 @@ const TEMPLATES: Template[] = [
   },
 ];
 
+const boardQuote = (context: BrowserContext) => setCartCookie(context, "e2e-board-cart");
+
+const CHECKOUT_TEMPLATES: Template[] = [
+  {
+    name: "checkout, contact with a refused field",
+    route: "/checkout",
+    prepare: boardQuote,
+    setup: ["fill-checkout-address"],
+  },
+  {
+    name: "checkout, delivery",
+    route: "/checkout",
+    prepare: boardQuote,
+    setup: ["open-checkout-delivery"],
+  },
+  {
+    name: "checkout, payment",
+    route: "/checkout",
+    prepare: boardQuote,
+    setup: ["open-checkout-payment"],
+  },
+  {
+    name: "checkout, step 1 states",
+    route: "/default/e2e/checkout-states.test",
+    setup: ["open-checkout-sign-in-refused"],
+    panels: true,
+  },
+  {
+    name: "checkout, delivery and payment states",
+    route: "/default/e2e/checkout-delivery-states.test",
+    panels: true,
+  },
+  {
+    name: "checkout, placement states",
+    route: "/default/e2e/checkout-placement-states.test",
+    panels: true,
+  },
+  {
+    name: "confirmation",
+    route: "/checkout/confirmation/00000000042",
+    prepare: account("guest-confirmation"),
+    ready: '[data-slot="confirmation"]:not([aria-busy])',
+  },
+  {
+    name: "confirmation without the order's cookie",
+    route: "/checkout/confirmation/00000000043",
+    ready: '[data-slot="confirmation-find"]',
+  },
+  { name: "guest order lookup", route: "/sales/guest/view", setup: ["lookup-not-found"] },
+  {
+    name: "guest order",
+    route: "/sales/guest/view?order=00000000042",
+    prepare: account("guest-confirmation"),
+    ready: '[data-slot="order"]:not([aria-busy])',
+  },
+];
+
 async function open(context: BrowserContext, template: Template): Promise<Page> {
   // As in the design tests: a prefetch asks for pages the fixture origin has no recording of.
   await context.route("**/*", (route) =>
@@ -121,16 +182,19 @@ async function open(context: BrowserContext, template: Template): Promise<Page> 
   if (template.ready)
     await page.locator(template.ready).filter({ visible: true }).first().waitFor();
   await page.waitForLoadState("networkidle");
+  for (const step of template.setup ?? []) await SETUP[step]!(page);
   // A colour still in transition when the scheme changes reads as a contrast failure.
   await page.addStyleTag({ content: "*, ::before, ::after { transition: none !important }" });
   return page;
 }
 
-async function axeFailures(page: Page): Promise<string[]> {
+/** The panels of a test page are no page's outline, so its heading order is not asked for. */
+async function axeFailures(page: Page, outline: boolean): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations
     .filter(
-      ({ id, impact }) => impact === "serious" || impact === "critical" || id === "heading-order",
+      ({ id, impact }) =>
+        impact === "serious" || impact === "critical" || (outline && id === "heading-order"),
     )
     .flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.target.join(" ")}`));
 }
@@ -161,17 +225,21 @@ const lengthen = (page: Page) =>
     }
   });
 
-for (const template of TEMPLATES) {
+for (const template of [...TEMPLATES, ...CHECKOUT_TEMPLATES]) {
   test(`${template.name}: axe, headings and no sideways scroll`, async ({ context }) => {
     test.slow();
     const page = await open(context, template);
-    await expect(page.locator("main")).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    if (!template.panels) {
+      await expect(page.locator("main")).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    }
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-        expect.soft(await axeFailures(page), `axe, ${width} px, ${colorScheme}`).toEqual([]);
+        expect
+          .soft(await axeFailures(page, !template.panels), `axe, ${width} px, ${colorScheme}`)
+          .toEqual([]);
       }
       expect.soft(await sideways(page), `sideways scroll, ${width} px`).toEqual([]);
     }
