@@ -7,8 +7,11 @@ import type { Browser, Page } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
+import { failOnCspViolations } from "../support/csp";
 import { injectCouponRefusal, injectData, injectErrors } from "../support/fixture-origin";
 import { fixtures, recording } from "../support/magento";
+
+const watchContext = failOnCspViolations(test);
 
 // The cart's states as the Cart boards draw them (P5-1), against the fixture origin's recordings of
 // Shubo_E2eFixtures' board carts: each has a fixed masked ID, so the recordings are the same from
@@ -223,6 +226,7 @@ async function heldPage(
   // it: each starts from the cart's own two lines again, as the recordings have it.
   if (recording()) await fixtures.resetCarts(["e2e-board-drawer"]);
   const context = await browser.newContext(options);
+  await watchContext(context);
   await setCartCookie(context, "e2e-board-drawer");
   const page = await context.newPage();
   let first = true;
@@ -378,6 +382,7 @@ test("a refused add before the page has read the cart shows its line and View ca
 }) => {
   if (recording()) await fixtures.resetCarts(["e2e-board-drawer"]);
   const context = await browser.newContext(DESKTOP);
+  await watchContext(context);
   await setCartCookie(context, "e2e-board-drawer");
   const page = await context.newPage();
   // The page's own read of the cart fails; the add then reaches a Magento that errs.

@@ -89,9 +89,19 @@ export class MagentoUnauthenticated extends MagentoError {
   override name = "MagentoUnauthenticated";
 }
 
-/** HTTP 403, which includes edge refusing a missing or wrong origin secret. */
+/**
+ * HTTP 403: Magento's `graphql-authorization` answers, whose `errors` say so, and edge refusing a
+ * missing or wrong origin secret, which has none.
+ */
 export class MagentoForbidden extends MagentoError {
   override name = "MagentoForbidden";
+  constructor(
+    message: string,
+    details: { operation: string; status?: number },
+    readonly errors: readonly MagentoErrorEntry[] = [],
+  ) {
+    super(message, details);
+  }
 }
 
 /** HTTP 400 and any other 4xx except 401, 403 and 429: a bug in our request. */
@@ -389,6 +399,12 @@ async function attempt<T>(
     if (!json) await discard(response);
     console.error(`Magento answered ${status} to our request`, { operation: op, errors });
     throw new MagentoBadRequest(`Magento answered ${status}: ${summary(errors)}`, details, errors);
+  }
+
+  if (status === 403 && json) {
+    // Its text stays out of the message, which is logged; a body that cannot be read has no errors.
+    const body = await readJson(response, op).catch(() => null);
+    throw new MagentoForbidden("Magento answered 403", details, toEntries(body?.errors));
   }
 
   await discard(response);

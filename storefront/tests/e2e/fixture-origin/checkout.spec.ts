@@ -11,11 +11,14 @@ import {
   fillAddress,
   fillGuestStep,
 } from "../support/checkout";
+import { failOnCspViolations } from "../support/csp";
 import { injectData, injectErrors, removeInjection, requestCount } from "../support/fixture-origin";
 import { boardOrder } from "../support/guest-order";
 import { hydrated } from "../support/hydration";
 import { fixtures, recording } from "../support/magento";
 import { setSessionCookie } from "../support/session";
+
+failOnCspViolations(test);
 
 // The checkout's shell and step 1 (P6-13, P6-5; spec 06 sections 2 and 3) against the fixture
 // origin's recordings of Shubo_E2eFixtures' board carts: the steps, the order summary from Magento's

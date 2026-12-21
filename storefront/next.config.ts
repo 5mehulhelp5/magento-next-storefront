@@ -1,9 +1,10 @@
 import { withBotId } from "botid/next/config";
 import type { NextConfig } from "next";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
 
 import type { CacheProfile, CacheProfileTimes } from "./lib/cache/profiles";
-import { currentDeployment, validateEnv } from "./lib/config/env";
+import { currentDeployment, env, validateEnv } from "./lib/config/env";
+import { contentSecurityPolicyHeaders } from "./lib/config/security-headers";
 import { IMAGE_CONFIG_SIZES, IMAGE_QUALITY } from "./lib/image/url";
 
 const MINUTE = 60;
@@ -44,27 +45,6 @@ const nextConfig: NextConfig = {
   images,
   partialPrefetching: true,
   skipTrailingSlashRedirect: true,
-  async headers() {
-    const always = [
-      // Sign-out lands here (spec 05, section 3): a Server Action cannot set response headers, so
-      // the page that follows it clears the browser's cache, and Back shows no signed-in page.
-      { source: "/signed-out", headers: [{ key: "Clear-Site-Data", value: '"cache"' }] },
-      // Magento's reset links carry the token in the query: it never leaves in a Referer header.
-      {
-        source: "/customer/account/createPassword/:rest*",
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-      },
-      // So do its cancellation links, with the order's token and key (D-208).
-      {
-        source: "/sales/guest/:rest*",
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-      },
-    ];
-    // Spec 09, section 5: every response outside production carries noindex (staging is public).
-    // Evaluated when the build runs, where Vercel sets VERCEL_TARGET_ENV and the branch.
-    if (currentDeployment() === "production") return always;
-    return [...always, { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
-  },
   experimental: {
     globalNotFound: true,
     // The editor's draft save sends a tree of up to 2 MiB as JSON text (spec 04, section 3.3), which
@@ -83,9 +63,39 @@ const nextConfig: NextConfig = {
   },
 };
 
+/** The response headers, written once per build (`next dev`: at its start). */
+function responseHeaders(phase: string): NonNullable<NextConfig["headers"]> {
+  return async () => {
+    const always = [
+      // Spec 10, section 4, item 5: the Content Security Policy, reported and not yet enforced.
+      ...contentSecurityPolicyHeaders({
+        mediaOrigin: env.magentoMediaOrigin,
+        development: phase === PHASE_DEVELOPMENT_SERVER,
+      }),
+      // Sign-out lands here (spec 05, section 3): a Server Action cannot set response headers, so
+      // the page that follows it clears the browser's cache, and Back shows no signed-in page.
+      { source: "/signed-out", headers: [{ key: "Clear-Site-Data", value: '"cache"' }] },
+      // Magento's reset links carry the token in the query: it never leaves in a Referer header.
+      {
+        source: "/customer/account/createPassword/:rest*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      // So do its cancellation links, with the order's token and key (D-208).
+      {
+        source: "/sales/guest/:rest*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+    ];
+    // Spec 09, section 5: every response outside production carries noindex (staging is public).
+    // Evaluated when the build runs, where Vercel sets VERCEL_TARGET_ENV and the branch.
+    if (currentDeployment() === "production") return always;
+    return [...always, { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
+  };
+}
+
 // Vercel BotID (spec 05, section 3; D-111): its script and its requests go through the shop's own
 // origin, rewritten to Vercel's API. Its client half loads only on Vercel, at a coupon field.
 export default function config(phase: string): NextConfig {
   if (phase === PHASE_PRODUCTION_BUILD) validateEnv("build");
-  return withBotId(nextConfig);
+  return withBotId({ ...nextConfig, headers: responseHeaders(phase) });
 }
