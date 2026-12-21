@@ -408,6 +408,18 @@ if [ "$STACK" = production ]; then
         config --lock-env -- system/smtp/password "$(env_value SMTP_PASSWORD)"
     else
         config --lock-env system/smtp/auth none
+        # A user taken out of .env leaves no old password behind in env.php.
+        quiet php_exec php -r '
+            $env = include "app/etc/env.php";
+            $smtp = $env["system"]["default"]["system"]["smtp"] ?? [];
+            if (!isset($smtp["username"]) && !isset($smtp["password"])) exit(0);
+            unset($env["system"]["default"]["system"]["smtp"]["username"], $env["system"]["default"]["system"]["smtp"]["password"]);
+            require "app/bootstrap.php";
+            $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+            $om->get(\Magento\Framework\App\DeploymentConfig\Writer::class)->saveConfig(
+                [\Magento\Framework\Config\File\ConfigFilePool::APP_ENV => $env],
+                true
+            );'
     fi
     # Magento's sender addresses are at example.com until a shop sets them, and a provider refuses those.
     # An address the shop has set in the admin is kept.

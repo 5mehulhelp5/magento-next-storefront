@@ -83,8 +83,13 @@ env_value_of() { sed -n "s/^$1=//p" "$copy/.env" | tail -n 1; }
 
 for run in "The first set-up" "An update"; do
     info "$run"
+    # The update also drops the SMTP user, whose password must then leave env.php.
+    [ "$run" = "The first set-up" ] || { sed -i.bak -e 's/^SMTP_USER=.*/SMTP_USER=/' -e 's/^SMTP_PASSWORD=.*/SMTP_PASSWORD=/' .env && rm -f .env.bak; }
     cli/setup
     [ "$(cksum <app/etc/config.php)" = "$before" ] || die "cli/setup changed app/etc/config.php, which is committed."
+    if [ -z "$(env_value_of SMTP_USER)" ] && grep -A12 "'smtp' =>" app/etc/env.php | grep -q "'password'"; then
+        die "the old SMTP password is still in env.php."
+    fi
     wait_for_magento
     cli/production/check
 done
