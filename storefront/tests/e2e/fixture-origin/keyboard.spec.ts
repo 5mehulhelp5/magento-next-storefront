@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { expect, test } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
@@ -11,9 +11,71 @@ import { injectData, removeInjection } from "../support/fixture-origin";
 import { hydrated } from "../support/hydration";
 
 // Spec 07 section 10, check 3 (P7-8, #82): from the product page's options to the checkout with the
-// keyboard alone. No click, and no focus() call: every control is reached with Tab.
+// keyboard alone. No focus() call: every control under test is reached with Tab. The carts are
+// this file's own IDs, answered from the board carts' recordings, so no spec beside it shares them.
 
-const CART = "e2e-board-drawer";
+type CartData = { itemsV2: { items: Record<string, unknown>[] } };
+
+function recorded(operation: string, file: string): Record<string, unknown> {
+  const recording = path.resolve("tests/fixtures/origin", operation, `${file}.json`);
+  return (
+    JSON.parse(readFileSync(recording, "utf8")) as { response: { data: Record<string, unknown> } }
+  ).response.data;
+}
+
+const DRESS = "W-DRS-01";
+const OLIVE = "Y29uZmlndXJhYmxlLzkzLzEw";
+const SAND = "Y29uZmlndXJhYmxlLzkzLzc=";
+const SIZE_S = "Y29uZmlndXJhYmxlLzEzOC8zMQ==";
+
+const injected: [string, Record<string, unknown>][] = [];
+
+async function answer(operation: string, variables: Record<string, unknown>, data: unknown) {
+  await removeInjection(operation, variables);
+  injected.push([operation, variables]);
+  await injectData(operation, variables, data, 20);
+}
+
+test.afterEach(async () => {
+  for (const [operation, variables] of injected.splice(0))
+    await removeInjection(operation, variables);
+});
+
+/** An add of the dress in this colour and size S, whichever order the options are sent in. */
+async function answerAdd(cartId: string, colour: string, cart: unknown) {
+  for (const selected of [
+    [colour, SIZE_S],
+    [SIZE_S, colour],
+  ]) {
+    await answer(
+      "AddToCart",
+      { cartId, items: [{ sku: DRESS, quantity: 1, selected_options: selected }] },
+      { addProductsToCart: { user_errors: [], cart } },
+    );
+  }
+}
+
+/** A cart of the test's own that holds a recorded cart, and whose page prefetches nothing. */
+async function openCart(context: BrowserContext, data: unknown, count: number): Promise<string> {
+  const cartId = `e2e-keyboard-${crypto.randomUUID()}`;
+  await context.route("**/*", (route) =>
+    route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback(),
+  );
+  await answer("Cart", { cartId }, { cart: data });
+  await answer(
+    "CartQuantity",
+    { cartId },
+    { cart: { total_quantity: count, itemsV2: { total_count: count } } },
+  );
+  await setCartCookie(context, cartId);
+  return cartId;
+}
+
+const boardCart = () => recorded("Cart", "8f4ccb9bf2047be2").cart as CartData;
+/** The drawer's board cart before the add of the dress, and after it. */
+const drawerCart = () => recorded("Cart", "b4aaaf2f022ef7f2").cart as CartData;
+const drawerCartWithDress = () =>
+  (recorded("AddToCart", "b9118bfbf17c6471").addProductsToCart as { cart: CartData }).cart;
 
 /** Tab (or Shift+Tab) until the element has the focus; fails when it is not reached. */
 async function tabTo(page: Page, target: Locator, key = "Tab", limit = 80) {
@@ -45,17 +107,9 @@ for (const [label, viewport] of [
     context,
   }) => {
     test.slow();
-    // As in the design tests: a prefetch asks for pages the fixture origin has no recording of.
-    await context.route("**/*", (route) =>
-      route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback(),
-    );
-    const recording = path.resolve("tests/fixtures/origin/CheckoutCart/8f4ccb9bf2047be2.json");
-    const { response } = JSON.parse(readFileSync(recording, "utf8")) as {
-      response: { data: unknown };
-    };
-    await removeInjection("CheckoutCart", { cartId: CART });
-    await injectData("CheckoutCart", { cartId: CART }, response.data, 10);
-    await setCartCookie(context, CART);
+    const cartId = await openCart(context, drawerCart(), 2);
+    await answerAdd(cartId, OLIVE, drawerCartWithDress());
+    await answer("CheckoutCart", { cartId }, recorded("CheckoutCart", "8f4ccb9bf2047be2"));
     await page.setViewportSize(viewport);
     await page.goto("/linen-wrap-dress?color=10&size=31");
 
@@ -102,35 +156,98 @@ for (const [label, viewport] of [
 }
 
 for (const place of ["the cart page", "the drawer"] as const) {
-  test(`Cancel in a line's editor gives the focus back to its Edit button, in ${place}`, async ({
-    page,
-    context,
-  }) => {
-    await context.route("**/*", (route) =>
-      route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback(),
-    );
-    let lines = page.locator('main [data-slot="cart-line"]');
-    if (place === "the cart page") {
-      await setCartCookie(context, "e2e-board-cart");
-      await page.goto("/cart");
-    } else {
-      await setCartCookie(context, CART);
-      await page.goto("/linen-wrap-dress?color=10&size=31");
-      await page.locator('[data-slot="add-to-cart"]:visible').click();
-      lines = page.locator('[data-slot="cart-drawer"] [data-slot="cart-line"]');
-      await expect(lines).toHaveCount(3);
+  test.describe(`a line's editor in ${place}`, () => {
+    /** The first line's Edit pressed; answers the lines, that button and the editor. */
+    async function openEditor(page: Page, context: BrowserContext) {
+      const cart = place === "the cart page" ? boardCart() : drawerCartWithDress();
+      let cartId: string;
+      let lines = page.locator('main [data-slot="cart-line"]');
+      if (place === "the cart page") {
+        cartId = await openCart(context, cart, 3);
+        await page.goto("/cart");
+      } else {
+        cartId = await openCart(context, drawerCart(), 2);
+        await answerAdd(cartId, OLIVE, cart);
+        await page.goto("/linen-wrap-dress?color=10&size=31");
+        const add = page.locator('[data-slot="add-to-cart"]:visible');
+        await hydrated(add);
+        await add.click();
+        lines = page.locator('[data-slot="cart-drawer"] [data-slot="cart-line"]');
+        await expect(lines).toHaveCount(3);
+        await answer("Cart", { cartId }, { cart });
+      }
+      const edit = lines.first().getByRole("button", { name: /^Edit / });
+      await expect(edit).toBeEnabled();
+      await hydrated(edit);
+      await tabTo(page, edit);
+      await page.keyboard.press("Enter");
+      const editor = page.locator('[data-slot="cart-line-editor"]');
+      await expect(editor.getByRole("button", { name: en.cart.cancel })).toBeEnabled();
+      return { cartId, cart, lines, edit, editor };
     }
-    const edit = lines.first().getByRole("button", { name: /^Edit / });
-    await expect(edit).toBeEnabled();
-    await hydrated(edit);
-    await tabTo(page, edit);
-    await page.keyboard.press("Enter");
-    const editor = page.locator('[data-slot="cart-line-editor"]');
-    const cancel = editor.getByRole("button", { name: en.cart.cancel });
-    await expect(cancel).toBeEnabled();
-    await tabTo(page, cancel);
-    await page.keyboard.press("Enter");
-    await expect(editor).toHaveCount(0);
-    await expect(edit).toBeFocused();
+
+    test("Cancel gives the focus back to Edit", async ({ page, context }) => {
+      const { edit, editor } = await openEditor(page, context);
+      await tabTo(page, editor.getByRole("button", { name: en.cart.cancel }));
+      await page.keyboard.press("Enter");
+      await expect(editor).toHaveCount(0);
+      await expect(edit).toBeFocused();
+    });
+
+    test("Save gives the focus to the changed line's Edit", async ({ page, context }) => {
+      const { cartId, cart, lines, editor } = await openEditor(page, context);
+      const [old, ...rest] = cart.itemsV2.items;
+      // Magento answers the change with a new line, and then takes the old one away.
+      const sand = {
+        ...old,
+        uid: "OTk5OQ==",
+        configurable_options: [
+          {
+            configurable_product_option_value_uid: SAND,
+            option_label: "Colour",
+            value_label: "Sand",
+          },
+          { configurable_product_option_value_uid: SIZE_S, option_label: "Size", value_label: "S" },
+        ],
+      };
+      const having = (items: unknown[]) => ({ ...cart, itemsV2: { ...cart.itemsV2, items } });
+      await answerAdd(cartId, SAND, having([sand, old, ...rest]));
+      await answer(
+        "RemoveCartLine",
+        { cartId, uid: old!.uid },
+        { removeItemFromCart: { cart: having([sand, ...rest]) } },
+      );
+      await tabTo(page, editor.getByRole("button", { name: /^Colour Sand/ }));
+      await page.keyboard.press("Enter");
+      const save = editor.getByRole("button", { name: en.cart.saveChanges });
+      await expect(save).toBeEnabled();
+      await tabTo(page, save);
+      await page.keyboard.press("Enter");
+      await expect(editor).toHaveCount(0);
+      await expect(lines.first()).toContainText("Colour: Sand");
+      await expect(lines.first().getByRole("button", { name: /^Edit / })).toBeFocused();
+    });
   });
 }
+
+test("Remove on the cart page keeps the focus in the list", async ({ page, context }) => {
+  const cart = boardCart();
+  const cartId = await openCart(context, cart, 3);
+  const [first, ...rest] = cart.itemsV2.items;
+  await answer(
+    "RemoveCartLine",
+    { cartId, uid: first!.uid },
+    { removeItemFromCart: { cart: { ...cart, itemsV2: { ...cart.itemsV2, items: rest } } } },
+  );
+  await page.goto("/cart");
+  const lines = page.locator('main [data-slot="cart-line"]');
+  const remove = lines.first().getByRole("button", { name: /^Remove / });
+  await expect(remove).toBeEnabled();
+  await hydrated(remove);
+  await tabTo(page, remove);
+  await page.keyboard.press("Enter");
+  await expect(lines).toHaveCount(2);
+  await expect(page.locator('main [data-slot="cart-lines"]')).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(lines.first().locator('[data-slot="cart-line-name"]')).toBeFocused();
+});
