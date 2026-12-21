@@ -4,14 +4,18 @@ Read this first in every session. Change it only when the plan changes: what is 
 
 ## Now
 
-State on 2026-12-17, with `main` and `staging` at `9faf316` (#621). Since 2026-12-12 the work runs in claude.ai/code cloud sessions under the coordinator Duet (D-164): its own record is the issue "Duet state" (#491), and everything that needs the owner is the Owner inbox (#490). Task status is in the issues; v1's progress is the milestone "v1" (D-200); the open pull requests are `gh api "repos/shubooff/magento-next-storefront/pulls?state=open"`. The history this section held until 2026-12-13 is in git (`docs/STATUS.md` at `aaf9367`) and in the session log.
+State on 2026-12-21, with `main` at `a23f84b` (#644) and `staging` at `e616495` (#637). Since 2026-12-12 the work runs in claude.ai/code cloud sessions under the coordinator Duet (D-164): its own record is the issue "Duet state" (#491), and everything that needs the owner is the Owner inbox (#490). Task status is in the issues; v1's progress is the milestone "v1" (D-200); the open pull requests are `gh api "repos/shubooff/magento-next-storefront/pulls?state=open"`. The history this section held until 2026-12-13 is in git (`docs/STATUS.md` at `aaf9367`) and in the session log.
 
 ### What exists
 
 - **Phases 0, 1, 2 and 5 are complete,** and their milestones closed on 2026-12-17 with nothing open in them: the platform core, the catalogue, the cart and the account (P5-6, the leak test, #529; an order's cancellation, #534, D-182).
 - **Phase 3 — CMS and Phase 4 — Design are built.** What is open in their milestones (#356; #285, #299, #300, #354, #365, #378, #453, #512, #539, #578, #593) is on `docs/V1.md`'s later list. Phase 4's exit, every board in one run, is the first release check (#379), in v1.
 - **The owner's staging review of 2026-12-13, and what was built from it (2026-12-13 to 2026-12-16, #531 to #621):** the owner's standing rules (#561, D-185) and design edits prepared on a copy (#610, D-187); one text link hover (#536, #565, #596); the filters' counts (#560, D-184); cart lines that show Magento's stock errors (#558); the audit of our Magento additions (#559, for the owner to read on #551); the placeholders' new look and spec 00 rule 27, every placeholder built from the primitives (#605, #613, D-192, part of #580); the toast proposal (#581, #546 step 1); the layout shifts on first paint (#582, #586, #597, #599, #608, #614); one line above the order total (#602, #545); the listing-to-product picture (#598, #607); the category frame and product section in the static shell (#603, D-193) and the warm-up of every category and product (#619, D-198); the cart drawer opening with the cart's lines (#609, D-194); the sign-in redesign (#612, D-195); the home page as a marketing page (#617, #621, D-196, D-199); editing a cart line's options in place (#618, D-197); the wishlist's guest-list merge (#615, #620); and v1 itself (#604, D-191).
-- **Batch check and staging:** the batch check passed on `9faf316` (run 49933800093: 388 local-Magento tests passed, 1 skipped, no flaky test). Staging Magento and the `staging` branch are at `9faf316`. Since D-179, pull requests and `main` get no Vercel deployment and `staging` builds on every push.
+- **Built since, for v1 (2026-12-17 to 2026-12-21, #625 to #644):**
+  - **Checkout:** the payment and shipping adapters' interfaces (#625); the checkout's shell and contact step (#626); the address form, in the checkout and the address book (#629); the delivery step (#633, D-204); the payment step with the offline methods, and order placement (#636, D-205); the confirmation and "Find a guest order" (#637, D-206).
+  - **The staging review:** one toast system (#627, D-202) and the cart page's two error toasts (#630, D-203); the account pages' placeholders (#644, part of #554); the buy box of the product-type boards (#635).
+  - **Launch:** the script policy's feasibility check (#628, D-201), and the Content Security Policy on every route, report-only (#641, D-212).
+- **Batch check and staging:** the batch check passed on `e616495` (run 50901271161: 421 local-Magento tests passed, 1 skipped, no flaky test). Staging Magento and the `staging` branch are at `e616495`; #641 and #644 wait for the next batch check. The last nightly CI run on `main` (50768105003, `7096fd1`) failed on one test, the flaky #643. Since D-179, pull requests and `main` get no Vercel deployment and `staging` builds on every push.
 - **Frontend rules** (the owner's storefront review of 2026-11-26) are merged: the frontend lint and conventions (#352, D-115), one button system (#353), the display and overlay primitives on `cva` (#371, D-120), shared hooks (#370, D-122), the shop's forms on the form primitives (#369, D-121) and the primitives check (#393, D-130).
 - **What the storefront has:**
   - `proxy.ts` resolves Magento's URL space (D-059); the cache bridge `Shubo_NextCache` sends Magento's tags to `/api/revalidate` (D-054); the session library seals the cookies (D-048).
@@ -21,11 +25,21 @@ State on 2026-12-17, with `main` and `staging` at `9faf316` (#621). Since 2026-1
   - Images go through imgproxy on the Magento host (D-056) as a server-rendered `<img>` (D-110). Magento's HTML, which remains in category and product descriptions, goes through the sanitiser (D-055).
   - Every hole's loading placeholder is drawn in its content's own layout (D-113, D-123).
   - Cart lines are edited in place (D-197); the home page is the overlay Hero, a brand grid and a large Banner (D-196); sign-in and registration are two pages in one account card (D-195); an order can be cancelled from its detail where the shop allows it (D-182).
-  - Not built: checkout (Phase 6) and production (Phase 7), both in v1.
+  - The checkout: guests and customers place an order with bank transfer or cash on delivery, and read it on the confirmation; a guest finds it again at `/sales/guest/view` (D-204 to D-206).
+  - Not built: card payments (they wait for the Stripe test account), a guest's cancellation (#71) and production (Phase 7), all in v1.
 
 ### In review
 
-Only the pull request that brings this file up to date (for #623). The call under "Now" lists what is open.
+On 2026-12-21, besides this file's own (#648):
+
+- #638, P6-9: the second tab's confirmation, and an order that belongs to an account (#71); a guest's cancellation follows in the next one.
+- #639, production Magento prepared in the repository (#75, #161).
+- #640, P7-7 resilience (#81).
+- #642, P6-16 the customer e-mails' theme (#223).
+- #645, P7-8 part 1, the accessibility and template audit outside checkout (#82).
+- #647, the account pages' placeholders draw the first item only (closes #554 and #580).
+
+The call under "Now" lists what is open today.
 
 ### How work runs
 
@@ -34,6 +48,7 @@ Only the pull request that brings this file up to date (for #623). The call unde
 - **Since 2026-12-08 this is a public repository with fresh history** (`shubooff/magento-next-storefront`, all rights reserved), so GitHub Actions is free. The earlier history, pull requests and discussions are in the private archive; every issue number up to #429 here is a placeholder for the archive's item, or its open issue recreated (WORKFLOW section 8).
 - **Cloud sessions since 2026-12-12** (D-164; Duet's scheduled runs, "Duet run" and "Duet daily digest", are off since 2026-12-15 at the owner's request, until he says to switch them back on, so work starts from the coordinator's chat): the coordinator Duet chooses the work, starts each task session in the project's cloud environment (WORKFLOW section 3), merges, runs the batch check and releases staging; its state is the issue "Duet state" (#491). The owner's delegation in the project's instructions in claude.ai is the authority (session log of 2026-12-12, #476, quotes it). The owner's Mac is the fallback for what a cloud session cannot do (WORKFLOW section 10).
 - **A pull request merges on five required checks:** CI's four jobs (`static`, `test`, `browser`, `design`) and `review`, green only when a Claude review took place (D-160, D-171). All five are green on its exact head, `main` is an ancestor of the head, and every review thread is resolved; the ruleset holds everyone to that, the sessions' own account included (#472). It is opened ready for review and never moved back to draft (D-174). The coordinator merges, one at a time.
+- **While v1 is open (D-217, the owner's words of 2026-12-21):** the coordinator decides the design and wording questions of v1's tasks, as recommended, and records each on its issue. Magento core behaviour, budgets, money, accounts, secrets, DNS, production, and what is in v1 stay the owner's. There is no fixed number of open pull requests or sessions; merges stay one at a time, and one session at a time holds the recordings, `Shubo_E2eFixtures` and `Shubo_HeadlessGraphQl`. Sessions run on `claude-opus-5-6`.
 - **Guarded paths** (`docs/GUARDRAILS.md`, section 1) wait for no Approve since 2026-12-12 (D-173, D-174): such a pull request gets a second fresh reviewer and its own line in the digest. No check names them; the coordinator runs `tools/guarded_paths.sh <N> [<sha>]` on the exact head it merges.
 - **Magento without a Mac:** a Magento-lane pull request runs the Magento check (`magento-pr-check.yml`, D-169) before the merge; recordings come from `magento-record.yml` (D-156) and design references from `design-export.yml` (D-170). After a batch merges, the coordinator runs the batch check on `main` (`magento-batch.yml`, D-141, D-156).
 - **Staging follows `main`:** after each batch check passes, the coordinator releases that commit: `staging-deploy.yml` when `magento/` changed, then a push of the commit to `staging` (D-157, D-158). Vercel builds only a push to `staging`; `main` and the task branches build nothing, and a preview of a branch is made on request (D-179, spec 09 section 7), so a pull request without a Vercel status is not a failure.
@@ -43,45 +58,45 @@ Only the pull request that brings this file up to date (for #623). The call unde
 
 **v1 is the finish line (D-191, `docs/V1.md`), approved by the owner on 2026-12-14.**
 - v1 is reached when a shopper can browse, add to cart, check out and pay in test mode on production, and the owner's staging review is fixed.
-- Its issues are the milestone "v1" (D-200): 49 on 2026-12-17, 20 closed and 29 open.
+- Its issues are the milestone "v1" (D-200): 53 on 2026-12-21, 30 closed and 23 open.
 - Only they are worked on: no new scope, and close first.
 - Every other open issue is on `docs/V1.md`'s later list and waits.
 
 The order within v1 (`docs/WORKFLOW.md` section 9), as the milestone's description groups it:
 
-1. **The owner's staging review:**
-   - #546, the toast system, with #583 (a refused wishlist heart): the owner answered on 2026-12-14 ("recommended", a toast for "Added to cart"). Its design edits come first, on a copy he approves (D-185, D-187), then the build.
-   - #580, the skeleton system, with #554 (the account pages' placeholder): the approved design is published (2026-12-14), and the new look and rule 27 are merged (#605, #613). The rest of #580 and #554 are open.
-   - #562 (a cart line whose product went away) and #579 (the cart page's reorder notice), light lane.
-   - #551, the audit of our Magento additions, waits for the owner to read it; nothing in `magento/` changes before he decides.
-2. **Checkout,** in the Magento lane, in the critical path's order:
-   - P6-0 (#61, the owner's decisions) and P6-14 (#101) first, as soon as the test accounts exist;
-   - then P6-15 (#102) and P6-3 (#64);
-   - then the steps in checkout order: P6-13 (#66), P6-5 (#67), P6-6 (#68), P6-7 (#69), P6-9 (#71) and P6-12 (#74);
-   - P6-16 (#223) beside the lane.
+1. **Checkout:**
+   - in review: #71 (#638, then a guest's cancellation) and #223 (#642);
+   - waiting for the Stripe test account: P6-0 (#61) and P6-14 (#101), then P6-3 (#64) and the card half of P6-7 (#69);
+   - then P6-12 (#74).
 
-   From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release. P7-4's feasibility check for the script policy runs before P6-7.
-3. **Launch:**
-   - P7-1 (#75) needs the owner (the production server, domain and SMTP provider); P7-2 (#76) follows it on that domain, and #161 goes with P7-1;
-   - P7-3 (#77), P7-4 (#78), P7-5 (#79) and P7-7 (#81) run beside them;
-   - then P7-8 (#82) and P7-9 (#83), one at a time;
-   - the first release check (#379) before production;
-   - P7-11 (#85) last.
+   From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release.
+2. **Launch:**
+   - in review: #639 (P7-1 and #161, the repository's part), #640 (P7-7, #81) and #645 (P7-8, #82, part 1; the rest covers the checkout, the confirmation and the guest order pages);
+   - P7-4 (#78): the policy is enforced once staging has shown no violation;
+   - P7-5 (#79) waits for the owner's Sentry account;
+   - P7-1 (#75), P7-2 (#76), #161, P7-3 (#77), P7-9 (#83) and the last steps of P7-11 (#85) wait for the production server, domain and SMTP provider;
+   - the first release check (#379) near the end, before production.
+3. **The owner's staging review:** #554 and #580 close with #647. #551, the audit of our Magento additions, waits for the owner to read it; nothing is removed or changed because of it before he decides.
+4. **v1's bugs:** #643 and #646, flaky tests of `navigation-pending.spec.ts`.
 
-**The critical path** to v1 is unchanged: P6-15 → P6-3 → P6-13 → P6-5 → P6-6 → P6-7 → P6-12 → P7-1 and P7-2 (owner) → P7-11. P6-14 and P6-0 feed into P6-15. The owner's inputs with the longest lead time are the payment test accounts and the production server, domain and SMTP provider.
+**The critical path** to v1 now waits on the owner at both ends:
+- **the Stripe test account:** P6-0 and P6-14 → P6-3 → the card half of P6-7 → P6-12;
+- **the production server, domain and SMTP provider:** P7-1 and P7-2 → P7-11.
 
-**Questions for the owner at v1's edge:** `docs/V1.md` lists five places where a v1 task's "done when" names later work: P6-12 and the wallets, P6-16 and tracking, P7-8 and later boards, P7-9 and P7-3 and #128, and #175 and #176. The coordinator puts them on the Owner inbox (#490).
+P6-15, P6-13, P6-5 and P6-6, which stood on it, are merged.
+
+**Questions for the owner at v1's edge:** `docs/V1.md` lists five places where a v1 task meets later work. Two were settled on 2026-12-21: P6-16 and tracking, and P7-8 and later boards. Three are open: P6-12 and the wallets, P7-9 and P7-3 and #128, and #175 and #176. The coordinator puts them on the Owner inbox (#490).
 
 **Also:**
 
 - **Staging releases** follow every batch once its batch check passes (D-157). The release check (#379) no longer gates a staging release; it runs on the owner's go-ahead, and before production.
-- **Best-practices research** (`research/17-best-practices-2026.md`, its top 10): Magento's security patches are applied (#385; locally #388, on staging #460), and Adobe's Commerce bulletins are read each month, on the second Tuesday (WORKFLOW section 9); #386 is merged (#394). Its other points fold into their tasks: the script policy for `/checkout` (PCI SAQ A) into P7-4's check before P6-7, a per-account sign-in limit into P7-3, a field-monitoring tool that counts in-app navigations into P7-9.
+- **Best-practices research** (`research/17-best-practices-2026.md`, its top 10): Magento's security patches are applied (#385; locally #388, on staging #460), and Adobe's Commerce bulletins are read each month, on the second Tuesday (WORKFLOW section 9); #386 is merged (#394). Its other points fold into their tasks: the script policy for `/checkout` (PCI SAQ A) into P7-4 (D-201, D-212), a per-account sign-in limit into P7-3, a field-monitoring tool that counts in-app navigations into P7-9.
 - **CI:** a pull request's `design` job runs at most 15 estimated minutes of boards and never every board; every board runs nightly on `main` and on request (D-142).
 - **Risks:**
   - A pull request that breaks a board outside its capped selection merges, and the nightly run of every board finds it within a day (D-142).
   - No release check has run yet. A pull request runs only the checks closest to its diff, so a regression in an area no pull request touched shows at the release. The whole suite last ran on `main` at `7fa12c8` (2026-11-22), and Phase 3's regression at `a53173c` (2026-11-24).
   - The JavaScript budget has little headroom: the cart route was 268.1 KB of 280 when #394 measured it, before P5-3 merged, and the account form routes need their 290 KB exception (D-121).
-  - Checkout is Magento-lane work, so it runs one task at a time. P6-14 installs modules on Magento and takes the lane too. With levels 5 and 6 paused (D-191), the light lane has only v1's bugs and systems, so slots may stay empty.
+  - Many sessions run at once (D-217), and each merge sends the next pull request through `main` and CI again, so merges are the bottleneck; one session at a time holds the recordings and the two shared modules.
   - Recordings conflict between parallel pull requests.
 
 ### Staging and hosting
@@ -133,11 +148,24 @@ The order within v1 (`docs/WORKFLOW.md` section 9), as the milestone's descripti
 | Guarded paths without an Approve (#505, #508) | "it can work and approve whatever is needed so remove this approval check": a pull request that changes a guarded path merges on the five required checks with a second fresh reviewer and its own digest line; the check `owner approval` and its workflow are gone. 2026-12-12 (D-173, D-174) |
 | Vercel deployments (#520) | Previews "deploy far less often and the limit is no longer hit": only a push to `staging` deploys; `main` and the task branches build a preview on request. 2026-12-13 (D-179) |
 | v1 in its milestone (#623) | "Properly fix milestones and project in github … we defined v1 but i dont see any progres": every v1 issue is in the milestone "v1", every other issue keeps its phase's or pack's, and the project's Status follows (Todo for v1, Backlog otherwise) through `tools/project_housekeeping.py`. 2026-12-17 (D-200) |
+| Design and wording questions of v1's tasks | "for v1 version I want to choose stuff like that as recommended. dont ask me or show me examples. u choose recommended approaches": the coordinator decides them as recommended while v1 is open; core behaviour, budgets, money, accounts, secrets, DNS, production, and what is in v1 stay his. 2026-12-21 (D-217) |
+| How many sessions | "u can run many sessions as many as need. we need to finalize v1 milestone asap": no fixed number of open pull requests or sessions while v1 is open; merges one at a time. 2026-12-21 (D-217) |
+| The sessions' model | "ok change other child sessions to opus 5.6 too. Also use same 5.6 for future agens and sesstions too.": `claude-opus-5-6`, by its exact ID. 2026-12-21 (D-217) |
 | The same-name check (#478) | Kept as a written-down gap for now, to be closed with a check from a GitHub App of the owner's own when he sets one up. 2026-12-12. Obsolete since D-173 and D-174: the check `owner approval` no longer exists, and #478 was closed as not planned on 2026-12-13 |
 
 ## Waiting on the owner
 
-Everything that needs the owner is in one list, the issue "Owner inbox", #490 (`docs/WORKFLOW.md`, section 10); this file keeps no copy of it. On 2026-12-17 its top line says nothing waits on him: he may look at the home page, cart line editing and the gallery (#606) on staging, and say when Duet's scheduled runs go back on. Open v1 issues labelled `needs-owner` on 2026-12-17: #61 (P6-0, the payment test accounts first), #75 (P7-1), #79 (P7-5), #379 (the release check's go-ahead), #546 (the toast design's picture) and #551 (the audit to read).
+Everything that needs the owner is in one list, the issue "Owner inbox", #490 (`docs/WORKFLOW.md`, section 10); this file copies only its top, as of 2026-12-21, which holds what nobody else can do:
+
+1. a **Stripe test account** (#61, #101);
+2. a **production server, a domain and an SMTP provider** (#75, #76);
+3. a free **Sentry account** with one project, for the error alerts (#79), before production;
+4. the **audit of our Magento additions** to read, and to say keep or remove (#551);
+5. the go-ahead for the **release check** on his Mac (#379), near the end;
+6. the **project board**: `python3 tools/project_housekeeping.py` on his Mac, then with `--apply`;
+7. the word to switch **Duet's scheduled runs** back on.
+
+Open v1 issues labelled `needs-owner` on 2026-12-21: #61, #75, #79, #379 and #551.
 
 The project "M2 Storefront" has not been read since the work moved to cloud sessions, which cannot reach it (no GraphQL). From the Mac, `python3 tools/project_housekeeping.py` prints its drift and `--apply` corrects it (D-200; `docs/COMMANDS.md`); what it only lists (closed issues that are not Done, such as #27, #116, #143 and #149, which showed "In review" in 2026-11) is the owner's to fix by hand. One step stays in the web interface: group the "By phase" view by Milestone in reading order ("v1", Phase 0 to Phase 7, then the "Unscheduled — …" packs).
 

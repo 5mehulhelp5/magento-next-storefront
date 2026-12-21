@@ -2909,3 +2909,26 @@ Rejected:
 - **A report endpoint:** a public route that anyone can post to, for a policy that a browser's console and the tests show.
 
 Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.
+
+## D-217 · 2026-12-21 · Accepted · Owner (his words of 2026-12-21, quoted below), Claude (how they are written down, and the narrower reading where they could be read wider; #648; the number the coordinator assigned)
+
+**While v1 is open, the coordinator decides the design and wording questions of v1's tasks, as recommended, in the owner's place; there is no fixed number of open pull requests or sessions; and the sessions run on `claude-opus-5-6`.** Amends D-185 and D-187 (who approves a design change) for v1's tasks, and D-191's "At most four pull requests open at once, one of them in the Magento lane stays". The owner, all on 2026-12-21:
+
+1. "ok change other child sessions to opus 5.6 too. Also use same 5.6 for future agens and sesstions too."
+2. "u can run many sessions as many as need. we need to finalize v1 milestone asap"
+3. "for v1 version I want to choose stuff like that as recommended. dont ask me or show me examples. u choose recommended approaches". It was said of open design questions: the boards of a new page, the look of loading states, whether to draw loading boards, and the customer e-mails on the demo and staging.
+
+- **Design and wording (3).** The session posts the question and its recommendation on the task's issue and tells the coordinator, with no `needs-owner` label, no inbox line and no picture page. The coordinator records the choice on the issue, checks it, and publishes the approved boards to the canvas. Design still comes before code: the code waits for the recorded choice, and the boards stay the target. D-187's steps stay (the copy, the hashes, the order of the publishes) without its comparison page and its question to the owner. If his permission is asked for the write to his artifact, that prompt is still his to answer.
+- **Unchanged, still the owner's:** a change of Magento 2 core behaviour in a real shop (D-185's definition, and when in doubt it is asked for), budgets, money, accounts, secrets, DNS, production, and moving an item into or out of v1. "Budgets" includes the performance budgets: a board element that would break one still goes to him (spec 11 section 1, item 5).
+- **A choice loosens no check.** A mask, a waiver, an `expected-fail` or a changed test that follows from one is still named under "Loosened checks" and gets its reviewer (`docs/WORKFLOW.md`, section 4).
+- **Sessions and pull requests (2).** No fixed number of either. Unchanged: merges one at a time, and one session at a time for the recordings, `Shubo_E2eFixtures` and `Shubo_HeadlessGraphQl` (the Magento lane). Other sessions may work under `magento/` in files of their own that the coordinator names in the brief; a pull request that changes `magento/` runs the Magento check before it merges, in the lane or not.
+- **The model (1).** The coordinator starts task sessions with the exact ID `claude-opus-5-6`: the alias `opus` still gave 5.5 on 2026-12-20. The agents a session starts take the session's model, so the STATUS fact-check no longer runs on Sonnet.
+- **How long.** Design and wording, and the number of sessions and pull requests, hold for v1. After v1, D-185 and D-187 hold as written and the limit is four open pull requests again, unless he says otherwise. The model holds until he names another.
+
+Written into both `CLAUDE.md` files, `docs/WORKFLOW.md` (sections 1 to 6, 9 and 10), `docs/GUARDRAILS.md` (section 4), spec 11 (sections 1 and 8), `docs/ROADMAP.md` (P7-8) and the coordinate skill.
+
+Rejected:
+- **Reading the third quote as covering every question of v1:** he said it of design questions, so core behaviour, budgets and the rest of the list stay his.
+- **Dropping the limit of four for good:** he gave v1 as the reason.
+
+Known limits: nothing on GitHub holds any of this; the coordinator, the sessions and the reviews do. The review workflow names its own model in `.github/workflows/claude-code-review.yml`, which this entry does not change.
