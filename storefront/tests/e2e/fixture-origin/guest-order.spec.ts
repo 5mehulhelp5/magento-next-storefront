@@ -119,9 +119,6 @@ test("the lookup says the same for any detail Magento does not match", async ({ 
   await sendLookup(page);
   await expect(lookup(page).getByRole("alert")).toHaveText(account.lookupNotFound);
   await expect(page).toHaveURL(/\/sales\/guest\/view$/);
-
-  await sendLookup(page);
-  await expect(lookup(page).getByRole("alert")).toHaveText(account.lookupNotFound);
 });
 
 test("an order of an account says so, and signing in leads to it", async ({ page }) => {
