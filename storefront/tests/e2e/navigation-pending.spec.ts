@@ -23,6 +23,8 @@ type Frame = {
   line: boolean;
   /** How long the line has waited, on its own clock: its animation's time; -1 without a line. */
   waited: number;
+  /** When that animation started, after the click, both on the document's clock; -1 without a line. */
+  started: number;
   transform: string;
   width: number;
   heading: string;
@@ -39,12 +41,18 @@ type Frame = {
 // 200 ms of the line's waiting can read as 192 ms after the click (#643).
 async function recordFrames(page: Page) {
   await page.evaluate((selector) => {
-    const w = window as unknown as { __frames: Frame[]; __t0: number; __entry: unknown };
+    const w = window as unknown as {
+      __frames: Frame[];
+      __t0: number;
+      __entry: unknown;
+      __clock: number;
+    };
     w.__frames = [];
     w.__t0 = -1;
     const tick = () => {
       if (w.__t0 >= 0) {
         const line = document.querySelector<HTMLElement>(selector);
+        const animation = line?.getAnimations()[0];
         const shown = line?.checkVisibility({ opacityProperty: true }) ?? false;
         const heading = [...document.querySelectorAll<HTMLElement>("main h1")].find((h) =>
           h.checkVisibility(),
@@ -52,7 +60,8 @@ async function recordFrames(page: Page) {
         w.__frames.push({
           at: Math.round(performance.now() - w.__t0),
           line: shown,
-          waited: Number(line?.getAnimations()[0]?.currentTime ?? -1),
+          waited: Number(animation?.currentTime ?? -1),
+          started: animation?.startTime == null ? -1 : Number(animation.startTime) - w.__clock,
           transform: line ? getComputedStyle(line).transform : "",
           width: line ? Math.round(line.getBoundingClientRect().width) : 0,
           heading: heading?.textContent?.trim() ?? "",
@@ -68,11 +77,16 @@ async function recordFrames(page: Page) {
       () => {
         w.__entry = history.state;
         w.__t0 = performance.now();
+        w.__clock = Number(document.timeline.currentTime);
       },
       { capture: true },
     );
   }, LINE);
 }
+
+/** The frames that show the line before it has waited 200 ms from the click on. */
+const early = (seen: Frame[]) =>
+  seen.filter((frame) => frame.line && (frame.waited < DELAY_MS || frame.started < 0));
 
 const frames = (page: Page) =>
   page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
@@ -157,6 +171,7 @@ for (const target of ["category", "product"] as const) {
         : page.locator('main[data-template="product"] h1').filter({ visible: true });
     await holdNavigation(page, path);
     await recordFrames(page);
+    await hydrated(link);
     await link.dispatchEvent("click");
     await page.waitForURL((url) => url.pathname === path);
     await expect(heading).toBeVisible();
@@ -165,7 +180,7 @@ for (const target of ["category", "product"] as const) {
     const firstLine = seen.find((frame) => frame.line);
     expect(firstLine, "the line is shown while the page is held").toBeDefined();
     // Not before 200 ms; then within a few frames of it.
-    expect(seen.filter((frame) => frame.line && frame.waited < DELAY_MS)).toEqual([]);
+    expect(early(seen)).toEqual([]);
     expect(firstLine!.at).toBeLessThan(400);
     // Shown until the new page is: the frames between show the old page and the line.
     const committed = seen.findIndex(
@@ -188,13 +203,14 @@ test("under reduced motion the line stands still across the window", async ({ pa
   await page.waitForLoadState("networkidle");
   await holdNavigation(page, PARENT);
   await recordFrames(page);
+  await hydrated(parentCrumb(page));
   await parentCrumb(page).dispatchEvent("click");
   await page.waitForURL((url) => url.pathname === PARENT);
   await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible();
   const seen = await frames(page);
   const shown = seen.filter((frame) => frame.line);
   expect(shown.length, "the line is shown while the page is held").toBeGreaterThan(0);
-  expect(seen.filter((frame) => frame.line && frame.waited < DELAY_MS)).toEqual([]);
+  expect(early(seen)).toEqual([]);
   const viewport = page.viewportSize()!.width;
   for (const frame of shown) {
     expect(frame.transform).toBe("none");
@@ -207,7 +223,7 @@ async function expectLineUntil(page: Page, seen: Frame[], committed: number) {
   expect(committed, "the page committed").toBeGreaterThan(0);
   const firstLine = seen.findIndex((frame) => frame.line);
   expect(firstLine, "the line is shown while the page is held").toBeGreaterThanOrEqual(0);
-  expect(seen[firstLine]!.waited).toBeGreaterThanOrEqual(DELAY_MS);
+  expect(early(seen)).toEqual([]);
   expect(seen[firstLine]!.at).toBeLessThan(400);
   expect(seen.slice(firstLine, committed).every((frame) => frame.line)).toBe(true);
   expect(seen[committed - 1]!.at, "the page was held").toBeGreaterThan(HOLD_MS - 100);
