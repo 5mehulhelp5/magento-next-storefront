@@ -1,19 +1,54 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Page, ViewportSize } from "@playwright/test";
+
+import { en } from "@/messages/en";
 
 import { injectData } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
 import { loadStaticShell } from "../support/static-shell";
 import { customerWishlist, WISHLIST_PAGE } from "../support/wishlist";
 
-const OUT = process.env.MEASURE_OUT;
+// The account pages' loading states against what they turn into (#554; research 19 section 3.5,
+// spec 11 section 5.3.1): every page in every state a customer can have, on a full load. The static
+// shell is the response held before Magento has answered, so its placeholder shows; the loaded page
+// is the same URL once it has. What stands under the placeholder is the footer: it must be where it
+// was, be out of view in both, or not be painted while the placeholder is up (D-189), and the
+// layout-shift sum of the load must stay within spec 07's 0.01 budget. On the instant fixture origin
+// the reveal often comes before first paint, so the boxes are the check that always holds the
+// response. Magento's answers to a customer token are never recorded (D-057): each test signs in
+// with a token of its own and injects its answers for that token alone.
+
+const TOLERANCE = 1;
+const CLS_BUDGET = 0.01;
 const VIEWPORTS = {
   phone: { width: 390, height: 844 },
   desktop: { width: 1440, height: 900 },
 } as const;
+
+/**
+ * The states whose placeholder has another height than the page, with the footer in view: a list
+ * draws a fixed number of items, whatever the customer has. The fix changes what a shopper sees, so
+ * it waits for the owner's choice (#554). Until then these are checked to still move, so one that
+ * stops moving fails: take it out.
+ */
+const WAITING: Record<keyof typeof VIEWPORTS, readonly string[]> = {
+  phone: [
+    "overview-empty",
+    "orders-one",
+    "orders-paged",
+    "orders-empty",
+    "addresses-one",
+    "addresses-empty",
+    "wishlist-one",
+    "wishlist-empty",
+    "downloads-one",
+    "downloads-empty",
+  ],
+  desktop: ["overview-empty", "orders-paged", "order-open", "wishlist-empty"],
+};
 
 const usd = (value: number) => ({ value, currency: "USD" });
 const who = { firstname: "Anna", lastname: "Berg", email: "anna.berg@example.com" };
@@ -21,7 +56,10 @@ const who = { firstname: "Anna", lastname: "Berg", email: "anna.berg@example.com
 const address = (id: number, shipping: boolean, billing: boolean) => ({
   uid: Buffer.from(String(id)).toString("base64"),
   id,
-  ...{ firstname: "Anna", lastname: "Berg", company: null, telephone: "5035550100" },
+  firstname: "Anna",
+  lastname: "Berg",
+  company: null,
+  telephone: "5035550100",
   street: ["24 Harbour Street"],
   city: "Portland",
   region: { region_code: "OR", region: "Oregon", region_id: 49 },
@@ -72,9 +110,14 @@ const detail = (items: number, shipped: boolean) => ({
           shipping_method: "Flat rate",
           payment_methods: [{ name: "Check / Money order" }],
           shipping_address: {
-            ...{ firstname: "Anna", lastname: "Berg", company: null },
-            ...{ street: ["24 Harbour Street"], city: "Portland", region: "OR" },
-            ...{ postcode: "97204", country_code: "US" },
+            firstname: "Anna",
+            lastname: "Berg",
+            company: null,
+            street: ["24 Harbour Street"],
+            city: "Portland",
+            region: "OR",
+            postcode: "97204",
+            country_code: "US",
           },
           items: Array.from({ length: items }, (_, index) => ({
             id: String(index),
@@ -128,149 +171,245 @@ const wishes = (count: number) =>
         })),
   );
 const FORM = (
-  JSON.parse(
-    readFileSync("tests/fixtures/origin/AddressForm/00381e302c62d310.json", "utf8"),
-  ) as { response: { data: unknown } }
+  JSON.parse(readFileSync("tests/fixtures/origin/AddressForm/00381e302c62d310.json", "utf8")) as {
+    response: { data: unknown };
+  }
 ).response.data;
 
 type Read = [operation: string, variables: Record<string, unknown>, data: unknown];
+/** A page in one of its states: its reads' answers, and an element only that state shows. */
+type State = { path: string; shows: string; reads: Read[] };
 const LIST = { pageSize: 10, currentPage: 1 };
 const RECENT = { pageSize: 3, currentPage: 1 };
 const NUMBER = "000000040";
 
-const STATES: Record<string, { path: string; reads: Read[] }> = {
+const STATES: Record<string, State> = {
   "overview-filled": {
     path: "/account",
-    reads: [["AccountCustomer", {}, customer(BOOK)], ["AccountOrders", RECENT, orders(2, 1)]],
+    shows: '[data-slot="order-row"]',
+    reads: [
+      ["AccountCustomer", {}, customer(BOOK)],
+      ["AccountOrders", RECENT, orders(2, 1)],
+    ],
   },
   "overview-empty": {
     path: "/account",
-    reads: [["AccountCustomer", {}, customer([])], ["AccountOrders", RECENT, orders(0, 0)]],
+    shows: '[data-slot="recent-orders"]:not(:has(li))',
+    reads: [
+      ["AccountCustomer", {}, customer([])],
+      ["AccountOrders", RECENT, orders(0, 0)],
+    ],
   },
-  "orders-four": { path: "/account/orders", reads: [["AccountOrders", LIST, orders(4, 1)]] },
-  "orders-one": { path: "/account/orders", reads: [["AccountOrders", LIST, orders(1, 1)]] },
-  "orders-paged": { path: "/account/orders", reads: [["AccountOrders", LIST, orders(10, 2)]] },
-  "orders-empty": { path: "/account/orders", reads: [["AccountOrders", LIST, orders(0, 0)]] },
+  "orders-four": {
+    path: "/account/orders",
+    shows: '[data-slot="order-row"]',
+    reads: [["AccountOrders", LIST, orders(4, 1)]],
+  },
+  "orders-one": {
+    path: "/account/orders",
+    shows: '[data-slot="order-row"]',
+    reads: [["AccountOrders", LIST, orders(1, 1)]],
+  },
+  "orders-paged": {
+    path: "/account/orders",
+    shows: '[data-slot="order-row"]',
+    reads: [["AccountOrders", LIST, orders(10, 2)]],
+  },
+  "orders-empty": {
+    path: "/account/orders",
+    shows: '[data-slot="orders-empty"]',
+    reads: [["AccountOrders", LIST, orders(0, 0)]],
+  },
   "order-shipped": {
     path: `/account/orders/${NUMBER}`,
+    shows: '[data-slot="order-shipment"]',
     reads: [["AccountOrder", { number: NUMBER }, detail(2, true)]],
   },
   "order-open": {
     path: `/account/orders/${NUMBER}`,
+    shows: '[data-slot="order"]:not(:has([data-slot="order-shipment"]))',
     reads: [["AccountOrder", { number: NUMBER }, detail(1, false)]],
   },
-  "addresses-three": { path: "/account/addresses", reads: [["AccountCustomer", {}, customer(BOOK)]] },
+  "addresses-three": {
+    path: "/account/addresses",
+    shows: '[data-slot="address-card"]',
+    reads: [["AccountCustomer", {}, customer(BOOK)]],
+  },
   "addresses-one": {
     path: "/account/addresses",
+    shows: '[data-slot="address-card"]',
     reads: [["AccountCustomer", {}, customer([address(1, true, true)])]],
   },
-  "addresses-empty": { path: "/account/addresses", reads: [["AccountCustomer", {}, customer([])]] },
+  "addresses-empty": {
+    path: "/account/addresses",
+    shows: '[data-slot="addresses-empty"]',
+    reads: [["AccountCustomer", {}, customer([])]],
+  },
   "address-edit": {
     path: "/account/addresses/1",
-    reads: [["AccountCustomer", {}, customer(BOOK)], ["AddressForm", {}, FORM]],
+    shows: '[data-slot="address-form"]:not([aria-busy])',
+    reads: [
+      ["AccountCustomer", {}, customer(BOOK)],
+      ["AddressForm", {}, FORM],
+    ],
   },
   "address-new": {
     path: "/account/addresses/new",
-    reads: [["AccountCustomer", {}, customer([])], ["AddressForm", {}, FORM]],
+    shows: '[data-slot="address-form"]:not([aria-busy])',
+    reads: [
+      ["AccountCustomer", {}, customer([])],
+      ["AddressForm", {}, FORM],
+    ],
   },
   "wishlist-four": {
     path: "/account/wishlist",
+    shows: '[data-slot="wishlist-item"]',
     reads: [["CustomerWishlist", WISHLIST_PAGE, wishes(4)]],
   },
   "wishlist-one": {
     path: "/account/wishlist",
+    shows: '[data-slot="wishlist-item"]',
     reads: [["CustomerWishlist", WISHLIST_PAGE, wishes(1)]],
   },
   "wishlist-empty": {
     path: "/account/wishlist",
+    shows: '[data-slot="wishlist-empty"]',
     reads: [["CustomerWishlist", WISHLIST_PAGE, wishes(0)]],
   },
   "downloads-three": {
     path: "/account/downloads",
+    shows: '[data-slot="download-row"]',
     reads: [["CustomerDownloads", {}, downloads(3)]],
   },
-  "downloads-one": { path: "/account/downloads", reads: [["CustomerDownloads", {}, downloads(1)]] },
+  "downloads-one": {
+    path: "/account/downloads",
+    shows: '[data-slot="download-row"]',
+    reads: [["CustomerDownloads", {}, downloads(1)]],
+  },
   "downloads-empty": {
     path: "/account/downloads",
+    shows: '[data-slot="downloads-empty"]',
     reads: [["CustomerDownloads", {}, downloads(0)]],
   },
   "newsletter-on": {
     path: "/account/newsletter",
+    shows: '[data-slot="newsletter"] [aria-checked="true"]',
     reads: [["AccountCustomer", {}, customer([], true)]],
   },
   "newsletter-off": {
     path: "/account/newsletter",
+    shows: '[data-slot="newsletter"]:not([aria-busy]) [aria-checked="false"]',
     reads: [["AccountCustomer", {}, customer([], false)]],
   },
-  profile: { path: "/account/profile", reads: [["CustomerProfile", {}, { customer: who }]] },
+  profile: {
+    path: "/account/profile",
+    shows: "form",
+    reads: [["CustomerProfile", {}, { customer: who }]],
+  },
 };
 
-const boxes = (page: Page) =>
-  page.evaluate(() => {
-    const box = (e: Element) => {
-      const r = e.getBoundingClientRect();
-      return [r.x, r.y + scrollY, r.width, r.height].map((n) => Math.round(n * 10) / 10);
-    };
-    const footer = document.querySelector('[data-slot="footer"]')!;
-    return {
-      footer: box(footer)[1],
-      painted: getComputedStyle(footer).visibility === "visible",
-      main: [...document.querySelectorAll("main [data-slot]:not([data-slot=placeholder])")]
-        .filter((e) => (e as HTMLElement).offsetParent)
-        .map((e) => [(e as HTMLElement).dataset.slot, ...box(e)].join(" ")),
-    };
-  });
+/** The footer's top in page coordinates, and whether it is painted. */
+const footer = (page: Page) =>
+  page.locator('[data-slot="footer"]').evaluate((element) => ({
+    top: element.getBoundingClientRect().top + scrollY,
+    painted: getComputedStyle(element).visibility === "visible",
+  }));
 
-async function context(browser: Browser, state: string, viewport: object, js: boolean) {
+/** A customer of this test's own, signed in, with the state's answers. */
+async function signedIn(
+  browser: Browser,
+  reads: readonly Read[],
+  viewport: ViewportSize,
+  javaScriptEnabled: boolean,
+) {
   const token = randomUUID();
-  const made = await browser.newContext({ viewport: viewport as never, javaScriptEnabled: js });
-  await setSessionCookie(made, undefined, token);
-  for (const [operation, variables, data] of [
-    ["CustomerProfile", {}, { customer: who }] as Read,
-    ...STATES[state]!.reads,
-  ])
+  const context = await browser.newContext({ viewport, javaScriptEnabled });
+  await setSessionCookie(context, undefined, token);
+  const profile: Read = ["CustomerProfile", {}, { customer: who }];
+  for (const [operation, variables, data] of [profile, ...reads]) {
     await injectData(operation, variables, data, 20, token);
-  return made;
+  }
+  return context;
 }
 
-for (const state of Object.keys(STATES)) {
-  for (const [device, viewport] of Object.entries(VIEWPORTS)) {
-    test(`${state} ${device}`, async ({ browser }) => {
-      const path = STATES[state]!.path;
-      const shell = await context(browser, state, viewport, false);
-      const held = await shell.newPage();
-      await loadStaticShell(held, shell.request, path, { warm: true });
-      await held.evaluate(() => document.fonts.ready);
-      const before = await boxes(held);
-      const live = await context(browser, state, viewport, true);
-      const page = await live.newPage();
-      await page.addInitScript(() => {
-        const sum = { value: 0 };
-        (window as unknown as { __cls: typeof sum }).__cls = sum;
-        new PerformanceObserver((list) => {
-          for (const e of list.getEntries() as (PerformanceEntry & { value: number })[])
-            sum.value += e.value;
-        }).observe({ type: "layout-shift", buffered: true });
-      });
-      await page.goto(path);
-      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(700);
-      const after = await boxes(page);
-      const cls = await page.evaluate(
-        () => (window as unknown as { __cls: { value: number } }).__cls.value,
-      );
-      if (OUT) {
-        mkdirSync(OUT, { recursive: true });
-        await held.screenshot({ path: `${OUT}/${state}-${device}-held.png` });
-        await page.screenshot({ path: `${OUT}/${state}-${device}-loaded.png` });
-        writeFileSync(
-          `${OUT}/${state}-${device}.json`,
-          JSON.stringify({ before, after, cls }, null, 1),
-        );
+async function held(browser: Browser, state: State, viewport: ViewportSize) {
+  const context = await signedIn(browser, state.reads, viewport, false);
+  const page = await context.newPage();
+  await loadStaticShell(page, context.request, state.path, { warm: true });
+  await expect(page.locator('main [aria-busy="true"]').first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const box = await footer(page);
+  await context.close();
+  return box;
+}
+
+async function loaded(browser: Browser, state: State, viewport: ViewportSize) {
+  const context = await signedIn(browser, state.reads, viewport, true);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const sum = { value: 0 };
+    (window as unknown as { __cls: typeof sum }).__cls = sum;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+      })[]) {
+        if (!entry.hadRecentInput) sum.value += entry.value;
       }
-      await shell.close();
-      await live.close();
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto(state.path);
+  // The state itself, not its placeholder and not another page (sign-in, "order not found").
+  await expect(page.locator(`main ${state.shows}`).first()).toBeVisible();
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500);
+  const box = await footer(page);
+  const cls = await page.evaluate(
+    () => (window as unknown as { __cls: { value: number } }).__cls.value,
+  );
+  await context.close();
+  return { box, cls };
+}
+
+for (const [device, viewport] of Object.entries(VIEWPORTS)) {
+  for (const [name, state] of Object.entries(STATES)) {
+    test(`a full load of ${name} moves nothing in view (${device})`, async ({ browser }) => {
+      const before = await held(browser, state, viewport);
+      const after = await loaded(browser, state, viewport);
+      expect.soft(after.box.painted, "the loaded page's footer is painted").toBe(true);
+      const inView = Math.min(before.top, after.box.top) < viewport.height;
+      const moved = before.painted && inView ? Math.abs(before.top - after.box.top) : 0;
+      const where = `the footer's top: ${Math.round(before.top)} px held (${before.painted ? "painted" : "not painted"}), ${Math.round(after.box.top)} px loaded, viewport ${viewport.height} px`;
+      if (WAITING[device as keyof typeof VIEWPORTS].includes(name)) {
+        // Not `test.fail()`, which any other failure would satisfy too.
+        expect(moved, `${where}: no longer moves, take it out of WAITING`).toBeGreaterThan(
+          TOLERANCE,
+        );
+        return;
+      }
+      expect.soft(moved, where).toBeLessThanOrEqual(TOLERANCE);
+      expect.soft(after.cls, "the full load's layout-shift sum").toBeLessThanOrEqual(CLS_BUDGET);
     });
   }
 }
+
+test("the address form's placeholder has the fields of the store's form", async ({ browser }) => {
+  // The recorded store allows many countries and requires a state for its default one, so both
+  // selects show (#554: the placeholder's one blank country read as a store with one country).
+  const state = STATES["address-new"]!;
+  const labels = (page: Page) =>
+    page.locator('[data-slot="address-form"] [data-slot="field-label"]').allTextContents();
+  const shell = await signedIn(browser, state.reads, VIEWPORTS.phone, false);
+  const placeholder = await shell.newPage();
+  await loadStaticShell(placeholder, shell.request, state.path, { warm: true });
+  const drawn = await labels(placeholder);
+  await shell.close();
+  const live = await signedIn(browser, state.reads, VIEWPORTS.phone, true);
+  const page = await live.newPage();
+  await page.goto(state.path);
+  await expect(page.locator('[data-slot="address-form"]:not([aria-busy])')).toBeVisible();
+  expect(drawn).toEqual(await labels(page));
+  expect(drawn).toEqual(expect.arrayContaining([en.address.country, en.address.state]));
+  await live.close();
+});

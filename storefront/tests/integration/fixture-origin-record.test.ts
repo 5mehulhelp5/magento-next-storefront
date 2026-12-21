@@ -358,6 +358,33 @@ describe("fixture origin, record mode", () => {
     expect(readRecording(prefetched).documentHash).toBe(sha256(PRODUCT).slice(0, 16));
   });
 
+  it("answers an injection with a token only to that customer, before one for any", async () => {
+    const inject = (title: string, token?: string) =>
+      fetch(
+        `${originUrl}/__fixtures/inject?operation=Product&times=9${token ? `&token=${token}` : ""}`,
+        { method: "POST", body: JSON.stringify({ data: { title } }) },
+      );
+    const answer = async (token?: string) => {
+      const response = await fetch(`${originUrl}/graphql`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          Store: "default",
+          "Content-Currency": "USD",
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify({ query: PRODUCT, variables: { sku: "ANY" } }),
+      });
+      return ((await response.json()) as { data: { title: string } }).data.title;
+    };
+    await inject("anyone's");
+    await inject("Anna's", "anna");
+
+    expect(await answer("anna")).toBe("Anna's");
+    expect(await answer("ben")).toBe("anyone's");
+    expect(await answer()).toBe("anyone's");
+  });
+
   it("never sends an anonymous mutation again", async () => {
     writeOld("anonymous", { sku: "X" }, "mutation ($sku: String!) { a }");
     await fetch(`${originUrl}/graphql`, {
