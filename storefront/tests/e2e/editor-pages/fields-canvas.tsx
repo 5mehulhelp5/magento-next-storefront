@@ -1,5 +1,7 @@
 "use client";
 
+import "@/components/editor/no-eval";
+
 import { Puck } from "@puckeditor/core";
 import type { Config, Data } from "@puckeditor/core";
 import "@puckeditor/core/no-external.css";

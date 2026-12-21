@@ -160,6 +160,7 @@ describe("no personal data in the logs", () => {
     ["a fault", json(500), "MagentoServerError"],
     ["a bad request", json(400), "MagentoBadRequest"],
     ["an expired token", json(401), "MagentoUnauthenticated"],
+    ["a refused access", json(403), "MagentoForbidden"],
     ["an outage", () => new Response(WORDS, { status: 503 }), "MagentoUnavailable"],
     [
       "unreadable JSON",
