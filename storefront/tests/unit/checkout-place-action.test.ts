@@ -517,7 +517,15 @@ describe("a second tab, once the first has placed the order", () => {
     answers.OrderByCartId = () => ({
       data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
     });
+    // No tab heard of the order before: this one keeps the guest's order for the confirmation.
+    expect(await readGuestOrder()).toBeNull();
     await expect(status()).resolves.toEqual(CONFIRMATION);
+    expect(await readGuestOrder()).toEqual({ number: "000000101", token: "tok" });
+    expect(await readCartCookie()).toMatchObject({ cartId: "next" });
+    // Once those 30 minutes are over, asking again does not bring it back.
+    jar.delete("sf_guest_order");
+    await expect(status()).resolves.toEqual(CONFIRMATION);
+    expect(await readGuestOrder()).toBeNull();
   });
 
   it("never places another cart than the one the page shows", async () => {

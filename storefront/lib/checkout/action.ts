@@ -328,11 +328,21 @@ async function checkoutAccess(tab: string) {
 
 type CheckoutAccess = NonNullable<Awaited<ReturnType<typeof checkoutAccess>>>;
 
-/** Where the page's cart stands, `orderByCartId` settling an unknown outcome; never `placeOrder`. */
-function settle({ access, cartId, deps }: CheckoutAccess): Promise<Placement> {
+/**
+ * Where the page's cart stands, `orderByCartId` settling an unknown outcome; never `placeOrder`.
+ * `onFound` hears the order when this call is the one that finds it in Magento.
+ */
+function settle(
+  { access, cartId, deps }: CheckoutAccess,
+  onFound?: (order: PlacedOrder) => void,
+): Promise<Placement> {
   return settlePlacement(
     deps,
-    () => fetchOrderByCartId(access, cartId),
+    async () => {
+      const found = await fetchOrderByCartId(access, cartId);
+      if (found.kind === "placed") onFound?.(found.order);
+      return found;
+    },
     async () => (await fetchCheckoutCart(access, cartId)) !== null,
   );
 }
@@ -340,13 +350,21 @@ function settle({ access, cartId, deps }: CheckoutAccess): Promise<Placement> {
 /**
  * The answer for a page whose cart is no longer the visitor's: its order's confirmation when it was
  * placed (the owner, #71 point 6), a wait while that is not known, else `gone`, on which the page
- * reads the visitor's cart again. It writes no cookie: the placement that ended wrote a guest's
- * `sf_guest_order`, whose 30 minutes an old tab must not renew, and `sf_cart` may be a new cart's.
+ * reads the visitor's cart again. `sf_cart` may be a new cart's, so it stays. A guest's
+ * `sf_guest_order` is written only when this call finds the order of a lost answer: no tab has
+ * written it then. For an order already recorded, the placement that ended wrote it, and an old tab
+ * must not renew its 30 minutes.
  */
 async function settledElsewhere(visitor: CheckoutAccess): Promise<PlacementResult> {
-  const placement = await settle(visitor);
+  let found: PlacedOrder | null = null;
+  const placement = await settle(visitor, (order) => {
+    found = order;
+  });
   switch (placement.kind) {
     case "placed":
+      if (found && visitor.guest && placement.order.token) {
+        await writeGuestOrder({ number: placement.order.number, token: placement.order.token });
+      }
       return { ok: true, next: confirmationPath(placement.order) };
     case "pending":
       return { ok: false, reason: "pending", state: placement.state };
