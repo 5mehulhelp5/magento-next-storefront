@@ -4,7 +4,10 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 import { ACCEPTANCE } from "@/tests/fixtures/cms/acceptance-tree";
 
+import { failOnCspViolations } from "../support/csp";
 import { editorControls, fixtureBlock, openAcceptance } from "../support/editor";
+
+failOnCspViolations(test);
 
 // A block's width and space in the editor (#330, D-133; spec 04, section 6), against the fixture
 // origin, which seeds the acceptance tree as a CMS page's draft: the three choices on a top-level

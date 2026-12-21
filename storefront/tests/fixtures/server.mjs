@@ -25,7 +25,7 @@
 //                                                  <canonical variables>": n}, "unrecorded": [...]}
 //   POST /__fixtures/reset                         clears counts and injections (unrecorded requests are
 //                                                  kept for the whole run; scripts/e2e.mjs fails on them)
-//   POST /__fixtures/inject?operation=X&times=1[&variables=<JSON>]
+//   POST /__fixtures/inject?operation=X&times=1[&variables=<JSON>][&owner=<name>]
 //                                                  the next n requests for X (with those variables, when
 //                                                  given) answer 200 with errors[]; with a JSON body
 //                                                  {"data": ...}, 200 with that data instead; with
@@ -41,6 +41,8 @@
 //                                                  X's when variables are left out; with &token=T
 //                                                  those for that customer, without it only those
 //                                                  for any token
+//   DELETE /__fixtures/inject?owner=<name>         removes what was injected with that owner, and no
+//                                                  other spec's answer to the same operation
 //   POST /__fixtures/finish[?prune=1]              record mode only, at the end of the run: each
 //                                                  recording the run did not write is asked again from
 //                                                  upstream with the document the run sent for its
@@ -854,9 +856,18 @@ async function control(request, response, url) {
       send(response, 400, { error: "errors must be an array" });
       return;
     }
+    const owner = url.searchParams.get("owner");
     const token = url.searchParams.get("token");
     if (token !== null) scopedTokens.add(token);
-    injections.push({ operation, variables: canonicalVariables, times, data, errors, token });
+    injections.push({
+      operation,
+      variables: canonicalVariables,
+      times,
+      data,
+      errors,
+      owner,
+      token,
+    });
     send(response, 200, { ok: true });
   } else if (
     [
@@ -901,8 +912,14 @@ async function control(request, response, url) {
     }
   } else if (url.pathname === "/__fixtures/inject" && request.method === "DELETE") {
     const operation = url.searchParams.get("operation");
+    const owner = url.searchParams.get("owner");
+    if (owner && !operation) {
+      injections = injections.filter((i) => i.owner !== owner);
+      send(response, 200, { ok: true });
+      return;
+    }
     if (!operation) {
-      send(response, 400, { error: "operation is required" });
+      send(response, 400, { error: "operation or owner is required" });
       return;
     }
     let canonicalVariables;

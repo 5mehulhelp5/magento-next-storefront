@@ -324,7 +324,7 @@ async function signedIn(
   const profile: Read = ["CustomerProfile", {}, { customer: who }];
   for (const [operation, variables, data] of [profile, ...reads]) {
     given.push([operation, variables, token]);
-    await injectData(operation, variables, data, 20, token);
+    await injectData(operation, variables, data, 20, undefined, token);
   }
   return context;
 }
