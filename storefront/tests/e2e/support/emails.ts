@@ -62,6 +62,25 @@ echo json_encode($before);`,
   return JSON.parse(before) as StoreSettings;
 }
 
+/**
+ * Magento's own e-mails, which a real shop sends until it chooses otherwise. Local Magento has the
+ * demo's theme selected (cli/setup, D-214), so a test about Magento's e-mails selects this one.
+ */
+export const MAGENTO_EMAILS: StoreSettings = { "design/theme/theme_id": "Magento/luma" };
+
+/** Runs `run` with the store view's settings changed, and puts its own back. */
+export async function withStoreSettings<T>(
+  settings: StoreSettings,
+  run: () => Promise<T>,
+): Promise<T> {
+  const before = await setStoreSettings(settings);
+  try {
+    return await run();
+  } finally {
+    await setStoreSettings(before);
+  }
+}
+
 /** Invoices the order (no e-mail), then ships and refunds the lines named, each with its e-mail. */
 export async function shipAndRefund(
   number: string,
