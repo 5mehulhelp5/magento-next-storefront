@@ -31,7 +31,10 @@
 //                                                  {"data": ...}, 200 with that data instead; with
 //                                                  {"errors": [...]}, 200 with those errors (Magento's
 //                                                  own refusal of an input, such as a page beyond
-//                                                  the last, which is never recorded)
+//                                                  the last, which is never recorded). With
+//                                                  &token=T, only requests with T as their customer
+//                                                  token, so specs in parallel keep their customers
+//                                                  apart
 //   DELETE /__fixtures/inject?operation=X[&variables=<JSON>]
 //                                                  removes X's injections before they are used up:
 //                                                  those for exactly these variables, or every one of
@@ -277,11 +280,16 @@ async function graphql(request, response, url) {
     });
   }
 
-  const injection = injections.find(
+  const matching = injections.filter(
     (i) =>
       i.operation === operationName &&
       (i.variables === null || i.variables === canonical(parsed.variables)),
   );
+  // One kept for this customer's token first, so another spec's answer for any token never stands in.
+  const token = request.headers.authorization?.replace(/^Bearer /, "");
+  const injection =
+    matching.find((i) => i.token !== null && i.token === token) ??
+    matching.find((i) => i.token === null);
   if (injection) {
     injection.times -= 1;
     injections = injections.filter((i) => i.times > 0);
@@ -844,7 +852,8 @@ async function control(request, response, url) {
       send(response, 400, { error: "errors must be an array" });
       return;
     }
-    injections.push({ operation, variables: canonicalVariables, times, data, errors });
+    const token = url.searchParams.get("token");
+    injections.push({ operation, variables: canonicalVariables, times, data, errors, token });
     send(response, 200, { ok: true });
   } else if (
     [

@@ -47,18 +47,21 @@ export async function injectError(
 
 /**
  * The next `times` requests for the operation with these variables answer 200 with `data`, until
- * `removeInjection` takes it back.
+ * `removeInjection` takes it back. With `token`, only the requests of the customer whose session
+ * holds it (`setSessionCookie`), so specs that run in parallel never answer each other's customer.
  */
 export async function injectData(
   operation: string,
   variables: Record<string, unknown>,
   data: unknown,
   times = 1,
+  token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("times", String(times));
+  if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "POST", body: JSON.stringify({ data }) });
   if (!response.ok) throw new Error(`inject ${operation}: ${response.status}`);
 }
