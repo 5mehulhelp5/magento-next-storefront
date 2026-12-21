@@ -151,6 +151,23 @@ describe("the span of a Magento call", () => {
   });
 });
 
+describe("a call Next.js ends", () => {
+  it("is neither logged nor an error of its span", async () => {
+    // As `isHangingPromiseRejectionError` in next/dist/server/dynamic-rendering-utils.js knows it.
+    answer = () =>
+      Promise.reject(
+        Object.assign(new Error("During prerendering, fetch() rejects"), {
+          digest: "HANGING_PROMISE_REJECTION",
+        }),
+      );
+    await expect(call()).rejects.toMatchObject({ name: "MagentoUnavailable" });
+    expect(lines().filter((line) => line.event === "magento.error")).toEqual([]);
+    expect(spans[0]?.ended).toBe(true);
+    expect(spans[0]?.attributes).not.toHaveProperty(["error.type"]);
+    expect(spans[0]?.attributes).toMatchObject({ "magento.ended_by_next": true });
+  });
+});
+
 describe("no personal data in the logs", () => {
   const errors = [{ message: WORDS, extensions: { category: "graphql-input" }, path: ["probe"] }];
   const json = (status: number) => () => Response.json({ errors }, { status });

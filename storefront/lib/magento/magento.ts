@@ -475,6 +475,10 @@ export async function magento<TResult, TVariables extends Record<string, unknown
       try {
         return await send<TResult>(document, variables, options, operation, span);
       } catch (error) {
+        if (isEndedByNext(error)) {
+          span.setAttribute("magento.ended_by_next", true);
+          throw error;
+        }
         const type = error instanceof Error ? error.name : "unknown";
         span.setAttribute("error.type", type);
         span.setStatus({ code: SpanStatusCode.ERROR });
@@ -487,6 +491,15 @@ export async function magento<TResult, TVariables extends Record<string, unknown
       }
     },
   );
+}
+
+/**
+ * Whether Next.js ended the call: it rejects the fetches still in flight once the prerender of a
+ * prefetched page is complete. That says nothing about Magento, so it is no error of a span or a log.
+ */
+function isEndedByNext(error: unknown): boolean {
+  const cause = error instanceof MagentoUnavailable ? error.cause : undefined;
+  return isRecord(cause) && cause.digest === "HANGING_PROMISE_REJECTION";
 }
 
 /**
