@@ -608,8 +608,9 @@ export const en = {
     messageRequired: "Write your message.",
   },
   unavailable: {
+    status: "503",
     title: "The shop is temporarily unavailable",
-    body: "Please try again in a minute.",
+    body: "We are updating the shop. Please try again in a minute.",
     region: "This part of the page is temporarily unavailable.",
   },
   editor: {
