@@ -2905,3 +2905,20 @@ Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers
 Rejected:
 - **A cookie naming the last placed order:** the action could not tell which cart the tab shows, so a shopper with a newer cart would be shown an older order's "Thank you".
 - **The cart's HMAC (`cartKey`, D-203) in the page:** it finds a placed order only through a second Redis record, and cannot settle an unknown outcome, which needs the cart's ID.
+
+## D-212 · 2026-12-21 · Accepted · Claude (#78, P7-4; the number the coordinator assigned)
+
+**The Content Security Policy is one header that `next.config.ts` builds (`lib/config/security-headers.ts`), sent as `Content-Security-Policy-Report-Only` until staging has shown no violation; its hosts come from the configuration, the Video block and the adapters' manifests.** Builds D-201's `script-src` with spec 10 section 4 item 5's allow-lists.
+
+- **The hosts.** Images: the shop, `data:` (an icon in Puck's stylesheet) and `MAGENTO_MEDIA_ORIGIN`. Video: `MAGENTO_MEDIA_ORIGIN`. Frames: the shop and the Video block's two players (`blocks/Video/hosts.ts`, which `embedUrl()` uses too). Scripts, styles, fonts, requests and form posts: the shop alone. Every response but `/_next/static/` carries it, about 400 bytes.
+- **`/checkout`** has an entry of its own, which adds the registered adapters' hosts (`checkoutCspHosts`): none today. A document keeps the policy it was loaded with, and the cart's links to `/checkout` are client navigations, so a provider's hosts would be missing after one. The change that registers the first adapter with a host also makes the way into `/checkout` a full page load; until then a unit test (`security-headers.test.ts`) fails on such an adapter.
+- **`frame-ancestors 'self'`,** not `'none'`: `botid/next/config` sends the same value for its own path under the shop's origin.
+- **No `'unsafe-eval'`** outside `next dev`. Zod's probe for it (`new Function`) was reported in the editor, the one place Zod runs in the browser: `components/editor/no-eval.ts` turns Zod's compiled parsers off there.
+- **Vercel's toolbar** (`vercel.live`, on preview deployments, staging included) is not on the list: it is no part of the shop.
+- **The tests.** `fixture-origin/csp.spec.ts` (the header on every route, first load of every page a visitor can open, client navigations), and `failOnCspViolations` in the specs that already build the other states (checkout to the placed order, signed-in pages, wishlist, downloads, editor and preview, CMS blocks). The fixture build's media host is now the recordings' (`http://api.shop.test:8180`), in CI as on the Mac: CI's value named a host no recorded image is on.
+
+Rejected:
+- **The adapters' hosts on every route:** third-party scripts outside `/checkout` (spec 06 section 5.3).
+- **A report endpoint:** a public route that anyone can post to, for a policy that a browser's console and the tests show.
+
+Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.

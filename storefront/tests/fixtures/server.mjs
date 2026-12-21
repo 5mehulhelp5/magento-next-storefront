@@ -25,7 +25,7 @@
 //                                                  <canonical variables>": n}, "unrecorded": [...]}
 //   POST /__fixtures/reset                         clears counts and injections (unrecorded requests are
 //                                                  kept for the whole run; scripts/e2e.mjs fails on them)
-//   POST /__fixtures/inject?operation=X&times=1[&variables=<JSON>]
+//   POST /__fixtures/inject?operation=X&times=1[&variables=<JSON>][&owner=<name>]
 //                                                  the next n requests for X (with those variables, when
 //                                                  given) answer 200 with errors[]; with a JSON body
 //                                                  {"data": ...}, 200 with that data instead; with
@@ -36,6 +36,8 @@
 //                                                  removes X's injections before they are used up:
 //                                                  those for exactly these variables, or every one of
 //                                                  X's when variables are left out
+//   DELETE /__fixtures/inject?owner=<name>         removes what was injected with that owner, and no
+//                                                  other spec's answer to the same operation
 //   POST /__fixtures/finish[?prune=1]              record mode only, at the end of the run: each
 //                                                  recording the run did not write is asked again from
 //                                                  upstream with the document the run sent for its
@@ -849,7 +851,8 @@ async function control(request, response, url) {
       send(response, 400, { error: "errors must be an array" });
       return;
     }
-    injections.push({ operation, variables: canonicalVariables, times, data, errors });
+    const owner = url.searchParams.get("owner");
+    injections.push({ operation, variables: canonicalVariables, times, data, errors, owner });
     send(response, 200, { ok: true });
   } else if (
     [
@@ -894,8 +897,14 @@ async function control(request, response, url) {
     }
   } else if (url.pathname === "/__fixtures/inject" && request.method === "DELETE") {
     const operation = url.searchParams.get("operation");
+    const owner = url.searchParams.get("owner");
+    if (owner && !operation) {
+      injections = injections.filter((i) => i.owner !== owner);
+      send(response, 200, { ok: true });
+      return;
+    }
     if (!operation) {
-      send(response, 400, { error: "operation is required" });
+      send(response, 400, { error: "operation or owner is required" });
       return;
     }
     let canonicalVariables;
