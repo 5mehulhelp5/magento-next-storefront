@@ -31,14 +31,20 @@ export async function watchCsp(context: BrowserContext): Promise<readonly string
 /**
  * Every test of the file fails when its `context` reported a violation: called once, at the top of a
  * spec that already walks states a separate policy test would have to build again (the checkout's
- * steps, the signed-in pages, the editor).
+ * steps, the signed-in pages, the editor). Answers a function that watches a context the test makes
+ * itself (`browser.newContext()`) as well.
  */
-export function failOnCspViolations(test: typeof base): void {
-  const watched = new WeakMap<BrowserContext, readonly string[]>();
+export function failOnCspViolations(test: typeof base): (context: BrowserContext) => Promise<void> {
+  let watched: (readonly string[])[] = [];
+  const watch = async (context: BrowserContext) => {
+    watched.push(await watchCsp(context));
+  };
   test.beforeEach(async ({ context }) => {
-    watched.set(context, await watchCsp(context));
+    watched = [];
+    await watch(context);
   });
-  test.afterEach(({ context }) => {
-    expect(watched.get(context), "Content Security Policy violations").toEqual([]);
+  test.afterEach(() => {
+    expect(watched.flat(), "Content Security Policy violations").toEqual([]);
   });
+  return watch;
 }

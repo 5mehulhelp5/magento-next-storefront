@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { failOnCspViolations } from "../support/csp";
-import { injectData } from "../support/fixture-origin";
+import { injectData as inject, removeOwnedInjections } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
 
 failOnCspViolations(test);
@@ -28,6 +28,17 @@ const customer = { firstname: "Anna", lastname: "Berg", email: "anna.berg@exampl
 const noOrders = {
   customer: { orders: { items: [], page_info: { current_page: 1, total_pages: 0 } } },
 };
+
+const OWNER = "account-cache";
+const injectData = (
+  operation: string,
+  variables: Record<string, unknown>,
+  data: unknown,
+  times: number,
+) => inject(operation, variables, data, times, OWNER);
+
+// The origin keeps an unused answer for whichever spec asks next: none of these is left behind.
+test.afterEach(() => removeOwnedInjections(OWNER));
 
 async function answerReads(times = 6) {
   await injectData("CustomerProfile", {}, { customer }, times);

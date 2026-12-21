@@ -70,7 +70,7 @@ describe("the Content Security Policy", () => {
     const entries = contentSecurityPolicyHeaders({ mediaOrigin: MEDIA, development: false });
     expect(entries.map((entry) => entry.source)).toEqual([
       "/:path((?!_next/static/).*)",
-      "/checkout",
+      "/checkout{/}?",
     ]);
     expect(entries.flatMap((entry) => entry.headers.map((header) => header.key))).toEqual([
       "Content-Security-Policy-Report-Only",

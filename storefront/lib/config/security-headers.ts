@@ -61,7 +61,8 @@ export function contentSecurityPolicyHeaders(options: Omit<PolicyOptions, "adapt
       headers: [{ key: HEADER, value: contentSecurityPolicy(options) }],
     },
     {
-      source: "/checkout",
+      // With or without a trailing slash: the proxy serves the page at both.
+      source: "/checkout{/}?",
       headers: [
         {
           key: HEADER,
