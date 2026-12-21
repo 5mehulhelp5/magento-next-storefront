@@ -206,6 +206,7 @@ From Baymard, NN/g and performance studies cited in `research/08-design-ux.md`:
 - **WCAG 2.2 AA** throughout (required for ecommerce under the European Accessibility Act; treated as the standard here regardless of market).
 - Text contrast at least 4.5:1; the signal colour is used on large type and surfaces, with a tested contrast pair for text on it.
 - Focus is always visible. Drawers and dialogs trap and restore focus. All interactions work by keyboard.
+- Every shop page starts with "Skip to content" (`components/shell/skip-link.tsx`, #82): hidden until it has the focus, then the outline button over the header. No board draws it. The checkout has none: its header holds two links.
 - Status is never conveyed by colour alone (stock, option availability, form errors).
 - Touch targets at least 24 × 24 CSS pixels, 44 where space allows.
 - Automated accessibility checks (axe) run in the browser tests for every page template.

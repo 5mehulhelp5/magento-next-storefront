@@ -975,6 +975,70 @@
       "h": 844,
       "title": "Cart page · mobile · an item was removed, toast",
       "page": "cart"
+    },
+    "Account-cancel.dc.html": {
+      "x": 0,
+      "y": 13631,
+      "w": 1440,
+      "h": 900,
+      "title": "Guest order cancellation · desktop · the link opened",
+      "page": "account"
+    },
+    "Account-cancel-mobile.dc.html": {
+      "x": 1520,
+      "y": 13631,
+      "w": 390,
+      "h": 1240,
+      "title": "Guest order cancellation · mobile · the link opened",
+      "page": "account"
+    },
+    "Account-cancel-failed.dc.html": {
+      "x": 1990,
+      "y": 13631,
+      "w": 1440,
+      "h": 900,
+      "title": "Guest order cancellation · desktop · could not confirm",
+      "page": "account"
+    },
+    "Account-cancel-failed-mobile.dc.html": {
+      "x": 3510,
+      "y": 13631,
+      "w": 390,
+      "h": 1240,
+      "title": "Guest order cancellation · mobile · could not confirm",
+      "page": "account"
+    },
+    "Account-cancel-done.dc.html": {
+      "x": 0,
+      "y": 14991,
+      "w": 1440,
+      "h": 900,
+      "title": "Guest order cancellation · desktop · canceled",
+      "page": "account"
+    },
+    "Account-cancel-done-mobile.dc.html": {
+      "x": 1520,
+      "y": 14991,
+      "w": 390,
+      "h": 1240,
+      "title": "Guest order cancellation · mobile · canceled",
+      "page": "account"
+    },
+    "Account-cancel-invalid.dc.html": {
+      "x": 1990,
+      "y": 14991,
+      "w": 1440,
+      "h": 900,
+      "title": "Guest order cancellation · desktop · link no longer works",
+      "page": "account"
+    },
+    "Account-cancel-invalid-mobile.dc.html": {
+      "x": 3510,
+      "y": 14991,
+      "w": 390,
+      "h": 1240,
+      "title": "Guest order cancellation · mobile · link no longer works",
+      "page": "account"
     }
   },
   "order": [
@@ -1092,7 +1156,15 @@
     "Header-drawer-mobile.dc.html",
     "Header-drawer-signedin-mobile.dc.html",
     "Toasts.dc.html",
-    "Toasts-mobile.dc.html"
+    "Toasts-mobile.dc.html",
+    "Account-cancel.dc.html",
+    "Account-cancel-mobile.dc.html",
+    "Account-cancel-failed.dc.html",
+    "Account-cancel-failed-mobile.dc.html",
+    "Account-cancel-done.dc.html",
+    "Account-cancel-done-mobile.dc.html",
+    "Account-cancel-invalid.dc.html",
+    "Account-cancel-invalid-mobile.dc.html"
   ],
   "notes": {
     "n-home": {
@@ -1404,6 +1476,14 @@
       "kind": "title1",
       "maxW": 2380,
       "page": "shell"
+    },
+    "t-account-5": {
+      "x": 0,
+      "y": 13331,
+      "text": "A guest's cancellation",
+      "kind": "title1",
+      "maxW": 3900,
+      "page": "account"
     }
   },
   "designSystems": [
