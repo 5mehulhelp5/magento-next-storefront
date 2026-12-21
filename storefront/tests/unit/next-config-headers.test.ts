@@ -72,7 +72,9 @@ describe("the Content Security Policy", () => {
   });
 
   it("allows eval under next dev", async () => {
-    for (const policy of await policies("phase-development-server")) {
+    const sent = await policies("phase-development-server");
+    expect(sent).toHaveLength(2);
+    for (const policy of sent) {
       expect(policy).toContain("'unsafe-eval'");
     }
   });
