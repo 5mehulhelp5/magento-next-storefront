@@ -16,6 +16,8 @@
 
 **Tests.** `templates.spec.ts` (checks 1 and 2) and `keyboard.spec.ts` (check 3). The fixture origin's injections can name a customer token, so the account states' answers are not taken by specs running beside them.
 
+The design tests' pointer checks skip a control with `pointer-events: none`: hovering the `aria-disabled` Save and Cancel timed out in CI.
+
 **Verified:** both new specs, and `cart`, `wishlist` and `account-cache` beside them, on the fixture-origin build; `check:local --commit`. The design boards are CI's.
 
 **Proposed, not built here (seen by the shopper; the coordinator decided on #82 the same day to build them in a second pull request):** the wishlist card's two buttons wrap where the card is too narrow (at 1024 px Remove runs up to 36 px past its card in English today), and a "Skip to content" link. The wishlist's longer-text check at 1280 px is off until that answer.
