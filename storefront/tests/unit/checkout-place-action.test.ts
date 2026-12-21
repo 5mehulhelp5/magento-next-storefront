@@ -33,6 +33,8 @@ const settings = vi.hoisted(() => ({ agreements: [{ id: 1, checkboxText: "I agre
 vi.mock("@/lib/settings/server", () => ({
   getPaymentSettings: async () => ({ ...settings, checkPayableTo: null, checkSendTo: null }),
 }));
+const sales = vi.hoisted(() => ({ paused: false }));
+vi.mock("@/lib/platform/maintenance", () => ({ salesPaused: async () => sales.paused }));
 const redis = vi.hoisted(() => ({ entries: new Map<string, string>(), down: false }));
 vi.mock("@/lib/checkout/placement-store", async () => {
   const { PlacementStoreUnavailable } = await import("@/lib/checkout/placement");
@@ -141,6 +143,7 @@ beforeEach(() => {
   redis.entries.clear();
   redis.down = false;
   tab = "";
+  sales.paused = false;
   bot.human = true;
   settings.agreements = [{ id: 1, checkboxText: "I agree." }];
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -202,6 +205,100 @@ const customer = async () => {
 };
 const sent = (operation: string) => calls.filter((call) => call.operation === operation);
 const BANK = { payment: { code: "banktransfer" }, agreements: [1] };
+
+/** The state the cart's placement is recorded in, if any. */
+const recorded = () => {
+  const value = redis.entries.get("checkout:placement:default:mine");
+  return value === undefined ? null : (JSON.parse(value) as { state: string }).state;
+};
+
+describe("while sales are paused (maintenance, or an open circuit; P7-7)", () => {
+  const lostAnswer = async () => {
+    await guest();
+    answers.PlaceCheckoutOrder = () => {
+      throw new Error("the connection broke");
+    };
+    await expect(place(BANK)).resolves.toEqual({
+      ok: false,
+      reason: "pending",
+      state: "unknown",
+    });
+    calls.length = 0;
+  };
+
+  it("sends no new order and records nothing", async () => {
+    await guest();
+    sales.paused = true;
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "unavailable" });
+    expect(calls).toEqual([]);
+    expect(recorded()).toBeNull();
+  });
+
+  it("never answers an unknown placement as one that was not placed", async () => {
+    await lostAnswer();
+    sales.paused = true;
+    await expect(place(BANK)).resolves.toEqual({
+      ok: false,
+      reason: "pending",
+      state: "unknown",
+    });
+    expect(calls).toEqual([]);
+    expect(recorded()).toBe("unknown");
+  });
+
+  it("still asks Magento whether the order exists, and finds it", async () => {
+    await lostAnswer();
+    sales.paused = true;
+    await expect(status()).resolves.toMatchObject({ reason: "pending" });
+    expect(sent("OrderByCartId")).toHaveLength(1);
+    answers.OrderByCartId = () => ({
+      data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
+    });
+    await expect(status()).resolves.toMatchObject({
+      ok: true,
+      next: "/checkout/confirmation/000000101",
+    });
+  });
+
+  it("finishes an order whose placement began before the pause", async () => {
+    await guest();
+    answers.SetCheckoutPaymentMethod = (v) => {
+      sales.paused = true;
+      return {
+        data: {
+          setPaymentMethodOnCart: {
+            cart: { selected_payment_method: { code: (v.method as { code: string }).code } },
+          },
+        },
+      };
+    };
+    await expect(place(BANK)).resolves.toMatchObject({ ok: true });
+  });
+
+  // D-207: a tab whose cart is no longer the visitor's only reads how its order ended.
+  it("still leads a second tab to the order, recorded or found in Magento, and sends none", async () => {
+    await guest();
+    await place(BANK);
+    calls.length = 0;
+    sales.paused = true;
+    const confirmation = { ok: true, next: "/checkout/confirmation/000000101" };
+    await expect(place(BANK)).resolves.toEqual(confirmation);
+    await expect(status()).resolves.toEqual(confirmation);
+    expect(calls).toEqual([]);
+
+    sales.paused = false;
+    redis.entries.clear();
+    await lostAnswer();
+    await writeCartCookie({ cartId: "next", owner: "guest", store: "default" });
+    sales.paused = true;
+    await expect(place(BANK)).resolves.toMatchObject({ reason: "pending", state: "unknown" });
+    answers.OrderByCartId = () => ({
+      data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
+    });
+    await expect(status()).resolves.toEqual(confirmation);
+    expect(calls.map((call) => call.operation)).toEqual(["OrderByCartId", "OrderByCartId"]);
+  });
+});
 
 describe("placeCheckoutOrder", () => {
   it("places a guest's order once: the method, placeOrder, the cart cookie gone, the guest order kept", async () => {

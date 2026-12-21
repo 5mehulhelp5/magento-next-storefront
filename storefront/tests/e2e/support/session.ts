@@ -13,11 +13,12 @@ const DAY = 24 * 60 * 60;
 export async function setSessionCookie(
   context: BrowserContext,
   baseURL = `http://localhost:${process.env.E2E_PORT || 3100}`,
+  token = "e2e-board-token",
 ): Promise<void> {
   const expiresAt = Math.floor(Date.now() / 1000) + 30 * DAY;
   const value = await seal(
     "sf_session",
-    { token: "e2e-board-token", expiresAt, customerId: 1 },
+    { token, expiresAt, customerId: 1 },
     { secret: requiredTestEnv("SESSION_SEAL_SECRET"), expiresAt },
   );
   await context.addCookies([

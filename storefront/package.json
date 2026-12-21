@@ -29,7 +29,8 @@
     "design:fonts": "node scripts/design-fonts.mjs",
     "design:export": "node scripts/design-export.mjs",
     "test:design": "node scripts/design.mjs",
-    "check:local": "node scripts/check-local.mjs"
+    "check:local": "node scripts/check-local.mjs",
+    "ops:maintenance": "node scripts/ops-maintenance.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

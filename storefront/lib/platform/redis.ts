@@ -124,6 +124,11 @@ export async function setEx(key: string, value: string, ttlMs: number): Promise<
   await run((client) => client.set(key, value, { expiration: { type: "PX", value: ttlMs } }));
 }
 
+/** Writes a value that has no expiry. */
+export async function set(key: string, value: string): Promise<void> {
+  await run((client) => client.set(key, value));
+}
+
 export async function del(key: string): Promise<boolean> {
   return (await run((client) => client.del(key))) > 0;
 }
