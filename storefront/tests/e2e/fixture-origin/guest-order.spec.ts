@@ -120,15 +120,25 @@ test("the lookup says the same for any detail Magento does not match", async ({ 
   await expect(lookup(page).getByRole("alert")).toHaveText(account.lookupNotFound);
   await expect(page).toHaveURL(/\/sales\/guest\/view$/);
 
-  // An order of an account answers the same.
+  await sendLookup(page);
+  await expect(lookup(page).getByRole("alert")).toHaveText(account.lookupNotFound);
+});
+
+test("an order of an account says so, and signing in leads to it", async ({ page }) => {
   await injectErrors("GuestOrderLookup", DETAILS, [
     {
       message: "Please login to view the order.",
       extensions: { category: "graphql-authorization" },
     },
   ]);
+  await page.goto("/sales/guest/view");
   await sendLookup(page);
-  await expect(lookup(page).getByRole("alert")).toHaveText(account.lookupNotFound);
+  const alert = lookup(page).getByRole("alert");
+  await expect(alert).toHaveText(account.lookupAccountOrder.replace("{signIn}", account.signIn));
+  await expect(alert.getByRole("link", { name: account.signIn })).toHaveAttribute(
+    "href",
+    `/sign-in?next=${encodeURIComponent(`/account/orders/${DETAILS.number}`)}`,
+  );
 });
 
 test("the lookup says when Magento cannot answer", async ({ page }) => {

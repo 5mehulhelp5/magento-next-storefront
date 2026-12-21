@@ -60,7 +60,9 @@ async function CheckoutContents({ store, t }: { store: StoreContext; t: Translat
   if (state.kind === "empty") redirect("/cart");
   // A placement in progress, or one the page did not hear the end of: it is waited on, and the
   // steps are not shown again (spec 06 section 5.2).
-  if (state.kind === "placement") return <PlacementResume state={state.state} />;
+  if (state.kind === "placement") {
+    return <PlacementResume state={state.state} tab={state.tab} />;
+  }
   // The cached reads take the store alone (spec 00 rule 1 keeps the quote out of them).
   const [addressForm, paymentSettings] = await Promise.all([
     getAddressForm(store),
@@ -69,6 +71,7 @@ async function CheckoutContents({ store, t }: { store: StoreContext; t: Translat
   return (
     <CheckoutView
       quote={state.quote}
+      tab={state.tab}
       signedIn={state.signedIn}
       addresses={state.addresses}
       addressForm={addressForm}

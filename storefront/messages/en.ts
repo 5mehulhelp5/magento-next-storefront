@@ -409,6 +409,7 @@ export const en = {
     lookupSubmit: "Find order",
     lookupSubmitting: "Finding your order…",
     lookupNotFound: "We could not find an order with these details. Check them and try again.",
+    lookupAccountOrder: "This order belongs to an account. {signIn} to see it.",
     lookupUnavailable: "Orders cannot be looked up just now. Try again in a moment.",
     orderNumberRequired: "Enter the order number.",
     billingLastNameRequired: "Enter the billing last name.",

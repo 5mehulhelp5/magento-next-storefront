@@ -1179,6 +1179,54 @@ test("the payment step lists Magento's methods, asks for the terms inline, and p
   ).toBeVisible();
 });
 
+// The owner, #71 point 6 (D-207).
+test("a second tab that presses Place order after the first shows the same confirmation", async ({
+  page,
+  context,
+}) => {
+  const cartId = `e2e-checkout-payment-tabs-${crypto.randomUUID()}`;
+  const token = `tabs-token-${cartId}`;
+  await answer("CheckoutCart", { cartId }, await deliveryQuote([FREE], FREE, OFFLINE));
+  await answer(
+    "SetCheckoutPaymentMethod",
+    { cartId, method: { code: "banktransfer" } },
+    {
+      setPaymentMethodOnCart: { cart: { selected_payment_method: { code: "banktransfer" } } },
+    },
+  );
+  await answer(
+    "PlaceCheckoutOrder",
+    { cartId },
+    { placeOrder: { errors: [], orderV2: { number: "000000778", token } } },
+  );
+  await answer(
+    "GuestOrderByToken",
+    { token },
+    { guestOrderByToken: { ...boardOrder(), number: "000000778" } },
+  );
+  await setCartCookie(context, cartId);
+  const second = await context.newPage();
+  for (const tab of [page, second]) {
+    await tab.goto("/checkout");
+    await hydrated(paymentStep(tab).locator('[data-slot="checkout-place-order"]'));
+    const agreements = paymentStep(tab)
+      .locator('[data-slot="checkout-agreements"]')
+      .getByRole("checkbox");
+    for (const agreement of await agreements.all()) await agreement.check({ force: true });
+  }
+  for (const tab of [page, second]) {
+    await paymentStep(tab).locator('[data-slot="checkout-place-order"]').click();
+    await tab.waitForURL(/\/checkout\/confirmation\/000000778$/);
+    await expect(
+      tab.getByRole("heading", {
+        level: 1,
+        name: en.checkout.confirmationThanks.replace("{name}", "Anna"),
+      }),
+    ).toBeVisible();
+  }
+  expect(await requestCount("PlaceCheckoutOrder", { cartId })).toBe(1);
+});
+
 test("Magento's refusal of the order is shown, and Place order can be pressed again", async ({
   page,
   context,

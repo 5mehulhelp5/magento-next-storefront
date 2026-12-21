@@ -59,6 +59,7 @@ export function CheckoutSteps({
   quote,
   delivery,
   payment,
+  tab,
   signedIn,
   addresses,
   config,
@@ -67,6 +68,8 @@ export function CheckoutSteps({
   quote: AddressStepQuote;
   delivery: DeliveryQuote;
   payment: PaymentQuote;
+  /** The cart the page is drawn from, sealed, for the placement's actions (D-207). */
+  tab: string;
   signedIn: boolean;
   addresses: readonly AccountAddress[];
   config: AddressFormConfig;
@@ -159,6 +162,7 @@ export function CheckoutSteps({
             selected={payment.selected}
             agreements={payment.agreements}
             total={payment.total}
+            tab={tab}
             botCheck={botCheck}
           />
         </li>
