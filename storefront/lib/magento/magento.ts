@@ -499,7 +499,8 @@ const VISITOR_REFUSALS = new Set(["graphql-authorization", "graphql-authenticati
 
 /** Whether a failed call is one of Magento's ordinary answers, so no alarm: a refusal, an expired token. */
 function isOrdinary(error: MagentoError, method: string): boolean {
-  if (error instanceof MagentoUnauthenticated) return true;
+  // A 429 can be about one visitor's address, as for the circuit breaker.
+  if (error instanceof MagentoUnauthenticated || error.status === 429) return true;
   if (!(error instanceof MagentoGraphQLError) || error.errors.length === 0) return false;
   return error.errors.every(
     ({ category = "" }) =>

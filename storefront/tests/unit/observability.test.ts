@@ -198,6 +198,16 @@ describe("no personal data in the logs", () => {
     expect(await levelOf(withCategory())).toBe("error");
     expect(await levelOf(withCategory("internal"))).toBe("error");
     expect(await levelOf({})).toBe("error");
+    for (const [status, level] of [
+      [429, "warn"],
+      [503, "error"],
+    ] as const) {
+      for (const name of ["warn", "error"] as const) vi.mocked(console[name]).mockClear();
+      answer = () => new Response("", { status });
+      await call().catch(() => null);
+      expect(console[level]).toHaveBeenCalled();
+      if (level === "warn") expect(console.error).not.toHaveBeenCalled();
+    }
   });
 
   it("still gives the shopper Magento's words", async () => {
@@ -276,8 +286,12 @@ describe("logEvent", () => {
         status: 404,
       },
     ]);
-    expect(redact("linen-wrap-dress-with-a-long-descriptive-name")).toBe(
+    for (const key of [
       "linen-wrap-dress-with-a-long-descriptive-name",
-    );
+      "storefront_footer_columns_block_2026_autumn",
+      "Donaudampfschifffahrtsgesellschaft",
+    ]) {
+      expect(redact(key)).toBe(key);
+    }
   });
 });

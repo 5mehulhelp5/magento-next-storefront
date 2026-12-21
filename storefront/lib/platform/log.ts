@@ -13,9 +13,9 @@ const PERSONAL: readonly (readonly [RegExp, string])[] = [
   [/\bBearer\s+\S+/gi, "[token]"],
   // As typed, or percent-encoded in a path.
   [/[\w.!#$&'*+=?^`{|}~%-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/gi, "[email]"],
-  // Magento's masked cart IDs, order tokens and customer tokens are runs of 32 or more characters
-  // (a delivery ID, a UUID, is not one).
-  [/\b[A-Za-z0-9_]{32,}\b={0,2}/g, "[id]"],
+  // Magento's masked cart IDs and its random tokens: 32 letters and digits, some of each. A SKU or
+  // URL key has separators; a delivery ID, a UUID, has hyphens.
+  [/\b(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{32,}\b={0,2}/g, "[id]"],
 ];
 
 export function redact(text: string): string {

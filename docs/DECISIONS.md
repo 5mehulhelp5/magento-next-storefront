@@ -2930,6 +2930,7 @@ Rejected:
 Known limits:
 - Less detail in the logs: for a refused cart or checkout call, the category and field but not Magento's sentence.
 - Next.js's own spans hold the address of a request with its query string, a password reset's token among them, and of a GET to Magento with its variables. Nothing records them today; part 2 must strip both before a tool receives them.
+- The Redis client publishes every command with its key on Node.js's `diagnostics_channel` (`node-redis:command`; read in 6.3.1), and the placement's and the merge's keys hold a cart ID. It makes no span itself, and nothing subscribes today; part 2 must not turn on a tool's Redis instrumentation unless it strips the keys.
 
 ## D-212 · 2026-12-21 · Accepted · Claude (#78, P7-4; the number the coordinator assigned)
 
