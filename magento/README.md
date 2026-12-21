@@ -357,6 +357,8 @@ Everything here is the owner's (production is his; `docs/WORKFLOW.md`, section 1
 
 **Updating:** as staging, by hand: `git fetch origin && git merge --ff-only <the released commit>`, `cli/setup`, `cli/production/check`. Maintenance is on for several minutes. The staging workflow and its key do not reach this server.
 
+**Running it** (caches, the bridge, maintenance, rollback, rotating secrets; staging too): [`docs/RUNBOOK.md`](../docs/RUNBOOK.md).
+
 On a server, `docker compose` alone misses the overlay: use `cli/docker/compose <arguments>`.
 
 ### Rehearsing it without a server
