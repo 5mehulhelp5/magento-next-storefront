@@ -1,12 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 import type { Browser, Page, ViewportSize } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
-import { injectData } from "../support/fixture-origin";
+import { injectData, removeInjection } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
 import { loadStaticShell } from "../support/static-shell";
 import { customerWishlist, WISHLIST_PAGE } from "../support/wishlist";
@@ -18,8 +17,9 @@ import { customerWishlist, WISHLIST_PAGE } from "../support/wishlist";
 // was, be out of view in both, or not be painted while the placeholder is up (D-189), and the
 // layout-shift sum of the load must stay within spec 07's 0.01 budget. On the instant fixture origin
 // the reveal often comes before first paint, so the boxes are the check that always holds the
-// response. Magento's answers to a customer token are never recorded (D-057): each test signs in
-// with a token of its own and injects its answers for that token alone.
+// response. Magento's answers to a customer token are never recorded (D-057): each test signs in with
+// a token of its own and injects its answers for that token alone. The address form's countries are
+// the store's own cached read, answered by its recording.
 
 const TOLERANCE = 1;
 const CLS_BUDGET = 0.01;
@@ -170,12 +170,6 @@ const wishes = (count: number) =>
           attributes: [["material", "Material", "Leather"]] as const,
         })),
   );
-const FORM = (
-  JSON.parse(readFileSync("tests/fixtures/origin/AddressForm/00381e302c62d310.json", "utf8")) as {
-    response: { data: unknown };
-  }
-).response.data;
-
 type Read = [operation: string, variables: Record<string, unknown>, data: unknown];
 /** A page in one of its states: its reads' answers, and an element only that state shows. */
 type State = { path: string; shows: string; reads: Read[] };
@@ -248,18 +242,12 @@ const STATES: Record<string, State> = {
   "address-edit": {
     path: "/account/addresses/1",
     shows: '[data-slot="address-form"]:not([aria-busy])',
-    reads: [
-      ["AccountCustomer", {}, customer(BOOK)],
-      ["AddressForm", {}, FORM],
-    ],
+    reads: [["AccountCustomer", {}, customer(BOOK)]],
   },
   "address-new": {
     path: "/account/addresses/new",
     shows: '[data-slot="address-form"]:not([aria-busy])',
-    reads: [
-      ["AccountCustomer", {}, customer([])],
-      ["AddressForm", {}, FORM],
-    ],
+    reads: [["AccountCustomer", {}, customer([])]],
   },
   "wishlist-four": {
     path: "/account/wishlist",
@@ -315,6 +303,14 @@ const footer = (page: Page) =>
     painted: getComputedStyle(element).visibility === "visible",
   }));
 
+/** What this test's customers were given, taken back after it. */
+let given: [operation: string, variables: Record<string, unknown>, token: string][] = [];
+
+test.afterEach(async () => {
+  for (const injection of given) await removeInjection(...injection);
+  given = [];
+});
+
 /** A customer of this test's own, signed in, with the state's answers. */
 async function signedIn(
   browser: Browser,
@@ -327,6 +323,7 @@ async function signedIn(
   await setSessionCookie(context, undefined, token);
   const profile: Read = ["CustomerProfile", {}, { customer: who }];
   for (const [operation, variables, data] of [profile, ...reads]) {
+    given.push([operation, variables, token]);
     await injectData(operation, variables, data, 20, token);
   }
   return context;

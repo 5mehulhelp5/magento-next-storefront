@@ -358,12 +358,16 @@ describe("fixture origin, record mode", () => {
     expect(readRecording(prefetched).documentHash).toBe(sha256(PRODUCT).slice(0, 16));
   });
 
-  it("answers an injection with a token only to that customer, before one for any", async () => {
+  it("keeps an injection with a token for that customer: its answers, their end and their removal", async () => {
     const inject = (title: string, token?: string) =>
       fetch(
         `${originUrl}/__fixtures/inject?operation=Product&times=9${token ? `&token=${token}` : ""}`,
         { method: "POST", body: JSON.stringify({ data: { title } }) },
       );
+    const remove = (token?: string) =>
+      fetch(`${originUrl}/__fixtures/inject?operation=Product${token ? `&token=${token}` : ""}`, {
+        method: "DELETE",
+      });
     const answer = async (token?: string) => {
       const response = await fetch(`${originUrl}/graphql`, {
         method: "POST",
@@ -375,7 +379,7 @@ describe("fixture origin, record mode", () => {
         },
         body: JSON.stringify({ query: PRODUCT, variables: { sku: "ANY" } }),
       });
-      return ((await response.json()) as { data: { title: string } }).data.title;
+      return ((await response.json()) as { data: { title?: string } }).data.title;
     };
     await inject("anyone's");
     await inject("Anna's", "anna");
@@ -383,6 +387,14 @@ describe("fixture origin, record mode", () => {
     expect(await answer("anna")).toBe("Anna's");
     expect(await answer("ben")).toBe("anyone's");
     expect(await answer()).toBe("anyone's");
+
+    await remove();
+    expect(await answer("anna")).toBe("Anna's");
+    await inject("anyone's");
+    await remove("anna");
+    // Not the other spec's answer: the origin's own.
+    expect(await answer("anna")).toBeUndefined();
+    expect(await answer("ben")).toBe("anyone's");
   });
 
   it("never sends an anonymous mutation again", async () => {

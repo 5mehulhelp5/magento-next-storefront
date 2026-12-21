@@ -84,14 +84,19 @@ export async function injectErrors(
   if (!response.ok) throw new Error(`inject ${operation}: ${response.status}`);
 }
 
-/** Removes the injections for the operation with these variables that are not used up. */
+/**
+ * Removes the injections for the operation with these variables that are not used up: the ones for
+ * `token`, or without it the ones for any customer, never those another spec keeps for its own.
+ */
 export async function removeInjection(
   operation: string,
   variables: Record<string, unknown>,
+  token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
+  if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "DELETE" });
   if (!response.ok) throw new Error(`remove injection ${operation}: ${response.status}`);
 }
