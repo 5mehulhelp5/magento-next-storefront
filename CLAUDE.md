@@ -54,7 +54,7 @@ Set by the owner on 2026-12-13 (D-185). They bind every session, and the coordin
 
 - The session posts the question and its recommendation on the task's issue and tells the coordinator, with no `needs-owner` label, no inbox line and no picture page. The coordinator records the choice on the issue, checks it, and publishes the approved boards to the canvas (spec 11 section 8.1). Design still comes before code: the session builds nothing that depends on the question before the choice is recorded, and the boards stay the target.
 - A choice loosens no check by itself: a mask, a waiver, an `expected-fail` or a changed test that follows from it is still named under "Loosened checks" and reviewed as one.
-- Still the owner's, and asked for as above: a change of Magento 2 core behaviour (the second rule), budgets (performance budgets too), money, accounts, secrets, DNS, production, and moving an item into or out of v1.
+- Still the owner's, and asked for as above: a change of Magento 2 core behaviour (the second rule), budgets (performance budgets too), money, accounts, secrets, repository settings, DNS, production, and moving an item into or out of v1.
 - After v1, the two rules hold as written, unless he says otherwise.
 
 ## Next.js 16.4 is newer than your training data
