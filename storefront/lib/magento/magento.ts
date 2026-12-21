@@ -489,14 +489,31 @@ export async function magento<TResult, TVariables extends Record<string, unknown
   );
 }
 
-/** Magento's errors by type. A refusal and an expired token are its answers, so they are no alarm. */
+/**
+ * Categories in which Magento answers what it was asked and says no. Without a category, or with
+ * `internal`, an entry is a fault inside Magento, though the answer is a 200.
+ */
+const REFUSALS = new Set(["graphql-input", "graphql-no-such-entity", "graphql-already-exists"]);
+/** Of a visitor's own call these are refusals too; of a catalogue read, a wrong configuration. */
+const VISITOR_REFUSALS = new Set(["graphql-authorization", "graphql-authentication"]);
+
+/** Whether a failed call is one of Magento's ordinary answers, so no alarm: a refusal, an expired token. */
+function isOrdinary(error: MagentoError, method: string): boolean {
+  if (error instanceof MagentoUnauthenticated) return true;
+  if (!(error instanceof MagentoGraphQLError) || error.errors.length === 0) return false;
+  return error.errors.every(
+    ({ category = "" }) =>
+      REFUSALS.has(category) || (method === "POST" && VISITOR_REFUSALS.has(category)),
+  );
+}
+
+/** Magento's errors by type: `warn` for its ordinary answers, `error` for what an alert is about. */
 function logFailure(
   error: MagentoError,
   call: { readonly method: string; readonly store?: string; readonly variables: string },
 ): void {
-  const expected = error instanceof MagentoGraphQLError || error instanceof MagentoUnauthenticated;
   const entries = error instanceof MagentoAnswerError ? error.errors : [];
-  logEvent(expected ? "warn" : "error", "magento.error", {
+  logEvent(isOrdinary(error, call.method) ? "warn" : "error", "magento.error", {
     type: error.name,
     operation: error.operation,
     status: error.status,

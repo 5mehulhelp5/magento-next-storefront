@@ -181,6 +181,25 @@ describe("no personal data in the logs", () => {
     expectNothingPersonal();
   });
 
+  it("alarms on a fault inside a 200, not on a refusal", async () => {
+    const levelOf = async (body: unknown, method: "GET" | "POST" = "POST") => {
+      for (const level of ["warn", "error"] as const) vi.mocked(console[level]).mockClear();
+      answer = () => Response.json(body);
+      await call({ method }).catch(() => null);
+      return vi.mocked(console.error).mock.calls.length > 0 ? "error" : "warn";
+    };
+    const withCategory = (category?: string) => ({
+      errors: [{ message: WORDS, ...(category && { extensions: { category } }) }],
+    });
+    expect(await levelOf(withCategory("graphql-input"))).toBe("warn");
+    expect(await levelOf(withCategory("graphql-no-such-entity"), "GET")).toBe("warn");
+    expect(await levelOf(withCategory("graphql-authorization"))).toBe("warn");
+    expect(await levelOf(withCategory("graphql-authorization"), "GET")).toBe("error");
+    expect(await levelOf(withCategory())).toBe("error");
+    expect(await levelOf(withCategory("internal"))).toBe("error");
+    expect(await levelOf({})).toBe("error");
+  });
+
   it("still gives the shopper Magento's words", async () => {
     answer = json(200);
     await expect(call()).rejects.toMatchObject({ errors: [{ message: WORDS }] });
@@ -201,29 +220,42 @@ describe("no personal data in the logs", () => {
     expectNothingPersonal();
   });
 
-  it("logs a placement's states with the cart's hash", async () => {
-    const { placeUnderLock } = await import("@/lib/checkout/placement");
-    const entries = new Map<string, string>();
-    await placeUnderLock(
-      {
-        cart: `default:${CART}`,
-        now: Date.now,
-        store: {
-          read: async (key) => entries.get(key) ?? null,
-          write: async (key, value) => void entries.set(key, value),
-          withLock: async (_key, _ttl, fn) => ({ acquired: true, result: await fn() }),
+  it.each([
+    ["no answer", { kind: "unknown" }, "unknown", "error", false],
+    ["a refusal", { kind: "refused", message: WORDS }, "failed", "warn", false],
+    ["no answer, and Redis lost", { kind: "unknown" }, "unknown", "error", true],
+  ] as const)(
+    "logs a placement's states with the cart's hash: %s",
+    async (_, answered, state, level, lost) => {
+      const { placeUnderLock } = await import("@/lib/checkout/placement");
+      let writes = 0;
+      await placeUnderLock(
+        {
+          cart: `default:${CART}`,
+          now: Date.now,
+          store: {
+            read: async () => null,
+            write: async () => {
+              writes += 1;
+              if (lost && writes > 1) throw new Error("down");
+            },
+            withLock: async (_key, _ttl, fn) => ({ acquired: true, result: await fn() }),
+          },
         },
-      },
-      async () => null,
-      async () => ({ kind: "unknown" }),
-    );
-    const cart = expect.stringMatching(/^[0-9a-f]{16}$/);
-    expect(lines()).toEqual([
-      { event: "order.placement", state: "placing", cart },
-      { event: "order.placement", state: "unknown", cart },
-    ]);
-    expectNothingPersonal();
-  });
+        async () => null,
+        async () => answered,
+      );
+      const cart = expect.stringMatching(/^[0-9a-f]{16}$/);
+      expect(lines()).toEqual([
+        { event: "order.placement", state: "placing", cart },
+        { event: "order.placement", state, cart },
+        ...(lost ? [{ event: "order.placement", state: "unrecorded", cart }] : []),
+      ]);
+      expect(console[level]).toHaveBeenCalled();
+      if (level === "warn") expect(console.error).not.toHaveBeenCalled();
+      expectNothingPersonal();
+    },
+  );
 });
 
 describe("logEvent", () => {

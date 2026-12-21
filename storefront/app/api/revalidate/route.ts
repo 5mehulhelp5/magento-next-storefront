@@ -75,8 +75,8 @@ export async function POST(request: Request): Promise<Response> {
   }
   const { mode } = payload;
   const tags = payload.mode === "all" ? 1 : payload.immediate.length + payload.others.length;
-  const rejected = (reason: string, error?: unknown) =>
-    logEvent("error", "revalidation.rejected", {
+  const rejected = (level: "warn" | "error", reason: string, error?: unknown) =>
+    logEvent(level, "revalidation.rejected", {
       endpoint: "webhook",
       delivery: deliveryId,
       mode,
@@ -96,19 +96,25 @@ export async function POST(request: Request): Promise<Response> {
   if (calls.length > 0) {
     // Tokens for the whole request first; without them nothing is issued and Magento retries.
     const { perSecond, burst } = revalidationBudget(env.deployment);
-    const taken = await takeTokens(BUCKET_KEY, calls.length, perSecond, burst).catch(() => false);
+    const taken = await takeTokens(BUCKET_KEY, calls.length, perSecond, burst).catch(
+      (error: unknown) => {
+        rejected("error", "Redis unavailable", error);
+        return null;
+      },
+    );
     if (!taken) {
-      rejected("budget exhausted");
+      // Ordinary back-pressure, which Magento retries.
+      if (taken === false) rejected("warn", "budget exhausted");
       return answer(429, { error: "revalidation budget exhausted" }, { "retry-after": "10" });
     }
     try {
       for (const call of calls) await call();
     } catch (error) {
       if (error instanceof PurgeApiMissing) {
-        rejected("purge API unavailable", error);
+        rejected("error", "purge API unavailable", error);
         return answer(503, { error: "purge API unavailable" });
       }
-      rejected("invalidation rejected", error);
+      rejected("error", "invalidation rejected", error);
       return answer(429, { error: "invalidation rejected" }, { "retry-after": "10" });
     }
   }

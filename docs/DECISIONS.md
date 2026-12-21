@@ -2921,7 +2921,7 @@ Known limits: the breaker is per process, so each instance finds an outage itsel
 - **Errors are safe by construction.** About 60 places log an error, and Next.js logs the ones a render throws, whole. Cleaning each place would miss the last kind and every new place. So `MagentoError`'s message is built from categories, codes and field names, and its `errors` sit in a private field: Node.js prints a property named `errors` of any error, even one that is not enumerable (measured; the test caught it).
 - **Hashes are keyed** (HMAC with the origin secret): an e-mail address or an order number could be found again from a plain hash by trying values.
 - **A log never fails what it is about:** the hash falls back to a key of the process when the environment lacks the secret, so a placement cannot fail on its log line.
-- **Levels:** a refusal and an expired token are Magento's ordinary answers (`warn`); alerts look at `error`.
+- **Levels:** a refusal, recognised by its category, and an expired token are Magento's ordinary answers (`warn`), as is an exhausted revalidation budget; alerts look at `error`. A 200 whose errors have no category is a fault inside Magento, so `error`.
 
 Rejected:
 - **Redaction by pattern alone:** no pattern finds a name or a street. It stays as the second line.

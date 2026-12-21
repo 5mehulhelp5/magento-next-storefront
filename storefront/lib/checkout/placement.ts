@@ -98,11 +98,15 @@ async function lockHeld(deps: PlacementDeps): Promise<boolean> {
 
 async function writeRecord(deps: PlacementDeps, record: PlacementRecord): Promise<void> {
   await deps.store.write(stateKey(deps.cart), JSON.stringify(record), STATE_TTL_MS);
-  const troubled = record.state === "failed" || record.state === "unknown";
-  logEvent(troubled ? "error" : "info", "order.placement", {
-    state: record.state,
-    cart: privateHash(deps.cart),
-  });
+}
+
+/** Logged before it is recorded, so an outcome Redis then loses is in the logs all the same. */
+function logState(
+  deps: PlacementDeps,
+  level: "info" | "warn" | "error",
+  state: PlacementRecord["state"] | "unrecorded",
+): void {
+  logEvent(level, "order.placement", { state, cart: privateHash(deps.cart) });
 }
 
 /** The outcome a record stands for, before any lookup. */
@@ -140,6 +144,7 @@ export async function placeUnderLock<Refusal>(
       if (current.kind !== "none") return current;
       const refusal = await prepare();
       if (refusal !== null) return { kind: "refused" as const, refusal };
+      logState(deps, "info", "placing");
       await writeRecord(deps, { state: "placing", at: deps.now() });
       // From here on placeOrder may have reached Magento: whatever happens is recorded, and a store
       // that fails now leaves `placing`, which reads as unknown once the lock has expired.
@@ -151,11 +156,14 @@ export async function placeUnderLock<Refusal>(
           : answer.kind === "refused"
             ? { state: "failed", at, message: answer.message }
             : { state: "unknown", at, since: at };
+      // A refusal (stock, a declined payment) is Magento's ordinary answer; no answer is an alarm.
+      const level = { placed: "info", refused: "warn", unknown: "error" } as const;
+      logState(deps, level[answer.kind], record.state);
       // Tried twice: a final record lost leaves `placing`, which reads as unknown for up to
       // UNKNOWN_LIMIT_MS once the lock expires, though this answer was known.
       await writeRecord(deps, record)
         .catch(() => writeRecord(deps, record))
-        .catch(() => undefined);
+        .catch(() => logState(deps, "error", "unrecorded"));
       return answer.kind === "placed"
         ? { kind: "placed" as const, order: answer.order }
         : answer.kind === "refused"
@@ -189,6 +197,7 @@ export async function settlePlacement(
         const current = await readRecord(deps);
         if (current?.state !== "placing") return current;
         const unknown: PlacementRecord = { state: "unknown", at: deps.now(), since: current.at };
+        logState(deps, "error", "unknown");
         await writeRecord(deps, unknown);
         return unknown;
       });
@@ -209,10 +218,12 @@ export async function settlePlacement(
       return { kind: "pending", state: "unknown" };
     }
     if (found.kind === "placed") {
+      logState(deps, "info", "placed");
       await writeRecord(deps, { state: "placed", at: deps.now(), order: found.order });
       return { kind: "placed", order: found.order };
     }
     if (deps.now() - record.since >= UNKNOWN_LIMIT_MS && (await cartActive().catch(() => false))) {
+      logState(deps, "error", "failed");
       await writeRecord(deps, { state: "failed", at: deps.now(), message: null });
       return { kind: "failed", message: null };
     }
