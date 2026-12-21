@@ -2,7 +2,7 @@
 
 **Built.** The Magento theme `Shubo/north-loom` (`magento/app/design/frontend/`): the shared header and footer, the seven e-mails with their guest and account variants, and the parts with data as layout handles of its own. No store selects it, so Magento still sends its own e-mails. Why a theme, against a module or templates in configuration: D-214.
 
-**Waiting on the owner (#223, `needs-owner`):** whether to select it, the shipment button's target until #73, and the button's near-white words where the boards draw black.
+**Waiting on the owner (#223, `needs-owner`):** whether to select it, the shipment button's target until #73, and near-white words on the button, where the boards draw black (built black until he answers).
 
 **Left for after his answer:** selecting the theme (a line in `cli/setup`, the coordinator's), the e-mails in Mailpit with every link opened (`email-links.spec.ts`), and the eight boards made active.
 

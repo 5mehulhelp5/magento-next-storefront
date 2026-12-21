@@ -16,11 +16,13 @@ $quantity = (float) ($isOrder ? $item->getQtyOrdered() : $item->getQty());
 $isBundle = $orderItem->getProductType() === 'bundle';
 $children = $orderItem->getChildrenItems() ?: [];
 
-$text = static fn ($value): string => trim(strip_tags(is_array($value) ? implode(', ', $value) : (string) $value));
+$text = static fn ($value): string => trim(is_array($value) ? implode(', ', $value) : (string) $value);
 $options = $orderItem->getProductOptions() ?: [];
 $details = array_map(static fn (array $option): string => $text($option['value'] ?? ''), $options['attributes_info'] ?? []);
 foreach (array_merge($options['options'] ?? [], $options['additional_options'] ?? []) as $option) {
-    $details[] = $text($option['label'] ?? '') . ': ' . $text($option['print_value'] ?? $option['value'] ?? '');
+    // print_value is plain text, a shopper's own words included; value can be a file's HTML link.
+    $details[] = $text($option['label'] ?? '') . ': '
+        . $text($option['print_value'] ?? strip_tags($text($option['value'] ?? '')));
 }
 $details[] = (string) __('Qty %1', $quantity);
 
