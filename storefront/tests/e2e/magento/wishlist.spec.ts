@@ -22,7 +22,8 @@ const STORAGE_KEY = "sf_wishlist";
 
 const heart = (page: Page) =>
   page.locator('[data-slot="buy-box"]:visible').getByRole("button", HEART);
-const items = (page: Page) => page.locator('[data-slot="wishlist-item"]:visible');
+const items = (page: Page) =>
+  page.locator('[data-slot="wishlist"]:not([aria-busy]) [data-slot="wishlist-item"]:visible');
 
 async function guestList(page: Page): Promise<string[]> {
   return page.evaluate(
