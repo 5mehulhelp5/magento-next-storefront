@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import { injectData, injectErrors, removeInjection } from "../support/fixture-origin";
 import {
   BOARD_ORDER_NUMBER,
@@ -11,6 +12,8 @@ import {
   holdBoardOrder,
 } from "../support/guest-order";
 import { hydrated } from "../support/hydration";
+
+failOnCspViolations(test);
 
 // The order confirmation and "Find a guest order" (P6-9; spec 06 section 7, spec 05 section 3)
 // against the fixture origin: a guest's reads are injected for the token the sealed cookie holds
