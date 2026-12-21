@@ -44,6 +44,7 @@ async function downloads(context: BrowserContext) {
     {},
     { customerDownloadableProducts: { items: [item] } },
     20,
+    undefined,
     DOWNLOADS_TOKEN,
   );
 }

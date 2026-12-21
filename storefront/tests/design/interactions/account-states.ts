@@ -227,7 +227,7 @@ function detail() {
 
 async function inject(operation: string, variables: Record<string, unknown>, data: unknown) {
   await removeInjection(operation, variables, TOKEN);
-  await injectData(operation, variables, data, TIMES, TOKEN);
+  await injectData(operation, variables, data, TIMES, undefined, TOKEN);
 }
 
 async function signedIn(context: BrowserContext) {

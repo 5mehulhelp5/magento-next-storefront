@@ -4,6 +4,9 @@ import type { Locator } from "@playwright/test";
 import { en } from "@/messages/en";
 import { ACCEPTANCE } from "@/tests/fixtures/cms/acceptance-tree";
 import { timeLeft } from "@/tests/e2e/support/time-left";
+import { failOnCspViolations } from "./support/csp";
+
+failOnCspViolations(test);
 
 // The block set on the live site (P3-6; spec 04, sections 4.3 and 4.4), in both projects: the
 // acceptance examples as a published tree, on Shubo_E2eFixtures' CMS page `e2e-cms-blocks` through
