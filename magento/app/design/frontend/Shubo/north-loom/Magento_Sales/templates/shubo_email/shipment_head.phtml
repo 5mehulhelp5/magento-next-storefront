@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Order\Email\Shipment\Items $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$order = $block->getOrder();
+$shipment = $block->getShipment();
+if (!$order || !$shipment) {
+    return;
+}
+$tracks = $shipment->getTracksCollection()->getItems();
+?>
+<p style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 22px; color: #12161b;"><?= $escaper->escapeHtml($tracks ? __('These items have shipped. Track the parcel with the number below.') : __('These items have shipped.')) ?></p>
+<p style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml(__('Order')) ?> <span style="font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-weight: 500;"><?= $escaper->escapeHtml($order->getIncrementId()) ?></span> · <span style="font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace;"><?= $escaper->escapeHtml($block->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, false, $order->getStore()->getConfig('general/locale/timezone'))) ?></span></p>
+<?php foreach ($tracks as $track): ?>
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+    <tr>
+        <td style="padding: 14px; border: 1px solid #dcdee1;">
+            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 20px; color: #565b63;"><?= $escaper->escapeHtml($track->getTitle()) ?></p>
+            <p style="margin: 0; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 16px; font-weight: 500; line-height: 20px; color: #12161b; overflow-wrap: anywhere;"><?= $escaper->escapeHtml($track->getNumber()) ?></p>
+        </td>
+    </tr>
+</table>
+<?php endforeach; ?>

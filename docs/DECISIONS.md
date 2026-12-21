@@ -2892,3 +2892,23 @@ Rejected:
 - **Our own guest lookup in Magento:** core's `guestOrder` already compares exactly the three details and answers one error whichever is wrong.
 
 Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers and `Magento_OrderCancellationGraphQl` was read on GitHub's `2.4.9` tag, not the installed `vendor/` (the cloud session has none); the lookup is checked by the Magento check's run of `tests/e2e/magento/guest-order.spec.ts`. The lookup has no rate limit of its own beyond the bot check (spec 05 section 3's design; P7-3 adds per-account limits to sign-in only).
+
+## D-214 · 2026-12-21 · Proposed · Claude (#223, P6-16; selecting the theme waits for the owner's answer on #223)
+
+**The customer e-mails' templates live in a Magento theme of their own, `Shubo/north-loom`, which changes nothing until a store selects it.** Answers the open point of spec 08 section 3. Read in Magento 2.4.9's source (`Email\Model\Template\Config`, the view files' fallback, `Config\Source\Email\Template`).
+
+| | E-mail theme (chosen) | A `Shubo_` module with templates of its own | Templates chosen in configuration |
+|---|---|---|---|
+| **Turned on by** | One setting of a store view, the applied theme | Default values for each e-mail's setting, active wherever the module is enabled | A copy in the database and a setting for each e-mail |
+| **Stock's templates** | Untouched on disk; another theme brings them back; both versions are in the admin's "Load default template" list | Untouched, but each setting's list names only stock's as the default, so it shows the wrong one, and saving that page can switch back to it | Untouched and selectable |
+| **A shop's own edits** | As in stock: a copy, chosen for its e-mail | The same | The same |
+| **What an upgrade can break** | A file that replaces a stock one misses that file's changes; a test compares the stock files' hashes | The same for copied templates, plus the settings' paths | Copies in each database never follow our repository; the lines and totals are PHP templates, which cannot live there |
+
+- The data parts (lines, totals, tracking, payment) are layout handles of our own (`shubo_email_*`) that extend stock's, so a stock template a shop picks still gets stock's table.
+- A customer's order button opens `/account/orders/<number>`, a guest's `/sales/guest/view`; the shipment's goes to the same pages until the tracking page exists (#73), if the owner agrees.
+- No web font is loaded: Archivo is named first, with Helvetica and Arial behind it. A download would send each reader's address to a font host, and Gmail and Outlook ignore it.
+- The button's words are the design system's near-white; the e-mail boards draw them black, because the canvas's `.wf a` rule overrides the button's colour. Put to the owner on #223.
+
+Rejected: **a view-model module beside the theme**, for the reset link's exact lifetime and a footer address without gaps: a module active in every shop for two details. The reset e-mail says "after a short time".
+
+Known limits: the boards are not active in `design/manifest.ts`, and no e-mail was read in Mailpit; both follow once the theme may be selected.

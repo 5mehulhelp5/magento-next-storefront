@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Order\Email\Shipment\Items $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$shipment = $block->getShipment();
+if (!$shipment) {
+    return;
+}
+?>
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+<?php foreach ($shipment->getAllItems() as $item): ?>
+<?php if (!$item->getOrderItem()->getParentItem()): ?>
+<?= $block->getItemHtml($item) ?>
+<?php endif; ?>
+<?php endforeach; ?>
+</table>

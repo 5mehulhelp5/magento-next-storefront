@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Items\AbstractItems|\Magento\Sales\Block\Order\Email\Items\DefaultItems|\Magento\Sales\Block\Order\Email\Items\Order\DefaultOrder $block
+ * @var \Magento\Framework\Escaper $escaper
+ *
+ * One line of an order, a shipment or a refund, for every product type.
+ */
+$item = $block->getItem();
+$orderItem = $item->getOrderItem() ?: $item;
+$isOrder = $orderItem === $item;
+$isShipment = $item instanceof \Magento\Sales\Model\Order\Shipment\Item;
+$quantity = (float) ($isOrder ? $item->getQtyOrdered() : $item->getQty());
+$isBundle = $orderItem->getProductType() === 'bundle';
+$children = $orderItem->getChildrenItems() ?: [];
+
+$text = static fn ($value): string => trim(strip_tags(is_array($value) ? implode(', ', $value) : (string) $value));
+$options = $orderItem->getProductOptions() ?: [];
+$details = array_map(static fn (array $option): string => $text($option['value'] ?? ''), $options['attributes_info'] ?? []);
+foreach (array_merge($options['options'] ?? [], $options['additional_options'] ?? []) as $option) {
+    $details[] = $text($option['label'] ?? '') . ': ' . $text($option['print_value'] ?? $option['value'] ?? '');
+}
+$details[] = (string) __('Qty %1', $quantity);
+
+// Magento's own amount for the line, through its price block (its tax display settings hold).
+$priceBlock = $block->getLayout()->getBlock('item_price');
+$price = static function ($priced) use ($priceBlock): string {
+    return $priceBlock ? trim($priceBlock->setItem($priced)->toHtml()) : '';
+};
+$amount = '';
+if ($isShipment) {
+    // A shipment has no amounts of its own: the order's line amount is right only when all of it shipped.
+    if ($quantity === (float) $orderItem->getQtyOrdered()) {
+        $orderItem->setOrder($item->getOrder());
+        $amount = $price($orderItem);
+    }
+} elseif ($isOrder || !$isBundle || $block->canShowPriceInfo($item)) {
+    $amount = $price($item);
+}
+
+$lines = [];
+if ($isBundle) {
+    $refunded = $isOrder || $isShipment ? [] : ($block->getChildren($item) ?: []);
+    foreach ($children as $child) {
+        $selection = $block->getSelectionAttributes($child);
+        $priced = $refunded[$child->getId()] ?? null;
+        $childAmount = '';
+        if ($priced && $block->canShowPriceInfo($priced)) {
+            $childAmount = $price($priced->setOrder($item->getOrder()));
+        }
+        $lines[] = [
+            (isset($selection['option_label']) ? $selection['option_label'] . ': ' : '')
+                . (isset($selection['qty']) ? (float) $selection['qty'] . ' × ' : '')
+                . $child->getName(),
+            $childAmount,
+        ];
+    }
+}
+
+// The picture of the variant bought, else the product's own; an empty slot when there is none.
+$picture = '';
+foreach ($isBundle ? [$orderItem] : [...$children, $orderItem] as $pictured) {
+    $product = $pictured->getProduct();
+    if ($product && $product->getSmallImage() && $product->getSmallImage() !== 'no_selection') {
+        $picture = $this->helper(\Magento\Catalog\Helper\Image::class)->init($product, 'shubo_email_item')->getUrl();
+        break;
+    }
+}
+$downloads = $isOrder && method_exists($block, 'getPurchasedLinkUrl') ? $block->getLinks()->getPurchasedItems() : [];
+$more = method_exists($block, 'getProductAdditionalInformationBlock') ? $block->getProductAdditionalInformationBlock() : null;
+?>
+<tr>
+    <td width="56" valign="top" style="width: 56px; padding: 12px 12px 12px 0; border-bottom: 1px solid #dcdee1; font-size: 0; line-height: 0;">
+        <?php if ($picture): ?>
+        <img src="<?= $escaper->escapeUrl($picture) ?>" alt="" width="56" height="70" style="display: block; width: 56px; height: 70px; object-fit: cover; border: 0; background-color: #eef0f3;" />
+        <?php else: ?>
+        <div style="width: 56px; height: 70px; background-color: #eef0f3;">&nbsp;</div>
+        <?php endif; ?>
+    </td>
+    <td valign="top" style="padding: 12px 12px 12px 0; border-bottom: 1px solid #dcdee1; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #12161b;">
+        <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b; font-weight: 500;"><?= $escaper->escapeHtml($orderItem->getName()) ?></p>
+        <p style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml(implode(' · ', array_filter($details))) ?></p>
+        <?php foreach ($lines as [$line, $lineAmount]): ?>
+        <p style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml($line) ?> <?= /* @noEscape */ $lineAmount ?></p>
+        <?php endforeach; ?>
+        <?php foreach ($downloads ?: [] as $link): ?>
+        <p style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml($link->getLinkTitle()) ?> <a href="<?= $escaper->escapeUrl($block->getPurchasedLinkUrl($link)) ?>" style="color: #12161b; text-decoration: underline; text-underline-offset: 3px;"><?= $escaper->escapeHtml(__('Download')) ?></a></p>
+        <?php endforeach; ?>
+        <?php if ($more): ?><?= $more->setItem($orderItem)->toHtml() ?><?php endif; ?>
+    </td>
+    <td align="right" valign="top" style="padding: 12px 0; border-bottom: 1px solid #dcdee1; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 14px; line-height: 20px; color: #12161b; white-space: nowrap;"><?= /* @noEscape */ $amount ?></td>
+</tr>

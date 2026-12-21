@@ -1,6 +1,6 @@
 # 08 — Magento backend: install, configuration, custom modules
 
-Decisions: D-002, D-003, D-009, D-010, D-012 (superseded by D-036 for payment and shipping), D-019, D-020, D-030, D-036, D-037, D-039, D-042, D-044, D-047, D-054, D-056, D-057, D-059, D-060, D-065, D-069, D-091, D-096, D-136. Research: `research/14-magento-headless-modules.md` is the implementation-level source for this spec (hooks, table definitions, SDL, nginx snippet, install commands, all with core file references). `research/02-magento.md` for the platform overview. `research/15-sample-data-inventory.md` for what Magento's sample data covers (section 7).
+Decisions: D-002, D-003, D-009, D-010, D-012 (superseded by D-036 for payment and shipping), D-019, D-020, D-030, D-036, D-037, D-039, D-042, D-044, D-047, D-054, D-056, D-057, D-059, D-060, D-065, D-069, D-091, D-096, D-136, D-214. Research: `research/14-magento-headless-modules.md` is the implementation-level source for this spec (hooks, table definitions, SDL, nginx snippet, install commands, all with core file references). `research/02-magento.md` for the platform overview. `research/15-sample-data-inventory.md` for what Magento's sample data covers (section 7).
 
 All module designs here come from reading Magento 2.4.9 source, not from running code.
 
@@ -110,7 +110,7 @@ All under `magento/app/code/Shubo/`, except the demo catalogue, which is a Compo
 | Payment-provider companion, if needed | Whatever the provider's module does not expose through GraphQL, found by task P6-14 (spec 06) | Phase 6 |
 | Georgia pack companions (`Shubo_FlittGraphQl`, `Shubo_QshprGraphQl`, `Shubo_GeorgianCheckoutGraphQl`) | See `docs/specs/backlog/georgia-integration-pack.md` | Backlog |
 
-Not needed: RabbitMQ, and a module that overrides e-mail templates to change their links (the storefront mirrors Magento's link paths instead, spec 05). The e-mails' look is another matter: task P6-16 gives them North Loom's look, decides whether its templates live in a `Shubo_` module or an e-mail theme, and adds the answer to the table above.
+Not needed: RabbitMQ, and a module that overrides e-mail templates to change their links (the storefront mirrors Magento's link paths instead, spec 05). The e-mails' look is a theme, not a module: `magento/app/design/frontend/Shubo/north-loom` (P6-16, D-214; its `README.md`). It changes nothing until a store selects it in Content > Design > Configuration, which waits for the owner's answer on #223.
 
 ## 4. `Shubo_NextCache` — the cache-tag bridge
 

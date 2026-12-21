@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="sales_email_order_items"/>
+    <body>
+        <referenceBlock name="items" template="Magento_Sales::shubo_email/order_items.phtml"/>
+        <referenceBlock name="order_totals" template="Magento_Sales::shubo_email/totals.phtml"/>
+        <referenceBlock name="tax" template="Magento_Sales::shubo_email/tax.phtml"/>
+        <referenceBlock name="sales.email.order.renderers.default" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.renderers.bundle" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.renderers.downloadable" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.renderers.grouped" template="Magento_Sales::shubo_email/item.phtml"/>
+    </body>
+</page>
