@@ -20,7 +20,7 @@ const EMAIL = "anna.berg@example.com";
 /** Enough for the page, its hole's re-reads and a setup's actions. */
 const TIMES = 20;
 /** The states' own customer token: no spec running beside them takes their answers. */
-const TOKEN = "e2e-account-state-token";
+export const ACCOUNT_STATE_TOKEN = "e2e-account-state-token";
 
 const usd = (value: number) => ({ value, currency: "USD" });
 const cad = (value: number) => ({ value, currency: "CAD" });
@@ -226,12 +226,12 @@ function detail() {
 }
 
 async function inject(operation: string, variables: Record<string, unknown>, data: unknown) {
-  await removeInjection(operation, variables, TOKEN);
-  await injectData(operation, variables, data, TIMES, TOKEN);
+  await removeInjection(operation, variables, ACCOUNT_STATE_TOKEN);
+  await injectData(operation, variables, data, TIMES, undefined, ACCOUNT_STATE_TOKEN);
 }
 
 async function signedIn(context: BrowserContext) {
-  await setSessionCookie(context, undefined, TOKEN);
+  await setSessionCookie(context, undefined, ACCOUNT_STATE_TOKEN);
   await inject(
     "CustomerProfile",
     {},
