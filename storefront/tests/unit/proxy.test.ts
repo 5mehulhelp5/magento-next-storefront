@@ -81,6 +81,16 @@ describe("before Magento", () => {
     expect(await run("/sales/guest/view?order=000000042")).toMatchObject({
       rewrite: "/default/sales/guest/view?order=000000042",
     });
+    // The cancellation link opens its own page, with or without the slash Magento writes (D-208).
+    const link = "order_id=NDI%3D&confirmation_key=k&orderRef=r&action=cancel";
+    for (const path of ["/sales/guest/view/", "/sales/guest/view"]) {
+      const { rewrite } = await run(`${path}?${link}`);
+      expect(rewrite).toMatch(/^\/default\/sales\/guest\/cancel\/?\?/);
+      expect(rewrite?.split("?")[1]).toBe(link);
+    }
+    expect(await run("/sales/guest/view?action=view")).toMatchObject({
+      rewrite: "/default/sales/guest/view?action=view",
+    });
   });
 
   it("passes Magento's sample file paths through unchanged and 404s any other download (D-145)", async () => {

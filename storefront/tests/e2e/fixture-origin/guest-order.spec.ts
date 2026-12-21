@@ -3,12 +3,16 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
-import { injectData, injectErrors, removeInjection } from "../support/fixture-origin";
+import { injectData, injectErrors, removeInjection, requestCount } from "../support/fixture-origin";
 import {
   BOARD_ORDER_NUMBER,
   BOARD_ORDER_TOKEN,
   boardOrder,
+  CANCELLATION_INPUT,
+  CANCELLATION_NUMBER,
+  CANCELLATION_PATH,
   holdBoardOrder,
+  offerCancellation,
 } from "../support/guest-order";
 import { hydrated } from "../support/hydration";
 
@@ -177,4 +181,120 @@ test("without the cookie, an order's address shows the lookup form", async ({ pa
   await page.goto(`/sales/guest/view?order=${BOARD_ORDER_NUMBER}`);
   await expect(lookup(page)).toBeVisible();
   await expect(guestMain(page).locator('[data-slot="order"]')).toHaveCount(0);
+});
+
+// ---- A guest's cancellation (D-208): opening Magento's link changes nothing, only the button does.
+
+const cancellation = (page: Page) =>
+  page.locator(
+    'main[data-template="guest-cancel"] [data-slot="guest-cancellation"]:not([aria-busy])',
+  );
+const cancelButton = (page: Page) =>
+  cancellation(page).getByRole("button", {
+    name: account.guestCancelConfirm.replace("{number}", CANCELLATION_NUMBER),
+  });
+
+test("the cancellation link opens a question, and only its button cancels", async ({ page }) => {
+  await offerCancellation("open");
+  const sent = await requestCount("ConfirmGuestOrderCancel", CANCELLATION_INPUT);
+  const response = await page.goto(CANCELLATION_PATH);
+  // The link's key and token never leave in a Referer header.
+  expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  await expect(cancellation(page).getByRole("heading", { level: 1 })).toHaveText(
+    account.cancelOrderTitle.replace("{number}", CANCELLATION_NUMBER),
+  );
+  await expect(
+    cancellation(page).getByRole("link", { name: account.cancelOrderKeep }),
+  ).toHaveAttribute("href", "/sales/guest/view");
+  await hydrated(cancelButton(page));
+  expect(await requestCount("ConfirmGuestOrderCancel", CANCELLATION_INPUT)).toBe(sent);
+
+  // No answer: the question stays, and the same button tries again.
+  await injectErrors("ConfirmGuestOrderCancel", CANCELLATION_INPUT, [
+    { message: "Internal error" },
+  ]);
+  await cancelButton(page).click();
+  await expect(cancellation(page).getByRole("alert")).toHaveText(account.guestCancelFailed);
+  await removeInjection("ConfirmGuestOrderCancel", CANCELLATION_INPUT);
+  await injectData("ConfirmGuestOrderCancel", CANCELLATION_INPUT, {
+    confirmCancelOrder: { error: null, errorV2: null, order: { number: CANCELLATION_NUMBER } },
+  });
+  await cancelButton(page).click();
+  const title = cancellation(page).getByRole("heading", { level: 1 });
+  await expect(title).toHaveText(account.guestCancelDoneTitle);
+  await expect(title).toBeFocused();
+  await expect(cancellation(page).getByRole("status")).toHaveText(
+    account.guestCancelDone.replace("{number}", CANCELLATION_NUMBER),
+  );
+  expect(await requestCount("ConfirmGuestOrderCancel", CANCELLATION_INPUT)).toBe(sent + 2);
+});
+
+test("a link Magento refuses, one for a shipped order and a broken one no longer work", async ({
+  page,
+}) => {
+  await offerCancellation("open");
+  await page.goto(CANCELLATION_PATH);
+  await hydrated(cancelButton(page));
+  await removeInjection("ConfirmGuestOrderCancel", CANCELLATION_INPUT);
+  await injectErrors("ConfirmGuestOrderCancel", CANCELLATION_INPUT, [
+    {
+      message: "The order cancellation could not be confirmed.",
+      extensions: { category: "graphql-input" },
+    },
+  ]);
+  await cancelButton(page).click();
+  await expect(cancellation(page).getByRole("alert")).toHaveText(account.guestCancelRefused);
+
+  await offerCancellation("shipped");
+  for (const link of [CANCELLATION_PATH, "/sales/guest/view/?action=cancel"]) {
+    await page.goto(link);
+    await expect(cancellation(page).getByRole("alert")).toHaveText(account.guestCancelRefused);
+    await expect(
+      cancellation(page).getByRole("link", { name: account.findGuestOrder }),
+    ).toHaveAttribute("href", "/sales/guest/view");
+    await expect(cancellation(page).getByRole("button")).toHaveCount(0);
+  }
+  // A canceled order's link says so.
+  await offerCancellation("canceled");
+  await page.goto(CANCELLATION_PATH);
+  await expect(cancellation(page).getByRole("status")).toHaveText(
+    account.guestCancelDone.replace("{number}", CANCELLATION_NUMBER),
+  );
+});
+
+test("a guest's order offers the request only where Magento does, and says it was sent", async ({
+  page,
+  context,
+}) => {
+  const name = account.cancelOrderLabel.replace("{number}", BOARD_ORDER_NUMBER);
+  const order = guestMain(page).locator('[data-slot="order"]:not([aria-busy])');
+  await holdBoardOrder(context);
+  await page.goto(`/sales/guest/view?order=${BOARD_ORDER_NUMBER}&cancel=requested`);
+  await expect(order.getByRole("heading", { level: 1 })).toContainText(BOARD_ORDER_NUMBER);
+  await expect(order.getByRole("button", { name })).toHaveCount(0);
+  await expect(guestMain(page).getByRole("status")).toHaveCount(0);
+
+  await holdBoardOrder(context, { ...boardOrder(), available_actions: ["CANCEL"] });
+  await removeInjection("OrderCancellationReasons", {});
+  await injectData(
+    "OrderCancellationReasons",
+    {},
+    { storeConfig: { order_cancellation_reasons: [{ description: "Changed my mind" }] } },
+    5,
+  );
+  const input = { input: { token: BOARD_ORDER_TOKEN, reason: "Changed my mind" } };
+  await removeInjection("RequestGuestOrderCancel", input);
+  await injectData("RequestGuestOrderCancel", input, {
+    requestGuestOrderCancel: { error: null, errorV2: null, order: { number: BOARD_ORDER_NUMBER } },
+  });
+  await page.goto(`/sales/guest/view?order=${BOARD_ORDER_NUMBER}`);
+  const request = order.getByRole("button", { name });
+  await hydrated(request);
+  await request.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator('[data-slot="cancel-reason"]').first().click();
+  await dialog.getByRole("button", { name: account.cancelOrderSend }).click();
+  await expect(page).toHaveURL(/[?&]cancel=requested$/);
+  await expect(guestMain(page).getByRole("status")).toHaveText(account.guestCancelRequested);
+  await removeInjection("OrderCancellationReasons", {});
 });

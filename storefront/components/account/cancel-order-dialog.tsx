@@ -22,6 +22,8 @@ import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { cancelOrder } from "@/lib/customer/action";
 import { CANCELLATION_REASON_LENGTH } from "@/lib/customer/limits";
+import { requestGuestCancellation } from "@/lib/order/action";
+import { GUEST_ORDER_PAGE } from "@/lib/order/paths";
 
 /**
  * The cancellation's dialog: the store's reasons as radios (one field, so `useFieldForm`, D-121),
@@ -30,15 +32,22 @@ import { CANCELLATION_REASON_LENGTH } from "@/lib/customer/limits";
  * open) is shown in the dialog with Magento's own text; with no answer the page is read again
  * (`?cancel=unknown`) and the same request is never offered a second time. A session that ended goes to
  * sign-in. Loaded on the first press of "Request cancellation", never with the page.
+ *
+ * A guest's order (`guest`, P6-9) sends `requestGuestCancellation` instead: Magento e-mails the
+ * guest a link that confirms the cancellation, and the order's page says so. That request changes
+ * no order, so one whose answer did not arrive is shown as the account's failure and may be sent
+ * again; an order this browser no longer holds goes back to the lookup.
  */
 export default function CancelOrderDialog({
   number,
   reasons,
+  guest = false,
   finalFocus,
   onClose,
 }: {
   number: string;
   reasons: readonly string[];
+  guest?: boolean;
   finalFocus: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
 }) {
@@ -52,7 +61,26 @@ export default function CancelOrderDialog({
       (reasons.includes(value) && value.length <= CANCELLATION_REASON_LENGTH.max) ||
       t("account.cancelOrderReasonRequired"),
   });
+  const sendGuest = async (reason: string) => {
+    let result: Awaited<ReturnType<typeof requestGuestCancellation>>;
+    try {
+      result = await requestGuestCancellation({ number, reason });
+    } catch {
+      result = { ok: false, reason: "unavailable" };
+    }
+    if (result.ok) return leave(result.next);
+    if (result.reason === "expired") return leave(GUEST_ORDER_PAGE);
+    if (result.reason === "invalid" && result.fields.includes("reason")) {
+      return form.refuseForm(t("account.cancelOrderReasonsChanged"));
+    }
+    form.refuseForm(
+      result.reason === "refused"
+        ? result.message
+        : failure(result.reason === "invalid" ? "invalid" : "unavailable"),
+    );
+  };
   const send = async (reason: string) => {
+    if (guest) return sendGuest(reason);
     let result: Awaited<ReturnType<typeof cancelOrder>>;
     try {
       result = await cancelOrder({ number, reason });

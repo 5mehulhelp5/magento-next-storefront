@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
         source: "/customer/account/createPassword/:rest*",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
+      // So do its cancellation links, with the order's token and key (D-208).
+      {
+        source: "/sales/guest/:rest*",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
     ];
     // Spec 09, section 5: every response outside production carries noindex (staging is public).
     // Evaluated when the build runs, where Vercel sets VERCEL_TARGET_ENV and the branch.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Notice } from "@/components/account/form-parts";
 import { GuestOrderLookup } from "@/components/account/guest-order-lookup";
 import { OrderView } from "@/components/account/order-view";
 import { Hole } from "@/components/shell/hole";
@@ -15,8 +16,8 @@ import { storeFromRootParams, storeLocale } from "@/lib/store/root";
 // its e-mails link to. `?order=<number>` shows that order while `sf_guest_order` holds it (set by
 // the lookup or by placing the order): the account's order detail without the account menu.
 // Otherwise the lookup form. Read at request time inside the hole, never cached (spec 00 rule 1).
-// A guest's cancellation (Magento's e-mailed link) waits on the owner (#71, point 12): the page
-// offers none, and a link's parameters are not read.
+// `&cancel=requested` is the page loaded again after "Request cancellation": Magento e-mailed the
+// link, which opens `../cancel/page.tsx`.
 
 type GuestOrderPageProps = PageProps<"/[store]/sales/guest/view">;
 
@@ -50,7 +51,15 @@ async function GuestOrder({
   const number = single(query.order);
   const order =
     number && ORDER_NUMBER.test(number) ? await readGuestOrderView(store, number) : null;
-  return order ? <OrderView order={order} t={t} locale={locale} guest /> : <GuestOrderLookup />;
+  if (!order) return <GuestOrderLookup />;
+  return (
+    <>
+      {query.cancel === "requested" && order.canCancel && (
+        <Notice tone="success">{t("account.guestCancelRequested")}</Notice>
+      )}
+      <OrderView order={order} t={t} locale={locale} guest />
+    </>
+  );
 }
 
 export default async function GuestOrderPage({ searchParams }: GuestOrderPageProps) {

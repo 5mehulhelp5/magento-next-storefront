@@ -2905,3 +2905,17 @@ Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers
 Rejected:
 - **A cookie naming the last placed order:** the action could not tell which cart the tab shows, so a shopper with a newer cart would be shown an older order's "Thank you".
 - **The cart's HMAC (`cartKey`, D-203) in the page:** it finds a placed order only through a second Redis record, and cannot settle an unknown outcome, which needs the cart's ID.
+
+## D-208 · 2026-12-21 · Accepted · Claude (#71, P6-9; the owner's answer 8A, the boards approved 2026-12-21)
+
+**The link in Magento's guest cancellation e-mail opens a page that changes nothing; only its button cancels the order.** Completes D-206, and supersedes spec 05 section 3's "cancellation confirm" among the links that act on a GET. Rule 13 of spec 00 (rule 4 of `CLAUDE.md`) keeps its list of such links unchanged.
+
+- **Magento's side, unchanged:** `requestGuestOrderCancel` e-mails `sales/guest/view/?order_id=…&confirmation_key=…&orderRef=…&action=cancel`; `confirmCancelOrder` with the ID and key cancels. Both answer an error while the shop has customers' cancellation off (`sales/cancellation/enabled`, Magento's default, and the demo's by the owner's decision of 2026-12-14).
+- **The page** (`/sales/guest/cancel`, the Account-cancel boards) is a route of its own, to which the proxy hands a guest order address with `action=cancel`, so its placeholder is the question's and not the lookup form. It reads the order with the link's own token, needs no cookie, and shows a number only when that order's ID is the link's `order_id`: the number on the button is always the order it cancels.
+- **The action** (`confirmGuestCancellation`): the link's three values through a strict schema, no session; the order read again, then `confirmCancelOrder` once per press. Magento's key is the signature. After a lost answer another press reads the order first: canceled (or refunded, as Magento leaves a paid order it cancels), it says so and sends nothing.
+- **A used link** says "Your order … is canceled." while Magento has the order canceled, rather than "no longer works": the shopper who opens the e-mail twice reads the true state.
+- `Referrer-Policy: no-referrer` on `/sales/guest/*`, as on the reset link: the address holds the token and the key.
+
+Rejected:
+- **Canceling on opening,** as Magento's own storefront does and spec 05 first had it: a mail scanner that opens links would cancel orders.
+- **The link's values in a cookie, with a redirect to a clean address:** opening the link would write state, and a second link opened in another tab would replace the first.

@@ -1,0 +1,16 @@
+### 2026-12-21 — #71 P6-9: a guest cancels an order, from a page whose button cancels
+
+**What was done** (the owner's answer 8A; D-208).
+- **The boards first:** eight new boards (`Account-cancel`, `-failed`, `-done`, `-invalid`, each on desktop and phone) in `AccountPages.dc.html`, on a copy of the canvas (https://claude.ai/artifact/KSjFpRbK4qYLv5hFD6kAL9). Approved on 2026-12-21, recorded on #71; the coordinator put them on the owner's canvas (version `1797890056-9395`). The ten changed files were read back from it and equal the approved ones by sha256, then pinned (`design:source --record`).
+- **"Request cancellation"** on a guest's order, only where Magento offers it: the account's dialog, `requestGuestCancellation`, and "Check your email: we sent a link to confirm the cancellation." above the order.
+- **The link's page** (`/sales/guest/cancel`, through the proxy): asks, cancels only on its button (`confirmGuestCancellation`), and says canceled, no longer works, or could not confirm just now.
+- Spec 05 section 3 brought in line; spec 00's and `CLAUDE.md`'s list of GET links is unchanged. No change under `magento/`; no recorded request changed.
+- **With customers' cancellation off** (Magento's default, and the demo): a guest's order offers no cancellation, and an old link says it no longer works.
+
+**How it was verified.** See the pull request for the runs.
+- Unit tests: `tests/unit/guest-order.test.ts` (opening only reads; the button's action; a broken link, another order's ID, a refused key, a lost answer), `tests/unit/proxy.test.ts`.
+- Browser tests against the fixture origin: `guest-order.spec.ts`, `static-shell.spec.ts`, the placeholder pair, the leak routes.
+- Against Magento, in the Magento check, with the cancellation switched on for that test alone: `guest-order.spec.ts` (the e-mail's link opened, the order unchanged, a forged key refused, the button cancels).
+- The eight boards: the design job, with references from the export run.
+
+**Later** (not v1, no issue): none.

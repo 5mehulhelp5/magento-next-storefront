@@ -158,6 +158,9 @@ const P6_6: Owner = { task: "P6-6", issue: 68 };
 const P6_7: Owner = { task: "P6-7", issue: 69 };
 const P6_8: Owner = { task: "P6-8", issue: 70 };
 const P6_9: Owner = { task: "P6-9", issue: 71 };
+/** Magento's cancellation link as the proxy hands it on; its order is `guest-order.ts`'s. */
+const GUEST_CANCELLATION_ROUTE =
+  "/sales/guest/cancel?order_id=NDI%3D&confirmation_key=E2EcancellationKey00000000000000&orderRef=0%3A3%3Ae2e-cancel-order-token&action=cancel";
 const P6_11: Owner = { task: "P6-11", issue: 73 };
 const P6_13: Owner = { task: "P6-13", issue: 66 };
 const P6_16: Owner = { task: "P6-16", issue: 223 };
@@ -919,6 +922,47 @@ function guestOrderLookup(phone: boolean): Partial<Board> {
         ...(phone
           ? phoneFields(3)
           : { pairs: namedFields(["Order number", "Email", "Billing last name"]) }),
+      },
+      ...shellRegions({ header: false, footer: true }),
+    ],
+  };
+}
+
+/**
+ * "Guest order cancellation" (P6-9, #71, D-208): the page Magento's cancellation e-mail opens, with
+ * the board's order answered for the link's token (`guest-cancellation…`), and the button pressed
+ * for the two answers it brings (`setup`).
+ */
+function guestCancellation(
+  account: "guest-cancellation" | "guest-cancellation-canceled" | "guest-cancellation-closed",
+  setup: string[] = [],
+): Partial<Board> {
+  const link = (name: string, goes: string): Pair => ({
+    board: `button "${name}"`,
+    page: `link "${name}"`,
+    reason: `it goes to ${goes}: a link drawn as the board's button`,
+  });
+  return {
+    status: "active",
+    route: GUEST_CANCELLATION_ROUTE,
+    origin: "fixtures",
+    account,
+    setup,
+    regions: [
+      ...shellRegions(),
+      {
+        name: "cancellation",
+        board: "main section:has(> h1)",
+        page: 'main[data-template="guest-cancel"] [data-slot="guest-cancellation"]',
+        owner: P6_9,
+        status: "enforced",
+        pairs: [
+          account === "guest-cancellation"
+            ? link("Keep the order", "the guest order lookup")
+            : account === "guest-cancellation-canceled"
+              ? link("Continue shopping", "the home page")
+              : link("Find a guest order", "the guest order lookup"),
+        ],
       },
       ...shellRegions({ header: false, footer: true }),
     ],
@@ -5405,6 +5449,94 @@ export const BOARDS: Board[] = [
     "light",
     true,
     guestOrderLookup(true),
+  ),
+  board(
+    "Account-cancel.dc.html",
+    "account",
+    "Guest order cancellation · desktop · the link opened",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation"),
+  ),
+  board(
+    "Account-cancel-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · the link opened",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation"),
+  ),
+  board(
+    "Account-cancel-failed.dc.html",
+    "account",
+    "Guest order cancellation · desktop · could not confirm",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation", ["cancellation-unanswered"]),
+  ),
+  board(
+    "Account-cancel-failed-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · could not confirm",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation", ["cancellation-unanswered"]),
+  ),
+  board(
+    "Account-cancel-done.dc.html",
+    "account",
+    "Guest order cancellation · desktop · canceled",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-canceled"),
+  ),
+  board(
+    "Account-cancel-done-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · canceled",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-canceled"),
+  ),
+  board(
+    "Account-cancel-invalid.dc.html",
+    "account",
+    "Guest order cancellation · desktop · link no longer works",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-closed"),
+  ),
+  board(
+    "Account-cancel-invalid-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · link no longer works",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-closed"),
   ),
   board(
     "Account-forgot-mobile.dc.html",

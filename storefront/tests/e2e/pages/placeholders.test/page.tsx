@@ -6,6 +6,10 @@ import { AddressForm } from "@/components/account/address-form";
 import { AddressFormPlaceholder } from "@/components/account/address-edit";
 import { AddressesView } from "@/components/account/addresses-view";
 import { DownloadsView } from "@/components/account/downloads-view";
+import {
+  GuestCancellation,
+  GuestCancellationFallback,
+} from "@/components/account/guest-cancellation";
 import { GuestOrderLookup } from "@/components/account/guest-order-lookup";
 import { OrderView } from "@/components/account/order-view";
 import { OrdersView } from "@/components/account/orders-view";
@@ -722,6 +726,20 @@ async function RecordedPairs({
         fallbacks={["GuestOrderLookup"]}
         content={<GuestOrderLookup />}
         placeholder={<GuestOrderLookup />}
+      />
+      <Pair
+        name="guest-cancellation"
+        fallbacks={["GuestCancellationFallback"]}
+        content={
+          <GuestCancellation
+            read={{
+              kind: "open",
+              number: "000000042",
+              link: { order_id: "NDI=", confirmation_key: "k", orderRef: "r" },
+            }}
+          />
+        }
+        placeholder={<GuestCancellationFallback />}
       />
       <Pair
         name="account-addresses"
