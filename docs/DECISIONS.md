@@ -2892,3 +2892,19 @@ Rejected:
 - **Our own guest lookup in Magento:** core's `guestOrder` already compares exactly the three details and answers one error whichever is wrong.
 
 Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers and `Magento_OrderCancellationGraphQl` was read on GitHub's `2.4.9` tag, not the installed `vendor/` (the cloud session has none); the lookup is checked by the Magento check's run of `tests/e2e/magento/guest-order.spec.ts`. The lookup has no rate limit of its own beyond the bot check (spec 05 section 3's design; P7-3 adds per-account limits to sign-in only).
+
+## D-209 · 2026-12-21 · Accepted · Owner (2026-12-21, the coordinator's chat, on #554 and #580: "for v1 version I want to choose stuff like that as recommended. dont ask me or show me examples. u choose recommended approaches"), Claude (the recommendation and how it is built; the number the coordinator reserved)
+
+**While an account page is read, its placeholder draws the first item only, and what stands below it, the footer included, is not painted until the answer. The newsletter's switch is drawn neither on nor off. The canvas gets no boards for loading states.** Amends D-123 (the fixed count is one on the account pages) and extends D-189 (the footer waits) to them.
+
+- **Why:** the page is prerendered before the customer is known, so one drawing serves an empty list and a full one. Three or four items suited the full one only: in 14 of 44 cases (22 states, 390 and 1440 px, fixture origin) the footer moved in view, the empty wishlist by 646 px on a phone, CLS 0.281. With the first item only, the sum was 0.000 in all 44, in two loads each.
+- **What waits:** the overview's sections under the orders and an order's addresses, methods and totals (`invisible`, so their boxes are still compared on the pair page), and the footer (`data-footer-waits`). An order's placeholder draws no shipment, because one not yet sent has none.
+- **The switch:** `PlaceholderSwitch` (`components/ui/placeholder.tsx`), a `muted` pill in the switch's box. Off is a value, and a placeholder claims none (research 19, rule 4).
+- **No loading boards** (research 19 section 7.2 listed 20): each placeholder is compared with the real content's boxes on every pull request (spec 11 section 5.3.1), now in every state of the account pages. That check does not see a change of a placeholder's colour or shape.
+
+Rejected:
+- **Today's counts, with only the footer waiting:** no shift either, but a customer with nothing still sees three or four items turn into an empty box.
+- **A hint of the last count, kept in the browser:** no cookie reaches a full load's first paint, so the page would change twice; and it needs a cookie bound to the customer, so a shared browser does not show one customer's counts to the next.
+- **The previous page kept until the answer:** a click would show nothing for the length of Magento's read.
+
+Known limits: a full list grows downwards from its first item. At the bottom of the page there is no footer until the answer. On a phone an order's status can wrap to a second line, which moves the lines under it by 28 px.
