@@ -178,7 +178,7 @@ export function OrdersView({
     : Array.from({ length: PLACEHOLDER_ROWS }, () => null);
   return (
     <div data-slot="orders" aria-busy={page ? undefined : true} className="flex flex-col gap-6">
-      <div className="overflow-x-auto border">
+      <div className="relative overflow-x-auto border">
         <table className="w-full min-w-160 border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs leading-5 text-muted-foreground">

@@ -19,6 +19,8 @@ import type { WishlistProduct } from "../../e2e/support/wishlist";
 const EMAIL = "anna.berg@example.com";
 /** Enough for the page, its hole's re-reads and a setup's actions. */
 const TIMES = 20;
+/** The states' own customer token: no spec running beside them takes their answers. */
+const TOKEN = "e2e-account-state-token";
 
 const usd = (value: number) => ({ value, currency: "USD" });
 const cad = (value: number) => ({ value, currency: "CAD" });
@@ -224,12 +226,12 @@ function detail() {
 }
 
 async function inject(operation: string, variables: Record<string, unknown>, data: unknown) {
-  await removeInjection(operation, variables);
-  await injectData(operation, variables, data, TIMES);
+  await removeInjection(operation, variables, TOKEN);
+  await injectData(operation, variables, data, TIMES, TOKEN);
 }
 
 async function signedIn(context: BrowserContext) {
-  await setSessionCookie(context);
+  await setSessionCookie(context, undefined, TOKEN);
   await inject(
     "CustomerProfile",
     {},

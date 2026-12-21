@@ -47,15 +47,18 @@ export async function injectError(
 
 /**
  * The next `times` requests for the operation with these variables answer 200 with `data`, until
- * `removeInjection` takes it back.
+ * `removeInjection` takes it back. With `token`, only requests sent with that customer token take it,
+ * so specs that run side by side can each answer a customer's reads.
  */
 export async function injectData(
   operation: string,
   variables: Record<string, unknown>,
   data: unknown,
   times = 1,
+  token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
+  if (token) url.searchParams.set("token", token);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("times", String(times));
@@ -85,8 +88,10 @@ export async function injectErrors(
 export async function removeInjection(
   operation: string,
   variables: Record<string, unknown>,
+  token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
+  if (token) url.searchParams.set("token", token);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   const response = await fetch(url, { method: "DELETE" });
