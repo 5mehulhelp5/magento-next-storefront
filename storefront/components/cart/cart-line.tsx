@@ -1,9 +1,10 @@
 "use client";
 
 import { CircleAlertIcon } from "lucide-react";
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense } from "react";
 
 import { useCart, useCartSnapshot } from "@/components/cart/cart-provider";
+import { linesOf } from "@/components/cart/line-focus";
 import { QuantityStepper } from "@/components/cart/quantity-stepper";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { Image } from "@/components/ui/image";
@@ -37,18 +38,10 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
   const href = line.urlKey ? `/${line.urlKey}` : null;
   const editable = line.optimistic || !line.urlKey ? null : lineEditing(line, compact);
   const open = editable === "editor" && editing?.line === line.uid && editing.compact === compact;
-  const editButton = useRef<HTMLButtonElement>(null);
   const toggle = () => store.setEditing(open ? null : { line: line.uid, compact });
   // Only this line's editor: another line's may have opened while this one saved.
   const close = () => {
-    if (store.get().editing?.line !== line.uid) return;
-    store.setEditing(null);
-    // The editor goes with the focus in it: back to Edit, unless the shopper has moved on. A Save on
-    // its way is off, so the focus may be on what holds the line (the drawer, the page).
-    const active = document.activeElement;
-    if (active?.closest('[data-slot="cart-line-editor"]') || active?.contains(editButton.current)) {
-      editButton.current?.focus();
-    }
+    if (store.get().editing?.line === line.uid) store.setEditing(null);
   };
   const editor = open && (
     // Nothing until the editor's code arrives (it then reads the product): no board draws a frame
@@ -60,8 +53,8 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
   const editControl =
     editable === "editor" ? (
       <button
-        ref={editButton}
         type="button"
+        data-slot="cart-line-edit"
         aria-label={t("cart.editLine", { name: line.name })}
         aria-expanded={open}
         disabled={line.locked}
@@ -121,6 +114,7 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
   return (
     <li
       data-slot="cart-line"
+      data-line={line.uid}
       data-added={line.added || undefined}
       data-pending={line.pending || undefined}
       className={
@@ -190,7 +184,13 @@ export function CartLineItem({ line, compact }: { line: ViewLine; compact: boole
               type="button"
               aria-label={t("cart.removeLine", { name: line.name })}
               disabled={line.locked}
-              onClick={() => void store.remove(line.uid)}
+              onClick={(event) => {
+                const list = linesOf(event.currentTarget);
+                void store.remove(line.uid);
+                // The button goes with its line: to the list, not the next line's Remove, which a
+                // held Enter would press too.
+                list?.focus({ preventScroll: true });
+              }}
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
               {t("cart.remove")}
