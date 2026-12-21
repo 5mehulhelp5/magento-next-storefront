@@ -565,15 +565,6 @@ const MENU_DRAWER: Partial<Board> = {
         decision:
           "#271: coordinator on the owner's delegation, 2026-11-23 (D-097), every category stays reachable on phones; the extra links: spec 04 section 4.6 and check 16 (P3-9, D-095)",
       },
-      waived: [
-        {
-          element: 'link "All Women"',
-          property: "target",
-          reason:
-            "the board puts the first link 2 px under its category's row, nearer than WCAG 2.5.8's 24 px spacing; waiting on the owner (STATUS.md)",
-          decision: "#248",
-        },
-      ],
     },
     {
       name: "drawer-foot",
@@ -796,7 +787,7 @@ const NO_DOWNLOADS_ENTRY: NonNullable<Region["omit"]> = {
   page: ['li[data-account-entry="downloads"]'],
   reason: "the boards' account menu has no Downloads entry; the shop lists purchased files there",
   decision:
-    "D-178 (#441): the purchased downloads have their own account page, in the menu after Orders",
+    "D-178 (#441): the purchased downloads have their own account page, in the menu after Orders; kept without a board, #82 (2026-12-21)",
 };
 
 /**
@@ -2105,7 +2096,7 @@ const PALETTE_FIELD: Region = {
     board: ['button[aria-label="Close search"]'],
     page: ['[data-slot="dialog-close"]'],
     reason:
-      "the design system's icon-sm Button puts its icon 4 px off centre (an empty label beside it); centred in the shop",
+      "the design system's icon-sm Button puts its icon 4 px off centre (an empty label beside it); centred in the shop, kept so (#82, 2026-12-21)",
   },
 };
 
@@ -2285,7 +2276,7 @@ const WISHLIST_BUTTON_MASK: NonNullable<Region["mask"]> = {
   board: ['button[aria-label="Add to wishlist"]'],
   page: ['[data-slot="wishlist-button"]'],
   reason:
-    "the design system's Button puts the heart 4 px off centre (an empty label beside it); centred in the shop",
+    "the design system's Button puts the heart 4 px off centre (an empty label beside it); centred in the shop, kept so (#82, 2026-12-21)",
 };
 
 /**
@@ -2855,9 +2846,9 @@ const CONTACT_BOARD: Partial<Board> = {
         {
           element: BOARD_INTRO,
           reason:
-            "open question for the owner (spec 11 section 1, item 4): the intro leaves out the board's response-time promise, [two working days], since a promise is the shop's to make, in its details block",
+            "the intro leaves out the board's response-time promise, [two working days], since a promise is the shop's to make, in its details block",
           decision:
-            "pending the owner's decision; proposed by Claude, P5-9 (#224): a code-owned text cannot promise a shop's response time",
+            "kept out, #82 (2026-12-21): a code-owned text cannot promise a shop's response time",
         },
       ],
     },
@@ -3063,7 +3054,7 @@ function cartLineChecks(
               property: "opacity",
               reason:
                 "the pending line stays opaque: at the board's 60 % its muted text fails WCAG contrast",
-              decision: "D-111 (P5-1, #53)",
+              decision: "D-111 (P5-1, #53); kept, #82 (2026-12-21)",
             },
           ]
         : []),
@@ -3228,7 +3219,7 @@ function toastRegion(titles: readonly string[]): Region {
       board: [".nl-btn--size-icon-sm"],
       page: ['[data-slot="toast-close"]'],
       reason:
-        "Close: the design system's icon-sm Button draws an empty label after its icon, whose 8 px gap puts the board's X 4 px left of centre; the shop's is centred (the button's box is still compared)",
+        "Close: the design system's icon-sm Button draws an empty label after its icon, whose 8 px gap puts the board's X 4 px left of centre; the shop's is centred, kept so (#82, 2026-12-21; the button's box is still compared)",
     },
     pairs: toastPairs(titles),
   };
@@ -4491,7 +4482,7 @@ export const BOARDS: Board[] = [
     true,
     {
       reason:
-        "The Mohair-blend Cardigan (W-KNT-07, every variant sold out) has no Route, ProductStock or ProductPrices recording yet; it needs `pnpm fixtures:record` in a Magento window (DS-8, #250). The sold-out button and note are built and unit-tested",
+        "Later work (#378): the Mohair-blend Cardigan (W-KNT-07, every variant sold out) has no Route, ProductStock or ProductPrices recording yet; it needs `pnpm fixtures:record` in a Magento window (DS-8, #250). The sold-out button and note are built and unit-tested",
     },
   ),
   board(
@@ -4538,7 +4529,7 @@ export const BOARDS: Board[] = [
     true,
     {
       reason:
-        "No demo product has a name of the board's length (a German name of 96 characters); spec 07 check 1's long strings cover the wrapping (DS-8, #250)",
+        "Later work (#378): no demo product has a name of the board's length (a German name of 96 characters); spec 07 check 1's long strings cover the wrapping (DS-8, #250)",
     },
   ),
   board(
@@ -4561,7 +4552,7 @@ export const BOARDS: Board[] = [
     844,
     "light",
     true,
-    { reason: "No demo product has a Magento product video yet (#299)" },
+    { reason: "Later work (#299): no demo product has a Magento product video yet" },
   ),
   board(
     "ProductType-bundle.dc.html",
@@ -4682,7 +4673,7 @@ export const BOARDS: Board[] = [
     true,
     {
       reason:
-        "No fixture is a product of a type the storefront cannot sell; the board's text is placeholders. The state is built and unit-tested (`NotAvailableOnline`)",
+        "Later work (#378): no fixture is a product of a type the storefront cannot sell; the board's text is placeholders. The state is built and unit-tested (`NotAvailableOnline`)",
     },
   ),
   board(
@@ -5361,6 +5352,7 @@ export const BOARDS: Board[] = [
     1400,
     "light",
     true,
+    { reason: "Later work (#70): the saved cards' page" },
   ),
   board(
     "Account-wishlist.dc.html",

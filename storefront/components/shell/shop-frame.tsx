@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer/footer";
 import { AnnouncementBar } from "@/components/header/announcement-bar";
 import { Header } from "@/components/header/header";
 import { readInlineNavigation } from "@/components/shell/inline-navigation";
+import { CONTENT_ID, SkipLink } from "@/components/shell/skip-link";
 import { Toasts } from "@/components/ui/toaster";
 import { getNavigation } from "@/lib/catalog/server";
 import { getCmsBlock, getSlotBlock } from "@/lib/cms/server";
@@ -68,6 +69,7 @@ export function ShopFrame({
   return (
     <Toasts>
       <div className="flex min-h-dvh flex-col">
+        <SkipLink locale={chrome.locale} />
         {/* Above the page: the mega menu's overlay and panel render in here (navigation-menu.tsx);
           the header's own layer keeps it above the overlay. */}
         <div data-slot="header-layer" className="relative z-40">
@@ -76,7 +78,9 @@ export function ShopFrame({
             <Header navigation={navigation} extras={extras} chrome={chrome} />
           </div>
         </div>
-        <div className="flex-1">{children}</div>
+        <div id={CONTENT_ID} tabIndex={-1} className="flex-1 outline-none">
+          {children}
+        </div>
         <Footer
           navigation={navigation}
           categories={readInlineNavigation(store)}
