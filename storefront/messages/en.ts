@@ -610,7 +610,8 @@ export const en = {
   unavailable: {
     status: "503",
     title: "The shop is temporarily unavailable",
-    body: "We are updating the shop. Please try again in a minute.",
+    page: "We are updating the shop. Please try again in a minute.",
+    body: "Please try again in a minute.",
     region: "This part of the page is temporarily unavailable.",
   },
   editor: {

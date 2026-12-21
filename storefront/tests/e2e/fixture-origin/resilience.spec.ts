@@ -34,7 +34,8 @@ test.beforeAll(async () => {
   const upstream = new URL(requiredTestEnv("MAGENTO_GRAPHQL_URL"));
   forwarder = await startForwarder(upstream);
   const redis = new URL(requiredTestEnv("REDIS_URL"));
-  redis.pathname = "/7";
+  // By this run's port, so runs in parallel worktrees on one kv rarely share a flag (#159).
+  redis.pathname = `/${1 + (forwarder.port % 15)}`;
   server = await startOwnServer({
     MAGENTO_GRAPHQL_URL: `http://127.0.0.1:${forwarder.port}${upstream.pathname}`,
     REDIS_URL: redis.href,

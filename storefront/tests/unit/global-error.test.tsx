@@ -112,10 +112,9 @@ describe("GlobalError", () => {
     const error = Object.assign(new Error("down"), { digest: `${UNAVAILABLE_DIGEST_PREFIX}x` });
     const view = renderToStaticMarkup(<GlobalError error={error} retry={() => {}} />);
     expect(view).toContain(`<title>${en.unavailable.title}</title>`);
-    expect(view).toContain('<main data-template="unavailable"');
-    expect(view).toContain(`>${en.unavailable.title}</h1>`);
-    expect(view).toContain(`>${en.unavailable.body}</p>`);
+    expect(view).toContain('<main data-template="unavailable">');
+    expect(view).toContain(`<h1>${en.unavailable.title}</h1>`);
+    expect(view).toContain(`<p>${en.unavailable.body}</p>`);
     expect(view).toContain(`>${en.error.retry}</button>`);
-    expect(view).not.toContain("<a ");
   });
 });

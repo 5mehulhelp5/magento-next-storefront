@@ -8,7 +8,7 @@ import "server-only";
 
 /** This many failures in a row open the circuit. */
 export const FAILURES_TO_OPEN = 3;
-/** A failure this long after the one before starts the count again. */
+/** Before it has opened, a failure this long after the one before starts the count again. */
 export const FAILURE_WINDOW_MS = 30_000;
 /** How long the circuit stays open; then calls go through, and one more failure opens it again. */
 export const OPEN_MS = 10_000;
@@ -18,7 +18,11 @@ const circuit = { failures: 0, failedAt: 0, openUntil: 0 };
 /** Magento could not be reached, or answered that it cannot serve (`MagentoUnavailable`). */
 export function reportUnavailable(): void {
   const now = Date.now();
-  circuit.failures = now - circuit.failedAt > FAILURE_WINDOW_MS ? 1 : circuit.failures + 1;
+  // Once opened, it stays tripped until an answer: while it is open nothing is sent, so the next
+  // failure can come long after the last one.
+  const tripped = circuit.openUntil !== 0;
+  const late = now - circuit.failedAt > FAILURE_WINDOW_MS;
+  circuit.failures = late && !tripped ? 1 : circuit.failures + 1;
   circuit.failedAt = now;
   if (circuit.failures >= FAILURES_TO_OPEN) circuit.openUntil = now + OPEN_MS;
 }

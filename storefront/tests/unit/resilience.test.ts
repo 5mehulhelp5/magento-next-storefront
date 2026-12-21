@@ -68,6 +68,14 @@ describe("the circuit breaker", () => {
     expect(breaker.circuitOpen()).toBe(true);
   });
 
+  it("stays tripped until an answer, however long the next failure takes to come", () => {
+    fail(3);
+    vi.setSystemTime(NOW + 10 * breaker.FAILURE_WINDOW_MS);
+    expect(breaker.circuitOpen()).toBe(false);
+    fail(1);
+    expect(breaker.circuitOpen()).toBe(true);
+  });
+
   it("does not add up failures that are far apart", () => {
     for (let i = 0; i < 5; i += 1) {
       vi.setSystemTime(NOW + i * (breaker.FAILURE_WINDOW_MS + 1));
@@ -82,13 +90,15 @@ describe("the Magento client's reports", () => {
   const document = (kind: "query" | "mutation") =>
     new TypedDocumentString<unknown, Record<string, unknown>>(`${kind} Probe { probe }`);
   let respond: () => Response;
-  const call = async (method: "GET" | "POST") => {
+  const call = async (method: "GET" | "POST", timeoutMs?: number) => {
     const { magento, MagentoError } = await import("@/lib/magento/magento");
     const kind = method === "GET" ? "query" : "mutation";
-    return magento(document(kind), {}, { store, method, retry: false }).catch((error: unknown) => {
-      if (error instanceof MagentoError) return null;
-      throw error;
-    });
+    return magento(document(kind), {}, { store, method, retry: false, timeoutMs }).catch(
+      (error: unknown) => {
+        if (error instanceof MagentoError) return null;
+        throw error;
+      },
+    );
   };
 
   beforeEach(() => {
@@ -109,6 +119,20 @@ describe("the Magento client's reports", () => {
     respond = () => Response.json({ data: { probe: 1 } });
     expect(await call("POST")).toMatchObject({ data: { probe: 1 } });
     expect(breaker.circuitOpen()).toBe(false);
+  });
+
+  it("does not count a 429, nor a timeout of a call given longer than usual", async () => {
+    respond = () => new Response("slow down", { status: 429 });
+    for (let i = 0; i < 4; i += 1) await call("POST");
+    expect(breaker.circuitOpen()).toBe(false);
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new Error("timed out")));
+    respond = () => {
+      throw new Error("timed out");
+    };
+    for (let i = 0; i < 4; i += 1) await call("POST", 40_000);
+    expect(breaker.circuitOpen()).toBe(false);
+    for (let i = 0; i < 3; i += 1) await call("POST");
+    expect(breaker.circuitOpen()).toBe(true);
   });
 
   it("takes a refusal as an answer", async () => {

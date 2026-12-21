@@ -24,7 +24,7 @@ describe("the document", () => {
     const html = page("North Loom");
     expect(html).toContain('<html lang="en-US">');
     expect(html).toContain('<span class="name">North Loom</span>');
-    for (const text of [en.unavailable.status, en.unavailable.title, en.unavailable.body]) {
+    for (const text of [en.unavailable.status, en.unavailable.title, en.unavailable.page]) {
       expect(html).toContain(`>${text}<`);
     }
   });
@@ -67,6 +67,13 @@ describe("the handler", () => {
     expect(response.headers.get("retry-after")).toBe("60");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.text()).toContain("North Loom");
+  });
+
+  it("answers 503 for a store code the shop does not have", async () => {
+    const response = await GET(new Request("http://shop.test/x"), {
+      params: Promise.resolve({ store: "no-such-store" }),
+    });
+    expect(response.status).toBe(503);
   });
 
   it.each([

@@ -31,7 +31,7 @@ const TEXT = {
   },
   unavailable: {
     title: "The shop is temporarily unavailable",
-    body: "We are updating the shop. Please try again in a minute.",
+    body: "Please try again in a minute.",
   },
 };
 
@@ -48,40 +48,47 @@ const PAD = "px-3.5";
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   const unavailable = isUnavailableError(error);
-  const text = unavailable ? TEXT.unavailable : TEXT.error;
   return (
     <html lang="en">
       <body>
-        <title>{text.title}</title>
-        <main data-template={unavailable ? "unavailable" : "error"} className={STATUS_MAIN}>
-          <section className={STATUS_SECTION}>
-            <p
-              aria-hidden="true"
-              data-slot="status-label"
-              className="figure text-sm text-muted-foreground"
-            >
-              {TEXT.error.label}
-            </p>
-            <h1 className={STATUS_HEADING}>{text.title}</h1>
-            <p className="text-base">{text.body}</p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                // primitive-exception: buttonVariants() is not imported here (see BUTTON above)
-                type="button"
-                className={`${BUTTON} ${SECONDARY} ${SIZE} ${PAD}`}
-                onClick={() => retry()}
+        <title>{unavailable ? TEXT.unavailable.title : TEXT.error.title}</title>
+        {unavailable ? (
+          <main data-template="unavailable">
+            <h1>{TEXT.unavailable.title}</h1>
+            <p>{TEXT.unavailable.body}</p>
+            <button type="button" onClick={() => retry()}>
+              {TEXT.error.retry}
+            </button>
+          </main>
+        ) : (
+          <main data-template="error" className={STATUS_MAIN}>
+            <section className={STATUS_SECTION}>
+              <p
+                aria-hidden="true"
+                data-slot="status-label"
+                className="figure text-sm text-muted-foreground"
               >
-                {TEXT.error.retry}
-              </button>
-              {!unavailable && (
-                // oxlint-disable-next-line nextjs/no-html-link-for-pages -- the root layout failed: a full load of home, and no Link wrapper in this chunk (#375)
+                {TEXT.error.label}
+              </p>
+              <h1 className={STATUS_HEADING}>{TEXT.error.title}</h1>
+              <p className="text-base">{TEXT.error.body}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  // primitive-exception: buttonVariants() is not imported here (see BUTTON above)
+                  type="button"
+                  className={`${BUTTON} ${SECONDARY} ${SIZE} ${PAD}`}
+                  onClick={() => retry()}
+                >
+                  {TEXT.error.retry}
+                </button>
+                {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- the root layout failed: a full load of home, and no Link wrapper in this chunk (#375) */}
                 <a href="/" className={`${BUTTON} ${GHOST} ${SIZE} ${PAD}`}>
                   {TEXT.error.home}
                 </a>
-              )}
-            </div>
-          </section>
-        </main>
+              </div>
+            </section>
+          </main>
+        )}
       </body>
     </html>
   );

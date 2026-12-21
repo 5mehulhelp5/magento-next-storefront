@@ -79,5 +79,5 @@ export function unavailableDocument(shop: {
   const header = name
     ? `<header><div><span class="name">${escapeHtml(name)}</span></div></header>`
     : "";
-  return `<!DOCTYPE html><html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>${STYLE}</style></head><body>${header}<main data-template="unavailable"><section><p class="status">${escapeHtml(t("unavailable.status"))}</p><h1>${title}</h1><p class="body">${escapeHtml(t("unavailable.body"))}</p></section></main></body></html>`;
+  return `<!DOCTYPE html><html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>${STYLE}</style></head><body>${header}<main data-template="unavailable"><section><p class="status">${escapeHtml(t("unavailable.status"))}</p><h1>${title}</h1><p class="body">${escapeHtml(t("unavailable.page"))}</p></section></main></body></html>`;
 }

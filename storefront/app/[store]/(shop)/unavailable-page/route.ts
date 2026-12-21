@@ -10,7 +10,7 @@ import { unavailableDocument } from "./document";
 
 const RETRY_AFTER_SECONDS = "60";
 /** The shop's name comes from the cached store config; without an entry, Magento is not waited for. */
-const CHROME_WAIT_MS = 500;
+const CHROME_WAIT_MS = 1000;
 
 /** The proxy rewrites here when Magento cannot answer for a path (spec 02, sections 5 and 8). */
 async function unavailable(
@@ -18,9 +18,9 @@ async function unavailable(
   { params }: { params: Promise<{ store: string }> },
 ): Promise<Response> {
   await connection();
-  const { store } = await params;
   const chrome = await Promise.race([
-    storeChrome(storeFromCode(store)).catch(() => null),
+    // In a `then`, so that a store code the shop does not have is a 503 without a name too.
+    params.then((p) => storeChrome(storeFromCode(p.store))).catch(() => null),
     sleep(CHROME_WAIT_MS, null),
   ]);
   const locale = chrome?.locale ?? FALLBACK_LOCALE;
