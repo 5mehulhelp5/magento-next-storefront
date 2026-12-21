@@ -1,6 +1,6 @@
 # 10 — Quality, testing and operations
 
-Decisions: D-025 (static shells, no nonce-based Content Security Policy), D-037 (analytics in a unscheduled pack), D-042 (Vercel Hobby: alerting without drains; live payments are a unscheduled pack), D-044 (the demo catalogue replaces Magento's sample data), D-050 (the CI workflow; amended by D-127), D-053 (browser tests and test pages), D-057 (fixtures, control routes and the fixture origin; its static-shell check amended by D-061 and D-062), D-061 (the static shell and how tests read it), D-092 (the design layer, spec 11), D-098 (local checks, one shared build; amended by D-103, D-104 and D-109), D-127 (what CI runs per push and nightly), D-151 (recording rebuilds the catalogue-rule prices first), D-181 (the leak test), D-201 (`script-src 'self' 'unsafe-inline'`: no hash-based script policy). Research: `research/10-integration-gaps.md` (G18–G22), `research/11-vercel-shop.md` (section 13), `research/12-vercel-platform.md` (sections 8, 11), `research/21-csp-script-policy.md` (the script policy check).
+Decisions: D-025 (static shells, no nonce-based Content Security Policy), D-037 (analytics in a unscheduled pack), D-042 (Vercel Hobby: alerting without drains; live payments are a unscheduled pack), D-044 (the demo catalogue replaces Magento's sample data), D-050 (the CI workflow; amended by D-127), D-053 (browser tests and test pages), D-057 (fixtures, control routes and the fixture origin; its static-shell check amended by D-061 and D-062), D-061 (the static shell and how tests read it), D-092 (the design layer, spec 11), D-098 (local checks, one shared build; amended by D-103, D-104 and D-109), D-127 (what CI runs per push and nightly), D-151 (recording rebuilds the catalogue-rule prices first), D-181 (the leak test), D-201 (`script-src 'self' 'unsafe-inline'`: no hash-based script policy). Research: `research/10-integration-gaps.md` (G18–G22), `research/11-vercel-shop.md` (section 13), `research/12-vercel-platform.md` (sections 8, 11), `research/21-csp-script-policy.md` (the script policy check), D-212 (the Content Security Policy's hosts and tests).
 
 The owner asked for a seamless, bug-free integration. That is achieved by tests that exercise the real seams against a real Magento, not by reading code.
 
@@ -88,6 +88,7 @@ Cross-cutting tests that belong to no single area:
    - The fallback reported no script violation on any template, on first load or after an in-app navigation.
    - The same check found that inline `style` attributes are on every template, so `style-src` needs `'unsafe-inline'`.
    - The staging check (Report-Only first: Vercel's own scripts, BotID, the real image hosts, form posts) is listed in the research's section 5.
+   - It is built in `lib/config/security-headers.ts` and sent by `next.config.ts` as `Content-Security-Policy-Report-Only`, until staging shows no violation (D-212). `tests/e2e/fixture-origin/csp.spec.ts` checks it on every route; a spec that builds other states calls `failOnCspViolations` (`tests/e2e/support/csp.ts`).
 
 ## 5. Observability
 

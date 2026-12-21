@@ -86,6 +86,8 @@ const GROUP = path.join(APP, "app/[store]/(shop)/(e2e-fixture)");
 const EDITOR_PAGES = path.join(APP, "tests/e2e/editor-pages");
 const EDITOR_GROUP = path.join(APP, "app/[store]/(editor)/(e2e-fixture)");
 const DIST_DIR = ".next-e2e";
+/** Local Magento's media host, in every image URL of the recordings (tests/fixtures/origin/). */
+const RECORDED_MEDIA_ORIGIN = "http://api.shop.test:8180";
 const BIN = path.join(APP, "node_modules/.bin");
 
 const OWN_FLAGS = new Set([
@@ -441,9 +443,16 @@ try {
     const graphqlUrl = `${fixtureOrigin}/graphql`;
     // The fixture origin serves no media, and local Magento's may or may not answer: no image in
     // Magento's HTML is measured (D-117), so the build is the same here and in CI.
-    Object.assign(buildEnv, { MAGENTO_GRAPHQL_URL: graphqlUrl, HTML_IMAGE_SIZES_OFF: "1" });
+    // The media host is the one the recordings' image URLs name (local Magento's), so the Content
+    // Security Policy, built from it, lists the host the pages ask, in CI as on the Mac (#78).
+    Object.assign(buildEnv, {
+      MAGENTO_GRAPHQL_URL: graphqlUrl,
+      MAGENTO_MEDIA_ORIGIN: RECORDED_MEDIA_ORIGIN,
+      HTML_IMAGE_SIZES_OFF: "1",
+    });
     Object.assign(testEnv, {
       MAGENTO_GRAPHQL_URL: graphqlUrl,
+      MAGENTO_MEDIA_ORIGIN: RECORDED_MEDIA_ORIGIN,
       HTML_IMAGE_SIZES_OFF: "1",
       FIXTURES_ORIGIN: fixtureOrigin,
       MAGENTO_ORIGIN: fixtureOrigin,

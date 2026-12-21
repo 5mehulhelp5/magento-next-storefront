@@ -7,8 +7,11 @@ import type { Browser, Page } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
+import { failOnCspViolations } from "../support/csp";
 import { injectCouponRefusal, injectData, injectErrors } from "../support/fixture-origin";
 import { fixtures, recording } from "../support/magento";
+
+failOnCspViolations(test);
 
 // The cart's states as the Cart boards draw them (P5-1), against the fixture origin's recordings of
 // Shubo_E2eFixtures' board carts: each has a fixed masked ID, so the recordings are the same from

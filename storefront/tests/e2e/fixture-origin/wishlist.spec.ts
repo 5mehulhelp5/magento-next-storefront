@@ -3,11 +3,14 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import { injectData as inject, removeInjection, requestCount } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
 import { toasts } from "../support/toasts";
 import { customerWishlist, expectHeart, WISHLIST_PAGE, wishlistData } from "../support/wishlist";
 import type { WishlistProduct } from "../support/wishlist";
+
+failOnCspViolations(test);
 
 // The wishlist (P5-7, spec 05 section 5, D-165) against the fixture origin, as CI runs it: a guest's
 // heart keeps the product in the browser and calls no Magento; a customer's heart, wishlist page and
