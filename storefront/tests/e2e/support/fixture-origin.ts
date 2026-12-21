@@ -47,20 +47,23 @@ export async function injectError(
 
 /**
  * The next `times` requests for the operation with these variables answer 200 with `data`, until
- * `removeInjection` takes it back. With `token`, only the requests of the customer whose session
- * holds it (`setSessionCookie`), so specs that run in parallel never answer each other's customer.
+ * `removeInjection` takes it back, or `removeOwnedInjections` when it was given an `owner`. With
+ * `token`, only the requests of the customer whose session holds it (`setSessionCookie`), so specs
+ * that run in parallel never answer each other's customer.
  */
 export async function injectData(
   operation: string,
   variables: Record<string, unknown>,
   data: unknown,
   times = 1,
+  owner?: string,
   token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("times", String(times));
+  if (owner) url.searchParams.set("owner", owner);
   if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "POST", body: JSON.stringify({ data }) });
   if (!response.ok) throw new Error(`inject ${operation}: ${response.status}`);
@@ -99,6 +102,17 @@ export async function removeInjection(
   if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "DELETE" });
   if (!response.ok) throw new Error(`remove injection ${operation}: ${response.status}`);
+}
+
+/**
+ * Removes what `injectData` was given under `owner`, and leaves the answers that specs running at
+ * the same time injected for the same operations.
+ */
+export async function removeOwnedInjections(owner: string): Promise<void> {
+  const url = new URL(`${origin()}/__fixtures/inject`);
+  url.searchParams.set("owner", owner);
+  const response = await fetch(url, { method: "DELETE" });
+  if (!response.ok) throw new Error(`remove the injections of ${owner}: ${response.status}`);
 }
 
 /**

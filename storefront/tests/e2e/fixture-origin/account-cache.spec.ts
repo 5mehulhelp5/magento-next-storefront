@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import { injectData } from "../support/fixture-origin";
+import { failOnCspViolations } from "../support/csp";
+import { injectData as inject, removeOwnedInjections } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
+
+failOnCspViolations(test);
 
 // The account pages hold one customer's data (P5-4, D-132): no shared cache may keep them. Each
 // route, with a session cookie, as a document and as the RSC payload of a client navigation, must
@@ -26,8 +29,18 @@ const noOrders = {
   customer: { orders: { items: [], page_info: { current_page: 1, total_pages: 0 } } },
 };
 
-async function answerReads() {
-  const times = 6;
+const OWNER = "account-cache";
+const injectData = (
+  operation: string,
+  variables: Record<string, unknown>,
+  data: unknown,
+  times: number,
+) => inject(operation, variables, data, times, OWNER);
+
+// The origin keeps an unused answer for whichever spec asks next: none of these is left behind.
+test.afterEach(() => removeOwnedInjections(OWNER));
+
+async function answerReads(times = 6) {
   await injectData("CustomerProfile", {}, { customer }, times);
   await injectData(
     "AccountCustomer",
@@ -90,3 +103,15 @@ test("every account route is private and never stored", async ({ page, baseURL }
     }
   }
 });
+
+// The policy over the signed-in pages (#78): `failOnCspViolations` above fails a test on a report.
+for (const route of ROUTES) {
+  test(`${route} violates no Content Security Policy`, async ({ page, baseURL }) => {
+    // Enough for the page and for the account's other pages it prefetches, which read the customer.
+    await answerReads(20);
+    await setSessionCookie(page.context(), baseURL);
+    await page.goto(route);
+    await expect(page.locator("main h1:visible").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  });
+}

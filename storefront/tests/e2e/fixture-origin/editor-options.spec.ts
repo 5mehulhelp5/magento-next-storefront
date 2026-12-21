@@ -4,7 +4,10 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 import { ACCEPTANCE } from "@/tests/fixtures/cms/acceptance-tree";
 
+import { failOnCspViolations } from "../support/csp";
 import { editorControls, openAcceptance } from "../support/editor";
+
+failOnCspViolations(test);
 
 // #331's options in the editor (D-137; spec 04, section 6), against the fixture origin, which seeds
 // the acceptance tree as a CMS page's draft: each kind of option set in the field panel, redrawn on

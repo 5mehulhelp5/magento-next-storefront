@@ -1,5 +1,7 @@
 "use client";
 
+import "@/components/editor/no-eval";
+
 import type { Data } from "@puckeditor/core";
 import { XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
