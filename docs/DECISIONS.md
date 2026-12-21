@@ -2945,7 +2945,7 @@ Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.
 - The data parts (lines, totals, tracking, payment) are layout handles of our own (`shubo_email_*`) that extend stock's, so a stock template a shop picks still gets stock's table.
 - A customer's order button opens `/account/orders/<number>`, a guest's `/sales/guest/view`; the shipment's goes to the same pages until the tracking page exists (#73).
 - No web font is loaded: Archivo is named first, with Helvetica and Arial behind it. A download would send each reader's address to a font host, and Gmail and Outlook ignore it.
-- The button's words are the design system's near-white. The e-mail boards draw them black, because the canvas's `.wf a` rule overrides the button's colour (contrast 3.7, where near-white has 4.7).
+- The button's words are the design system's near-white. The e-mail boards drew them black, because the canvas's `.wf a` rule overrode the button's colour (contrast 3.7, where near-white has 4.7); the canvas is corrected (`1797892076-d117`).
 
 Rejected: **a view-model module beside the theme**, for the reset link's exact lifetime and a footer address without gaps: a module active in every shop for two details. The reset e-mail says "after a short time".
 
