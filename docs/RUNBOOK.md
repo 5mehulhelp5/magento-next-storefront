@@ -39,16 +39,16 @@ A change made in the admin reaches the storefront by itself, within seconds. Flu
 
    The first visit after it may still get the old page while the new one is made; load it twice.
 2. **The whole storefront:** `cli/docker/magento shubo:nextcache:send --all`. At most one full flush goes out every five minutes. Every page is then read from Magento again as it is visited, so avoid it at a busy hour.
-3. **When the bridge itself is down,** straight to the storefront, with its ops token. On staging the token is in `~/staging-storefront.env` on the server (production's place is set with P7-2, #76):
+3. **When the bridge itself is down,** straight to the storefront, with its ops token. On staging the token is in `~/staging-storefront.env` on the server. **Production has no such file** until P7-2 (#76) decides its place: there, put the token's own file in the command, or it answers 401.
 
    ```bash
    site="$(sed -n 's/^STOREFRONT_URL=//p' .env)"
    sed -n 's/^OPS_TOKEN=\(.*\)/header = "Authorization: Bearer \1"/p' ~/staging-storefront.env |
-     curl -sS -K - -H 'content-type: application/json' --data '{"all":true}' "${site}api/revalidate/manual"
+     curl -sS -w '\nHTTP %{http_code}\n' -K - -H 'content-type: application/json' --data '{"all":true}' "${site}api/revalidate/manual"
    ```
 
    It answers `{"ok":true,…}`. `{"tags":["cat_p_123"],"expire":true}` instead makes the very next visit wait for the new version (single tags only, at most 20). 404 means the storefront has no `OPS_TOKEN`; 401, another one; 429 or 503, try again in a minute.
-4. **Magento's own caches,** when the admin or the API is old too: `cli/docker/magento cache:clean config full_page` first. `cli/docker/magento cache:flush` empties everything, Varnish and (through the bridge) the storefront included. Varnish may answer 503 for some seconds after repeated flushes (#175).
+4. **Magento's own caches,** when a setting saved in the admin is not taken: `cli/docker/magento cache:clean config` leaves every page in place. **`cache:clean` with no type or with `full_page`, and `cache:flush`, are full flushes:** they empty Varnish and, through the bridge, the whole storefront, as step 2 does, so the same caution holds. Varnish may answer 503 for some seconds after repeated flushes (#175).
 5. **Resized images** are kept 31 days by `edge`, under a URL that changes with the file. Only a file overwritten in place stays old: `cli/docker/compose exec -T edge sh -c 'rm -rf /var/cache/nginx/img/*'`, and the visitor's browser may keep its copy.
 
 ## 2. The cache bridge
@@ -77,15 +77,21 @@ After fixing the cause, send what is queued at once instead of waiting up to 30 
 
 Two switches, for two situations.
 
-**Close the checkout only** (the storefront's flag, D-210; browsing goes on, and the cart and checkout refuse changes with the notice they show when Magento is down). Turn it on **before** planned work on Magento, not together with it: an order already being placed is finished first. **Who:** the owner, or a session on his Mac. **Where:** the Magento server, which has the ops token:
+**Close the checkout only** (the storefront's flag, D-210; browsing goes on, and the cart and checkout refuse changes with the notice they show when Magento is down). Turn it on **before** planned work on Magento, not together with it: an order already being placed is finished first. **Who:** the owner, or a session on his Mac.
+
+On staging, on the Magento server, whose `~/staging-storefront.env` holds the ops token:
 
 ```bash
 site="$(sed -n 's/^STOREFRONT_URL=//p' .env)"
 sed -n 's/^OPS_TOKEN=\(.*\)/header = "Authorization: Bearer \1"/p' ~/staging-storefront.env |
-  curl -sS -K - -H 'content-type: application/json' --data '{"mode":"checkout"}' "${site}api/ops/maintenance"
+  curl -sS -w '\nHTTP %{http_code}\n' -K - -H 'content-type: application/json' --data '{"mode":"checkout"}' "${site}api/ops/maintenance"
 ```
 
-It answers `{"ok":true,"mode":"checkout"}`, and every page follows within 15 seconds. Check it by adding a product to a cart: it is refused. **It stays on until someone turns it off**, with `{"mode":"off"}`. From a laptop that holds the token, `corepack pnpm ops:maintenance <off|checkout> --origin <https://shop>` in `storefront/` does the same (`docs/COMMANDS.md`). 404 means the storefront has no `OPS_TOKEN`, or a release older than #81; 401, another token; 503, its Redis is down and nothing was switched.
+It answers `{"ok":true,"mode":"checkout"}`, and every page follows within 15 seconds. Check it by adding a product to a cart: it is refused. **It stays on until someone turns it off**, with `{"mode":"off"}`.
+
+**On production** that file does not exist until P7-2 (#76) decides the token's place, and the command above would answer 401 and leave the checkout open. Use `corepack pnpm ops:maintenance <off|checkout> --origin <https://shop>` in `storefront/`, on the machine that holds production's `OPS_TOKEN` (`docs/COMMANDS.md`).
+
+When it is refused: 404 means the storefront has no `OPS_TOKEN`, or a release older than #81; 401, another token; 503, its Redis is down and nothing was switched.
 
 **Stop Magento** (its own maintenance mode; the API and the admin answer 503). `cli/setup` turns it on and off by itself during an update: close the checkout first, wait 15 seconds, update, check, and open it again. By hand, for a repair:
 
@@ -106,7 +112,7 @@ Which half broke? Page layout, scripts or the storefront's errors: the storefron
 
 ### The storefront
 
-- **Production** (the owner; seconds, no build): Vercel dashboard, the project, **Deployments**, the previous production deployment, **Instant Rollback**; or `npx --yes vercel@65.16.0 rollback`. On the Hobby plan only the deployment just before the current one can be restored. New releases then no longer go live by themselves: once the fix is deployed, promote it (**Promote to Production**, or `vercel promote <its URL>`).
+- **Production** (the owner; seconds, no build): Vercel dashboard, the project, **Deployments**, the previous production deployment, **Instant Rollback**. On the Hobby plan only the deployment just before the current one can be restored. New releases then no longer go live by themselves: once the fix is deployed, promote it there (**Promote to Production**).
 - **Staging** (any session, by a normal release): revert the merge on `main` in a pull request, then release that commit to staging as `docs/WORKFLOW.md` section 3, step 7 says. Vercel's Instant Rollback is for production only.
 - A deployment keeps the variables it was built with. One made before a secret was rotated has the old secret, so after a rotation roll forward instead.
 - Then flush nothing: each deployment has its own pages. Check the home page, a category, a product and the cart.
@@ -120,10 +126,14 @@ Which half broke? Page layout, scripts or the storefront's errors: the storefron
 3. **Data is damaged:** restore the provider's snapshot of the server. **Orders, customers and admin changes made since it are lost,** so this is the owner's decision, after `maintenance:enable`, with the current state saved first:
 
    ```bash
-   (umask 077 && cli/docker/compose exec -T db sh -c 'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction "$MARIADB_DATABASE"' | gzip > ~/before-rollback-$(date -u +%Y%m%dT%H%MZ).sql.gz)
+   dump=~/before-rollback-$(date -u +%Y%m%dT%H%MZ).sql.gz
+   (set -o pipefail; umask 077; cli/docker/compose exec -T db sh -c 'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction "$MARIADB_DATABASE"' | gzip > "$dump") &&
+     gzip -t "$dump" && zcat "$dump" | tail -n 1 | grep '^-- Dump completed' || echo "THE DUMP FAILED: do not restore"
    ```
 
-   It holds customers' data: delete it once it is no longer needed. After a restore, run section 1's step 2, because the storefront may hold pages newer than the database.
+   **Go on only when it prints `-- Dump completed`.** The dump is then the only copy of what the restore loses, and the restore replaces the server's disk, so copy it off first, from the Mac: `scp <production-ssh>:before-rollback-*.sql.gz .`
+
+   It holds customers' data: delete both copies once they are no longer needed. After a restore, run section 1's step 2, because the storefront may hold pages newer than the database.
 
 ## 5. Rotate a secret
 
