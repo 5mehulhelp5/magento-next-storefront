@@ -5,6 +5,7 @@ import { cache } from "react";
 
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 
+import { circuitOpen } from "@/lib/platform/circuit-breaker";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
@@ -34,6 +35,8 @@ export const cartSummary = cache(async (store: StoreContext): Promise<CartSummar
     if (cookie.store !== store.code || (cookie.owner === "customer") !== (session !== null)) {
       return STALE;
     }
+    // Magento has just failed repeatedly: the badge's failed state at once, not after a timeout.
+    if (circuitOpen()) return { ...EMPTY_CART_SUMMARY, failed: true };
     try {
       const cart = await fetchCart(
         { store, ...(cookie.owner === "customer" && session && { token: session.token }) },

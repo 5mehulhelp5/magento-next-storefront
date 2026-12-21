@@ -2893,12 +2893,49 @@ Rejected:
 
 Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers and `Magento_OrderCancellationGraphQl` was read on GitHub's `2.4.9` tag, not the installed `vendor/` (the cloud session has none); the lookup is checked by the Magento check's run of `tests/e2e/magento/guest-order.spec.ts`. The lookup has no rate limit of its own beyond the bot check (spec 05 section 3's design; P7-3 adds per-account limits to sign-in only).
 
+## D-210 · 2026-12-21 · Accepted · Claude (#81, P7-7)
+
+**The circuit breaker is fed by the Magento client and asked only by the cart's and the checkout's own entry points; the maintenance flag pauses the same places; the 503 page is a document of its own drawn to its board.** Builds spec 10 section 6 and section 4, item 3.
+
+- **The client reports, and never refuses.** `magento()` tells `lib/platform/circuit-breaker.ts` how each POST ended; it does not ask whether to send. So no state of the breaker can stop `placeOrder`, or `orderByCartId`, which finds out whether an order exists (rule 7 of `CLAUDE.md`), and no later call site can forget an exemption.
+- **Only POSTs count.** Varnish answers GETs from its cache while Magento is down, so a GET's success says nothing, and it would close the circuit during an outage.
+- **Opening and closing:** three `MagentoUnavailable` in a row, each within 30 s of the last, open it for 10 s. After that everyone may call, with no single probe: with little traffic, one page's two reads would otherwise compete for the probe, and the loser would show an error with Magento up. One more failure opens it again, however late it comes, because nothing is sent while it is open; any answer, a refusal included, closes it.
+- **What does not count:** a 429, which can be about one visitor's forwarded address, and the timeout of a call given longer than the usual 8 s (a carrier's rates, a placement). Counting them, one client could pause sales for everyone.
+- **`salesPaused()`** (`lib/platform/maintenance.ts`) is an open circuit or `ops:maintenance` = `checkout`. Asked first by every change a shopper makes to the cart ("Order again" included), by checkout steps 1 and 2 and by the checkout's read, which looks at the cart's placement before it. "Place order" asks it under the lock, only when there is no earlier attempt: asked any earlier, a placement whose outcome is unknown would be answered "Your order was not placed". The badge's and the cart page's reads ask the breaker alone, since a paused shop still shows its cart.
+- **What the shopper sees** is what an unreachable Magento already gave: the cart's "could not be changed just now" and the checkout's region notice with "Try again". No new copy or state.
+- **The flag has no expiry.** One that ran out during a long Magento upgrade would open the checkout onto a shop in maintenance.
+- **The 503 page** repeats six tokens, the heading's scalars among them, and the names of next/font's files, each checked against its source by a unit test. next/font names a file by its content and offers no URL to a route handler. A name that a build does not have leaves the system font.
+- **`CLAUDE.md` rule 4 does not change:** it lists what the browser may post to. `/api/ops/maintenance` is called by an operator with a Bearer token, as `/api/revalidate/manual` is, and like it is not in that list.
+
+Rejected:
+- **The breaker inside the client, with exemptions for the placement's calls:** safe only while every such call remembers its exemption.
+- **Embedding the fonts in the 503 page:** about 170 KB on every answer during an outage, where the visitor's browser usually holds the files already.
+
+Known limits: the breaker is per process, so each instance finds an outage itself. The endpoint and the pages hold separate copies of the flag's memo (measured under `next start`), so a page follows a switch within 15 s, on the same instance too. The 503 page leaves out the shop's name, and with it the header, when the store config is not cached and Magento is down. A `placeOrder` under way when the flag is switched on is finished, so the flag is switched on before Magento's own maintenance, not together with it.
+
+## D-212 · 2026-12-21 · Accepted · Claude (#78, P7-4; the number the coordinator assigned)
+
+**The Content Security Policy is one header that `next.config.ts` builds (`lib/config/security-headers.ts`), sent as `Content-Security-Policy-Report-Only` until staging has shown no violation; its hosts come from the configuration, the Video block and the adapters' manifests.** Builds D-201's `script-src` with spec 10 section 4 item 5's allow-lists.
+
+- **The hosts.** Images: the shop, `data:` (an icon in Puck's stylesheet) and `MAGENTO_MEDIA_ORIGIN`. Video: `MAGENTO_MEDIA_ORIGIN`. Frames: the shop and the Video block's two players (`blocks/Video/hosts.ts`, which `embedUrl()` uses too). Scripts, styles, fonts, requests and form posts: the shop alone. Every response but `/_next/static/` carries it, about 400 bytes.
+- **`/checkout`** has an entry of its own, which adds the registered adapters' hosts (`checkoutCspHosts`): none today. A document keeps the policy it was loaded with, and the cart's links to `/checkout` are client navigations, so a provider's hosts would be missing after one. The change that registers the first adapter with a host also makes the way into `/checkout` a full page load; until then a unit test (`security-headers.test.ts`) fails on such an adapter.
+- **`frame-ancestors 'self'`,** not `'none'`: `botid/next/config` sends the same value for its own path under the shop's origin.
+- **No `'unsafe-eval'`** outside `next dev`. Zod's probe for it (`new Function`) was reported in the editor, the one place Zod runs in the browser: `components/editor/no-eval.ts` turns Zod's compiled parsers off there.
+- **Vercel's toolbar** (`vercel.live`, on preview deployments, staging included) is not on the list: it is no part of the shop.
+- **The tests.** `fixture-origin/csp.spec.ts` (the header on every route, first load of every page a visitor can open, client navigations), and `failOnCspViolations` in the specs that already build the other states (checkout to the placed order, signed-in pages, wishlist, downloads, editor and preview, CMS blocks). The fixture build's media host is now the recordings' (`http://api.shop.test:8180`), in CI as on the Mac: CI's value named a host no recorded image is on.
+
+Rejected:
+- **The adapters' hosts on every route:** third-party scripts outside `/checkout` (spec 06 section 5.3).
+- **A report endpoint:** a public route that anyone can post to, for a policy that a browser's console and the tests show.
+
+Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.
+
 ## D-215 · 2026-12-21 · Accepted · Claude (#75, P7-1; the number the coordinator assigned)
 
 **Production Magento is the staging stack with `STACK=production`, set up by the same `cli/setup`. A second setting, `SHOP_CONTENT` (`demo` or `none`, production's default), says whether the demo catalogue and content are installed; the browser-test fixtures are never installed in production.** Fills in spec 08 sections 1 to 3 for P7-1 and closes the gap of #557.
 
 - **One script, not two.** `cli/setup` branches on "a server" (TLS front, https, Magento's production mode, maintenance during an upgrade) and on production alone (SMTP, introspection off, no Mailpit, no `kv`). Locally and on staging it does what it did.
-- **Two settings,** because the demo has a production of its own (D-042, spec 08 section 7.4) and a real shop has none of the demo. The default is the safe one: an empty shop.
+- **Two settings,** because the demo has a production of its own (D-042, spec 08 section 7.4) and a real shop has none of the demo. The default is the safe one: an empty shop. v1's production is the demo's (P7-2), so it sets `demo`.
 - **Disabled modules go in `env.php`,** as the local two-factor switch does: `config.php` is committed with them on, and a changed `config.php` would stop the next `git merge --ff-only`. `setup:install` gets `--disable-modules`, so their tables, attributes and data are never created. A shop installed with them is refused later instead of being half switched off.
 - **No fixtures means no token:** `E2E_CONTROL_TOKEN` is not generated, and a value in `.env` is refused.
 - **Mail is locked in `env.php`** (`config:set --lock-env`, the password encrypted), so a run of `cli/setup` and an admin save cannot undo each other. Magento's example sender addresses are replaced by `STORE_EMAIL`; an address set in the admin is kept.

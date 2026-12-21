@@ -3,8 +3,11 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import { injectData as inject, removeInjection } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
+
+failOnCspViolations(test);
 
 // The account's downloads page (#441, spec 05 section 5, D-177, D-178) against the fixture origin, as
 // CI runs it: Magento's answer to the session's token comes from an injection (Magento's answers to

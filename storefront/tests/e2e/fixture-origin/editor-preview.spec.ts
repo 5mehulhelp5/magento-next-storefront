@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import {
   editorControls,
   editorEntryCode,
@@ -12,6 +13,8 @@ import {
   saveFixtureDraft,
   touchEditorDocument,
 } from "../support/editor";
+
+failOnCspViolations(test);
 
 // The full-page preview (P3-10; spec 04, section 6) against the fixture origin, which plays
 // Shubo_Content's document route: the saved draft between the shop's header and footer, opened from

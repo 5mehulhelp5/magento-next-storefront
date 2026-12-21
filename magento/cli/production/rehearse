@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Rehearses the production set-up without a server (magento/README.md, "Production server"):
-#   cli/production/rehearse
+#   cli/production/rehearse [--demo] [--keep]
+# An empty shop (SHOP_CONTENT=none), or with --demo the demo's own production (SHOP_CONTENT=demo), whose
+# catalogue takes most of an hour to install.
 # Copies this checkout's magento/ to a temporary folder, installs it there with STACK=production in a
 # Compose project of its own (m2next-rehearsal), runs cli/setup a second time as an update does, and runs
 # cli/production/check after each. Then it removes the copy, its containers and its volumes.
@@ -12,11 +14,14 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 keep=0
-case "${1:-}" in
-    "") ;;
-    --keep) keep=1 ;;
-    *) die "Usage: cli/production/rehearse [--keep]" ;;
-esac
+content=none
+for option in "$@"; do
+    case "$option" in
+        --keep) keep=1 ;;
+        --demo) content=demo ;;
+        *) die "Usage: cli/production/rehearse [--demo] [--keep]" ;;
+    esac
+done
 
 export COMPOSE_PROJECT_NAME=m2next-rehearsal
 for network in $(docker network ls -q); do
@@ -44,7 +49,8 @@ tar -C "$MAGENTO_DIR" --exclude=./.env --exclude=./app/etc/env.php --exclude=./v
     --exclude=./pub/media --exclude=./pub/static -cf - . | tar -C "$copy" -xf -
 mkdir -p "$copy/var" "$copy/generated" "$copy/pub/media/wysiwyg" "$copy/pub/static"
 cd "$copy"
-(umask 077 && sed -e 's/^STACK=.*/STACK=production/' -e 's/^API_HOST=.*/API_HOST=api.rehearsal.localhost/' \
+(umask 077 && sed -e 's/^STACK=.*/STACK=production/' -e "s/^SHOP_CONTENT=.*/SHOP_CONTENT=$content/" \
+    -e 's/^API_HOST=.*/API_HOST=api.rehearsal.localhost/' \
     -e 's/^ADMIN_HOST=.*/ADMIN_HOST=admin.rehearsal.localhost/' \
     -e 's|^STOREFRONT_URL=.*|STOREFRONT_URL=https://www.rehearsal.localhost/|' \
     -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=admin@rehearsal.localhost/' -e 's/^STORE_NAME=.*/STORE_NAME=Rehearsal/' \
@@ -77,8 +83,13 @@ env_value_of() { sed -n "s/^$1=//p" "$copy/.env" | tail -n 1; }
 
 for run in "The first set-up" "An update"; do
     info "$run"
+    # The update also drops the SMTP user, whose password must then leave env.php.
+    [ "$run" = "The first set-up" ] || { sed -i.bak -e 's/^SMTP_USER=.*/SMTP_USER=/' -e 's/^SMTP_PASSWORD=.*/SMTP_PASSWORD=/' .env && rm -f .env.bak; }
     cli/setup
     [ "$(cksum <app/etc/config.php)" = "$before" ] || die "cli/setup changed app/etc/config.php, which is committed."
+    if [ -z "$(env_value_of SMTP_USER)" ] && grep -A12 "'smtp' =>" app/etc/env.php | grep -q "'password'"; then
+        die "the old SMTP password is still in env.php."
+    fi
     wait_for_magento
     cli/production/check
 done
@@ -95,4 +106,4 @@ refused() { # <what> <sed expression on .env>
 refused "a browser-test token" 's/^E2E_CONTROL_TOKEN=.*/E2E_CONTROL_TOKEN=refused-here/'
 refused "two-factor sign-in off" 's/^ADMIN_TWO_FACTOR=.*/ADMIN_TWO_FACTOR=off/'
 refused "no SMTP provider" 's/^SMTP_HOST=.*/SMTP_HOST=/'
-info "The rehearsal passed"
+info "The rehearsal passed (SHOP_CONTENT=$content)"

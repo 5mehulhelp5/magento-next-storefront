@@ -22,7 +22,7 @@ services:
       service: tls
 
   # Sizes for 8 GB: OpenSearch's heap 1 GB (compose.yaml), InnoDB's buffer pool 1 GB, Varnish's store
-  # 512 MB, eight PHP-FPM workers.
+  # 512 MB, five PHP-FPM workers.
   php:
     <<: *server
     volumes:
