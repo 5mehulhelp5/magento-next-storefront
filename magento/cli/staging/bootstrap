@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prepares a fresh Ubuntu 24.04 or 26.04 server for the staging Magento stack (magento/README.md, "Staging server").
+# Prepares a fresh Ubuntu 24.04 or 26.04 server for the staging or the production Magento stack
+# (magento/README.md, "Staging server" and "Production server"); the two are prepared alike.
 # Run as root, or through sudo from the provider's first user (OVHcloud: ubuntu), from the Mac:
 #   ssh root@<server> 'bash -s' < magento/cli/staging/bootstrap
 #   ssh ubuntu@<server> 'sudo bash -s' < magento/cli/staging/bootstrap
@@ -73,7 +74,7 @@ chmod 440 "/etc/sudoers.d/90-$DEPLOY_USER"
 visudo -cq
 
 echo "==> Firewall: SSH, HTTP, HTTPS"
-# Docker's published ports bypass ufw; compose.staging.yaml publishes only 80 and 443 publicly.
+# Docker's published ports bypass ufw; the server's compose overlay publishes only 80 and 443 publicly.
 ufw default deny incoming >/dev/null
 ufw default allow outgoing >/dev/null
 ufw allow OpenSSH >/dev/null

@@ -416,6 +416,23 @@ async function attempt<T>(
 }
 
 /**
+ * The digests of what Next.js's own `fetch` throws in place of sending a POST (16.4,
+ * `server/lib/patch-fetch.js`): the promise it hands a prerender, rejected once that is complete
+ * (beside every visit to the cart or the checkout), and its refusal to generate a page statically.
+ * Strings, since the proxy imports this file and Next.js exports neither; a unit test compares them
+ * with the installed version's.
+ */
+const NOT_SENT_DIGESTS = new Set(["HANGING_PROMISE_REJECTION", "DYNAMIC_SERVER_USAGE"]);
+
+/** Whether Next.js ended the call without sending it: that says nothing about Magento (#653). */
+function neverSent(failure: MagentoError): boolean {
+  for (let error: unknown = failure; error instanceof Error; error = error.cause) {
+    if ("digest" in error && NOT_SENT_DIGESTS.has(String(error.digest))) return true;
+  }
+  return false;
+}
+
+/**
  * Sends one GraphQL document, written with `graphql()` from `lib/graphql/gql.ts`, to Magento for
  * one store. Throws a MagentoError subclass (spec 01, section 1.2); returns data only when it is
  * usable.
@@ -471,7 +488,7 @@ export async function magento<TResult, TVariables extends Record<string, unknown
               operation: operation.name,
               cause: error,
             });
-      if (!isGet) {
+      if (!isGet && !neverSent(failure)) {
         if (!(failure instanceof MagentoUnavailable)) reportAnswer();
         // Not a 429, which can be about one visitor's address, nor a call given longer than usual
         // (a carrier's rates, a placement): neither says Magento is down for everyone.

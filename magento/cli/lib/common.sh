@@ -11,21 +11,51 @@ die() {
     exit 1
 }
 
-# STACK in .env: "local" (the default) or "staging", which adds compose.staging.yaml (the TLS front).
+# STACK in .env: "local" (the default), or a server: "staging" or "production", each of which adds its own
+# compose.<stack>.yaml (the TLS front, restarts, sizes).
 stack() {
     local value
     value="$(env_value STACK)"
     case "${value:-local}" in
-        local | staging) printf '%s' "${value:-local}" ;;
-        *) die "STACK in .env must be local or staging, not '$value'." ;;
+        local | staging | production) printf '%s' "${value:-local}" ;;
+        *) die "STACK in .env must be local, staging or production, not '$value'." ;;
     esac
 }
 
 compose() {
     local files=(-f "$MAGENTO_DIR/compose.yaml") current
     current="$(stack)" || exit 1
-    if [ "$current" = staging ]; then files+=(-f "$MAGENTO_DIR/compose.staging.yaml"); fi
+    if [ "$current" != local ]; then files+=(-f "$MAGENTO_DIR/compose.$current.yaml"); fi
     docker compose --project-directory "$MAGENTO_DIR" "${files[@]}" --env-file "$ENV_FILE" "$@"
+}
+
+# SHOP_CONTENT in .env: "demo" (the demo catalogue and content) or "none" (a real shop's own, empty shop).
+# Unset, it is demo locally and on staging, and none in production.
+shop_content() {
+    local value current
+    value="$(env_value SHOP_CONTENT)"
+    current="$(stack)" || exit 1
+    if [ -z "$value" ]; then
+        if [ "$current" = production ]; then value=none; else value=demo; fi
+    fi
+    case "$value" in
+        demo | none) printf '%s' "$value" ;;
+        *) die "SHOP_CONTENT in .env must be demo or none, not '$value'." ;;
+    esac
+}
+
+# The modules that not every shop has, and those of them this stack leaves disabled, one per line: a shop
+# without demo content has none of the three; production never has the browser-test fixtures (#557).
+OPTIONAL_MODULES=(Shubo_SampleCatalog Shubo_DemoContent Shubo_E2eFixtures)
+disabled_modules() {
+    local content current
+    content="$(shop_content)" || exit 1
+    current="$(stack)" || exit 1
+    if [ "$content" = none ]; then
+        printf '%s\n' "${OPTIONAL_MODULES[@]}"
+    elif [ "$current" = production ]; then
+        printf '%s\n' Shubo_E2eFixtures
+    fi
 }
 
 # -T when not attached to a terminal, so wrappers work in scripts and pipes. Decided here, once:
