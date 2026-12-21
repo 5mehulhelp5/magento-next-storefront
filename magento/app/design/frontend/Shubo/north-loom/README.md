@@ -4,7 +4,7 @@ Magento's customer e-mails in North Loom's look (P6-16, #223, D-214; the canvas'
 
 **It does nothing until a store selects it.** Magento reads an e-mail's file from the store's theme first and from its own module second. Selected, the files here stand in for Magento's; any other theme brings Magento's own back. No template ID, plugin, preference or configuration default is changed.
 
-- **Select it:** Content > Design > Configuration, the store view, "Applied Theme": North Loom e-mails. Selecting it on a real shop, staging or the local stack waits for the owner's answer on #223.
+- **Select it:** Content > Design > Configuration, the store view, "Applied Theme": North Loom e-mails. The demo and staging are to select it (#223); a real shop chooses for itself, and its set-up leaves Magento's own e-mails.
 - **Edit an e-mail in the admin:** Marketing > Email Templates > Add New Template, "Load default template". The list has both versions of each e-mail: Magento's name alone is the stock one, "(Shubo/north-loom)" is ours. The saved copy is then chosen for its e-mail in Stores > Configuration, as with stock Magento.
 - **What to fill in:** the footer shows the store's name, street, postcode and city (General > Store Information) and the support address (Store Email Addresses). The header shows the store's name; to show a logo, upload one and give its width (Design > Configuration, Transactional Emails).
 - **Words a shop may want to change:** the refund's "3–5 working days".

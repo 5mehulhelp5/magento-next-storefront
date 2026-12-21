@@ -2893,7 +2893,7 @@ Rejected:
 
 Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers and `Magento_OrderCancellationGraphQl` was read on GitHub's `2.4.9` tag, not the installed `vendor/` (the cloud session has none); the lookup is checked by the Magento check's run of `tests/e2e/magento/guest-order.spec.ts`. The lookup has no rate limit of its own beyond the bot check (spec 05 section 3's design; P7-3 adds per-account limits to sign-in only).
 
-## D-214 · 2026-12-21 · Proposed · Claude (#223, P6-16; selecting the theme waits for the owner's answer on #223)
+## D-214 · 2026-12-21 · Accepted · Claude (#223, P6-16; as recommended, by the owner's word of 2026-12-21 recorded on #223: the demo and staging select the theme, a real shop chooses for itself)
 
 **The customer e-mails' templates live in a Magento theme of their own, `Shubo/north-loom`, which changes nothing until a store selects it.** Answers the open point of spec 08 section 3. Read in Magento 2.4.9's source (`Email\Model\Template\Config`, the view files' fallback, `Config\Source\Email\Template`).
 
@@ -2905,9 +2905,9 @@ Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers
 | **What an upgrade can break** | A file that replaces a stock one misses that file's changes; a test compares the stock files' hashes | The same for copied templates, plus the settings' paths | Copies in each database never follow our repository; the lines and totals are PHP templates, which cannot live there |
 
 - The data parts (lines, totals, tracking, payment) are layout handles of our own (`shubo_email_*`) that extend stock's, so a stock template a shop picks still gets stock's table.
-- A customer's order button opens `/account/orders/<number>`, a guest's `/sales/guest/view`; the shipment's goes to the same pages until the tracking page exists (#73), if the owner agrees.
+- A customer's order button opens `/account/orders/<number>`, a guest's `/sales/guest/view`; the shipment's goes to the same pages until the tracking page exists (#73).
 - No web font is loaded: Archivo is named first, with Helvetica and Arial behind it. A download would send each reader's address to a font host, and Gmail and Outlook ignore it.
-- The button's words are black, as the e-mail boards draw them. The design system's button has near-white words; on the boards the canvas's `.wf a` rule overrides that colour. Near-white is proposed to the owner on #223 and waits for his answer.
+- The button's words are the design system's near-white. The e-mail boards draw them black, because the canvas's `.wf a` rule overrides the button's colour (contrast 3.7, where near-white has 4.7).
 
 Rejected: **a view-model module beside the theme**, for the reset link's exact lifetime and a footer address without gaps: a module active in every shop for two details. The reset e-mail says "after a short time".
 

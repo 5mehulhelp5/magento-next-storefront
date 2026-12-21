@@ -110,7 +110,7 @@ All under `magento/app/code/Shubo/`, except the demo catalogue, which is a Compo
 | Payment-provider companion, if needed | Whatever the provider's module does not expose through GraphQL, found by task P6-14 (spec 06) | Phase 6 |
 | Georgia pack companions (`Shubo_FlittGraphQl`, `Shubo_QshprGraphQl`, `Shubo_GeorgianCheckoutGraphQl`) | See `docs/specs/backlog/georgia-integration-pack.md` | Backlog |
 
-Not needed: RabbitMQ, and a module that overrides e-mail templates to change their links (the storefront mirrors Magento's link paths instead, spec 05). The e-mails' look is a theme, not a module: `magento/app/design/frontend/Shubo/north-loom` (P6-16, D-214; its `README.md`). It changes nothing until a store selects it in Content > Design > Configuration, which waits for the owner's answer on #223.
+Not needed: RabbitMQ, and a module that overrides e-mail templates to change their links (the storefront mirrors Magento's link paths instead, spec 05). The e-mails' look is a theme, not a module: `magento/app/design/frontend/Shubo/north-loom` (P6-16, D-214; its `README.md`). It changes nothing until a store selects it in Content > Design > Configuration, which the demo and staging do (a line of `cli/setup`, still to come) and a real shop chooses for itself (#223).
 
 ## 4. `Shubo_NextCache` — the cache-tag bridge
 
