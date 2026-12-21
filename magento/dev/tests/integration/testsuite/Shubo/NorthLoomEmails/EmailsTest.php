@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Shubo\NorthLoomEmails\Test\Integration;
 
 use Magento\Customer\Api\CustomerRepositoryInterface;
+use Magento\Customer\Model\CustomerRegistry;
 use Magento\Customer\Model\EmailNotificationInterface;
 use Magento\Framework\App\Config\MutableScopeConfigInterface;
 use Magento\Framework\Component\ComponentRegistrar;
@@ -114,6 +115,23 @@ final class EmailsTest extends TestCase
     }
 
     /**
+     * @magentoDataFixture Magento/Sales/_files/order.php
+     */
+    public function testAChecksPayeeAndAddressAreNamed(): void
+    {
+        $this->selectTheme();
+        $order = $this->order('100000001');
+        $order->getPayment()->setAdditionalInformation('payable_to', 'Loom Ltd')
+            ->setAdditionalInformation('mailing_address', '1 Loom Street');
+        $order->save();
+
+        $html = $this->sendOrder('100000001');
+
+        self::assertStringContainsString('Make Check payable to: Loom Ltd<br />', $html);
+        self::assertStringContainsString('Send Check to: 1 Loom Street', $html);
+    }
+
+    /**
      * @magentoDataFixture Magento/Sales/_files/order_with_bundle.php
      */
     public function testABundlesParts(): void
@@ -168,10 +186,14 @@ final class EmailsTest extends TestCase
      * @magentoDataFixture Magento/Customer/_files/customer.php
      */
     #[DataProvider('accountEmails')]
-    public function testTheAccountEmails(string $type, string $subject, string $title, string $link): void
+    public function testTheAccountEmails(string $type, string $subject, string $title, string $path, array $query): void
     {
         $this->selectTheme();
         $customer = $this->objects->get(CustomerRepositoryInterface::class)->get('customer@example.com');
+        // The secrets the links carry, as Magento keeps them while a link is open.
+        $this->objects->get(CustomerRegistry::class)->retrieveSecureData($customer->getId())
+            ->setRpToken('reset-token');
+        $customer->setConfirmation('confirm-key');
         $notification = $this->objects->get(EmailNotificationInterface::class);
 
         if ($type === 'reset') {
@@ -183,22 +205,26 @@ final class EmailsTest extends TestCase
         $html = $this->sent();
         $this->assertOurs($html, $subject);
         self::assertStringContainsString($title, $html);
-        self::assertStringContainsString($link, $html);
+        self::assertSame(1, preg_match('~href="([^"]*' . preg_quote($path, '~') . '[^"]*)"~', $html, $link), $path);
+        parse_str((string) parse_url(html_entity_decode($link[1]), PHP_URL_QUERY), $sent);
+        self::assertSame($query, array_intersect_key($sent, $query));
     }
 
     /**
-     * @return array<string, array{string, string, string, string}>
+     * @return array<string, array{string, string, string, string, array<string, string>}>
      */
     public static function accountEmails(): array
     {
-        $setPassword = '/customer/account/createPassword/?id=1&amp;token=';
+        $setPassword = '/customer/account/createPassword/';
+        $token = ['id' => '1', 'token' => 'reset-token'];
+        $email = ['email' => 'customer@example.com'];
 
         return [
-            'welcome' => ['registered', 'Welcome to Loom & Co', 'Welcome, John.', '/sign-in"'],
-            'welcome after confirming' => ['confirmed', 'Welcome to Loom & Co', 'Welcome, John.', '/sign-in"'],
-            'made by an admin' => ['registered_no_password', 'Welcome to Loom & Co', 'Welcome, John.', $setPassword],
-            'confirm' => ['confirmation', 'Confirm your email for Loom & Co', 'Confirm your email.', '/customer/account/confirm/?id=1&amp;key='],
-            'reset' => ['reset', 'Reset your Loom & Co password', 'Reset your password.', $setPassword],
+            'welcome' => ['registered', 'Welcome to Loom & Co', 'Welcome, John.', '/sign-in', []],
+            'welcome after confirming' => ['confirmed', 'Welcome to Loom & Co', 'Welcome, John.', '/sign-in', []],
+            'made by an admin' => ['registered_no_password', 'Welcome to Loom & Co', 'Welcome, John.', $setPassword, $token],
+            'confirm' => ['confirmation', 'Confirm your email for Loom & Co', 'Confirm your email.', '/customer/account/confirm/', $email + ['id' => '1', 'key' => 'confirm-key']],
+            'reset' => ['reset', 'Reset your Loom & Co password', 'Reset your password.', $setPassword, $email + $token],
         ];
     }
 

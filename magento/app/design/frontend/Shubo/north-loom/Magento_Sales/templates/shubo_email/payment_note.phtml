@@ -13,10 +13,14 @@ $payment = $block->getOrder() ? $block->getOrder()->getPayment() : null;
 if (!$payment) {
     return;
 }
-$lines = array_filter(array_map(
-    static fn (string $key): string => trim((string) $payment->getAdditionalInformation($key)),
-    ['instructions', 'payable_to', 'mailing_address']
-));
+$labels = ['payable_to' => __('Make Check payable to'), 'mailing_address' => __('Send Check to')];
+$lines = [];
+foreach (['instructions', 'payable_to', 'mailing_address'] as $key) {
+    $value = trim((string) $payment->getAdditionalInformation($key));
+    if ($value !== '') {
+        $lines[] = isset($labels[$key]) ? $labels[$key] . ': ' . $value : $value;
+    }
+}
 if (!$lines) {
     return;
 }
