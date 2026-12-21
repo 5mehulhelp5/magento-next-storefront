@@ -85,7 +85,7 @@ The order within v1 (`docs/WORKFLOW.md` section 9), as the milestone's descripti
 
 P6-15, P6-13, P6-5 and P6-6, which stood on it, are merged.
 
-**Questions for the owner at v1's edge:** `docs/V1.md` lists five places where a v1 task meets later work. One was settled on 2026-12-21: P6-16 and tracking. Four are open: P6-12 and the wallets, P7-8 and later boards (asked of the owner 2026-12-21), P7-9 and P7-3 and #128, and #175 and #176. The coordinator puts them on the Owner inbox (#490).
+**v1's edge:** `docs/V1.md` lists five places where a v1 task meets later work. Four are settled since 2026-12-21, three of them by the coordinator, to whom the owner left them (D-217). One is open: the production risks #175 and #176, which stay later unless he moves them.
 
 **Also:**
 
