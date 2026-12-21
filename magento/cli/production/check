@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Checks a production Magento from its own server (magento/README.md, "Production server"):
+#   cli/production/check
+# Read-only, and safe on a live shop. Requests go through the TLS front to this machine, whatever DNS says yet.
+# One line per check; exits 1 when one failed. "skip" is something this shop cannot show yet. Prints no
+# secret, and the secrets are given to curl on stdin, never on a command line.
+# Not covered, because it needs a product, the storefront or a mailbox: spec 08 check 2 (save a hidden product,
+# see the listing change), a delivered e-mail, and the storefront's side of the bridge.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+TTY_FLAG=(-T)
+cd "$MAGENTO_DIR"
+
+[ "$(stack)" = production ] || die "STACK in .env is not production."
+api="$(env_value API_HOST)"
+admin="$(env_value ADMIN_HOST)"
+secret="$(env_value ORIGIN_SECRET)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+failed=0
+ok() { printf 'ok    %s\n' "$*"; }
+skip() { printf 'skip  %s\n' "$*"; }
+bad() {
+    printf 'FAIL  %s\n' "$*"
+    failed=1
+}
+# expect <name> <pattern of allowed values> <value>
+expect() {
+    if [[ "$3" =~ ^($2)$ ]]; then ok "$1 ($3)"; else bad "$1: got '$3', expected $2"; fi
+}
+
+# A *.localhost host is the rehearsal's: Caddy signs it itself.
+tls=()
+case "$api" in *.localhost) tls=(-k) ;; esac
+# request <origin secret or ""> <curl arguments…>: prints the status; headers and body are left in $work.
+request() {
+    local header="$1"
+    shift
+    { [ -z "$header" ] || printf 'header = "X-Origin-Secret: %s"\n' "$header"; } |
+        curl -sS -K - ${tls[@]+"${tls[@]}"} --max-time 60 --resolve "$api:443:127.0.0.1" --resolve "$admin:443:127.0.0.1" \
+            -o "$work/body" -D "$work/headers" -w '%{http_code}' "$@" 2>"$work/error" || true
+}
+graphql() { # <origin secret or ""> <document>: a POST
+    request "$1" -H 'content-type: application/json' --data "{\"query\":\"$2\"}" "https://$api/graphql"
+}
+
+info "What is installed"
+want="$(disabled_modules | paste -sd, -)"
+state="$(php_exec php -r '
+    $config = include "app/etc/config.php";
+    $env = include "app/etc/env.php";
+    $on = array_replace($config["modules"], $env["modules"] ?? []);
+    $default = $env["system"]["default"] ?? [];
+    $bridge = $default["shubo_nextcache"] ?? [];
+    foreach ([
+        "unwanted" => implode(" ", array_filter(explode(",", $argv[1]), fn ($name) => !empty($on[$name]))) ?: "none",
+        "token" => empty($default["shubo_e2efixtures"]) ? "none" : "set",
+        "introspection" => ($env["graphql"]["disable_introspection"] ?? null) === true ? "off" : "on",
+        "mode" => $env["MAGE_MODE"] ?? "default",
+        "tfa" => empty($on["Magento_TwoFactorAuth"]) ? "off" : "on",
+        "primary" => $bridge["target_primary"]["enabled"] ?? "0",
+        "secondary" => $bridge["target_secondary"]["enabled"] ?? "0",
+        "bridge_url" => $bridge["target_primary"]["url"] ?? "",
+        "admin_path" => $env["backend"]["frontName"] ?? "",
+        "smtp" => ($default["system"]["smtp"]["transport"] ?? "") . "/" . ($default["system"]["smtp"]["host"] ?? ""),
+    ] as $key => $value) echo $key, "=", $value, "\n";' "$want")"
+value() { printf '%s\n' "$state" | sed -n "s/^$1=//p"; }
+expect "test and demo modules left out are disabled: $want" none "$(value unwanted)"
+expect "no browser-test token in Magento" none "$(value token)"
+expect "Magento's production mode" production "$(value mode)"
+expect "two-factor sign-in" on "$(value tfa)"
+expect "cache bridge: the production target" 1 "$(value primary)"
+expect "cache bridge: the staging target" 0 "$(value secondary)"
+if [ "$(value bridge_url)" = "$(env_value STOREFRONT_URL)api/revalidate" ]; then ok "cache bridge: the storefront's address"
+else bad "cache bridge: its address is not STOREFRONT_URL's /api/revalidate"; fi
+if [ "$(value smtp)" = "smtp/$(env_value SMTP_HOST)" ]; then ok "mail goes to SMTP_HOST"
+else bad "mail does not go to SMTP_HOST"; fi
+for identity in general sales support; do
+    sender="$(php_exec php bin/magento config:show "trans_email/ident_$identity/email" 2>/dev/null || true)"
+    case "$sender" in
+        "" | *@example.com*) bad "the sender address '$identity' is still Magento's example" ;;
+        *) ok "the sender address '$identity' is set" ;;
+    esac
+done
+
+info "What runs"
+running="$(compose ps --services --status running)"
+for service in tls edge img varnish web php cron db search cache; do
+    if grep -qx "$service" <<<"$running"; then ok "$service runs"; else bad "$service does not run"; fi
+done
+for service in mail kv; do
+    if grep -qx "$service" <<<"$running"; then bad "$service runs, and has no place in production"; else ok "$service does not run"; fi
+done
+# Docker's published ports bypass the firewall, so only the TLS front's may be public.
+public="$(compose config --format json | python3 -I -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+print(" ".join(sorted({f"{name}:{port['"'published'"']}" for name, service in services.items() for port in service.get("ports", [])
+    if port.get("host_ip") not in ("127.0.0.1", "::1")})) or "none")')"
+expect "public ports" "tls:443 tls:80" "$public"
+
+info "The API host"
+document='{storeConfig{store_code}}'
+expect "/graphql without the secret" 403 "$(graphql "" "$document")"
+expect "/graphql with a wrong secret" 403 "$(graphql "$(printf '0%.0s' {1..64})" "$document")"
+expect "/graphql with the secret" 200 "$(graphql "$secret" "$document")"
+if grep -q '"store_code"' "$work/body"; then ok "Magento answers the query"; else bad "Magento did not answer the query"; fi
+# Spec 08 check 5: the secret is checked in front of the cache, also for an answer Varnish holds.
+cached="https://$api/graphql?query=%7BstoreConfig%7Bstore_code%7D%7D"
+request "$secret" -g "$cached" >/dev/null
+request "$secret" -g "$cached" >/dev/null
+if grep -qi '^x-magento-cache-debug: HIT' "$work/headers"; then
+    ok "Varnish answers a repeated query"
+    expect "the same cached query without the secret" 403 "$(request "" -g "$cached")"
+else
+    bad "Varnish does not answer a repeated query ($(grep -i '^x-magento-cache-debug' "$work/headers" | tr -d '\r' || echo 'no cache header'))"
+fi
+graphql "$secret" '{__schema{queryType{name}}}' >/dev/null
+if grep -q '"errors"' "$work/body" && ! grep -q '"queryType"' "$work/body"; then ok "introspection is refused"; else bad "introspection answers"; fi
+expect "the browser tests' routes" 404 "$(request "$secret" -X POST -H 'content-type: application/json' --data '{}' "https://$api/rest/V1/shubo-e2e/reset")"
+expect "/media/ needs no secret" "200|404" "$(request "" "https://$api/media/no-such-file.jpg")"
+
+info "The image resizer (#161)"
+expect "a width off the ladder" 400 "$(request "" "https://$api/img/700/catalog/x.jpg")"
+image="$(cd pub/media 2>/dev/null && find catalog/product wysiwyg -path '*/cache' -prune -o -type f -print 2>/dev/null |
+    grep -E '^[A-Za-z0-9_./-]+\.(jpe?g|png)$' | head -n 1 || true)"
+if [ -n "$image" ]; then
+    status="$(request "" "https://$api/img/640/$image")"
+    expect "an image at width 640" "200 image/webp" "$status $(sed -n 's/^content-type: *//Ip' "$work/headers" | tr -d '\r')"
+else
+    skip "an image at width 640: the shop has no image yet; run this again once it has"
+fi
+
+info "The admin host"
+# nginx.conf.sample may show the refusal as Magento's 404 page.
+for path in graphql rest/V1/store/storeViews soap; do
+    expect "/$path is refused" "403|404" "$(request "$secret" "https://$admin/$path")"
+done
+expect "the admin's sign-in page" 200 "$(request "" -L "https://$admin/$(value admin_path)")" # the installed path; .env's counts only at install
+
+if [ "$failed" = 0 ]; then info "Every check passed"; else die "some checks failed (above)."; fi
