@@ -1,6 +1,6 @@
 # 06 — Checkout: address form, shipping, payment
 
-Decisions: D-036 (market-neutral checkout: Magento's built-in methods behind payment and shipping adapters, plus one global payment service provider), D-012 (the checkout is built last; its choice of Flitt and Quickshipper is superseded by D-036), D-025, D-037 (analytics in a unscheduled pack), D-042 (Vercel Hobby: no Skew Protection; live payments are a unscheduled pack). Research: `research/06-cart-checkout-auth.md`, `research/10-integration-gaps.md` (G7, G8, G16), `research/14-magento-headless-modules.md`.
+Decisions: D-036 (market-neutral checkout: Magento's built-in methods behind payment and shipping adapters, plus one global payment service provider), D-012 (the checkout is built last; its choice of Flitt and Quickshipper is superseded by D-036), D-025, D-037 (analytics in a unscheduled pack), D-042 (Vercel Hobby: no Skew Protection; live payments are a unscheduled pack), D-206 (the order confirmation and guest orders). Research: `research/06-cart-checkout-auth.md`, `research/10-integration-gaps.md` (G7, G8, G16), `research/14-magento-headless-modules.md`.
 
 Shop context: any country, currency and language that Magento's store configuration sets. Nothing in this spec is specific to one shop: a shop's countries, payment methods and carriers come from Magento and from the adapters registered in the build. English only at launch (D-036).
 
@@ -162,9 +162,11 @@ Payment and carrier callbacks are built by their Magento modules from the store'
 
 ## 7. Order confirmation
 
-- Route: `/checkout/confirmation/[number]`.
-- Both success paths (`placeOrder` returning the order, and recovery through `orderByCartId`) clear `sf_cart` and, for guests, write the short-lived `sf_guest_order` cookie holding the order number and the guest order token.
-- A guest with that cookie sees the order. Without it the page shows only the order number from the URL and points to the guest order lookup. A signed-in customer's order is loaded by number through `customer { orders }`.
+- Route: `/checkout/confirmation/[number]` (P6-9, D-206; the Confirmation boards).
+- Both success paths (`placeOrder` returning the order, and recovery through `orderByCartId`) clear `sf_cart` and, for guests, write the short-lived `sf_guest_order` cookie (30 minutes) holding the order number and Magento's order token (the encrypted number, e-mail and billing last name).
+- The URL's number only says which order: the order is read at request time inside the page's hole, never cached (spec 00 rule 1), with what the visitor's cookies hold. A guest whose `sf_guest_order` holds that number sees the order (`guestOrderByToken` with the cookie's token). Otherwise a signed-in customer's order is loaded by number through `customer { orders }`. Without either (the cookie expired, another device, another visitor's number) the page shows only the number, "Thank you.", and the way to "Find a guest order" (spec 05 section 3).
+- The order: "Thank you, <billing first name>.", the number and the address Magento sent its e-mail to; a payment panel with the method's name as the shop calls it and, under it, the instructions Magento stored on the order (`CustomerOrder.payment_instructions` of `Shubo_HeadlessGraphQl`: bank transfer's and cash on delivery's "Instructions" setting at placement), or, without any, the payment step's line for that method; Delivery (the method's title and the shipping address), Billing ("Same as delivery", or the billing address) and "What happens next"; the lines with their option values, quantities and Magento's row totals; Magento's totals (subtotal, discounts, shipping, tax when not zero, grand total); "Continue shopping". An order with nothing to ship (`is_virtual`) has no Delivery column, and "What happens next" says the shop e-mails when the order is ready.
+- The boards' "Save your details for next time" (an account offered to a guest) is #226's.
 - For an order-first adapter, the page shows the order's payment status from Magento ("awaiting payment" until the PSP module marks it paid).
 - With the Analytics pack (D-037), the purchase analytics event is de-duplicated by order number, and matches the ID the Meta module uses server-side (`purchase-<order number>`). The GA4 purchase is never sent from the browser; Magento sends it.
 

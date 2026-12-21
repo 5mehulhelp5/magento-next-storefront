@@ -1,6 +1,7 @@
 import type { BrowserContext } from "@playwright/test";
 
 import { injectData, removeInjection } from "../../e2e/support/fixture-origin";
+import { holdBoardOrder } from "../../e2e/support/guest-order";
 import { setSessionCookie } from "../../e2e/support/session";
 import { customerWishlist, WISHLIST_PAGE } from "../../e2e/support/wishlist";
 import type { WishlistProduct } from "../../e2e/support/wishlist";
@@ -279,6 +280,10 @@ const WISHLIST: WishlistProduct[] = [
 ];
 
 export const ACCOUNT_STATES: Record<string, (context: BrowserContext) => Promise<void>> = {
+  /** "Order confirmation" (P6-9): a guest whose cookie holds the board's order. */
+  "guest-confirmation": async (context) => {
+    await holdBoardOrder(context);
+  },
   /** "Account · overview": two recent orders, the two default addresses, subscribed. */
   overview: async (context) => {
     await signedIn(context);

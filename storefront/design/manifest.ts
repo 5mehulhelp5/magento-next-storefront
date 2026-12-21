@@ -897,6 +897,34 @@ function withPairs(region: Region, pairs: Pair[]): Region {
   return { ...region, pairs: [...(region.pairs ?? []), ...pairs] };
 }
 
+/**
+ * "Guest order lookup · not found" (P6-9, #71): the AccountPages boards' lookup, outside the account
+ * (no trail, no menu), with the board's three details sent and no order found.
+ */
+function guestOrderLookup(phone: boolean): Partial<Board> {
+  return {
+    status: "active",
+    route: "/sales/guest/view",
+    origin: "fixtures",
+    setup: ["lookup-not-found"],
+    regions: [
+      ...shellRegions(),
+      {
+        name: "lookup",
+        board: "main section:has(> h1)",
+        page: 'main[data-template="guest-order"] [data-slot="guest-order-lookup"]',
+        owner: P6_9,
+        status: "enforced",
+        // On phones the three fields are 16 px (the owner's rule, as the other account forms).
+        ...(phone
+          ? phoneFields(3)
+          : { pairs: namedFields(["Order number", "Email", "Billing last name"]) }),
+      },
+      ...shellRegions({ header: false, footer: true }),
+    ],
+  };
+}
+
 /** "Account · overview" (`Account`): the greeting row, the menu and the three sections. */
 function accountOverviewBoard(phone: boolean): Partial<Board> {
   const section = (name: string, board: string, page: string, mask?: Region["mask"]): Region => ({
@@ -3973,6 +4001,84 @@ const CHECKOUT_PLACEMENT_STATES: Partial<Board> = {
   ],
 };
 
+// ---- Order confirmation (P6-9, #71) ---------------------------------------------------------------
+
+// The board's main, in order: the header, the payment panel, the three columns, "Your order", "Save
+// your details for next time" (#226's, not built: no region), the actions, and a note on the
+// expired cookie (the number-only view, tests/e2e/fixture-origin/guest-order.spec.ts). Its order is
+// a guest's (`guest-confirmation`: the cookie, and Magento's answer injected for its token).
+const PAGE_CONFIRMATION = 'main[data-template="confirmation"] [data-slot="confirmation"]';
+const CONFIRMATION_NUMBER: NonNullable<Region["mask"]> = {
+  board: [".figure"],
+  page: [".figure"],
+  reason:
+    "the board's order number is a placeholder ([000000042]); the test's has the same width (tests/e2e/support/guest-order.ts)",
+};
+
+function confirmationRegions(): Region[] {
+  const own = (name: string, board: string, page: string): Region => ({
+    name,
+    board,
+    page: `${PAGE_CONFIRMATION} ${page}`,
+    owner: P6_9,
+    status: "enforced",
+  });
+  return [
+    ...shellRegions(),
+    {
+      ...own("head", "main > header", '[data-slot="confirmation-head"]'),
+      // Only the number's own span: the line around it is compared.
+      mask: { ...CONFIRMATION_NUMBER, board: ["p > .figure"], page: ["p > .figure"] },
+      pairs: [
+        {
+          board:
+            'paragraph "Your order number is [000000042] . We sent a confirmation to anna.berg@example.com."',
+          page: 'paragraph "Your order number is 00000000042 . We sent a confirmation to anna.berg@example.com."',
+          reason: CONFIRMATION_NUMBER.reason ?? "",
+        },
+      ],
+    },
+    {
+      ...own("payment", "main > section:nth-of-type(1)", '[data-slot="confirmation-payment"]'),
+      mask: {
+        board: ["p"],
+        page: ["p"],
+        reason:
+          "the board draws a card payment (\"Paid by card.\") with a note on the other methods, which part 2 of #69 builds; the test's order names its method with the board's words (tests/e2e/support/guest-order.ts), so the paragraph's box is the board's",
+      },
+    },
+    own("details", "main > div.cols-3", '[data-slot="confirmation-details"]'),
+    {
+      ...own("order", "main > section:nth-of-type(2)", '[data-slot="confirmation-order"]'),
+      mask: {
+        board: [".wf-img"],
+        page: ['[data-slot="order-image"]'],
+        reason: "the board draws the lines' images as placeholders; the test's lines have none",
+      },
+    },
+    {
+      ...own("actions", "main > div:has(> .sc-host-x)", '[data-slot="confirmation-actions"]'),
+      pairs: [
+        {
+          board: 'button "Continue shopping"',
+          page: 'link "Continue shopping"',
+          reason: "it goes to the home page: a link drawn as the board's button",
+        },
+      ],
+    },
+    ...shellRegions({ header: false, footer: true }),
+  ];
+}
+
+/** "Order confirmation · desktop" and "· mobile": a guest's order, from its cookie. */
+const CONFIRMATION: Partial<Board> = {
+  status: "active",
+  route: `/checkout/confirmation/00000000042`,
+  origin: "fixtures",
+  account: "guest-confirmation",
+  regions: confirmationRegions(),
+};
+
 // ---- Checkout · steps 2 and 3 states (P6-6's panel; P6-7, #69) --------------------------------
 
 // The board is a collage of panels; its first, "delivery options loading", is the delivery step's
@@ -4974,6 +5080,7 @@ export const BOARDS: Board[] = [
     2000,
     "light",
     true,
+    CONFIRMATION,
   ),
   board(
     "Checkout-mobile.dc.html",
@@ -5029,6 +5136,7 @@ export const BOARDS: Board[] = [
     2400,
     "light",
     true,
+    CONFIRMATION,
   ),
   board(
     "CheckoutStates-address.dc.html",
@@ -5285,6 +5393,7 @@ export const BOARDS: Board[] = [
     1300,
     "light",
     true,
+    guestOrderLookup(false),
   ),
   board(
     "Account-lookup-mobile.dc.html",
@@ -5295,6 +5404,7 @@ export const BOARDS: Board[] = [
     1700,
     "light",
     true,
+    guestOrderLookup(true),
   ),
   board(
     "Account-forgot-mobile.dc.html",

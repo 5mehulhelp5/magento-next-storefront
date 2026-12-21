@@ -12,6 +12,7 @@ import {
   fillGuestStep,
 } from "../support/checkout";
 import { injectData, injectErrors, removeInjection, requestCount } from "../support/fixture-origin";
+import { boardOrder } from "../support/guest-order";
 import { hydrated } from "../support/hydration";
 import { fixtures, recording } from "../support/magento";
 import { setSessionCookie } from "../support/session";
@@ -617,14 +618,20 @@ test("without a cart cookie the checkout sends the visitor to the cart", async (
   await expect(page).toHaveURL(/\/cart$/);
 });
 
-test("the confirmation's stub shows the order number from the address", async ({ page }) => {
+test("without the order's cookie the confirmation shows only the number and the way to the lookup", async ({
+  page,
+}) => {
   await page.goto("/checkout/confirmation/000000123");
+  const main = page.locator('main[data-template="confirmation"]');
   await expect(
-    page.getByRole("heading", { level: 1, name: en.checkout.confirmationTitle }),
+    main.getByRole("heading", { level: 1, name: en.checkout.confirmationTitle }),
   ).toBeVisible();
-  await expect(page.locator('main[data-template="confirmation"]')).toContainText(
-    en.checkout.confirmationNumber.replace("{number}", "000000123"),
+  await expect(main).toContainText(en.checkout.confirmationNumber.replace("{number}", "000000123"));
+  await expect(main.getByRole("link", { name: en.account.findGuestOrder })).toHaveAttribute(
+    "href",
+    "/sales/guest/view",
   );
+  await expect(main.locator('[data-slot="confirmation-line"]')).toHaveCount(0);
 });
 
 // ---- The delivery step (P6-6, #68; spec 06 sections 2 and 4) ------------------------------------
@@ -1155,9 +1162,21 @@ test("the payment step lists Magento's methods, asks for the terms inline, and p
     expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(0);
     for (const agreement of await agreements.all()) await agreement.check({ force: true });
   }
+  // The confirmation reads the guest's order with the token the placement kept (P6-9).
+  await answer(
+    "GuestOrderByToken",
+    { token: "guest-token" },
+    { guestOrderByToken: { ...boardOrder(), number: "000000777" } },
+  );
   await place.dblclick();
   await page.waitForURL(/\/checkout\/confirmation\/000000777$/);
   expect(await requestCount("PlaceCheckoutOrder", variables)).toBe(1);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: en.checkout.confirmationThanks.replace("{name}", "Anna"),
+    }),
+  ).toBeVisible();
 });
 
 test("Magento's refusal of the order is shown, and Place order can be pressed again", async ({

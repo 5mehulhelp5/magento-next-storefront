@@ -13,6 +13,11 @@ const NOTES: Readonly<Record<string, MessageKey>> = {
   cashondelivery: "checkout.paymentNoteCashondelivery",
 };
 
+/** The boards' line under a method of that code, if it has one (the confirmation repeats it). */
+export function paymentNote(code: string | null): MessageKey | null {
+  return (code && NOTES[code]) || null;
+}
+
 export function PaymentMethodLabel({
   method,
   settings,

@@ -13,6 +13,12 @@ type Query {
         @cache(cacheable: false)
 }
 
+type CustomerOrder {
+    payment_instructions: String
+        @resolver(class: "Shubo\\HeadlessGraphQl\\Model\\Resolver\\PaymentInstructions")
+        @doc(description: "The payment instructions Magento stored on the order when it was placed (the bank transfer or cash on delivery method's Instructions setting at that time), as plain text; null when there are none. Read-only.")
+}
+
 type OrderByCartIdOutput @doc(description: "Whether an order was placed from the cart.") {
     status: OrderByCartIdStatusEnum!
     order: OrderByCartIdOrder @doc(description: "What the storefront needs of the order. Null unless status is PLACED.")

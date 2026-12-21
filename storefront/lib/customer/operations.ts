@@ -372,68 +372,75 @@ const ORDERS_DOCUMENT = graphql(`
   }
 `);
 
+/** What an order's page shows (the account's order detail, the guest's order, the confirmation). */
+export const ORDER_DETAIL_FRAGMENT = graphql(`
+  fragment OrderDetailFields on CustomerOrder {
+    ...OrderSummaryFields
+    shipping_method
+    payment_methods {
+      name
+    }
+    shipping_address {
+      firstname
+      lastname
+      company
+      street
+      city
+      region
+      postcode
+      country_code
+    }
+    items {
+      id
+      product_name
+      product_sku
+      product_url_key
+      quantity_ordered
+      selected_options {
+        label
+        value
+      }
+      prices {
+        price {
+          value
+          currency
+        }
+        row_total {
+          value
+          currency
+        }
+      }
+    }
+    total {
+      subtotal_excl_tax {
+        value
+        currency
+      }
+      total_shipping {
+        value
+        currency
+      }
+      total_tax {
+        value
+        currency
+      }
+      discounts {
+        label
+        amount {
+          value
+          currency
+        }
+      }
+    }
+  }
+`);
+
 const ORDER_DOCUMENT = graphql(`
   query AccountOrder($number: String!) {
     customer {
       orders(filter: { number: { eq: $number } }, pageSize: 1) {
         items {
-          ...OrderSummaryFields
-          shipping_method
-          payment_methods {
-            name
-          }
-          shipping_address {
-            firstname
-            lastname
-            company
-            street
-            city
-            region
-            postcode
-            country_code
-          }
-          items {
-            id
-            product_name
-            product_sku
-            product_url_key
-            quantity_ordered
-            selected_options {
-              label
-              value
-            }
-            prices {
-              price {
-                value
-                currency
-              }
-              row_total {
-                value
-                currency
-              }
-            }
-          }
-          total {
-            subtotal_excl_tax {
-              value
-              currency
-            }
-            total_shipping {
-              value
-              currency
-            }
-            total_tax {
-              value
-              currency
-            }
-            discounts {
-              label
-              amount {
-                value
-                currency
-              }
-            }
-          }
+          ...OrderDetailFields
         }
       }
     }

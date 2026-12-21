@@ -1,6 +1,6 @@
 # Shubo_HeadlessGraphQl
 
-What the headless storefront needs from Magento's GraphQL that core lacks (spec 08, section 5). Phase 1 (P1-6): the `route` query's hop limit and its answers for the store's 404 and home CMS pages; the depth limit on linked products (#149). Phase 2 (P2-10): `storefrontUrls`. Phase 3 (#225, D-091): `listing_attributes` and `AggregationOption.swatch_data`. #234 (D-107): GraphQL answers with errors are not cached. Phase 5 (P5-5, D-136): the newsletter e-mails' links. Phase 6 (P6-5): `StoreConfig.storefront_address_fields`; (P6-7) `orderByCartId`. A later phase adds `shipmentTrackingByHash`.
+What the headless storefront needs from Magento's GraphQL that core lacks (spec 08, section 5). Phase 1 (P1-6): the `route` query's hop limit and its answers for the store's 404 and home CMS pages; the depth limit on linked products (#149). Phase 2 (P2-10): `storefrontUrls`. Phase 3 (#225, D-091): `listing_attributes` and `AggregationOption.swatch_data`. #234 (D-107): GraphQL answers with errors are not cached. Phase 5 (P5-5, D-136): the newsletter e-mails' links. Phase 6 (P6-5): `StoreConfig.storefront_address_fields`; (P6-7) `orderByCartId`; (P6-9) `CustomerOrder.payment_instructions`. A later phase adds `shipmentTrackingByHash`.
 
 ## `route` (and the deprecated `urlResolver`)
 
@@ -34,6 +34,10 @@ The order placed from a cart, by the cart's masked ID, for a storefront that los
 - **Who may ask:** as core's cart queries, on a quote that may no longer be active (read from `quote` as stored, since core's cart loading refuses an inactive one): an unknown masked ID, or a quote of another store, answers core's "Could not find a cart with ID" (`graphql-no-such-entity`); a customer's quote answers only its signed-in customer (core's authorisation refusal otherwise); a guest's quote answers whoever holds its masked ID, as `cart` does before the order.
 - **A guest's order** is answered only while it is younger than `shubo_headless/order_by_cart/guest_max_age` seconds (`etc/config.xml`, 86400): an older one answers as unknown, so an old leaked ID does not show an order for ever.
 - Not cacheable (`@cache(cacheable: false)`): the storefront sends it by POST.
+
+## `CustomerOrder.payment_instructions` (P6-9)
+
+The payment instructions Magento stored on the order's payment when it was placed, for the storefront's confirmation page (spec 06 section 7): `additional_information['instructions']`, which core's `Magento\OfflinePayments\Observer\BeforeOrderPaymentSaveObserver` copies from the bank transfer or cash on delivery method's "Instructions" setting at placement. Trimmed plain text, or null when there are none (every other method, or the setting empty). Read-only (`Model/Resolver/PaymentInstructions.php`): it reads the order core's `customer.orders`, `guestOrder` and `guestOrderByToken` already loaded (`$value['model']`, as core's `Token` resolver does), so it adds no query and answers only who may already read the order. Core answers the method's title only (`payment_methods.name`).
 
 ## `storefrontUrls(type, after_id, page_size)`
 

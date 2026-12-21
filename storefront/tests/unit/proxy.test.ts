@@ -74,6 +74,15 @@ describe("before Magento", () => {
     });
   });
 
+  it("sends the guest order page's path to its page, as Magento's e-mails link it (P6-9)", async () => {
+    expect(await run("/sales/guest/view/")).toMatchObject({
+      rewrite: "/default/sales/guest/view/",
+    });
+    expect(await run("/sales/guest/view?order=000000042")).toMatchObject({
+      rewrite: "/default/sales/guest/view?order=000000042",
+    });
+  });
+
   it("passes Magento's sample file paths through unchanged and 404s any other download (D-145)", async () => {
     expect(await run("/downloadable/download/sample/sample_id/1/")).toMatchObject({
       rewrite: "/default/downloadable/download/sample/sample_id/1/",

@@ -2675,6 +2675,41 @@ export type AccountOrdersQuery = { customer: { orders: { items: Array<{ number: 
              | null }
          | null> | null } | null>, page_info: { current_page: number | null, total_pages: number | null } | null } | null } | null };
 
+export type OrderDetailFieldsFragment = { shipping_method: string | null, number: string, order_date: string, status: string, available_actions: Array<OrderActionType | null>, payment_methods: Array<{ name: string } | null> | null, shipping_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, items: Array<
+    | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+       | null }
+    | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+       | null }
+    | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+       | null }
+    | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+        | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+       | null }
+   | null> | null, total: { subtotal_excl_tax: { value: number | null, currency: CurrencyEnum | null }, total_shipping: { value: number | null, currency: CurrencyEnum | null }, total_tax: { value: number | null, currency: CurrencyEnum | null }, discounts: Array<{ label: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, grand_total: { value: number | null, currency: CurrencyEnum | null } } | null, shipments: Array<{ number: string, tracking: Array<{ title: string, number: string | null } | null> | null } | null> | null, credit_memos: Array<{ number: string } | null> | null };
+
 export type AccountOrderQueryVariables = Exact<{
   number: string;
 }>;
@@ -2792,6 +2827,97 @@ export type CustomerDownloadsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type CustomerDownloadsQuery = { customerDownloadableProducts: { items: Array<{ order_increment_id: string | null, date: string | null, status: string | null, remaining_downloads: string | null, title: string | null, link_title: string | null, link_hash: string | null } | null> | null } | null };
+
+export type OrderConfirmationFieldsFragment = { email: string | null, is_virtual: boolean, payment_instructions: string | null, payment_methods: Array<{ name: string, type: string } | null> | null, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null };
+
+export type GuestOrderByTokenQueryVariables = Exact<{
+  token: string;
+}>;
+
+
+export type GuestOrderByTokenQuery = { guestOrderByToken: { shipping_method: string | null, email: string | null, is_virtual: boolean, payment_instructions: string | null, number: string, order_date: string, status: string, available_actions: Array<OrderActionType | null>, payment_methods: Array<{ name: string, type: string } | null> | null, shipping_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, items: Array<
+      | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+         | null }
+      | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+         | null }
+      | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+         | null }
+      | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+          | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+         | null }
+     | null> | null, total: { subtotal_excl_tax: { value: number | null, currency: CurrencyEnum | null }, total_shipping: { value: number | null, currency: CurrencyEnum | null }, total_tax: { value: number | null, currency: CurrencyEnum | null }, discounts: Array<{ label: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, grand_total: { value: number | null, currency: CurrencyEnum | null } } | null, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, shipments: Array<{ number: string, tracking: Array<{ title: string, number: string | null } | null> | null } | null> | null, credit_memos: Array<{ number: string } | null> | null } };
+
+export type GuestOrderLookupQueryVariables = Exact<{
+  number: string;
+  email: string;
+  lastname: string;
+}>;
+
+
+export type GuestOrderLookupQuery = { guestOrder: { number: string, token: string } };
+
+export type CustomerOrderConfirmationQueryVariables = Exact<{
+  number: string;
+}>;
+
+
+export type CustomerOrderConfirmationQuery = { customer: { orders: { items: Array<{ shipping_method: string | null, email: string | null, is_virtual: boolean, payment_instructions: string | null, number: string, order_date: string, status: string, available_actions: Array<OrderActionType | null>, payment_methods: Array<{ name: string, type: string } | null> | null, shipping_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, items: Array<
+          | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+             | null }
+          | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+             | null }
+          | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+             | null }
+          | { id: string, product_name: string | null, product_sku: string, product_url_key: string | null, quantity_ordered: number | null, quantity_canceled: number | null, selected_options: Array<{ label: string, value: string } | null> | null, prices: { price: { value: number | null, currency: CurrencyEnum | null }, row_total: { value: number | null, currency: CurrencyEnum | null } } | null, product:
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+              | { sku: string | null, thumbnail: { url: string | null, label: string | null } | null }
+             | null }
+         | null> | null, total: { subtotal_excl_tax: { value: number | null, currency: CurrencyEnum | null }, total_shipping: { value: number | null, currency: CurrencyEnum | null }, total_tax: { value: number | null, currency: CurrencyEnum | null }, discounts: Array<{ label: string, amount: { value: number | null, currency: CurrencyEnum | null } } | null> | null, grand_total: { value: number | null, currency: CurrencyEnum | null } } | null, billing_address: { firstname: string, lastname: string, company: string | null, street: Array<string | null>, city: string, region: string | null, postcode: string | null, country_code: CountryCodeEnum | null } | null, shipments: Array<{ number: string, tracking: Array<{ title: string, number: string | null } | null> | null } | null> | null, credit_memos: Array<{ number: string } | null> | null } | null> } | null } | null };
 
 export type SearchResultsQueryVariables = Exact<{
   search: string;
@@ -4206,6 +4332,105 @@ export const OrderSummaryFieldsFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"OrderSummaryFields"}) as unknown as TypedDocumentString<OrderSummaryFieldsFragment, unknown>;
+export const OrderDetailFieldsFragmentDoc = new TypedDocumentString(`
+    fragment OrderDetailFields on CustomerOrder {
+  ...OrderSummaryFields
+  shipping_method
+  payment_methods {
+    name
+  }
+  shipping_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+  items {
+    id
+    product_name
+    product_sku
+    product_url_key
+    quantity_ordered
+    selected_options {
+      label
+      value
+    }
+    prices {
+      price {
+        value
+        currency
+      }
+      row_total {
+        value
+        currency
+      }
+    }
+  }
+  total {
+    subtotal_excl_tax {
+      value
+      currency
+    }
+    total_shipping {
+      value
+      currency
+    }
+    total_tax {
+      value
+      currency
+    }
+    discounts {
+      label
+      amount {
+        value
+        currency
+      }
+    }
+  }
+}
+    fragment OrderSummaryFields on CustomerOrder {
+  number
+  order_date
+  status
+  available_actions
+  total {
+    grand_total {
+      value
+      currency
+    }
+  }
+  shipping_address {
+    firstname
+    lastname
+  }
+  shipments {
+    number
+    tracking {
+      title
+      number
+    }
+  }
+  credit_memos {
+    number
+  }
+  items {
+    id
+    product_name
+    quantity_ordered
+    quantity_canceled
+    product {
+      sku
+      thumbnail {
+        url
+        label
+      }
+    }
+  }
+}`, {"fragmentName":"OrderDetailFields"}) as unknown as TypedDocumentString<OrderDetailFieldsFragment, unknown>;
 export const PurchasedDownloadFieldsFragmentDoc = new TypedDocumentString(`
     fragment PurchasedDownloadFields on CustomerDownloadableProduct {
   order_increment_id
@@ -4217,6 +4442,27 @@ export const PurchasedDownloadFieldsFragmentDoc = new TypedDocumentString(`
   link_hash
 }
     `, {"fragmentName":"PurchasedDownloadFields"}) as unknown as TypedDocumentString<PurchasedDownloadFieldsFragment, unknown>;
+export const OrderConfirmationFieldsFragmentDoc = new TypedDocumentString(`
+    fragment OrderConfirmationFields on CustomerOrder {
+  email
+  is_virtual
+  payment_instructions
+  payment_methods {
+    name
+    type
+  }
+  billing_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+}
+    `, {"fragmentName":"OrderConfirmationFields"}) as unknown as TypedDocumentString<OrderConfirmationFieldsFragment, unknown>;
 export const WishlistItemsFieldsFragmentDoc = new TypedDocumentString(`
     fragment WishlistItemsFields on Wishlist {
   items_v2(currentPage: 1, pageSize: $pageSize) {
@@ -6903,63 +7149,7 @@ export const AccountOrderDocument = new TypedDocumentString(`
   customer {
     orders(filter: { number: { eq: $number } }, pageSize: 1) {
       items {
-        ...OrderSummaryFields
-        shipping_method
-        payment_methods {
-          name
-        }
-        shipping_address {
-          firstname
-          lastname
-          company
-          street
-          city
-          region
-          postcode
-          country_code
-        }
-        items {
-          id
-          product_name
-          product_sku
-          product_url_key
-          quantity_ordered
-          selected_options {
-            label
-            value
-          }
-          prices {
-            price {
-              value
-              currency
-            }
-            row_total {
-              value
-              currency
-            }
-          }
-        }
-        total {
-          subtotal_excl_tax {
-            value
-            currency
-          }
-          total_shipping {
-            value
-            currency
-          }
-          total_tax {
-            value
-            currency
-          }
-          discounts {
-            label
-            amount {
-              value
-              currency
-            }
-          }
-        }
+        ...OrderDetailFields
       }
     }
   }
@@ -6999,6 +7189,65 @@ export const AccountOrderDocument = new TypedDocumentString(`
       thumbnail {
         url
         label
+      }
+    }
+  }
+}
+fragment OrderDetailFields on CustomerOrder {
+  ...OrderSummaryFields
+  shipping_method
+  payment_methods {
+    name
+  }
+  shipping_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+  items {
+    id
+    product_name
+    product_sku
+    product_url_key
+    quantity_ordered
+    selected_options {
+      label
+      value
+    }
+    prices {
+      price {
+        value
+        currency
+      }
+      row_total {
+        value
+        currency
+      }
+    }
+  }
+  total {
+    subtotal_excl_tax {
+      value
+      currency
+    }
+    total_shipping {
+      value
+      currency
+    }
+    total_tax {
+      value
+      currency
+    }
+    discounts {
+      label
+      amount {
+        value
+        currency
       }
     }
   }
@@ -7119,6 +7368,266 @@ export const CustomerDownloadsDocument = new TypedDocumentString(`
   link_title
   link_hash
 }`) as unknown as TypedDocumentString<CustomerDownloadsQuery, CustomerDownloadsQueryVariables>;
+export const GuestOrderByTokenDocument = new TypedDocumentString(`
+    query GuestOrderByToken($token: String!) {
+  guestOrderByToken(input: { token: $token }) {
+    ...OrderDetailFields
+    ...OrderConfirmationFields
+  }
+}
+    fragment OrderSummaryFields on CustomerOrder {
+  number
+  order_date
+  status
+  available_actions
+  total {
+    grand_total {
+      value
+      currency
+    }
+  }
+  shipping_address {
+    firstname
+    lastname
+  }
+  shipments {
+    number
+    tracking {
+      title
+      number
+    }
+  }
+  credit_memos {
+    number
+  }
+  items {
+    id
+    product_name
+    quantity_ordered
+    quantity_canceled
+    product {
+      sku
+      thumbnail {
+        url
+        label
+      }
+    }
+  }
+}
+fragment OrderDetailFields on CustomerOrder {
+  ...OrderSummaryFields
+  shipping_method
+  payment_methods {
+    name
+  }
+  shipping_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+  items {
+    id
+    product_name
+    product_sku
+    product_url_key
+    quantity_ordered
+    selected_options {
+      label
+      value
+    }
+    prices {
+      price {
+        value
+        currency
+      }
+      row_total {
+        value
+        currency
+      }
+    }
+  }
+  total {
+    subtotal_excl_tax {
+      value
+      currency
+    }
+    total_shipping {
+      value
+      currency
+    }
+    total_tax {
+      value
+      currency
+    }
+    discounts {
+      label
+      amount {
+        value
+        currency
+      }
+    }
+  }
+}
+fragment OrderConfirmationFields on CustomerOrder {
+  email
+  is_virtual
+  payment_instructions
+  payment_methods {
+    name
+    type
+  }
+  billing_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+}`) as unknown as TypedDocumentString<GuestOrderByTokenQuery, GuestOrderByTokenQueryVariables>;
+export const GuestOrderLookupDocument = new TypedDocumentString(`
+    query GuestOrderLookup($number: String!, $email: String!, $lastname: String!) {
+  guestOrder(input: { number: $number, email: $email, lastname: $lastname }) {
+    number
+    token
+  }
+}
+    `) as unknown as TypedDocumentString<GuestOrderLookupQuery, GuestOrderLookupQueryVariables>;
+export const CustomerOrderConfirmationDocument = new TypedDocumentString(`
+    query CustomerOrderConfirmation($number: String!) {
+  customer {
+    orders(filter: { number: { eq: $number } }, pageSize: 1) {
+      items {
+        ...OrderDetailFields
+        ...OrderConfirmationFields
+      }
+    }
+  }
+}
+    fragment OrderSummaryFields on CustomerOrder {
+  number
+  order_date
+  status
+  available_actions
+  total {
+    grand_total {
+      value
+      currency
+    }
+  }
+  shipping_address {
+    firstname
+    lastname
+  }
+  shipments {
+    number
+    tracking {
+      title
+      number
+    }
+  }
+  credit_memos {
+    number
+  }
+  items {
+    id
+    product_name
+    quantity_ordered
+    quantity_canceled
+    product {
+      sku
+      thumbnail {
+        url
+        label
+      }
+    }
+  }
+}
+fragment OrderDetailFields on CustomerOrder {
+  ...OrderSummaryFields
+  shipping_method
+  payment_methods {
+    name
+  }
+  shipping_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+  items {
+    id
+    product_name
+    product_sku
+    product_url_key
+    quantity_ordered
+    selected_options {
+      label
+      value
+    }
+    prices {
+      price {
+        value
+        currency
+      }
+      row_total {
+        value
+        currency
+      }
+    }
+  }
+  total {
+    subtotal_excl_tax {
+      value
+      currency
+    }
+    total_shipping {
+      value
+      currency
+    }
+    total_tax {
+      value
+      currency
+    }
+    discounts {
+      label
+      amount {
+        value
+        currency
+      }
+    }
+  }
+}
+fragment OrderConfirmationFields on CustomerOrder {
+  email
+  is_virtual
+  payment_instructions
+  payment_methods {
+    name
+    type
+  }
+  billing_address {
+    firstname
+    lastname
+    company
+    street
+    city
+    region
+    postcode
+    country_code
+  }
+}`) as unknown as TypedDocumentString<CustomerOrderConfirmationQuery, CustomerOrderConfirmationQueryVariables>;
 export const SearchResultsDocument = new TypedDocumentString(`
     query SearchResults($search: String!, $filter: ProductAttributeFilterInput, $sort: ProductAttributeSortInput, $pageSize: Int!, $currentPage: Int!) {
   products(

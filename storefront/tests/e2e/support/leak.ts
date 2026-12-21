@@ -119,8 +119,10 @@ export const ROUTES: readonly LeakRoute[] = [
     ],
   },
   {
+    // With a session the page reads the customer's order by its number (P6-9), as the account does:
+    // the two-visitor test covers that with real sessions.
     file: `${SHOP}/checkout/confirmation/[number]/page.tsx`,
-    probes: [requestTime("/checkout/confirmation/000000123")],
+    probes: [{ ...requestTime("/checkout/confirmation/000000123"), withCookies: false }],
   },
 
   { file: `${SHOP}/register/page.tsx`, probes: [shared("/register")] },
@@ -182,6 +184,12 @@ export const ROUTES: readonly LeakRoute[] = [
         location: "/newsletter/link-invalid",
       },
     ],
+  },
+  // "Find a guest order" (P6-9): the form without `?order=`; an order only with the cookie that
+  // holds its token, which the visitors' cookies do not.
+  {
+    file: `${SHOP}/sales/guest/view/page.tsx`,
+    probes: [requestTime("/sales/guest/view"), requestTime("/sales/guest/view?order=000000123")],
   },
   {
     file: `${SHOP}/downloadable/download/[...link]/route.ts`,
