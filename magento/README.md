@@ -1,4 +1,4 @@
-# Magento (local development and staging)
+# Magento (local development, staging and production)
 
 Magento Open Source 2.4.9 behind the storefront, run in Docker. Design: `docs/specs/08-magento-backend.md`.
 
@@ -26,7 +26,7 @@ Magento Open Source 2.4.9 behind the storefront, run in Docker. Design: `docs/sp
 
 3. **Docker.** Any Docker engine with Compose v2 (on this Mac: Rancher Desktop through the exported `DOCKER_HOST`). All images have arm64 builds.
 
-4. Run `cli/setup` from `magento/`. It creates `.env` from `.env.example` with random secrets, builds the PHP image, installs the Composer packages, installs Magento, applies the headless configuration of spec 08 section 2 and the store settings from `.env` (locale, currency, country, and `STORE_NAME`, the shop's name in the header), installs the demo catalogue (`Shubo_SampleCatalog`, below), the demo's CMS content (`Shubo_DemoContent`) and the browser-test fixtures (`Shubo_E2eFixtures`), then starts everything. Run it again at any time: it upgrades instead of installing, and re-applies the configuration. If an install stopped partway (`app/etc/env.php` without an install date), the next run stops and prints the reset: `docker compose down -v && git clean -xfd -e .env . && cli/setup` from `magento/`. The admin values in `.env` are used only at install.
+4. Run `cli/setup` from `magento/`. It creates `.env` from `.env.example` with random secrets, builds the PHP image, installs the Composer packages, installs Magento, applies the headless configuration of spec 08 section 2 and the store settings from `.env` (locale, currency, country, and `STORE_NAME`, the shop's name in the header), installs the demo catalogue (`Shubo_SampleCatalog`, below), the demo's CMS content (`Shubo_DemoContent`) and the browser-test fixtures (`Shubo_E2eFixtures`), then starts everything. Run it again at any time: it upgrades instead of installing, and re-applies the configuration. If an install stopped partway (`app/etc/env.php` without an install date), the next run stops and prints the reset: `cli/docker/compose down -v && git clean -xfd -e .env . && cli/setup` from `magento/`. The admin values in `.env` are used only at install.
 
 ## What runs
 
@@ -58,6 +58,8 @@ Run from `magento/`:
 - `cli/test [unit|integration] [phpunit arguments]` — PHPUnit for the custom modules (`app/code/Shubo/*/Test/Unit`, `Test/Integration`) and the smoke test in `dev/tests/integration/testsuite/Shubo/`, inside the `php` container. Integration tests use the second database; the first run installs Magento there and takes several minutes.
 - `cli/docker/magento <command>` — `bin/magento`.
 - `cli/docker/composer <command>` — Composer, with the access keys.
+- `cli/docker/compose <arguments>` — `docker compose` with this stack's files; on a server plain `docker compose` misses the overlay.
+- `cli/production/check` / `cli/production/rehearse` — production's checks, and its set-up without a server ("Production server", below).
 - `cli/docker/shell` — a shell in the `php` container.
 - `cli/docker/db` — the MariaDB client on Magento's database.
 - `docker compose down` stops the stack; `docker compose down -v` also deletes every volume.
@@ -95,7 +97,7 @@ The project's own modules (spec 08 section 3) go in `app/code/Shubo/`. One is a 
 | `Shubo_NextCache` | `app/code/Shubo/NextCache` | The cache-tag bridge (spec 08 section 4, D-054): collects Magento's cache tags into an outbox and a cron worker sends them, signed, to the storefront's `/api/revalidate`. `cli/setup` enables it and points its first target at `${STOREFRONT_URL}api/revalidate`, signed with `REVALIDATE_HMAC_SECRET` from `.env`; copy that value to `REVALIDATE_HMAC_SECRET` in `storefront/.env.local`. While no storefront runs on port 3000 the target fails and backs off (up to 30 minutes, suspended after 24 hours); `shubo:nextcache:drain --once --retry-now` sends at once once it is up. Details in its `README.md`. |
 | `Shubo_HeadlessGraphQl` | `app/code/Shubo/HeadlessGraphQl` | GraphQL the storefront needs that core lacks (spec 08 section 5). Phase 1: a hop limit for `route` (a rewrite loop answers `graphql-no-such-entity` instead of holding a PHP worker), and `route` answers `null` for the store's 404 CMS page and a redirect to the root for the home page's own path. Since #149, a depth limit on related, upsell and cross-sell products (at most 2 nested levels, in every mode). Enabled by `setup:upgrade` from `app/etc/config.php`. Details in its `README.md`. |
 | `Shubo_Downloads` | `app/code/Shubo/Downloads` | A customer's purchased downloadable links (#441, D-177): `POST /shubo-downloads/link/download` with `id=<link_hash>` and the customer's token, which serves only that customer's own link, with Magento's rules for its status and downloads left, counts the download as Magento's own controller does and streams the file; and `title`, `link_title`, `link_hash` on `customerDownloadableProducts`. The storefront's `/account/downloads/file/<key>` is its only caller. Enabled by `setup:upgrade` from `app/etc/config.php`. Details in its `README.md`. |
-| `Shubo_E2eFixtures` | `app/code/Shubo/E2eFixtures` | Browser-test data and test-only control routes (spec 10 sections 1 and 2, D-057): products with `E2E-` SKUs of every type, the `e2e` categories, custom rewrites (two redirects to a product, an alias, and broken ones on purpose: a loop and rewrites to a path without an entity), CMS pages and blocks for the CMS tests, cart fixtures (customers, a coupon, the boards' carts), an account's order, and REST routes under `/rest/V1/shubo-e2e/` that need the `X-E2E-Token` header. `cli/setup` writes the token from `E2E_CONTROL_TOKEN` in `.env` and runs `shubo:e2e-fixtures:install` after the catalogue, whose attributes it reuses. Never enabled in production. Details in its `README.md`. |
+| `Shubo_E2eFixtures` | `app/code/Shubo/E2eFixtures` | Browser-test data and test-only control routes (spec 10 sections 1 and 2, D-057): products with `E2E-` SKUs of every type, the `e2e` categories, custom rewrites (two redirects to a product, an alias, and broken ones on purpose: a loop and rewrites to a path without an entity), CMS pages and blocks for the CMS tests, cart fixtures (customers, a coupon, the boards' carts), an account's order, and REST routes under `/rest/V1/shubo-e2e/` that need the `X-E2E-Token` header. `cli/setup` writes the token from `E2E_CONTROL_TOKEN` in `.env` and runs `shubo:e2e-fixtures:install` after the catalogue, whose attributes it reuses. Never enabled in production (`cli/setup` disables it there, "Production server"). Details in its `README.md`. |
 | `Shubo_Content` | `app/code/Shubo/Content` | Block trees for CMS pages and blocks (spec 04 sections 3.1, 3.3 and 3.4, D-081; task P3-1): the document, revision and editor-session tables, the document service (draft, publish, discard, revisions, restore, with a lock version), its permissions under core's CMS resources, a daily revision prune, delete observers, the editor's REST routes under `/rest/V1/shubo-content/`, which need the storefront's signature (`shubo_content/editor/hmac_secret`, which `cli/setup` sets from `EDITOR_HMAC_SECRET` in `.env`; copy that value to `EDITOR_HMAC_SECRET` in `storefront/.env.local`) and an editor session, and the admin hand-off (task P3-3, D-085): "Edit visually" on saved page and block forms, the launch controller, the one-time entry code and its exchange, and the hidden content field; the image upload (P3-7), the visual-first admin (P3-12) and the Shop areas page with the slot blocks' protection (P3-13). Details in its `README.md`. |
 | `Shubo_ContentGraphQl` | `app/code/Shubo/ContentGraphQl` | The published block trees in GraphQL (spec 04 section 3.2, D-083; task P3-2): `page_id`, `block_id`, `blocks_json`, `blocks_version`, `blocks_revision` and `updated_at` on `CmsPage` and `CmsBlock` through `cmsPage`, `cmsBlocks` and `route`, never a draft; the product attribute `content_block` (a data patch) and `ProductInterface.content_block`, with the block's cache tags; `cmsBlocks` answers with the store view's own block first (D-119). Enabled by `setup:upgrade`. Details in its `README.md`. |
 | `Shubo_DemoContent` | `app/code/Shubo/DemoContent` | The demo shop's CMS content (P3-9, D-096): the home page's block tree, the `storefront-*` slot blocks, a terms page and the trees of the demo's text pages. Demo only: `cli/setup` runs `shubo:demo-content:install` right after the catalogue, and a shop's own setup never does. Details in its `README.md`. |
@@ -107,7 +109,7 @@ Magento's sample data is not installed (D-044). The owner's modules from the ref
 
 ## What is committed
 
-`composer.json`, `composer.lock`, `compose.yaml` and `compose.staging.yaml`, `app/etc/config.php`, `app/code/`, Adobe's security patches (`patches/`, below), the Docker and CLI files, and the integration-test files in `dev/tests/integration/`. Everything Composer deploys (`vendor/`, `bin/`, `pub/`, `lib/`, `setup/`, the rest of `app/etc/` and `dev/`) and everything generated (`.env`, `app/etc/env.php`, `generated/`, `var/`, `pub/media/`, `pub/static/`) is git-ignored (`magento/.gitignore`).
+`composer.json`, `composer.lock`, `compose.yaml`, `compose.staging.yaml` and `compose.production.yaml`, `app/etc/config.php`, `app/code/`, Adobe's security patches (`patches/`, below), the Docker and CLI files, and the integration-test files in `dev/tests/integration/`. Everything Composer deploys (`vendor/`, `bin/`, `pub/`, `lib/`, `setup/`, the rest of `app/etc/` and `dev/`) and everything generated (`.env`, `app/etc/env.php`, `generated/`, `var/`, `pub/media/`, `pub/static/`) is git-ignored (`magento/.gitignore`).
 
 ## Magento on GitHub Actions
 
@@ -309,3 +311,54 @@ Cloud sessions run without the owner's Mac, so they reach staging Magento throug
 - **Environment variables:** `MAGENTO_STAGING_API=https://<api host>`, so sessions find the host without `CLAUDE.local.md`.
 
 **Every rotation of the origin secret** (above, and "Security patches on staging") needs this network secret updated with the new value, between the first `cli/setup` and emptying `ORIGIN_SECRET_PREVIOUS`; a saved secret cannot be read back, so replace it. Changes reach a session only when it starts or its machine is rebuilt. Cloud sessions have no SSH to the server: they update staging Magento with the workflow above and leave the admin's sign-in, the server's `.env` and anything else on the server to the Mac.
+
+## Production server
+
+Production Magento (P7-1; D-215; spec 08 sections 1 and 2, spec 09 section 3) is staging's stack with `STACK=production`: the same TLS front, `edge` with the secret check (current and previous value) in front of Varnish, `cron`, the admin host that refuses `/graphql`, `/rest` and `/soap`, and the `img` resizer behind `/img/` with `edge`'s 31-day cache (#161). No production server exists yet; what was run, and where, is in the session log of P7-1. What differs from staging:
+
+| | Staging | Production |
+|---|---|---|
+| Overlay | `compose.staging.yaml` (4 GB) | `compose.production.yaml` (8 GB, container logs that rotate; its TLS front is staging's own) |
+| Browser-test fixtures (`Shubo_E2eFixtures`) | installed | **always disabled**, with no control token; `cli/setup` refuses one in `.env` |
+| Demo catalogue and content | installed | only with `SHOP_CONTENT=demo`; otherwise both modules are disabled and the shop starts empty |
+| Mail | Mailpit | the SMTP provider in `.env`, locked in `env.php`; no Mailpit container |
+| Cache bridge | `target_secondary` | `target_primary` |
+| GraphQL introspection | on (the schema is pulled from it) | off, in `env.php` |
+| `kv` | runs, unused | not started (the storefront's Redis is hosted) |
+
+`app/etc/config.php` is committed with every module on, so the disabled ones are switched off in the git-ignored `env.php`, which Magento merges over it, before their tables and data are created. `cli/setup` puts `config.php` back after the installer or `setup:upgrade` has written the merged list into it. For the same reason, always upgrade through `cli/setup`.
+
+**`SHOP_CONTENT` is chosen before the first `cli/setup`:** `none` (production's default) is a real shop; `demo` is the demo's own production, which shows the demo catalogue (D-042). **v1's production is the demo's: set `SHOP_CONTENT=demo` there.** The browser-test fixtures are left out of both. A shop installed as `demo` cannot become `none` later: `cli/setup` refuses, because the demo's attributes and data would stay behind their disabled modules.
+
+### What the owner supplies
+
+By name only; no value ever goes into the repository, an issue or a chat.
+
+- **The server:** Ubuntu 24.04 or 26.04, 8 GB of memory, 4 vCPU and 80 GB of disk or more, x86 or ARM, in or near Frankfurt (the storefront's functions run in `fra1`), with the owner's SSH key. A size is a recommendation: it has not been measured under load.
+- **Backups:** the provider's daily backup or snapshots of that server. Nothing in this stack backs up the database.
+- **The domain,** with DNS records for the storefront (`www`, on Vercel) and two A records to the server: `api.<domain>` and `admin.<domain>`.
+- **The SMTP provider:** its host, port, user and password (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`), and the sender's address (`STORE_EMAIL`). The provider's SPF, DKIM and DMARC records in the domain's DNS, and the provider showing the domain as verified.
+- **The shop:** `STORE_NAME`, `ADMIN_EMAIL`, `STORE_LOCALE`, `STORE_CURRENCY`, `STORE_TIMEZONE`, `STORE_COUNTRY`, `STORE_WEIGHT_UNIT`, and `SHOP_CONTENT`. The example values are the demo's (US dollars, Chicago); a currency is hard to change once there are orders.
+- **Composer's credentials** on the server, as for staging: the `repo.magento.com` keys and the catalogue's read-only token. Composer needs the token for a shop without the demo too, because the package stays in `composer.lock` with its module disabled.
+
+Every other secret (`ORIGIN_SECRET`, `REVALIDATE_HMAC_SECRET`, `EDITOR_HMAC_SECRET`, the database's, the admin's) is generated on the server by `cli/setup`. Never copy staging's `.env`.
+
+### Setting it up
+
+Everything here is the owner's (production is his; `docs/WORKFLOW.md`, section 1), from the Mac. `<production-ssh>` is the server's entry in `~/.ssh/config`.
+
+1. **DNS** first: both A records must point at the server before step 4, or Caddy cannot get its certificates (it keeps trying).
+2. **Bootstrap:** staging's script prepares this server too: `ssh root@<server> 'bash -s' < magento/cli/staging/bootstrap`.
+3. **The repository and Composer's credentials:** steps 2 and 3 of "Staging server" above.
+4. **`.env` and setup,** on the server, in `~/magento-next-storefront/magento`: `cp .env.example .env && chmod 600 .env`, then edit it there (`nano .env`): `STACK=production`, `SHOP_CONTENT`, `API_HOST`, `ADMIN_HOST`, `STOREFRONT_URL=https://www.<domain>/`, and the mail and shop values above. Leave the secrets empty. Then `cli/setup`. It stops before it starts anything when one of these is missing or still an example value.
+5. **Check:** `cli/production/check` (read-only; any time). It covers the disabled modules, the secret check with a cached answer (spec 08 check 5), introspection, the resizer (#161), the admin host, the bridge's target, the sender addresses and the public ports.
+6. **By hand,** what that check cannot see: spec 08 check 2 with a hidden test product; a password-reset e-mail to an outside mailbox, its headers showing SPF, DKIM and DMARC as `pass`; and, once the production storefront exists (P7-2, #76), `cli/docker/magento shubo:nextcache:status` with a delivery that succeeded.
+7. **The admin:** scan `ADMIN_TOTP_SECRET` into the authenticator and store the sign-in in the password manager.
+
+**Updating:** as staging, by hand: `git fetch origin && git merge --ff-only <the released commit>`, `cli/setup`, `cli/production/check`. Maintenance is on for several minutes. The staging workflow and its key do not reach this server.
+
+On a server, `docker compose` alone misses the overlay: use `cli/docker/compose <arguments>`.
+
+### Rehearsing it without a server
+
+`cli/production/rehearse` (an empty shop; `--demo` for the demo's production, which takes most of an hour longer) installs this checkout with `STACK=production` in a temporary copy and a Compose project of its own, runs `cli/setup` again as an update does, runs `cli/production/check` after each, and removes it all. Its hosts are `*.localhost`, for which Caddy signs its own certificates. Run it after a change to `cli/setup`, the compose files or `docker/`. It needs ports 80 and 443, the Composer credentials, and this checkout's own stack down first (`cli/docker/compose down`; its data stays). On the Mac, set `TMPDIR` to a folder that Docker's virtual machine shares, such as one under the home folder. What it cannot show: real DNS and certificates, a delivered e-mail, a delivered webhook, and how the sizes hold under load.
