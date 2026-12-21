@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { setCartCookie } from "./support/cart";
+import { hydrated } from "./support/hydration";
 
 // The navigation progress line (#553, D-193; approved by the owner in words, no board): a 2 px line
 // along the top of the window, shown only while a click waits for its page and only after 200 ms of
@@ -14,22 +15,31 @@ const CATEGORY = "/e2e/paging";
 const PARENT = "/e2e";
 const HOLD_MS = 1500;
 const LINE = '[data-slot="navigation-pending"]';
+/** The line's delay (`--animate-navigation-pending`, tokens.css). */
+const DELAY_MS = 200;
 
 type Frame = {
   at: number;
   line: boolean;
+  /** How long the line has waited, on its own clock: its animation's time; -1 without a line. */
+  waited: number;
   transform: string;
   width: number;
   heading: string;
   path: string;
+  /** The history holds another entry or state than at the click: Next.js has committed the page. */
+  recorded: boolean;
 };
 
 // Records every frame from the click on: whether the line is shown (opacity included), its
 // transform and width, and which page heading is shown (the previous page stays in the DOM, hidden
-// in the router's <Activity>, so only a shown heading counts).
+// in the router's <Activity>, so only a shown heading counts). The line's delay is read from its own
+// animation, not from `at`: an animation starts on the document's clock, which stands at a frame's
+// time and was 7 to 86 ms behind `performance.now()` at the click (60 runs on a loaded machine), so
+// 200 ms of the line's waiting can read as 192 ms after the click (#643).
 async function recordFrames(page: Page) {
   await page.evaluate((selector) => {
-    const w = window as unknown as { __frames: Frame[]; __t0: number };
+    const w = window as unknown as { __frames: Frame[]; __t0: number; __entry: unknown };
     w.__frames = [];
     w.__t0 = -1;
     const tick = () => {
@@ -42,16 +52,25 @@ async function recordFrames(page: Page) {
         w.__frames.push({
           at: Math.round(performance.now() - w.__t0),
           line: shown,
+          waited: Number(line?.getAnimations()[0]?.currentTime ?? -1),
           transform: line ? getComputedStyle(line).transform : "",
           width: line ? Math.round(line.getBoundingClientRect().width) : 0,
           heading: heading?.textContent?.trim() ?? "",
           path: location.pathname,
+          recorded: history.state !== w.__entry,
         });
       }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    document.addEventListener("click", () => (w.__t0 = performance.now()), { capture: true });
+    document.addEventListener(
+      "click",
+      () => {
+        w.__entry = history.state;
+        w.__t0 = performance.now();
+      },
+      { capture: true },
+    );
   }, LINE);
 }
 
@@ -146,7 +165,7 @@ for (const target of ["category", "product"] as const) {
     const firstLine = seen.find((frame) => frame.line);
     expect(firstLine, "the line is shown while the page is held").toBeDefined();
     // Not before 200 ms; then within a few frames of it.
-    expect(seen.filter((frame) => frame.line && frame.at < 195)).toEqual([]);
+    expect(seen.filter((frame) => frame.line && frame.waited < DELAY_MS)).toEqual([]);
     expect(firstLine!.at).toBeLessThan(400);
     // Shown until the new page is: the frames between show the old page and the line.
     const committed = seen.findIndex(
@@ -175,7 +194,7 @@ test("under reduced motion the line stands still across the window", async ({ pa
   const seen = await frames(page);
   const shown = seen.filter((frame) => frame.line);
   expect(shown.length, "the line is shown while the page is held").toBeGreaterThan(0);
-  expect(seen.filter((frame) => frame.line && frame.at < 195)).toEqual([]);
+  expect(seen.filter((frame) => frame.line && frame.waited < DELAY_MS)).toEqual([]);
   const viewport = page.viewportSize()!.width;
   for (const frame of shown) {
     expect(frame.transform).toBe("none");
@@ -183,23 +202,30 @@ test("under reduced motion the line stands still across the window", async ({ pa
   }
 });
 
+/** The line shows once it has waited 200 ms, on every frame until the page commits, then no more. */
+async function expectLineUntil(page: Page, seen: Frame[], committed: number) {
+  expect(committed, "the page committed").toBeGreaterThan(0);
+  const firstLine = seen.findIndex((frame) => frame.line);
+  expect(firstLine, "the line is shown while the page is held").toBeGreaterThanOrEqual(0);
+  expect(seen[firstLine]!.waited).toBeGreaterThanOrEqual(DELAY_MS);
+  expect(seen[firstLine]!.at).toBeLessThan(400);
+  expect(seen.slice(firstLine, committed).every((frame) => frame.line)).toBe(true);
+  expect(seen[committed - 1]!.at, "the page was held").toBeGreaterThan(HOLD_MS - 100);
+  expect(seen.slice(committed + 1).filter((frame) => frame.line)).toEqual([]);
+  await expect(page.locator(LINE)).toHaveCount(0);
+}
+
 // A link inside an overlay that closes on its click: the overlay, and the link with it, are gone
 // while the page is still on its way, and the line must stay until the page commits (#603).
 async function expectLineUntilCommit(page: Page, path: string) {
   await page.waitForURL((url) => url.pathname === path);
   await page.waitForTimeout(200);
   const seen = await frames(page);
-  const committed = seen.findIndex((frame) => frame.path === path);
-  expect(committed, "the page committed").toBeGreaterThan(0);
-  const firstLine = seen.findIndex((frame) => frame.line);
-  expect(firstLine, "the line is shown while the page is held").toBeGreaterThanOrEqual(0);
-  expect(seen[firstLine]!.at).toBeGreaterThanOrEqual(195);
-  expect(seen[firstLine]!.at).toBeLessThan(400);
-  // Shown on every frame from its first until the address changes, though the link is gone.
-  expect(seen.slice(firstLine, committed).every((frame) => frame.line)).toBe(true);
-  expect(seen[committed - 1]!.at).toBeGreaterThan(HOLD_MS - 100);
-  expect(seen.slice(committed + 1).filter((frame) => frame.line)).toEqual([]);
-  await expect(page.locator(LINE)).toHaveCount(0);
+  await expectLineUntil(
+    page,
+    seen,
+    seen.findIndex((frame) => frame.path === path),
+  );
 }
 
 async function openMenuDrawer(page: Page) {
@@ -218,20 +244,17 @@ async function expectUnmounted(page: Page, link: ReturnType<Page["locator"]>) {
 }
 
 // A navigation that ends on the address it started from (the page's own link, a redirect back to
-// it): the line shows while it waits and goes when it is done, long before its 15 s limit.
+// it): the line shows while it waits and goes with the frame that records it in the history, well
+// before its 15 s limit. Not a time after the hold: how long the server then takes to answer is the
+// machine's, not the line's (#646).
 async function expectLineWhileHeld(page: Page) {
-  await page.waitForTimeout(HOLD_MS + 700);
+  const committed = (seen: Frame[]) => seen.findIndex((frame) => frame.recorded);
+  await expect
+    .poll(async () => committed(await frames(page)), { timeout: 10_000 })
+    .toBeGreaterThan(0);
+  await page.waitForTimeout(200);
   const seen = await frames(page);
-  const shown = seen.filter((frame) => frame.line);
-  expect(shown.length, "the line is shown while the page is held").toBeGreaterThan(0);
-  expect(shown[0]!.at).toBeGreaterThanOrEqual(195);
-  expect(shown[0]!.at).toBeLessThan(400);
-  expect(shown.at(-1)!.at, "shown until the held page arrives").toBeGreaterThan(HOLD_MS - 100);
-  expect(shown.at(-1)!.at, "gone once it is done").toBeLessThan(HOLD_MS + 600);
-  const first = seen.indexOf(shown[0]!);
-  const last = seen.indexOf(shown.at(-1)!);
-  expect(seen.slice(first, last + 1).every((frame) => frame.line)).toBe(true);
-  await expect(page.locator(LINE)).toHaveCount(0);
+  await expectLineUntil(page, seen, committed(seen));
 }
 
 test.describe("a link in an overlay that closes on its click", () => {
@@ -284,7 +307,9 @@ test.describe("a link in an overlay that closes on its click", () => {
     const before = await page.getByTestId("rendered-at").textContent();
     await holdNavigation(page, path);
     await recordFrames(page);
-    await page.getByRole("link", { name: "This page again" }).dispatchEvent("click");
+    const again = page.getByRole("link", { name: "This page again" });
+    await hydrated(again);
+    await again.dispatchEvent("click");
     await expect(page.getByTestId("link-gone")).toBeVisible();
     await expect(page.getByTestId("rendered-at")).not.toHaveText(before!, { timeout: 5000 });
     await expectLineWhileHeld(page);
@@ -341,6 +366,8 @@ test.describe("a link in an overlay that closes on its click", () => {
   test("the line shows above an open drawer", async ({ page }) => {
     await page.goto(CATEGORY);
     await holdNavigation(page, PARENT);
+    // Before that the browser follows the link itself, with a full load and no line.
+    await hydrated(parentCrumb(page));
     await parentCrumb(page).dispatchEvent("click");
     await expect(page.locator(LINE)).toHaveCount(1);
     await openMenuDrawer(page);
@@ -375,8 +402,10 @@ test("a link whose page is a download stops showing the line at its limit", asyn
       }),
   );
   await page.goto("/default/e2e/attachment-link.test");
+  const guide = page.getByRole("link", { name: "The care guide" });
+  await hydrated(guide);
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "The care guide" }).dispatchEvent("click");
+  await guide.dispatchEvent("click");
   await download;
   await page.clock.runFor(1_000);
   await expect(page.locator(LINE)).toHaveCount(1);
