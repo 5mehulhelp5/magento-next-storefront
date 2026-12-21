@@ -109,7 +109,7 @@ class Component extends DCLogic {
     const ink = 'background: var(--foreground); color: var(--background); font-weight: 500;';
     return {
       theme: this.props.theme ?? 'light', notes, notesClass: notes ? '' : 'wf-hide-notes', yes: true,
-      nav: [['Overview', true], ['Orders'], ['Addresses'], ['Profile and password'], ['Saved cards'], ['Wishlist'], ['Newsletter']]
+      nav: [['Overview', true], ['Orders'], ['Addresses'], ['Profile and password'], ['Wishlist'], ['Newsletter']]
         .map((n) => ({ label: n[0], current: n[1] ? 'page' : undefined, style: n[1] ? ink : '' })),
       orders: [
         { number: '[000000031]', date: '[12 Nov 2026]', thumbs: [1, 2], status: 'Shipped', variant: 'success', icon: 'circle-check', track: 'Tracking [1Z 999 AA1 01 2345 6784]', total: '[$198.00]', action: 'Reorder' },

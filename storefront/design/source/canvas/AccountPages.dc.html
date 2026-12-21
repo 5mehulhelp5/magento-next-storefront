@@ -267,11 +267,41 @@
 </section>
 </sc-if>
 
+<sc-if value="{{pCancel}}" hint-placeholder-val="{{ false }}">
+<section style="width: 100%; max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px;">
+<h1 class="heading h-page" style="margin: 0; font-size: 32px; line-height: 38px;">Cancel order <span class="figure">000000042</span>?</h1>
+<sc-if value="{{cancelFailed}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; gap: 8px; align-items: flex-start; padding: 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--destructive) 10%, var(--background)); color: var(--destructive);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert"></x-import><span>We could not confirm the cancellation just now. Try again in a moment.</span></div>
+</sc-if>
+<p class="wf-muted" style="margin: 0;">The order has not shipped yet. Once it is canceled, it cannot be restored.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px;"><x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="destructive">Cancel order 000000042</x-import><x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="outline">Keep the order</x-import></div>
+<span class="wf-tag">The link in Magento's cancellation email opens this page; opening it changes nothing. Only the first button cancels, and reads "Canceling the order…", both disabled, meanwhile. Keep the order goes to Find a guest order (P6-9)</span>
+</section>
+</sc-if>
+
+<sc-if value="{{pCancelDone}}" hint-placeholder-val="{{ false }}">
+<section style="width: 100%; max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px;">
+<h1 class="heading h-page" style="margin: 0; font-size: 32px; line-height: 38px;">Order canceled</h1>
+<div role="status" style="display: flex; gap: 8px; align-items: flex-start; padding: 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--success) 10%, var(--background)); color: var(--success);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-check"></x-import><span>Your order <span class="figure">000000042</span> is canceled.</span></div>
+<div><x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="secondary">Continue shopping</x-import></div>
+<span class="wf-tag">Only once Magento says the order is canceled. A paid order is refunded by Magento, by the payment method's own way</span>
+</section>
+</sc-if>
+
+<sc-if value="{{pCancelInvalid}}" hint-placeholder-val="{{ false }}">
+<section style="width: 100%; max-width: 480px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px;">
+<h1 class="heading h-page" style="margin: 0; font-size: 32px; line-height: 38px;">Cancel an order</h1>
+<div role="alert" style="display: flex; gap: 8px; align-items: flex-start; padding: 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--destructive) 10%, var(--background)); color: var(--destructive);"><x-import component-from-global-scope="NorthLoom.Icon" name="circle-alert"></x-import><span>This cancellation link no longer works. The order may have shipped, or the link was used already.</span></div>
+<div><x-import component-from-global-scope="NorthLoom.Button" size="lg" variant="secondary">Find a guest order</x-import></div>
+<span class="wf-tag">On opening, when the link is not whole or Magento no longer lets the order be canceled (also when the shop has cancellation off); or after the button, when Magento refuses the link's key</span>
+</section>
+</sc-if>
+
 </main>
 <dc-import name="Footer" notes="{{notes}}" hint-size="100%,400px"></dc-import>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"page":{"editor":"enum","options":["orders","order","addresses","addressform","profile","wishlist","cards","forgot","newpassword","checkemail","lookup"],"default":"orders"},"empty":{"editor":"boolean","default":false},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"page":{"editor":"enum","options":["orders","order","addresses","addressform","profile","wishlist","cards","forgot","newpassword","checkemail","lookup","cancel","cancelfailed","canceldone","cancelinvalid"],"default":"orders"},"empty":{"editor":"boolean","default":false},"notes":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1300}}'>
 class Component extends DCLogic {
   renderVals() {
     const notes = this.props.notes ?? true;
@@ -289,8 +319,9 @@ class Component extends DCLogic {
       pOrders: pg === 'orders', pOrder: pg === 'order', pAddresses: pg === 'addresses', pAddressForm: pg === 'addressform',
       pProfile: pg === 'profile', pWishlist: pg === 'wishlist', pCards: pg === 'cards',
       pForgot: pg === 'forgot', pNewPassword: pg === 'newpassword', pCheckEmail: pg === 'checkemail', pLookup: pg === 'lookup',
+      pCancel: pg === 'cancel' || pg === 'cancelfailed', cancelFailed: pg === 'cancelfailed', pCancelDone: pg === 'canceldone', pCancelInvalid: pg === 'cancelinvalid',
       navCurrent: cur,
-      nav: ['Overview', 'Orders', 'Addresses', 'Profile and password', 'Saved cards', 'Wishlist', 'Newsletter'].map((l) => ({ label: l, current: l === cur ? 'page' : undefined, style: l === cur ? ink : '' })),
+      nav: ['Overview', 'Orders', 'Addresses', 'Profile and password', 'Saved cards', 'Wishlist', 'Newsletter'].filter((l) => l !== 'Saved cards' || pg === 'cards').map((l) => ({ label: l, current: l === cur ? 'page' : undefined, style: l === cur ? ink : '' })),
       crumbs: [{ label: 'Home' }, { label: 'Account' }, { label: pg === 'order' ? 'Order [000000031]' : cur }],
       orders: [
         { number: '[000000042]', date: '[22 Nov 2026]', status: 'Processing', variant: 'secondary', icon: 'clock', total: '[$219.60]' },
