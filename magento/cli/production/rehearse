@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Rehearses the production set-up without a server (magento/README.md, "Production server"):
+#   cli/production/rehearse [--demo] [--keep]
+# An empty shop (SHOP_CONTENT=none), or with --demo the demo's own production (SHOP_CONTENT=demo), whose
+# catalogue takes most of an hour to install.
+# Copies this checkout's magento/ to a temporary folder, installs it there with STACK=production in a
+# Compose project of its own (m2next-rehearsal), runs cli/setup a second time as an update does, and runs
+# cli/production/check after each. Then it removes the copy, its containers and its volumes.
+# The hosts are *.localhost, for which Caddy signs its own certificates. Mail and the cache bridge point
+# nowhere, so what it cannot show is a real certificate, a delivered e-mail and a delivered webhook.
+# Needs ports 80 and 443, cli/setup's Composer credentials, and this checkout's own stack taken down first
+# (`cli/docker/compose down`, which keeps its data), because the networks' addresses are fixed.
+# --keep leaves the copy running and prints its folder.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+keep=0
+content=none
+for option in "$@"; do
+    case "$option" in
+        --keep) keep=1 ;;
+        --demo) content=demo ;;
+        *) die "Usage: cli/production/rehearse [--demo] [--keep]" ;;
+    esac
+done
+
+export COMPOSE_PROJECT_NAME=m2next-rehearsal
+for network in $(docker network ls -q); do
+    case "$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$network")" in
+        *10.88.1[01].0/24*) die "Another Magento stack is up on the same addresses: take it down first (cli/docker/compose down)." ;;
+    esac
+done
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/magento-rehearsal.XXXXXX")"
+copy="$work/magento"
+cleanup() {
+    if [ "$keep" = 1 ]; then
+        echo "Kept: $copy (COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME cli/docker/compose down -v there removes the stack)"
+        return
+    fi
+    [ ! -f "$copy/.env" ] || (cd "$copy" && cli/docker/compose down -v --remove-orphans >/dev/null 2>&1) || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+info "Copying magento/ to $copy"
+mkdir "$copy"
+# Without this install's own state; the code Composer deployed comes along, which saves its download.
+tar -C "$MAGENTO_DIR" --exclude=./.env --exclude=./app/etc/env.php --exclude=./var --exclude=./generated \
+    --exclude=./pub/media --exclude=./pub/static -cf - . | tar -C "$copy" -xf -
+mkdir -p "$copy/var" "$copy/generated" "$copy/pub/media/wysiwyg" "$copy/pub/static"
+cd "$copy"
+(umask 077 && sed -e 's/^STACK=.*/STACK=production/' -e "s/^SHOP_CONTENT=.*/SHOP_CONTENT=$content/" \
+    -e 's/^API_HOST=.*/API_HOST=api.rehearsal.localhost/' \
+    -e 's/^ADMIN_HOST=.*/ADMIN_HOST=admin.rehearsal.localhost/' \
+    -e 's|^STOREFRONT_URL=.*|STOREFRONT_URL=https://www.rehearsal.localhost/|' \
+    -e 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=admin@rehearsal.localhost/' -e 's/^STORE_NAME=.*/STORE_NAME=Rehearsal/' \
+    -e 's/^SMTP_HOST=.*/SMTP_HOST=smtp.rehearsal.localhost/' -e 's/^SMTP_PORT=.*/SMTP_PORT=587/' \
+    -e 's/^SMTP_USER=.*/SMTP_USER=rehearsal/' -e 's/^SMTP_PASSWORD=.*/SMTP_PASSWORD=not-a-password/' \
+    -e 's/^STORE_EMAIL=.*/STORE_EMAIL=shop@rehearsal.localhost/' .env.example >.env)
+# One image, so the resizer has something to answer with.
+python3 -I -c '
+import struct, sys, zlib
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+size = 800
+rows = (b"\x00" + b"\x30\x60\x90" * size) * size
+sys.stdout.buffer.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+    + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))' >pub/media/wysiwyg/rehearsal.png
+before="$(cksum <app/etc/config.php)"
+
+wait_for_magento() { # Varnish answers 503 until its probe has seen web healthy a few times.
+    local secret i
+    secret="$(env_value_of ORIGIN_SECRET)"
+    for i in $(seq 60); do
+        if printf 'header = "X-Origin-Secret: %s"\n' "$secret" | curl -ksf -K - --max-time 30 -o /dev/null \
+            --resolve api.rehearsal.localhost:443:127.0.0.1 \
+            'https://api.rehearsal.localhost/graphql?query=%7BstoreConfig%7Bstore_code%7D%7D'; then return 0; fi
+        sleep 2
+    done
+    warn "Magento did not answer within two minutes; the checks say what is wrong."
+}
+env_value_of() { sed -n "s/^$1=//p" "$copy/.env" | tail -n 1; }
+
+for run in "The first set-up" "An update"; do
+    info "$run"
+    # The update also drops the SMTP user, whose password must then leave env.php.
+    [ "$run" = "The first set-up" ] || { sed -i.bak -e 's/^SMTP_USER=.*/SMTP_USER=/' -e 's/^SMTP_PASSWORD=.*/SMTP_PASSWORD=/' .env && rm -f .env.bak; }
+    cli/setup
+    [ "$(cksum <app/etc/config.php)" = "$before" ] || die "cli/setup changed app/etc/config.php, which is committed."
+    if [ -z "$(env_value_of SMTP_USER)" ] && grep -A12 "'smtp' =>" app/etc/env.php | grep -q "'password'"; then
+        die "the old SMTP password is still in env.php."
+    fi
+    wait_for_magento
+    cli/production/check
+done
+
+info "Refusals"
+# Fixtures or demo content cannot slip into, or out of, an installed shop.
+refused() { # <what> <sed expression on .env>
+    cp .env "$work/env"
+    sed -i.bak -e "$2" .env && rm -f .env.bak
+    if cli/setup >"$work/out" 2>&1; then die "cli/setup accepted $1"; fi
+    echo "refused: $1 ($(grep -m1 'error:' "$work/out" | sed 's/.*error:[^ ]* //'))"
+    cp "$work/env" .env
+}
+refused "a browser-test token" 's/^E2E_CONTROL_TOKEN=.*/E2E_CONTROL_TOKEN=refused-here/'
+refused "two-factor sign-in off" 's/^ADMIN_TWO_FACTOR=.*/ADMIN_TWO_FACTOR=off/'
+refused "no SMTP provider" 's/^SMTP_HOST=.*/SMTP_HOST=/'
+info "The rehearsal passed (SHOP_CONTENT=$content)"
