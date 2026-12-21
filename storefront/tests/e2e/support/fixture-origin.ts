@@ -48,8 +48,8 @@ export async function injectError(
 /**
  * The next `times` requests for the operation with these variables answer 200 with `data`, until
  * `removeInjection` takes it back, or `removeOwnedInjections` when it was given an `owner`. With
- * `token`, only requests sent with that customer token take it, so specs that run side by side can
- * each answer a customer's reads.
+ * `token`, only the requests of the customer whose session holds it (`setSessionCookie`), so specs
+ * that run in parallel never answer each other's customer.
  */
 export async function injectData(
   operation: string,
@@ -60,11 +60,11 @@ export async function injectData(
   token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
-  if (token) url.searchParams.set("token", token);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("times", String(times));
   if (owner) url.searchParams.set("owner", owner);
+  if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "POST", body: JSON.stringify({ data }) });
   if (!response.ok) throw new Error(`inject ${operation}: ${response.status}`);
 }
@@ -78,25 +78,30 @@ export async function injectErrors(
   variables: Record<string, unknown>,
   errors: readonly { message: string; extensions?: Record<string, unknown> }[],
   times = 1,
+  token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("times", String(times));
+  if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "POST", body: JSON.stringify({ errors }) });
   if (!response.ok) throw new Error(`inject ${operation}: ${response.status}`);
 }
 
-/** Removes the injections for the operation with these variables that are not used up. */
+/**
+ * Removes the injections for the operation with these variables that are not used up: the ones for
+ * `token`, or without it the ones for any customer, never those another spec keeps for its own.
+ */
 export async function removeInjection(
   operation: string,
   variables: Record<string, unknown>,
   token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
-  if (token) url.searchParams.set("token", token);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
+  if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "DELETE" });
   if (!response.ok) throw new Error(`remove injection ${operation}: ${response.status}`);
 }

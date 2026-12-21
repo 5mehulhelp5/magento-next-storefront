@@ -287,6 +287,18 @@ export const ROUTES: readonly LeakRoute[] = [
       },
     ],
   },
+  {
+    file: "api/ops/maintenance/route.ts",
+    probes: [
+      {
+        url: "/api/ops/maintenance",
+        method: "POST",
+        status: 401,
+        cache: "no-store",
+        unconfigured: true,
+      },
+    ],
+  },
   { file: "favicon.ico", probes: [{ url: "/favicon.ico", status: 200, cache: "file" }] },
   { file: "robots.txt/route.ts", probes: [{ url: "/robots.txt", status: 200, cache: "none" }] },
   { file: "sitemap.xml/route.ts", probes: [{ url: "/sitemap.xml", status: 200, cache: "none" }] },

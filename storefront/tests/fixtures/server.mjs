@@ -26,20 +26,21 @@
 //   POST /__fixtures/reset                         clears counts and injections (unrecorded requests are
 //                                                  kept for the whole run; scripts/e2e.mjs fails on them)
 //   POST /__fixtures/inject?operation=X&times=1[&variables=<JSON>][&owner=<name>]
-//                                                  [&token=<customer token>]
 //                                                  the next n requests for X (with those variables, when
 //                                                  given) answer 200 with errors[]; with a JSON body
 //                                                  {"data": ...}, 200 with that data instead; with
 //                                                  {"errors": [...]}, 200 with those errors (Magento's
 //                                                  own refusal of an input, such as a page beyond
-//                                                  the last, which is never recorded). With a token,
-//                                                  only requests sent with that customer token take
-//                                                  it, before any without one
-//   DELETE /__fixtures/inject?operation=X[&variables=<JSON>][&token=<customer token>]
+//                                                  the last, which is never recorded). With
+//                                                  &token=T, only requests with T as their customer
+//                                                  token, so specs in parallel keep their customers
+//                                                  apart
+//   DELETE /__fixtures/inject?operation=X[&variables=<JSON>]
 //                                                  removes X's injections before they are used up:
 //                                                  those for exactly these variables, or every one of
-//                                                  X's when variables are left out; only that
-//                                                  token's, or only those without one
+//                                                  X's when variables are left out; with &token=T
+//                                                  those for that customer, without it only those
+//                                                  for any token
 //   DELETE /__fixtures/inject?owner=<name>         removes what was injected with that owner, and no
 //                                                  other spec's answer to the same operation
 //   POST /__fixtures/finish[?prune=1]              record mode only, at the end of the run: each
@@ -127,6 +128,8 @@ const requests = new Map();
 // Each entry: { operation, variables (canonical JSON or null for any), times, data (undefined: an
 // error answer) }.
 let injections = [];
+// Every customer token an injection named: that customer takes only the answers injected for it.
+const scopedTokens = new Set();
 const unrecorded = [];
 // Record mode: the recordings written in this run (paths relative to DIR), and per operation the
 // document the run sent and how ({query, method}), for POST /__fixtures/finish.
@@ -288,10 +291,9 @@ async function graphql(request, response, url) {
       i.operation === operationName &&
       (i.variables === null || i.variables === canonical(parsed.variables)),
   );
-  const injection =
-    matching.find(
-      (i) => i.token !== null && request.headers.authorization === `Bearer ${i.token}`,
-    ) ?? matching.find((i) => i.token === null);
+  const token = request.headers.authorization?.replace(/^Bearer /, "");
+  // A customer with answers of its own never takes, or uses up, another spec's for any token.
+  const injection = matching.find((i) => i.token === (scopedTokens.has(token) ? token : null));
   if (injection) {
     injection.times -= 1;
     injections = injections.filter((i) => i.times > 0);
@@ -854,16 +856,17 @@ async function control(request, response, url) {
       send(response, 400, { error: "errors must be an array" });
       return;
     }
-    const token = url.searchParams.get("token");
     const owner = url.searchParams.get("owner");
+    const token = url.searchParams.get("token");
+    if (token !== null) scopedTokens.add(token);
     injections.push({
       operation,
       variables: canonicalVariables,
-      token,
       times,
       data,
       errors,
       owner,
+      token,
     });
     send(response, 200, { ok: true });
   } else if (
@@ -926,10 +929,11 @@ async function control(request, response, url) {
       send(response, 400, { error: "variables must be JSON" });
       return;
     }
+    const token = url.searchParams.get("token");
     injections = injections.filter(
       (i) =>
         i.operation !== operation ||
-        i.token !== url.searchParams.get("token") ||
+        i.token !== token ||
         (canonicalVariables !== null && i.variables !== canonicalVariables),
     );
     send(response, 200, { ok: true });
