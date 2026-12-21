@@ -2911,4 +2911,7 @@ Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers
 
 Rejected: **a view-model module beside the theme**, for the reset link's exact lifetime and a footer address without gaps: a module active in every shop for two details. The reset e-mail says "after a short time".
 
-Known limits: the boards are not active in `design/manifest.ts`, and no e-mail was read in Mailpit; both follow once the theme may be selected.
+- **The boards' tests** compare the HTML Magento sent (spec 11 section 4, `email`): a copy per e-mail in `storefront/tests/fixtures/emails/`, checked against a fresh one by `tests/e2e/magento/emails.spec.ts`, which selects the theme for its run and opens every link. The boards' placeholders stand in for the shop's data. Not compared: the shipment's button and the link under it (#73), and the reset e-mail's sentence on the link's lifetime.
+- **The address block is Magento's own format,** so it ends with the telephone number, which the boards do not draw.
+
+Known limits: no real mail client was tried. A shop that has not filled in its name in Magento's store information shows Magento's store name ("Main Website Store").

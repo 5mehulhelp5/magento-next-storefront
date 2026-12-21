@@ -5,8 +5,8 @@ import { promisify } from "node:util";
 import { graphqlPost } from "./magento";
 import type { Mail } from "./mailpit";
 
-// The customer e-mails' spec (P6-16, #223) needs what no control route does: the e-mails' theme
-// selected, and an order invoiced, shipped and refunded with Magento's own e-mails. It runs
+// The customer e-mails' spec (P6-16, #223) needs what no control route does: the store's settings
+// (the e-mails' theme among them), and an order invoiced, shipped and refunded with Magento's own e-mails. It runs
 // Magento's services in the local stack's php container (magento/cli/docker/shell), so only against
 // local or a runner's Magento, never staging.
 
@@ -28,34 +28,38 @@ async function magentoPhp(code: string, ...args: string[]): Promise<string> {
   return stdout.trim();
 }
 
+/** A store view's own settings, by path; "" for none of its own. */
+export type StoreSettings = Record<string, string>;
+
 /**
- * Selects a theme for the store view "default" ("" for none of its own) and answers the one its
- * store view had, so the spec can put it back.
+ * Writes the store view "default"'s own settings and answers the ones it had, so the spec can put
+ * them back. A theme may be named by its path (`Shubo/north-loom`).
  */
-export async function selectTheme(theme: string): Promise<string> {
+export async function setStoreSettings(settings: StoreSettings): Promise<StoreSettings> {
   const before = await magentoPhp(
     `
-$path = 'design/theme/theme_id';
 $store = $om->get(\\Magento\\Store\\Model\\StoreManagerInterface::class)->getStore('default')->getId();
 $resource = $om->get(\\Magento\\Framework\\App\\ResourceConnection::class);
 $db = $resource->getConnection();
-$before = $db->fetchOne(
-    $db->select()->from($resource->getTableName('core_config_data'), 'value')
-        ->where('path = ?', $path)->where('scope = ?', 'stores')->where('scope_id = ?', $store)
-);
-$id = $argv[1];
-if ($id !== '' && !is_numeric($id)) {
-    $id = $om->get(\\Magento\\Framework\\View\\Design\\Theme\\ThemeProviderInterface::class)
-        ->getThemeByFullPath('frontend/' . $id)->getId();
-    if (!$id) { fwrite(STDERR, 'no such theme'); exit(1); }
-}
 $writer = $om->get(\\Magento\\Framework\\App\\Config\\Storage\\WriterInterface::class);
-$id === '' ? $writer->delete($path, 'stores', $store) : $writer->save($path, $id, 'stores', $store);
+$before = [];
+foreach (json_decode($argv[1], true) as $path => $value) {
+    $before[$path] = (string) $db->fetchOne(
+        $db->select()->from($resource->getTableName('core_config_data'), 'value')
+            ->where('path = ?', $path)->where('scope = ?', 'stores')->where('scope_id = ?', $store)
+    );
+    if ($path === 'design/theme/theme_id' && $value !== '' && !is_numeric($value)) {
+        $value = $om->get(\\Magento\\Framework\\View\\Design\\Theme\\ThemeProviderInterface::class)
+            ->getThemeByFullPath('frontend/' . $value)->getId();
+        if (!$value) { fwrite(STDERR, 'no such theme'); exit(1); }
+    }
+    $value === '' ? $writer->delete($path, 'stores', $store) : $writer->save($path, $value, 'stores', $store);
+}
 $om->get(\\Magento\\Framework\\App\\Cache\\TypeListInterface::class)->cleanType('config');
-echo $before ?: '';`,
-    theme,
+echo json_encode($before);`,
+    JSON.stringify(settings),
   );
-  return before;
+  return JSON.parse(before) as StoreSettings;
 }
 
 /** Invoices the order (no e-mail), then ships and refunds the lines named, each with its e-mail. */

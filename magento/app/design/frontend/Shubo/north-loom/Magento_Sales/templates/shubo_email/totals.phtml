@@ -25,9 +25,9 @@ $names = $block instanceof \Magento\Sales\Block\Order\Creditmemo\Totals
 <?= $block->getChildHtml($total->getBlockName(), false) ?>
 <?php else: ?>
 <tr>
-    <td style="padding: 0 0 4px;<?= $total->getStrong() ? ' padding-top: 6px; border-top: 1px solid #dcdee1; font-weight: 600;' : '' ?> font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml($names[(string) $total->getLabel()] ?? $total->getLabel()) ?></td>
+    <td style="padding: 0 0 4px;<?= $total->getStrong() ? ' padding: 6px 0 0; border-top: 1px solid #dcdee1; font-weight: 600;' : '' ?> font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml($names[(string) $total->getLabel()] ?? $total->getLabel()) ?></td>
     <td width="16" style="width: 16px; font-size: 0;">&nbsp;</td>
-    <td align="right" style="padding: 0 0 4px;<?= $total->getStrong() ? ' padding-top: 6px; border-top: 1px solid #dcdee1; font-weight: 600;' : '' ?> font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 14px; line-height: 20px; color: #12161b; white-space: nowrap;"><?= /* @noEscape */ $block->formatValue($total) ?></td>
+    <td align="right" style="padding: 0 0 4px;<?= $total->getStrong() ? ' padding: 6px 0 0; border-top: 1px solid #dcdee1; font-weight: 600;' : '' ?> font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 14px; line-height: 20px; color: #12161b; white-space: nowrap;"><?= /* @noEscape */ $block->formatValue($total) ?></td>
 </tr>
 <?php endif; ?>
 <?php endforeach; ?>

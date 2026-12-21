@@ -19,8 +19,8 @@ $tracks = $shipment->getTracksCollection()->getItems();
 <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
     <tr>
         <td style="padding: 14px; border: 1px solid #dcdee1;">
-            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 20px; color: #565b63;"><?= $escaper->escapeHtml($track->getTitle()) ?></p>
-            <p style="margin: 0; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 16px; font-weight: 500; line-height: 20px; color: #12161b; overflow-wrap: anywhere;"><?= $escaper->escapeHtml($track->getNumber()) ?></p>
+            <div style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 20px; color: #565b63;"><?= $escaper->escapeHtml($track->getTitle()) ?></div>
+            <div style="margin: 0; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 16px; font-weight: 500; line-height: 20px; color: #12161b; overflow-wrap: anywhere;"><?= $escaper->escapeHtml($track->getNumber()) ?></div>
         </td>
     </tr>
 </table>

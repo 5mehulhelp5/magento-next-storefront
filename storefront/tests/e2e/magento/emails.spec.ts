@@ -6,7 +6,8 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { PASSWORD, uniqueEmail } from "../support/account";
-import { placeGuestOrder, selectTheme, shipAndRefund, steadyHtml } from "../support/emails";
+import { placeGuestOrder, setStoreSettings, shipAndRefund, steadyHtml } from "../support/emails";
+import type { StoreSettings } from "../support/emails";
 import { testEnv } from "../support/env";
 import {
   ACCOUNT_CONFIRMATION_TTL_MS,
@@ -20,24 +21,33 @@ import type { Mail } from "../support/mailpit";
 // P6-16 (#223, D-214): the seven customer e-mails of the theme Shubo/north-loom, sent by Magento and
 // read in Mailpit. Every link opens a working storefront page, and each e-mail's HTML equals its
 // copy in tests/fixtures/emails/, which the design tests compare with the e-mail boards. The theme
-// is selected for these tests and the store's own put back after them.
+// is selected and the shop's details are set for these tests; the store's own are put back after.
 
-const THEME = "Shubo/north-loom";
+/** The theme, and the shop's details the e-mails show, for these tests only. */
+const SETTINGS: StoreSettings = {
+  "design/theme/theme_id": "Shubo/north-loom",
+  "general/store_information/name": "North Loom",
+  "general/store_information/street_line1": "1 Loom Street",
+  "general/store_information/postcode": "97204",
+  "general/store_information/city": "Portland",
+  "payment/banktransfer/instructions":
+    "Account holder: North Loom, IBAN: DE00 0000 0000 0000 0000 00, reference: your order number",
+};
 const COPIES = path.join(process.cwd(), "tests/fixtures/emails");
 const sent = new Map<string, string>();
-let before = "";
+let before: StoreSettings = {};
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   test.setTimeout(120_000);
   await fixtures.reset();
-  before = await selectTheme(THEME);
+  before = await setStoreSettings(SETTINGS);
 });
 
 test.afterAll(async () => {
   test.setTimeout(120_000);
-  await selectTheme(before);
+  await setStoreSettings(before);
 });
 
 /** The e-mail is ours, and its links are the storefront's and open a page. */
@@ -80,6 +90,7 @@ test("the order and shipment e-mails", async ({ page }) => {
   const order = await waitForMail(`to:${email} subject:"order ${number}"`);
   expect(order.Subject).toMatch(new RegExp(`^Your .+ order ${number}$`));
   expect(order.HTML).toContain("Thanks for your order, Anna.");
+  expect(order.HTML).toContain("Pay by bank transfer");
   await check(page, "order", order, number);
 
   await shipAndRefund(number, { ship: ["Linen Wrap Dress", "Wool Mini Skirt"] });

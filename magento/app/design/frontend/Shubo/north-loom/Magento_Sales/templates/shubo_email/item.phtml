@@ -82,13 +82,13 @@ $more = method_exists($block, 'getProductAdditionalInformationBlock') ? $block->
         <?php endif; ?>
     </td>
     <td valign="top" style="padding: 12px 12px 12px 0; border-bottom: 1px solid #dcdee1; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #12161b;">
-        <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b; font-weight: 500;"><?= $escaper->escapeHtml($orderItem->getName()) ?></p>
-        <p style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml(implode(' · ', array_filter($details))) ?></p>
+        <div style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b; font-weight: 500;"><?= $escaper->escapeHtml($orderItem->getName()) ?></div>
+        <div style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml(implode(' · ', array_filter($details))) ?></div>
         <?php foreach ($lines as [$line, $lineAmount]): ?>
-        <p style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml($line) ?> <?= /* @noEscape */ $lineAmount ?></p>
+        <div style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml($line) ?> <?= /* @noEscape */ $lineAmount ?></div>
         <?php endforeach; ?>
         <?php foreach ($downloads ?: [] as $link): ?>
-        <p style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml($link->getLinkTitle()) ?> <a href="<?= $escaper->escapeUrl($block->getPurchasedLinkUrl($link)) ?>" style="color: #12161b; text-decoration: underline; text-underline-offset: 3px;"><?= $escaper->escapeHtml(__('Download')) ?></a></p>
+        <div style="margin: 2px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;"><?= $escaper->escapeHtml($link->getLinkTitle()) ?> <a href="<?= $escaper->escapeUrl($block->getPurchasedLinkUrl($link)) ?>" style="color: #12161b; text-decoration: underline; text-underline-offset: 3px;"><?= $escaper->escapeHtml(__('Download')) ?></a></div>
         <?php endforeach; ?>
         <?php if ($more): ?><?= $more->setItem($orderItem)->toHtml() ?><?php endif; ?>
     </td>

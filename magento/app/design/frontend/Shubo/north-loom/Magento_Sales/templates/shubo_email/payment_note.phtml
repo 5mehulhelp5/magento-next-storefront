@@ -31,8 +31,8 @@ $title = $payment->getMethod() === 'banktransfer'
 <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
     <tr>
         <td style="padding: 14px; border: 1px solid #dcdee1; background-color: #eef0f3;">
-            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b; font-weight: 600;"><?= $escaper->escapeHtml($title) ?></p>
-            <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #565b63;"><?= /* @noEscape */ nl2br($escaper->escapeHtml(implode("\n", $lines))) ?></p>
+            <div style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b; font-weight: 600;"><?= $escaper->escapeHtml($title) ?></div>
+            <div style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #565b63;"><?= /* @noEscape */ nl2br($escaper->escapeHtml(implode("\n", $lines))) ?></div>
         </td>
     </tr>
 </table>
