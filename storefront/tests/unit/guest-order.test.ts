@@ -87,10 +87,14 @@ async function guestCookie(): Promise<unknown> {
   return value ? unseal("sf_guest_order", value, { secrets: [SECRET] }) : null;
 }
 
+/** Magento's GraphQL refusal, with the status its controller gives the category (2.4.9). */
 const graphqlError =
   (category: string, message = "refused") =>
   () =>
-    Response.json({ errors: [{ message, extensions: { category } }], data: null });
+    Response.json(
+      { errors: [{ message, extensions: { category } }], data: null },
+      { status: category === "graphql-authorization" ? 403 : 200 },
+    );
 
 function magentoOrder(number: string, extra: Record<string, unknown> = {}) {
   return {
@@ -172,16 +176,21 @@ describe("findGuestOrder", () => {
   it("says an order belongs to an account only on Magento's own answer for one", async () => {
     answers.GuestOrderLookup = graphqlError("graphql-authorization");
     await expect(findGuestOrder(details)).resolves.toEqual({ ok: false, reason: "account" });
-    // Beside any other error it is not that answer.
+    // Beside any other error it is not that answer, nor is edge's own 403 (the origin secret).
     answers.GuestOrderLookup = () =>
-      Response.json({
-        errors: ["graphql-authorization", "graphql-no-such-entity"].map((category) => ({
-          message: "refused",
-          extensions: { category },
-        })),
-        data: null,
-      });
-    await expect(findGuestOrder(details)).resolves.toEqual({ ok: false, reason: "notFound" });
+      Response.json(
+        {
+          errors: ["graphql-authorization", "internal"].map((category) => ({
+            message: "refused",
+            extensions: { category },
+          })),
+          data: null,
+        },
+        { status: 403 },
+      );
+    await expect(findGuestOrder(details)).resolves.toEqual({ ok: false, reason: "unavailable" });
+    answers.GuestOrderLookup = () => new Response("Forbidden", { status: 403 });
+    await expect(findGuestOrder(details)).resolves.toEqual({ ok: false, reason: "unavailable" });
     answers.GuestOrderLookup = () => new Response("", { status: 401 });
     await expect(findGuestOrder(details)).resolves.toEqual({ ok: false, reason: "notFound" });
     expect(jar.has("sf_guest_order")).toBe(false);

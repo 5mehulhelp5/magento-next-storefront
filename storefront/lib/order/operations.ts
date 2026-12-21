@@ -9,7 +9,12 @@ import type {
 import { toOrderDetail } from "@/lib/customer/account";
 import type { CustomerAccess } from "@/lib/customer/operations";
 import type { OrderAddress } from "@/lib/customer/types";
-import { magento, MagentoGraphQLError, MagentoUnauthenticated } from "@/lib/magento/magento";
+import {
+  magento,
+  MagentoForbidden,
+  MagentoGraphQLError,
+  MagentoUnauthenticated,
+} from "@/lib/magento/magento";
 
 import type { OrderConfirmation } from "./types";
 
@@ -80,11 +85,10 @@ const CUSTOMER_ORDER_CONFIRMATION_DOCUMENT = graphql(`
 function isNotFound(error: unknown): boolean {
   return (
     error instanceof MagentoUnauthenticated ||
+    isAccountOrder(error) ||
     (error instanceof MagentoGraphQLError &&
       error.categories.length > 0 &&
-      error.categories.every(
-        (category) => category === "graphql-no-such-entity" || category === "graphql-authorization",
-      ))
+      error.categories.every((category) => category === "graphql-no-such-entity"))
   );
 }
 
@@ -92,11 +96,12 @@ function isNotFound(error: unknown): boolean {
  * Magento's answer to the lookup of an order placed signed in. Core's `GuestOrder` resolver (2.4.9)
  * compares the billing last name and the e-mail first, and answers a wrong one, like a number that
  * does not exist, `graphql-no-such-entity`: so this says nothing to someone guessing (D-207;
- * `tests/e2e/magento/guest-order.spec.ts` asserts that order against Magento).
+ * `tests/e2e/magento/guest-order.spec.ts` asserts that order against Magento). Magento sends it with
+ * HTTP 403; edge's own 403, a wrong origin secret, has no errors and stays a failure.
  */
 function isAccountOrder(error: unknown): boolean {
   return (
-    error instanceof MagentoGraphQLError &&
+    error instanceof MagentoForbidden &&
     error.errors.length > 0 &&
     error.errors.every((entry) => entry.category === "graphql-authorization")
   );
