@@ -148,10 +148,11 @@ test("visits to the checkout at once never pause a shop whose Magento answers", 
   await setCartCookie(context, "e2e-board-drawer", server!.base);
   await page.goto(`${server!.base}/linen-wrap-dress?color=10&size=31`);
   const add = page.locator('[data-slot="add-to-cart"]:visible');
-  await expect(add).toBeEnabled();
+  await hydrated(add);
   await page.waitForLoadState("networkidle");
 
   // Other shoppers open the checkout, and Magento is still working on their quotes.
+  // Held for as long as the add takes: past the client's 8 s they would be real timeouts.
   const others = await browser.newContext();
   await setCartCookie(others, CART, server!.base);
   const before = forwarder.posts.length;
