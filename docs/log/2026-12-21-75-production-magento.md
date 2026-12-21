@@ -1,0 +1,7 @@
+### 2026-12-21 — #75 (P7-1), part 1, with #161: production Magento, prepared in the repository
+
+- **What:** `STACK=production` and `SHOP_CONTENT` in `cli/setup`, `compose.production.yaml`, `cli/production/check` (run on the server) and `cli/production/rehearse` (the whole set-up without a server), `cli/docker/compose`, and "Production server" in `magento/README.md` with what the owner supplies. D-215. No server, account, DNS or secret was touched.
+- **Verified in a cloud session's Docker** (the real `compose.production.yaml` front, with a stub in place of Magento): 403 without the secret, with a wrong one, and for a URL Varnish held as a HIT; 200 with the current and with the previous value, and the header stripped before Magento; `/media/../graphql` 403; `/img/640/…` `image/webp`, then a HIT from `edge`'s cache; `/img/700/…` 400; a PURGE through the API host 405; the admin host's `/graphql` and `/rest` 403. `cli/setup`'s refusals (example values, a fixtures token, two-factor off) were run with a stub `docker`.
+- **Verified with Magento:** see the pull request's description for the runner's rehearsal and the Magento check.
+- **Not proven until the server exists:** real DNS and certificates, a delivered e-mail with SPF, DKIM and DMARC, a webhook delivered to the production storefront, spec 08 check 2 with a hidden product, and the 8 GB sizes under load.
+- **Later:** a workflow that runs `cli/production/rehearse` on GitHub after a change to `magento/cli/`, the compose files or `magento/docker/`; database backups beyond the provider's snapshots.

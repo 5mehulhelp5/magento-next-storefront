@@ -1,0 +1,52 @@
+# The production server (spec 09, sections 3 and 5): compose.yaml plus this file. cli/setup adds it when
+# STACK=production in .env. The same shape as staging (compose.staging.yaml): the TLS front (Caddy) on the
+# public ports 80 and 443, edge behind it with the X-Origin-Secret check in front of Varnish, the image
+# resizer beside edge at /img/, and every other published port on 127.0.0.1. What differs: no Mailpit (mail
+# goes to the SMTP provider in .env), no kv (the storefront's Redis is a hosted one), sizes for an 8 GB
+# server, and container logs that rotate.
+
+x-server: &server
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "5"
+
+services:
+  # Staging's front itself, so the two servers cannot drift apart.
+  tls:
+    <<: *server
+    extends:
+      file: compose.staging.yaml
+      service: tls
+
+  # Sizes for 8 GB: OpenSearch's heap 1 GB (compose.yaml), InnoDB's buffer pool 1 GB, Varnish's store
+  # 512 MB, eight PHP-FPM workers.
+  php:
+    <<: *server
+    volumes:
+      - ./docker/php/fpm-pool.production.conf:/usr/local/etc/php-fpm.d/zz-production.conf:ro
+  cron: *server
+  web: *server
+  varnish:
+    <<: *server
+    environment:
+      VARNISH_SIZE: 512M
+  edge: *server
+  img: *server
+  db:
+    <<: *server
+    command: ["--innodb-buffer-pool-size=1G", "--max-connections=100"]
+  search: *server
+  cache: *server
+
+  # Never started here: a profile that nothing turns on.
+  mail:
+    profiles: [not-in-production]
+  kv:
+    profiles: [not-in-production]
+
+volumes:
+  tls-data:
+  tls-config:
