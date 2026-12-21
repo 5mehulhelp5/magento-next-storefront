@@ -414,8 +414,8 @@ const TILES: readonly ProductTile[] = [
   swatches: null,
 }));
 
-// Four kept products whose names, attributes, prices and stock each take one line, as the
-// placeholder's cards draw them (a page of more is the cards' own count, D-123).
+// One kept product whose name, attributes, price and stock each take one line, as the placeholder's
+// one card draws it (D-209).
 const WISHLIST: Wishlist = {
   items: ["Linen dress"].map((name, index) => ({
     id: String(index + 1),
@@ -671,7 +671,7 @@ async function RecordedPairs({
         name="account-overview"
         fallbacks={["OverviewView"]}
         // Sign out, the order rows' leaves and the cards' text are leaves of their rows and cards.
-        loose={["sign-out", "order-status", "reorder", "order-image", "switch", "switch-thumb"]}
+        loose={["sign-out", "order-status", "reorder", "order-image", "switch-thumb"]}
         content={
           <OverviewView
             data={{
@@ -801,9 +801,9 @@ async function RecordedPairs({
       <Pair
         name="account-newsletter"
         fallbacks={["NewsletterSwitch"]}
-        // Whether the customer is subscribed is not known: a pill without a thumb takes
-        // the switch's place, and the label beside it is checked.
-        loose={["switch", "switch-thumb"]}
+        // Whether the customer is subscribed is not known: its placeholder is a pill in
+        // the switch's box, with no thumb.
+        loose={["switch-thumb"]}
         content={<NewsletterSwitch subscribed />}
         placeholder={<NewsletterSwitch subscribed={false} waiting />}
       />

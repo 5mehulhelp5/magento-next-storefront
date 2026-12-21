@@ -395,3 +395,45 @@ test("the newsletter's switch is neither on nor off while the choice is read", a
   await expect(newsletter.getByText(en.account.newsletter)).toBeVisible();
   await context.close();
 });
+
+test("leaving an account page while it is read leaves the next page's footer painted", async ({
+  browser,
+}) => {
+  // The router keeps the page left behind mounted and hidden, its placeholder still drawn.
+  const state = STATES["orders-four"]!;
+  const context = await signedIn(browser, state.reads, VIEWPORTS.desktop, true);
+  const page = await context.newPage();
+  await page.goto("/account/profile");
+  await expect(page.locator('[data-slot="footer"]')).toBeVisible();
+  // The navigation's own request never answers; its prefetch does, so the placeholder shows.
+  let release = () => {};
+  const never = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    (url) => url.pathname === state.path,
+    async (route) => {
+      if (!route.request().headers()["next-router-prefetch"]) await never;
+      await route.continue().catch(() => {});
+    },
+  );
+  const link = page.locator(`[data-slot="account-menu"]:visible a[href="${state.path}"]`);
+  // The page's own segment, which holds the placeholder; the route tree comes before it.
+  const prefetched = page.waitForResponse(
+    (response) =>
+      response.url().includes(state.path) &&
+      (response.request().headers()["next-router-segment-prefetch"] ?? "").endsWith("__PAGE__"),
+  );
+  await link.hover();
+  await prefetched;
+  await link.click();
+  await expect(page.locator("main:visible [data-footer-waits]")).toBeVisible();
+  await expect(page.locator('[data-slot="footer"]')).not.toBeVisible();
+
+  await page.locator('[data-slot="account-menu"]:visible a[href="/account/profile"]').click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page.locator('main[data-account="profile"]')).toBeVisible();
+  // Still in the document, or this test proves nothing.
+  await expect(page.locator("main [data-footer-waits]")).toHaveCount(1);
+  await expect(page.locator('[data-slot="footer"]')).toBeVisible();
+  release();
+  await context.close();
+});

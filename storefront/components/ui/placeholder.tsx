@@ -84,13 +84,14 @@ function PlaceholderCount({ className, ...props }: React.ComponentProps<"span">)
 
 /**
  * A switch whose state has not arrived (#554, D-209): a `muted` pill in the switch's own box
- * (`components/ui/switch.tsx`), with no thumb, so it reads as neither on nor off.
+ * (`components/ui/switch.tsx`), with no thumb, so it reads as neither on nor off. It has the switch's
+ * `data-slot`, so the pair page compares the two boxes.
  */
 function PlaceholderSwitch() {
   return (
     <span
       aria-hidden="true"
-      data-slot="placeholder"
+      data-slot="switch"
       className="h-5 w-9 shrink-0 animate-placeholder rounded-[9999px] bg-muted motion-reduce:animate-none"
     />
   );
