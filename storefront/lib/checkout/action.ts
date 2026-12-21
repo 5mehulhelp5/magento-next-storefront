@@ -10,6 +10,7 @@ import { emailSchema } from "@/lib/customer/input";
 import { fetchAccountCustomer } from "@/lib/customer/operations";
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import { isHuman } from "@/lib/platform/bot-check";
+import { salesPaused } from "@/lib/platform/maintenance";
 import { browserContext, requestStore } from "@/lib/session/context";
 import {
   clearCartCookie,
@@ -138,6 +139,7 @@ export async function setCheckoutAddress(input: unknown): Promise<AddressResult>
   ]);
   if (!cookie || cookie.store !== store.code) return { ok: false, reason: "gone" };
   if ((cookie.owner === "customer") !== (session !== null)) return { ok: false, reason: "gone" };
+  if (await salesPaused()) return { ok: false, reason: "unavailable" };
   try {
     const fields = await refusedFields(step, session !== null);
     if (fields.length > 0) return { ok: false, reason: "invalid", fields };
@@ -242,6 +244,7 @@ export async function setCheckoutShippingMethod(input: unknown): Promise<Shippin
   ]);
   if (!cookie || cookie.store !== store.code) return { ok: false, reason: "gone" };
   if ((cookie.owner === "customer") !== (session !== null)) return { ok: false, reason: "gone" };
+  if (await salesPaused()) return { ok: false, reason: "unavailable" };
   try {
     const access = { store, browser, ...(session && { token: session.token }) };
     const quote = await fetchCheckoutCart(access, cookie.cartId);
@@ -353,6 +356,9 @@ export async function placeCheckoutOrder(input: unknown): Promise<PlacementResul
   const { access, cartId, guest, deps } = visitor;
   try {
     const prepare = async (): Promise<Refusal | null> => {
+      // Here, under the lock and from no earlier attempt: an attempt that is placing, unknown or
+      // placed is answered as it stands, never as "your order was not placed".
+      if (await salesPaused()) return { ok: false, reason: "unavailable" };
       const quote = await fetchCheckoutCart(access, cartId);
       if (!quote || quote.cart.lines.length === 0) return { ok: false, reason: "gone" };
       const adapter = paymentAdapterFor(payment.code);
@@ -411,7 +417,7 @@ export async function placeCheckoutOrder(input: unknown): Promise<PlacementResul
  * Where the visitor's placement stands (spec 06 section 5.2), asked by the page while an attempt is
  * in progress or its outcome unknown, and on a later visit: an unknown outcome is settled by asking
  * Magento for the cart's order (`orderByCartId`); a placed order leaves for its confirmation. It
- * never sends `placeOrder`.
+ * never sends `placeOrder`, and it asks Magento also during maintenance and with the circuit open.
  */
 export async function checkoutPlacementStatus(): Promise<PlacementResult> {
   const visitor = await checkoutAccess();

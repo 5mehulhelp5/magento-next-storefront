@@ -453,6 +453,7 @@ describe("the manifest", () => {
       "SignIn.dc.html",
       "Toasts-mobile.dc.html",
       "Toasts.dc.html",
+      "Unavailable-mobile.dc.html",
     ]);
     // DS-8: a pending Product board names why it waits.
     for (const entry of BOARDS.filter(

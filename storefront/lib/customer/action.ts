@@ -7,6 +7,7 @@ import { addressProblems } from "@/lib/address/rules";
 import { takeCartAtSignIn } from "@/lib/cart/sign-in";
 import { MagentoGraphQLError, MagentoUnauthenticated } from "@/lib/magento/magento";
 import { isHuman } from "@/lib/platform/bot-check";
+import { salesPaused } from "@/lib/platform/maintenance";
 import { browserContext, requestStore } from "@/lib/session/context";
 import { getAddressForm } from "@/lib/store/server";
 import {
@@ -582,6 +583,8 @@ export async function reorder(input: unknown): Promise<ReorderResult> {
   const parsed = orderNumberSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { number } = parsed.data;
+  // It changes the cart, so it is refused when the cart's own changes are (spec 10, section 6).
+  if (await salesPaused()) return UNAVAILABLE;
   const result = await withAccount("the reorder failed", async (magento, session) => {
     const { cartId, refused } = await fetchReorder(magento, session.token, number);
     const cookie = await readCartCookie();
