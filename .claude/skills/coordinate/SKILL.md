@@ -41,7 +41,7 @@ Rank by `WORKFLOW` section 9:
 2. Sort the tasks into lanes (`WORKFLOW` section 2):
    - the Magento lane holds one session, which runs the Magento check (`magento-pr-check.yml`, D-169) on its pull request before the merge;
    - light-lane sessions get disjoint file areas;
-   - while v1 is open, another session may work under `magento/` only in files of its own that you name in its brief, and runs the Magento check too (D-217);
+   - while v1 is open, another session may work under `magento/` only in files of its own that you name in its brief, and runs the Magento check too (D-217). When its change alters what Magento answers, give it a turn at the recording run: one open pull request at a time changes recordings;
    - work that changes recordings, `Shubo_E2eFixtures`, `Shubo_HeadlessGraphQl` or, unless a brief names its files, `Shubo_Content` goes in the Magento lane, or waits for it.
 3. Fix three things up front: the merge order, each session's D-numbers (the next free ones after the last `## D-` in `docs/DECISIONS.md`), and who edits shared files (you edit `STATUS.md`; a change to the root `CLAUDE.md` goes to one session, and gets the guarded path's second reviewer).
 4. No go-ahead is needed. Write the batch into "Duet state"; the digest reports it.
