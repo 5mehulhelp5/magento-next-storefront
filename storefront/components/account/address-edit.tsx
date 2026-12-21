@@ -6,7 +6,7 @@ import { readAccountCustomer } from "@/lib/customer/read";
 import type { Translate } from "@/lib/i18n/messages";
 import type { StoreContext } from "@/lib/store/request";
 import { getAddressForm } from "@/lib/store/server";
-import type { AddressFormConfig } from "@/lib/store/types";
+import type { AddressCountry, AddressFormConfig } from "@/lib/store/types";
 
 // The address form's pages (new and edit): the customer is read first, so the countries' cached read
 // never starts before the request's own data (spec 00 rule 1 keeps the customer out of it).
@@ -17,32 +17,53 @@ export function AddressFormHeading({ title }: { title: string }) {
   return <h1 className={TITLE}>{title}</h1>;
 }
 
-const NO_COUNTRY = {
-  code: "",
+/** A country with no name to show, so the placeholder's select stays blank. */
+const blankCountry = (code: string): AddressCountry => ({
+  code,
   name: "",
   regionRequired: false,
   postcodeRequired: true,
   regions: [],
-} as const;
+});
+
+/**
+ * The countries the placeholder's form needs to draw the store's fields, without the directory
+ * itself (hundreds of names in every static shell): the store's default country, blank, with its
+ * own layout and region field; and a second one when the store allows several, because a store
+ * with one country shows no country field.
+ */
+function placeholderCountries(config: AddressFormConfig | null): AddressCountry[] {
+  const countries = config?.countries ?? [];
+  const first = countries.find((entry) => entry.code === config?.defaultCountry) ?? countries[0];
+  const shown: AddressCountry = {
+    ...blankCountry(first?.code ?? ""),
+    regionRequired: first?.regionRequired ?? false,
+    postcodeRequired: first?.postcodeRequired ?? true,
+    regions: first?.regions.slice(0, 1) ?? [],
+  };
+  return countries.length === 1 ? [shown] : [shown, blankCountry("other")];
+}
 
 /**
  * The form itself, empty and inert, while the address and the countries are read: as many street
- * lines and the optional fields the store's form has (its cached settings, `config`), with no
- * country chosen. Without them, Magento's defaults: two street lines and an optional company.
+ * lines, the optional fields and the country's and region's fields the store's form has (its cached
+ * settings, `config`), with no country named. Without them, Magento's defaults: two street lines,
+ * an optional company and several countries.
  */
 export function AddressFormPlaceholder({ config }: { config: AddressFormConfig | null }) {
+  const countries = placeholderCountries(config);
   return (
     <AddressForm
       address={null}
       config={{
-        countries: [NO_COUNTRY],
+        countries,
         defaultCountry: null,
         streetLines: config?.streetLines ?? 2,
         telephoneRequired: config?.telephoneRequired ?? true,
         company: config?.company ?? "optional",
         vatId: config?.vatId ?? "hidden",
       }}
-      country=""
+      country={countries[0]!.code}
       waiting
     />
   );

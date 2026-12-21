@@ -2,7 +2,8 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { MagentoUnauthenticated } from "@/lib/magento/magento";
+import { MagentoUnauthenticated, MagentoUnavailable } from "@/lib/magento/magento";
+import { circuitOpen } from "@/lib/platform/circuit-breaker";
 import { readCartCookie, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
@@ -28,6 +29,8 @@ export async function readCart(store: StoreContext): Promise<CartPageRead> {
   // Without a usable cart the browser's memory is the summary's to change (`known-lines.ts`).
   if (!cookie || cookie.store !== store.code) return NONE;
   if ((cookie.owner === "customer") !== (session !== null)) return NONE;
+  // Magento has just failed repeatedly: the hole's error at once, not after a timeout.
+  if (circuitOpen()) throw new MagentoUnavailable("The circuit is open", { operation: "Cart" });
   try {
     const cart = await fetchCart(
       { store, ...(cookie.owner === "customer" && session && { token: session.token }) },

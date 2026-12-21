@@ -442,6 +442,23 @@ const ERROR_PAGE: Partial<Board> = {
   ],
 };
 
+/** "Shop unavailable · mobile" (P7-7): the 503 page, which has no menu and no footer. */
+const UNAVAILABLE: Partial<Board> = {
+  status: "active",
+  route: "/default/e2e/unavailable-board.test",
+  origin: "fixtures",
+  regions: [
+    { name: "header", board: "header", page: "header", owner: P7_7, status: "enforced" },
+    {
+      name: "main",
+      board: "main",
+      page: 'main[data-template="unavailable"]',
+      owner: P7_7,
+      status: "enforced",
+    },
+  ],
+};
+
 /** The route the shell boards are checked on: any shop page carries the header and footer. */
 const SHELL_ROUTE = "/e2e-no-such-page";
 
@@ -5080,6 +5097,7 @@ export const BOARDS: Board[] = [
     844,
     "light",
     true,
+    UNAVAILABLE,
   ),
   board(
     "Checkout.dc.html",

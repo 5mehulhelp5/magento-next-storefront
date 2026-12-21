@@ -2920,6 +2920,26 @@ Rejected:
 - **Canceling on opening,** as Magento's own storefront does and spec 05 first had it: a mail scanner that opens links would cancel orders.
 - **The link's values in a cookie, with a redirect to a clean address:** opening the link would write state, and a second link opened in another tab would replace the first.
 
+## D-210 · 2026-12-21 · Accepted · Claude (#81, P7-7)
+
+**The circuit breaker is fed by the Magento client and asked only by the cart's and the checkout's own entry points; the maintenance flag pauses the same places; the 503 page is a document of its own drawn to its board.** Builds spec 10 section 6 and section 4, item 3.
+
+- **The client reports, and never refuses.** `magento()` tells `lib/platform/circuit-breaker.ts` how each POST ended; it does not ask whether to send. So no state of the breaker can stop `placeOrder`, or `orderByCartId`, which finds out whether an order exists (rule 7 of `CLAUDE.md`), and no later call site can forget an exemption.
+- **Only POSTs count.** Varnish answers GETs from its cache while Magento is down, so a GET's success says nothing, and it would close the circuit during an outage.
+- **Opening and closing:** three `MagentoUnavailable` in a row, each within 30 s of the last, open it for 10 s. After that everyone may call, with no single probe: with little traffic, one page's two reads would otherwise compete for the probe, and the loser would show an error with Magento up. One more failure opens it again, however late it comes, because nothing is sent while it is open; any answer, a refusal included, closes it.
+- **What does not count:** a 429, which can be about one visitor's forwarded address, and the timeout of a call given longer than the usual 8 s (a carrier's rates, a placement). Counting them, one client could pause sales for everyone.
+- **`salesPaused()`** (`lib/platform/maintenance.ts`) is an open circuit or `ops:maintenance` = `checkout`. Asked first by every change a shopper makes to the cart ("Order again" included), by checkout steps 1 and 2 and by the checkout's read, which looks at the cart's placement before it. "Place order" asks it under the lock, only when there is no earlier attempt: asked any earlier, a placement whose outcome is unknown would be answered "Your order was not placed". The badge's and the cart page's reads ask the breaker alone, since a paused shop still shows its cart.
+- **What the shopper sees** is what an unreachable Magento already gave: the cart's "could not be changed just now" and the checkout's region notice with "Try again". No new copy or state.
+- **The flag has no expiry.** One that ran out during a long Magento upgrade would open the checkout onto a shop in maintenance.
+- **The 503 page** repeats six tokens, the heading's scalars among them, and the names of next/font's files, each checked against its source by a unit test. next/font names a file by its content and offers no URL to a route handler. A name that a build does not have leaves the system font.
+- **`CLAUDE.md` rule 4 does not change:** it lists what the browser may post to. `/api/ops/maintenance` is called by an operator with a Bearer token, as `/api/revalidate/manual` is, and like it is not in that list.
+
+Rejected:
+- **The breaker inside the client, with exemptions for the placement's calls:** safe only while every such call remembers its exemption.
+- **Embedding the fonts in the 503 page:** about 170 KB on every answer during an outage, where the visitor's browser usually holds the files already.
+
+Known limits: the breaker is per process, so each instance finds an outage itself. The endpoint and the pages hold separate copies of the flag's memo (measured under `next start`), so a page follows a switch within 15 s, on the same instance too. The 503 page leaves out the shop's name, and with it the header, when the store config is not cached and Magento is down. A `placeOrder` under way when the flag is switched on is finished, so the flag is switched on before Magento's own maintenance, not together with it.
+
 ## D-212 · 2026-12-21 · Accepted · Claude (#78, P7-4; the number the coordinator assigned)
 
 **The Content Security Policy is one header that `next.config.ts` builds (`lib/config/security-headers.ts`), sent as `Content-Security-Policy-Report-Only` until staging has shown no violation; its hosts come from the configuration, the Video block and the adapters' manifests.** Builds D-201's `script-src` with spec 10 section 4 item 5's allow-lists.

@@ -779,6 +779,14 @@ async function RecordedPairs({
                   postcodeRequired: true,
                   regions: [],
                 },
+                // A second one: a store that allows one country shows no country field.
+                {
+                  code: "IE",
+                  name: "Ireland",
+                  regionRequired: false,
+                  postcodeRequired: false,
+                  regions: [],
+                },
               ],
               defaultCountry: "GB",
               streetLines: 2,
