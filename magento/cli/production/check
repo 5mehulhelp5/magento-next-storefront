@@ -61,6 +61,7 @@ state="$(php_exec php -r '
         "primary" => $bridge["target_primary"]["enabled"] ?? "0",
         "secondary" => $bridge["target_secondary"]["enabled"] ?? "0",
         "bridge_url" => $bridge["target_primary"]["url"] ?? "",
+        "admin_path" => $env["backend"]["frontName"] ?? "",
         "smtp" => ($default["system"]["smtp"]["transport"] ?? "") . "/" . ($default["system"]["smtp"]["host"] ?? ""),
     ] as $key => $value) echo $key, "=", $value, "\n";' "$want")"
 value() { printf '%s\n' "$state" | sed -n "s/^$1=//p"; }
@@ -135,6 +136,6 @@ info "The admin host"
 for path in graphql rest/V1/store/storeViews soap; do
     expect "/$path is refused" "403|404" "$(request "$secret" "https://$admin/$path")"
 done
-expect "the admin's sign-in page" 200 "$(request "" -L "https://$admin/$(env_value ADMIN_FRONTNAME)")"
+expect "the admin's sign-in page" 200 "$(request "" -L "https://$admin/$(value admin_path)")" # the installed path; .env's counts only at install
 
 if [ "$failed" = 0 ]; then info "Every check passed"; else die "some checks failed (above)."; fi
