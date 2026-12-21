@@ -9,6 +9,7 @@ import { UNAVAILABLE_DIGEST_PREFIX } from "@/components/shell/unavailable-digest
 import { env } from "@/lib/config/env";
 import type { TypedDocumentString } from "@/lib/graphql/graphql";
 import { isRecord } from "@/lib/is-record";
+import { reportAnswer, reportUnavailable } from "@/lib/platform/circuit-breaker";
 import type { StoreContext } from "@/lib/store/request";
 
 // The only module that sends GraphQL requests to Magento (spec 01, section 1). The proxy imports it,
@@ -433,7 +434,8 @@ export async function magento<TResult, TVariables extends Record<string, unknown
   }
   const operation = describeOperation(document);
   const request = buildRequest(document, variables, options, operation);
-  const signal = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const signal = AbortSignal.timeout(timeoutMs);
   const isGet = options.method === "GET";
   const attempts = isGet && options.retry !== false ? 2 : 1;
   const acceptPartial = options.acceptPartial ?? operation.kind === "mutation";
@@ -442,7 +444,9 @@ export async function magento<TResult, TVariables extends Record<string, unknown
     let release: (() => void) | undefined;
     try {
       if (isGet) release = await acquireGetSlot(signal);
-      return await attempt<TResult>(request, operation, acceptPartial, signal);
+      const result = await attempt<TResult>(request, operation, acceptPartial, signal);
+      if (!isGet) reportAnswer();
+      return result;
     } catch (error) {
       const failure =
         error instanceof MagentoError
@@ -451,6 +455,14 @@ export async function magento<TResult, TVariables extends Record<string, unknown
               operation: operation.name,
               cause: error,
             });
+      if (!isGet) {
+        if (!(failure instanceof MagentoUnavailable)) reportAnswer();
+        // Not a 429, which can be about one visitor's address, nor a call given longer than usual
+        // (a carrier's rates, a placement): neither says Magento is down for everyone.
+        else if (failure.status !== 429 && !(signal.aborted && timeoutMs > DEFAULT_TIMEOUT_MS)) {
+          reportUnavailable();
+        }
+      }
       // A 429 asks for less traffic, so it is not retried.
       const retryable = failure instanceof MagentoUnavailable && failure.status !== 429;
       if (!retryable || n >= attempts || signal.aborted) {

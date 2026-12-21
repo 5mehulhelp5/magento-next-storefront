@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import { openAcceptance } from "../support/editor";
+
+failOnCspViolations(test);
 
 // A field edit redraws a block on the canvas (P3-6), against the fixture origin, which seeds the
 // acceptance tree as a draft. Each example on the canvas is in ../editor-blocks.spec.ts.
