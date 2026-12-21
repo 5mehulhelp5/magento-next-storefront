@@ -15,8 +15,8 @@ import type { Forwarder } from "../support/own-server";
 // Resilience (P7-7; spec 10, section 4 item 3 and section 6) on the recordings: the maintenance flag
 // switched through its endpoint by `pnpm ops:maintenance`, and the circuit breaker opening on a
 // Magento that answers 503 and closing once it answers again. On a server of the test's own, with
-// its own Redis database, so the flag never reaches the other specs' server. Nothing is placed or
-// added: every change here is refused.
+// its own Redis database, so the flag never reaches the other specs' server. Nothing is placed, and
+// the one add that is sent goes to the recordings.
 
 const OPS_TOKEN = "e2e-ops-token-".padEnd(40, "x");
 const CART = "e2e-board-cart";
@@ -133,4 +133,51 @@ test("with Magento down the shop browses, the circuit opens, and it closes once 
   await new Promise((resolve) => setTimeout(resolve, REOPENS_AFTER_MS));
   await page.goto(`${server!.base}/checkout`);
   await expect(steps(page)).toHaveCount(3);
+});
+
+// #653: beside each visit's answer Next.js prerenders the page, and ends that copy's quote read
+// without sending it. Those were counted as outages, so three visits at once paused the shop until
+// Magento next answered, or for ten seconds when its answers had come first. Last in the file: the
+// tests before it check that nothing is added.
+test("visits to the checkout at once never pause a shop whose Magento answers", async ({
+  page,
+  context,
+  browser,
+}) => {
+  // A board cart, whose add the fixture origin has recorded (cart.spec.ts).
+  await setCartCookie(context, "e2e-board-drawer", server!.base);
+  await page.goto(`${server!.base}/linen-wrap-dress?color=10&size=31`);
+  const add = page.locator('[data-slot="add-to-cart"]:visible');
+  await expect(add).toBeEnabled();
+  await page.waitForLoadState("networkidle");
+
+  // Other shoppers open the checkout, and Magento is still working on their quotes.
+  const others = await browser.newContext();
+  await setCartCookie(others, CART, server!.base);
+  const before = forwarder.posts.length;
+  const asked = (operation: string) =>
+    forwarder.posts.slice(before).filter((name) => name === operation).length;
+  const release = forwarder.hold("CheckoutCart");
+  try {
+    const visits = Promise.all(
+      Array.from({ length: 6 }, async () => {
+        const visit = await others.request.get(`${server!.base}/checkout`);
+        return visit.text();
+      }),
+    );
+    await expect.poll(() => asked("CheckoutCart")).toBe(6);
+
+    await add.click();
+    const drawer = page.locator('[data-slot="cart-drawer"]');
+    await expect(drawer.locator('[data-slot="cart-line"]').first()).toBeVisible();
+    await expect(drawer.locator('[data-slot="cart-line"][data-pending]')).toHaveCount(0);
+    await expect(page.getByText(en.cart.unavailable)).toHaveCount(0);
+    expect(asked("AddToCart")).toBe(1);
+
+    release();
+    for (const visit of await visits) expect(visit).toContain('data-slot="checkout-steps"');
+  } finally {
+    release();
+    await others.close();
+  }
 });

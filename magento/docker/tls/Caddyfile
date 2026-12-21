@@ -1,4 +1,4 @@
-# The TLS front of the staging server (compose.staging.yaml; spec 08, section 2.4; spec 09, section 3).
+# The TLS front of a server, staging or production (compose.staging.yaml, compose.production.yaml; spec 08, section 2.4; spec 09, section 3).
 # Caddy gets and renews the certificates itself; the A records of both hosts must point at the server.
 # It checks nothing itself: edge, behind it, rejects API requests without X-Origin-Secret (current or
 # previous value), strips the header and keeps /media/, /static/ and /img/ public. No access log, so

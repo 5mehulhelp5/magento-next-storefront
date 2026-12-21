@@ -6,8 +6,8 @@
 #                        cache:flush and `docker compose exec web nginx -s reload`)
 #   cli/patches remove   put back Composer's code in every patched package and drop the record
 #                        (the rollback in magento/README.md; the next cli/setup applies the series again)
-# On staging use cli/setup, or `remove` as the rollback says. `remove` and `apply` stop cron before they
-# change code, and on staging also put the store in maintenance (a reinstall briefly removes files such as
+# On a server use cli/setup, or `remove` as the rollback says. `remove` and `apply` stop cron before they
+# change code, and on a server also put the store in maintenance (a reinstall briefly removes files such as
 # pub/health_check.php); cli/setup starts cron again and ends maintenance.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
@@ -16,11 +16,11 @@ cd "$MAGENTO_DIR"
 
 patch_require_php
 # Before code changes: cron stops (its jobs would run against half-copied code and the old generated/),
-# and on staging the store goes into maintenance. cli/setup starts cron and ends maintenance.
+# and on a server the store goes into maintenance. cli/setup starts cron and ends maintenance.
 before_code_changes() {
     compose stop cron >/dev/null 2>&1 || true
     echo "cron is stopped; cli/setup starts it again."
-    if [ "$(stack)" = staging ] && [ -f app/etc/env.php ]; then
+    if [ "$(stack)" != local ] && [ -f app/etc/env.php ]; then
         php_exec php bin/magento maintenance:enable >/dev/null
         echo "Maintenance is on; cli/setup ends it."
     fi
