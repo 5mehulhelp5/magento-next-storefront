@@ -2912,3 +2912,21 @@ Rejected:
 - **Embedding the fonts in the 503 page:** about 170 KB on every answer during an outage, where the visitor's browser usually holds the files already.
 
 Known limits: the breaker is per process, so each instance finds an outage itself. The endpoint and the pages hold separate copies of the flag's memo (measured under `next start`), so a page follows a switch within 15 s, on the same instance too. The 503 page leaves out the shop's name, and with it the header, when the store config is not cached and Magento is down. A `placeOrder` under way when the flag is switched on is finished, so the flag is switched on before Magento's own maintenance, not together with it.
+
+## D-211 · 2026-12-21 · Accepted · Claude (#79, P7-5 part 1; the outside tool is put to the owner on #79)
+
+**One OpenTelemetry span per Magento call and one JSON line per event, both free of personal data at the source: a Magento error's message no longer holds Magento's words.** Builds spec 10 section 5, without the outside tool.
+
+- **`@opentelemetry/api` alone** (1.9.0, the version Vercel's documentation pins): the interface, with no SDK, so spans cost next to nothing until a tool registers one. It favours no tool.
+- **Errors are safe by construction.** About 60 places log an error, and Next.js logs the ones a render throws, whole. Cleaning each place would miss the last kind and every new place. So `MagentoError`'s message is built from categories, codes and field names, and its `errors` sit in a private field: Node.js prints a property named `errors` of any error, even one that is not enumerable (measured; the test caught it).
+- **Hashes are keyed** (HMAC with the origin secret): an e-mail address or an order number could be found again from a plain hash by trying values.
+- **A log never fails what it is about:** the hash falls back to a key of the process when the environment lacks the secret, so a placement cannot fail on its log line.
+- **Levels:** a refusal and an expired token are Magento's ordinary answers (`warn`); alerts look at `error`.
+
+Rejected:
+- **Redaction by pattern alone:** no pattern finds a name or a street. It stays as the second line.
+- **Wrapping `console` in `instrumentation.ts`:** it would hide from readers of the code what is logged.
+
+Known limits:
+- Less detail in the logs: for a refused cart or checkout call, the category and field but not Magento's sentence.
+- Next.js's own spans hold the address of a request with its query string, a password reset's token among them, and of a GET to Magento with its variables. Nothing records them today; part 2 must strip both before a tool receives them.

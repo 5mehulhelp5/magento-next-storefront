@@ -1,5 +1,8 @@
 import "server-only";
 
+import { logEvent } from "@/lib/platform/log";
+import { privateHash } from "@/lib/platform/private-hash";
+
 // Order placement: one state machine with a lock, per cart (spec 06 section 5.2). The placement
 // action is the only caller of `placeOrder`, through `placeUnderLock`; `settlePlacement` reads a
 // placement's outcome and never sends `placeOrder` (rule 16 of spec 00: never retried
@@ -95,6 +98,11 @@ async function lockHeld(deps: PlacementDeps): Promise<boolean> {
 
 async function writeRecord(deps: PlacementDeps, record: PlacementRecord): Promise<void> {
   await deps.store.write(stateKey(deps.cart), JSON.stringify(record), STATE_TTL_MS);
+  const troubled = record.state === "failed" || record.state === "unknown";
+  logEvent(troubled ? "error" : "info", "order.placement", {
+    state: record.state,
+    cart: privateHash(deps.cart),
+  });
 }
 
 /** The outcome a record stands for, before any lookup. */

@@ -18,6 +18,7 @@ import {
   MagentoServerError,
   MagentoUnavailable,
 } from "@/lib/magento/magento";
+import { logEvent } from "@/lib/platform/log";
 import { runtimeCache } from "@/lib/platform/runtime-cache";
 import type { StoreContext } from "@/lib/store/request";
 
@@ -343,6 +344,9 @@ async function lookUp(store: StoreContext, path: string, key: string): Promise<R
     magentoDown.until > now
       ? { route: { kind: "unavailable" }, timeout: false }
       : await fetchRoute(store, path);
+  // A resolve miss: neither the map nor the runtime cache could answer for the path.
+  if (!stored)
+    logEvent("info", "route.miss", { store: store.code, path, kind: fetched.route.kind });
   if (fetched.route.kind === "unavailable") {
     if (!("tags" in fetched) && magentoDown.until <= now) markUnavailable(path, fetched.timeout);
     // A stale entry keeps the URL reachable while Magento is down.

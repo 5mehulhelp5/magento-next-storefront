@@ -2,6 +2,8 @@ import "server-only";
 
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
+import type { Span } from "@opentelemetry/api";
 import { Kind, parse } from "graphql/language";
 import type { DocumentNode, OperationDefinitionNode } from "graphql/language";
 
@@ -10,6 +12,8 @@ import { env } from "@/lib/config/env";
 import type { TypedDocumentString } from "@/lib/graphql/graphql";
 import { isRecord } from "@/lib/is-record";
 import { reportAnswer, reportUnavailable } from "@/lib/platform/circuit-breaker";
+import { logEvent } from "@/lib/platform/log";
+import { privateHash } from "@/lib/platform/private-hash";
 import type { StoreContext } from "@/lib/store/request";
 
 // The only module that sends GraphQL requests to Magento (spec 01, section 1). The proxy imports it,
@@ -35,6 +39,10 @@ const NON_TRANSIENT_CATEGORIES = new Set([
   "graphql-authentication",
 ]);
 
+/**
+ * No error's `message` holds Magento's words, which can quote a visitor's e-mail address or cart ID:
+ * errors are logged, by us and by Next.js. The words are in `errors`, for what the shopper is shown.
+ */
 export abstract class MagentoError extends Error {
   readonly operation: string;
   readonly status: number | undefined;
@@ -43,6 +51,28 @@ export abstract class MagentoError extends Error {
     super(message, details.cause === undefined ? undefined : { cause: details.cause });
     this.operation = details.operation;
     this.status = details.status;
+  }
+}
+
+/**
+ * An error whose answer has `errors[]`. They sit in a private field: Node.js prints a property named
+ * `errors` of any error, enumerable or not, and Next.js logs the errors a render throws.
+ */
+abstract class MagentoAnswerError extends MagentoError {
+  readonly #errors: readonly MagentoErrorEntry[];
+
+  constructor(
+    message: string,
+    details: { operation: string; status?: number },
+    errors: readonly MagentoErrorEntry[],
+  ) {
+    super(message, details);
+    this.#errors = errors;
+  }
+
+  /** Magento's own words among them: for the shopper, never for a log. */
+  get errors(): readonly MagentoErrorEntry[] {
+    return this.#errors;
   }
 }
 
@@ -72,17 +102,10 @@ export function isTransientMagentoError(error: unknown): boolean {
 const transientDigest = () => `${TRANSIENT_DIGEST_PREFIX}${crypto.randomUUID()}`;
 
 /** HTTP 500 with a JSON GraphQL body: a fault inside Magento. */
-export class MagentoServerError extends MagentoError {
+export class MagentoServerError extends MagentoAnswerError {
   override name = "MagentoServerError";
   /** Transient: a fault inside Magento (`isTransientMagentoError`). */
   readonly digest = transientDigest();
-  constructor(
-    message: string,
-    details: { operation: string; status?: number },
-    readonly errors: readonly MagentoErrorEntry[],
-  ) {
-    super(message, details);
-  }
 }
 
 /** HTTP 401: the customer token expired or was revoked. */
@@ -96,19 +119,12 @@ export class MagentoForbidden extends MagentoError {
 }
 
 /** HTTP 400 and any other 4xx except 401, 403 and 429: a bug in our request. */
-export class MagentoBadRequest extends MagentoError {
+export class MagentoBadRequest extends MagentoAnswerError {
   override name = "MagentoBadRequest";
-  constructor(
-    message: string,
-    details: { operation: string; status?: number },
-    readonly errors: readonly MagentoErrorEntry[],
-  ) {
-    super(message, details);
-  }
 }
 
 /** HTTP 200 with `errors[]`: no usable data, or partial data on a read. */
-export class MagentoGraphQLError extends MagentoError {
+export class MagentoGraphQLError extends MagentoAnswerError {
   override name = "MagentoGraphQLError";
   /** Transient unless an entry's category says the request or credentials are wrong. */
   readonly digest: string | undefined;
@@ -116,9 +132,9 @@ export class MagentoGraphQLError extends MagentoError {
   constructor(
     message: string,
     details: { operation: string; status?: number },
-    readonly errors: readonly MagentoErrorEntry[],
+    errors: readonly MagentoErrorEntry[],
   ) {
-    super(message, details);
+    super(message, details, errors);
     const transient = errors.every((e) => !e.category || !NON_TRANSIENT_CATEGORIES.has(e.category));
     this.digest = transient ? transientDigest() : undefined;
   }
@@ -275,8 +291,12 @@ function toEntries(errors: unknown): MagentoErrorEntry[] {
   });
 }
 
+/** What the errors are, without Magento's words: each entry's category, code and field. */
 function summary(errors: readonly MagentoErrorEntry[]): string {
-  return errors.map((e) => e.message).join("; ") || "no error message";
+  const kinds = errors.map((e) =>
+    [e.category ?? "no category", e.code, e.path?.join(".")].filter(Boolean).join(" "),
+  );
+  return [...new Set(kinds)].join("; ") || "no errors";
 }
 
 // Reads a JSON body that classification needs; an unparsable one is an unavailable answer.
@@ -296,7 +316,8 @@ async function readJson(
     throw new MagentoUnavailable(message, {
       operation,
       status: response.status,
-      cause: error,
+      // A parse error quotes the body, which can be a customer's answer.
+      ...(aborted && { cause: error }),
     });
   }
   return body !== null && typeof body === "object" ? body : {};
@@ -350,6 +371,7 @@ async function attempt<T>(
   operation: Operation,
   acceptPartial: boolean,
   signal: AbortSignal,
+  span: Span,
 ): Promise<MagentoResult<T>> {
   const op = operation.name;
   let response: Response;
@@ -361,6 +383,9 @@ async function attempt<T>(
   }
 
   const { status } = response;
+  span.setAttribute("http.response.status_code", status);
+  const cache = response.headers.get("x-magento-cache-debug");
+  if (cache) span.setAttribute("magento.cache", cache.toLowerCase());
   const json = isJson(response);
   const details = { operation: op, status };
 
@@ -382,13 +407,11 @@ async function attempt<T>(
 
   if (status === 500 && json) {
     const errors = toEntries((await readJson(response, op)).errors);
-    console.error("Magento answered 500 with a GraphQL body", { operation: op, errors });
     throw new MagentoServerError(`Magento answered 500: ${summary(errors)}`, details, errors);
   }
   if (status === 400 || (status >= 402 && status < 500 && status !== 403 && status !== 429)) {
     const errors = json ? toEntries((await readJson(response, op)).errors) : [];
     if (!json) await discard(response);
-    console.error(`Magento answered ${status} to our request`, { operation: op, errors });
     throw new MagentoBadRequest(`Magento answered ${status}: ${summary(errors)}`, details, errors);
   }
 
@@ -433,6 +456,64 @@ export async function magento<TResult, TVariables extends Record<string, unknown
     );
   }
   const operation = describeOperation(document);
+  const { method } = options;
+  // Never the variables themselves (spec 10, section 5).
+  const hash = () => privateHash(JSON.stringify(variables));
+  return trace.getTracer("storefront").startActiveSpan(
+    `magento ${operation.name}`,
+    {
+      kind: SpanKind.CLIENT,
+      attributes: {
+        "graphql.operation.name": operation.name,
+        "graphql.operation.type": operation.kind,
+        "http.request.method": method,
+        "magento.store": store.code,
+      },
+    },
+    async (span) => {
+      if (span.isRecording()) span.setAttribute("magento.variables_hash", hash());
+      try {
+        return await send<TResult>(document, variables, options, operation, span);
+      } catch (error) {
+        const type = error instanceof Error ? error.name : "unknown";
+        span.setAttribute("error.type", type);
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        if (error instanceof MagentoError) {
+          logFailure(error, { method, store: store.code, variables: hash() });
+        }
+        throw error;
+      } finally {
+        span.end();
+      }
+    },
+  );
+}
+
+/** Magento's errors by type. A refusal and an expired token are its answers, so they are no alarm. */
+function logFailure(
+  error: MagentoError,
+  call: { readonly method: string; readonly store?: string; readonly variables: string },
+): void {
+  const expected = error instanceof MagentoGraphQLError || error instanceof MagentoUnauthenticated;
+  const entries = error instanceof MagentoAnswerError ? error.errors : [];
+  logEvent(expected ? "warn" : "error", "magento.error", {
+    type: error.name,
+    operation: error.operation,
+    status: error.status,
+    reason: error.message,
+    ...call,
+    // A GET is a catalogue read, whose words help and concern no customer.
+    ...(call.method === "GET" && entries.length > 0 && { words: entries.map((e) => e.message) }),
+  });
+}
+
+async function send<TResult>(
+  document: string,
+  variables: Record<string, unknown>,
+  options: MagentoOptions,
+  operation: Operation,
+  span: Span,
+): Promise<MagentoResult<TResult>> {
   const request = buildRequest(document, variables, options, operation);
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const signal = AbortSignal.timeout(timeoutMs);
@@ -444,7 +525,7 @@ export async function magento<TResult, TVariables extends Record<string, unknown
     let release: (() => void) | undefined;
     try {
       if (isGet) release = await acquireGetSlot(signal);
-      const result = await attempt<TResult>(request, operation, acceptPartial, signal);
+      const result = await attempt<TResult>(request, operation, acceptPartial, signal, span);
       if (!isGet) reportAnswer();
       return result;
     } catch (error) {
