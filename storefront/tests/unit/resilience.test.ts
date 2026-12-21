@@ -1,3 +1,5 @@
+import { isDynamicServerError } from "next/dist/client/components/hooks-server-context";
+import { isHangingPromiseRejectionError } from "next/dist/server/dynamic-rendering-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TypedDocumentString } from "@/lib/graphql/graphql";
@@ -119,6 +121,47 @@ describe("the Magento client's reports", () => {
     respond = () => Response.json({ data: { probe: 1 } });
     expect(await call("POST")).toMatchObject({ data: { probe: 1 } });
     expect(breaker.circuitOpen()).toBe(false);
+  });
+
+  // #653: Next.js ends a call without sending it, with Magento healthy. The digests are Next.js's
+  // own: an upgrade that renames one fails here.
+  it.each([
+    ["the end of a prerender", "HANGING_PROMISE_REJECTION", isHangingPromiseRejectionError],
+    ["a refused static generation", "DYNAMIC_SERVER_USAGE", isDynamicServerError],
+  ])("counts %s neither as an outage nor as an answer", async (_, digest, isNextError) => {
+    const ended = Object.assign(new Error("Next.js did not send it"), { digest });
+    expect(isNextError(ended)).toBe(true);
+    const down = () => new Response("down", { status: 503 });
+    // As it is thrown, and as the cause of another error.
+    for (const error of [ended, new Error("wrapped", { cause: ended })]) {
+      respond = () => {
+        throw error;
+      };
+      for (let i = 0; i < 2 * breaker.FAILURES_TO_OPEN; i += 1) await call("POST");
+      expect(breaker.circuitOpen()).toBe(false);
+    }
+    // No answer either: real failures on both sides of one add up.
+    const ending = respond;
+    respond = down;
+    for (let i = 0; i < breaker.FAILURES_TO_OPEN - 1; i += 1) await call("POST");
+    respond = ending;
+    await call("POST");
+    expect(breaker.circuitOpen()).toBe(false);
+    respond = down;
+    await call("POST");
+    expect(breaker.circuitOpen()).toBe(true);
+  });
+
+  it.each([
+    ["a network error", () => new TypeError("fetch failed", { cause: new Error("ECONNREFUSED") })],
+    ["the usual timeout", () => new DOMException("timed out", "TimeoutError")],
+    ["an aborted connection", () => new DOMException("aborted", "AbortError")],
+  ])("still counts %s", async (_, error) => {
+    respond = () => {
+      throw error();
+    };
+    for (let i = 0; i < breaker.FAILURES_TO_OPEN; i += 1) await call("POST");
+    expect(breaker.circuitOpen()).toBe(true);
   });
 
   it("does not count a 429, nor a timeout of a call given longer than usual", async () => {
