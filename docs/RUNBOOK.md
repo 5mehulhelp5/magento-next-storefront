@@ -77,7 +77,7 @@ After fixing the cause, send what is queued at once instead of waiting up to 30 
 
 Two switches, for two situations.
 
-**Close the checkout only** (the storefront's flag; browsing goes on, add-to-cart and checkout show a notice). Use it before planned work on Magento. **Who:** whoever holds the ops token. **It needs P7-7 (#81): until that is released, this endpoint answers 404 and there is no such switch.**
+**Close the checkout only** (the storefront's flag, D-210; browsing goes on, and the cart and checkout refuse changes with the notice they show when Magento is down). Turn it on **before** planned work on Magento, not together with it: an order already being placed is finished first. **Who:** the owner, or a session on his Mac. **Where:** the Magento server, which has the ops token:
 
 ```bash
 site="$(sed -n 's/^STOREFRONT_URL=//p' .env)"
@@ -85,9 +85,9 @@ sed -n 's/^OPS_TOKEN=\(.*\)/header = "Authorization: Bearer \1"/p' ~/staging-sto
   curl -sS -K - -H 'content-type: application/json' --data '{"mode":"checkout"}' "${site}api/ops/maintenance"
 ```
 
-`{"mode":"off"}` opens it again. Each takes up to 15 seconds to be seen everywhere. Check it by adding a product to a cart.
+It answers `{"ok":true,"mode":"checkout"}`, and every page follows within 15 seconds. Check it by adding a product to a cart: it is refused. **It stays on until someone turns it off**, with `{"mode":"off"}`. From a laptop that holds the token, `corepack pnpm ops:maintenance <off|checkout> --origin <https://shop>` in `storefront/` does the same (`docs/COMMANDS.md`). 404 means the storefront has no `OPS_TOKEN`, or a release older than #81; 401, another token; 503, its Redis is down and nothing was switched.
 
-**Stop Magento** (its own maintenance mode; the API and the admin answer 503). `cli/setup` turns it on and off by itself during an update. By hand, for a repair:
+**Stop Magento** (its own maintenance mode; the API and the admin answer 503). `cli/setup` turns it on and off by itself during an update: close the checkout first, wait 15 seconds, update, check, and open it again. By hand, for a repair:
 
 ```bash
 cli/docker/magento maintenance:enable
@@ -205,7 +205,7 @@ Fill in a row when the procedure has been run by following this file. Fix the fi
 | 1.4 Magento's caches | `cache:flush`, then a product page | | |
 | 1.5 Resized images | Empty the cache; an image answers `X-Cache-Status: MISS`, then `HIT` | | |
 | 2 The bridge | Read the status; stop `cron`, save a product, see it queue; start `cron` | | |
-| 3 The checkout's switch | After #81 is on staging | | |
+| 3 The checkout's switch | On, a refused add to cart, off, an accepted one (once a release with #81 is on staging) | | |
 | 3 Magento's maintenance (*repair*) | On and off, with the storefront's home page open meanwhile | | |
 | 4 The storefront | A revert released to staging. Instant Rollback cannot be tried on staging: try it on production before launch | | |
 | 4 Magento | A revert released with the *Staging deploy* workflow; the database dump taken and deleted | | |
