@@ -8,7 +8,7 @@ import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
 import { BOARD_ADDRESS, BOARD_EMAIL, contactForm } from "../support/checkout";
-import { injectData, removeInjection } from "../support/fixture-origin";
+import { injectData, removeInjection, requestCount } from "../support/fixture-origin";
 import { boardOrder } from "../support/guest-order";
 import { hydrated } from "../support/hydration";
 import { focusShown, tabTo } from "../support/keyboard";
@@ -282,6 +282,46 @@ test("a refused order leaves the focus on Place order", async ({ page, context }
   ).toHaveAttribute("data-state", "failed");
   await expect(placeOrder(page)).toBeFocused();
 });
+
+for (const outcome of ["on its way", "unknown"] as const) {
+  test(`Enter again while the order is ${outcome} places nothing more`, async ({
+    page,
+    context,
+  }) => {
+    const cartId = await openCheckout(page, context, quote(FREE));
+    await hydrated(placeOrder(page));
+    await answerPlacement(cartId, {
+      errors: [{ code: "UNABLE_TO_PLACE_ORDER", message: "The requested qty is not available" }],
+      orderV2: null,
+    });
+    await agree(page);
+    let sends = 0;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/checkout", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      sends += 1;
+      // The answer is lost on its way back, or waits until the test lets the send through.
+      if (outcome === "unknown") return route.abort();
+      await held;
+      return route.fallback();
+    });
+    await tabTo(page, placeOrder(page), "Tab", 6);
+    await page.keyboard.press("Enter");
+    const note = step(page, "payment").locator('[data-slot="checkout-placement-note"]');
+    await expect(note).toHaveAttribute("data-state", outcome === "unknown" ? "unknown" : "placing");
+    await expect(placeOrder(page)).toBeDisabled();
+    for (const key of ["Enter", "Space", "Enter"]) await page.keyboard.press(key);
+    expect(sends).toBe(1);
+    release();
+    if (outcome === "on its way") {
+      await expect(note).toHaveAttribute("data-state", "failed");
+      expect(await requestCount("PlaceCheckoutOrder", { cartId })).toBe(1);
+      await expect(placeOrder(page)).toBeFocused();
+    }
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+}
 
 for (const name of ["contact", "delivery"] as const) {
   test(`Change on the ${name} step moves the focus to the step it opens`, async ({
