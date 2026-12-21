@@ -3,8 +3,11 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import { injectData, injectErrors } from "../support/fixture-origin";
 import { toasts } from "../support/toasts";
+
+failOnCspViolations(test);
 
 // Sending the contact form (P5-9, spec 05 section 7) against the fixture origin, which answers
 // Magento's `contactUs` as told (a mutation is never recorded, D-057): the sent state (a toast, #546), and Magento's

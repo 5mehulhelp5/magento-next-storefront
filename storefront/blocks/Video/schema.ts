@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { imageSchema } from "@/blocks/fields/schema";
 
+import { VIDEO_HOSTS } from "./hosts";
+
 /**
  * A YouTube or Vimeo video (spec 04, section 4.4), stored as the host and the video's ID, never as a
  * URL or embed code. Nothing is loaded from the host until the shopper presses play.
@@ -21,6 +23,6 @@ export type VideoProps = z.infer<typeof videoSchema>;
 export function embedUrl(provider: VideoProps["provider"], videoId: string): string {
   const id = encodeURIComponent(videoId);
   return provider === "youtube"
-    ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`
-    : `https://player.vimeo.com/video/${id}?autoplay=1&dnt=1`;
+    ? `${VIDEO_HOSTS.youtube}/embed/${id}?autoplay=1&rel=0`
+    : `${VIDEO_HOSTS.vimeo}/video/${id}?autoplay=1&dnt=1`;
 }

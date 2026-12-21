@@ -6,6 +6,7 @@
 !/README.md
 !/compose.yaml
 !/compose.staging.yaml
+!/compose.production.yaml
 !/composer.json
 !/composer.lock
 !/cli/

@@ -190,6 +190,8 @@ Completed by DS-12's second pull request (#339):
   - two board carts' lines, one of them with a coupon.
   Search and the cart are reached by links on the test page `reveal-links.test`.
 
+**The account pages in every state (#554).** `tests/e2e/fixture-origin/account-placeholders.spec.ts` loads each account page in each state a customer can have (a list empty, with one item, with the placeholder's count, with several pages; an order sent and not sent; the newsletter on and off) at 390 and 1440 px. The footer must stand where the static shell drew it, or be out of view, or not be painted while the placeholder is up (D-189), and the load's layout-shift sum must stay within 0.01. The states whose placeholder has another height are named in its `WAITING` list, checked to still move, until the owner has chosen their look on #554. Each test's customer has a token of its own, and the fixture origin keeps an answer injected with `&token=` for that customer alone.
+
 ### 5.4 Accessibility
 
 axe (`@axe-core/playwright`) on each region of the board's state, and again on each interaction's end state: no serious or critical issue (spec 07 check 2).

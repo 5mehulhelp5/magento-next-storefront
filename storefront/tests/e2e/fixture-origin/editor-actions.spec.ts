@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 import { ACCEPTANCE, ACCEPTANCE_TREE } from "@/tests/fixtures/cms/acceptance-tree";
 
+import { failOnCspViolations } from "../support/csp";
 import {
   dragBlock,
   editorControls,
@@ -14,6 +15,8 @@ import {
   saveFixtureDraft,
   touchEditorDocument,
 } from "../support/editor";
+
+failOnCspViolations(test);
 
 // The editor's workflow (P3-4, P3-8; spec 04, sections 5 and 6) against the fixture origin, which
 // plays Shubo_Content's routes with their signature check, sessions and lock versions, through the

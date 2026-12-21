@@ -3,8 +3,11 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
+import { failOnCspViolations } from "../support/csp";
 import { injectData, injectError, removeInjection } from "../support/fixture-origin";
 import { setSessionCookie } from "../support/session";
+
+failOnCspViolations(test);
 
 // An order's cancellation from the order detail (#401, spec 05 section 5) against the fixture
 // origin, as CI runs it: Magento's answers to the session's token come from injections (they are

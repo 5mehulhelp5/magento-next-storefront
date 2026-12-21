@@ -31,6 +31,9 @@ const withLock = vi.hoisted(() =>
 );
 vi.mock("@/lib/platform/redis", () => ({ withLock }));
 
+const sales = vi.hoisted(() => ({ paused: false }));
+vi.mock("@/lib/platform/maintenance", () => ({ salesPaused: async () => sales.paused }));
+
 const { addToCart, applyCoupon, changeLine, removeLine, repairCart, updateLine } =
   await import("@/lib/cart/action");
 
@@ -97,6 +100,7 @@ function graphqlError(category: string, message = "refused") {
 beforeEach(() => {
   jar.clear();
   calls.length = 0;
+  sales.paused = false;
   checkBotId.mockReset();
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
   vi.stubEnv("VERCEL_TARGET_ENV", undefined);
@@ -169,6 +173,25 @@ describe("the strict schemas (spec 05 check 9)", () => {
       });
     }
     expect(calls).toEqual([]);
+  });
+});
+
+describe("while sales are paused (maintenance, or an open circuit; P7-7)", () => {
+  it("refuses every change at once, sends nothing and keeps the cart", async () => {
+    await guestCookie("mine");
+    checkBotId.mockResolvedValue({ isBot: false });
+    sales.paused = true;
+    const results = await Promise.all([
+      addToCart({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 }),
+      updateLine({ line: "MQ==", quantity: 2 }),
+      removeLine({ line: "MQ==" }),
+      applyCoupon({ code: "E2E10" }),
+    ]);
+    for (const result of results) {
+      expect(result).toEqual({ ok: false, reason: "unavailable", cart: null, errors: [] });
+    }
+    expect(calls).toEqual([]);
+    expect(await readCartCookie()).toMatchObject({ cartId: "mine" });
   });
 });
 
