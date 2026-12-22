@@ -304,14 +304,14 @@ export async function fetchRequestGuestCancellation(
 
 /**
  * The order a cancellation link names, as Magento has it now: its number, whether Magento still
- * lets it be canceled (`open`), and whether it is canceled, or refunded and closed as Magento
- * leaves a paid order it cancels. Null when Magento does not find it, or the link's token and order
+ * lets it be canceled (`open`), and whether it is `canceled`, which for a paid order is refunded and
+ * closed without a shipment, as Magento leaves one it cancels. Null when Magento does not find it, or the link's token and order
  * ID name two orders, so the number the page shows is always the order its button cancels.
  */
 export async function fetchCancellationOrder(
   access: CustomerAccess,
   link: CancellationLink,
-): Promise<{ number: string; open: boolean; canceled: boolean; ended: boolean } | null> {
+): Promise<{ number: string; open: boolean; canceled: boolean } | null> {
   let order;
   try {
     const { data } = await magento(
@@ -330,8 +330,7 @@ export async function fetchCancellationOrder(
   return {
     number: order.number,
     open,
-    canceled: !open && detail.tone === "canceled",
-    ended: !open && cancellationOutcome(detail) === "done",
+    canceled: !open && detail.shipments.length === 0 && cancellationOutcome(detail) === "done",
   };
 }
 

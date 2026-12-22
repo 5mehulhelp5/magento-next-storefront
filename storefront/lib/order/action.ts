@@ -8,6 +8,7 @@ import { isHuman } from "@/lib/platform/bot-check";
 import { browserContext, requestStore } from "@/lib/session/context";
 import { readGuestOrder, writeGuestOrder } from "@/lib/session/cookies";
 
+import { sendCancellationOnce } from "./cancellation";
 import { cancellationLinkSchema, findGuestOrderSchema, guestCancellationSchema } from "./input";
 import {
   fetchCancellationOrder,
@@ -75,6 +76,8 @@ export async function requestGuestCancellation(input: unknown): Promise<GuestCan
     if (!guest || guest.number !== number) return { ok: false, reason: "expired" };
     const [store, browser] = await Promise.all([requestStore(), browserContext()]);
     const reasons = await fetchCancellationReasons({ store }, undefined);
+    // None: Magento did not give them just now, since the button shows only with some.
+    if (reasons.length === 0) return { ok: false, reason: "unavailable" };
     if (!reasons.includes(reason)) return { ok: false, reason: "invalid", fields: ["reason"] };
     const { refused } = await fetchRequestGuestCancellation(
       { store, browser },
@@ -94,8 +97,9 @@ export async function requestGuestCancellation(input: unknown): Promise<GuestCan
  * The button on the page Magento's cancellation link opens (D-208), the only thing that cancels a
  * guest's order: `confirmCancelOrder` with the link's order ID and key, Magento's own secret for
  * that request, once the link's token and ID are seen to name one order. It reads no session and
- * signs no one in. When Magento refuses the key, the order says whether an earlier press, whose
- * answer was lost, canceled it.
+ * signs no one in. While an earlier press's answer is unknown nothing is sent again
+ * (`sendCancellationOnce`): the order says whether it was canceled, as it does when Magento refuses
+ * the key.
  */
 export async function confirmGuestCancellation(input: unknown): Promise<ConfirmCancellationResult> {
   const parsed = cancellationLinkSchema.safeParse(input);
@@ -105,12 +109,18 @@ export async function confirmGuestCancellation(input: unknown): Promise<ConfirmC
     const [store, browser] = await Promise.all([requestStore(), browserContext()]);
     const before = await fetchCancellationOrder({ store }, link);
     if (!before) return { ok: false, reason: "refused" };
-    if (before.open) {
-      const answer = await fetchConfirmGuestCancellation({ store, browser }, link);
-      if ("canceled" in answer) return { ok: true, number: answer.canceled };
+    if (!before.open) {
+      return before.canceled
+        ? { ok: true, number: before.number }
+        : { ok: false, reason: "refused" };
     }
-    const order = before.open ? await fetchCancellationOrder({ store }, link) : before;
-    return order?.ended ? { ok: true, number: order.number } : { ok: false, reason: "refused" };
+    const answer = await sendCancellationOnce(link.order_id, () =>
+      fetchConfirmGuestCancellation({ store, browser }, link),
+    );
+    if (answer && "canceled" in answer) return { ok: true, number: answer.canceled };
+    const after = await fetchCancellationOrder({ store }, link);
+    if (after?.canceled) return { ok: true, number: after.number };
+    return { ok: false, reason: answer ? "refused" : "unavailable" };
   } catch (error) {
     unstable_rethrow(error);
     console.error("order: the guest's cancellation failed", { error: String(error) });

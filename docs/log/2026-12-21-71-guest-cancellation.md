@@ -5,10 +5,11 @@
 - **"Request cancellation"** on a guest's order, only where Magento offers it: the account's dialog, `requestGuestCancellation`, and "Check your email: we sent a link to confirm the cancellation." above the order.
 - **The link's page** (`/sales/guest/cancel`, through the proxy): asks, cancels only on its button (`confirmGuestCancellation`), and says canceled, no longer works, or could not confirm just now.
 - Spec 05 section 3 brought in line; spec 00's and `CLAUDE.md`'s list of GET links is unchanged. No change under `magento/`; no recorded request changed.
+- **Never two at once** (the review of #656): Magento takes no lock while it cancels, and refunds a paid order within the call. A confirmation is noted in Redis before it is sent; after a lost answer, presses only read the order for up to 30 minutes.
 - **With customers' cancellation off** (Magento's default, and the demo): a guest's order offers no cancellation, and an old link says it no longer works.
 
 **How it was verified.** See the pull request for the runs.
-- Unit tests: `tests/unit/guest-order.test.ts` (opening only reads; the button's action; a broken link, another order's ID, a refused key, a lost answer), `tests/unit/proxy.test.ts`.
+- Unit tests: `tests/unit/guest-order.test.ts` (opening only reads; the button's action; a broken link, another order's ID, a refused key, a lost answer and no second send after it, Redis down), `tests/unit/proxy.test.ts`.
 - Browser tests against the fixture origin: `guest-order.spec.ts`, `static-shell.spec.ts`, the placeholder pair, the leak routes.
 - Against Magento, in the Magento check, with the cancellation switched on for that test alone: `guest-order.spec.ts` (the e-mail's link opened, the order unchanged, a forged key refused, the button cancels).
 - The eight boards: the design job, with references from the export run.

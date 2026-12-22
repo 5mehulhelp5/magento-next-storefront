@@ -84,8 +84,8 @@ function Ask({
       try {
         result = await confirmGuestCancellation(link);
       } catch {
-        // No answer: Magento may have canceled it. The same press again finds out (the action
-        // reads the order when Magento refuses the used key).
+        // No answer: Magento may have canceled it. The same press again finds out: the action then
+        // reads the order, and sends nothing while the first press may still be running.
         result = { ok: false, reason: "unavailable" };
       }
       if (result.ok) onAnswer({ kind: "canceled", number: result.number });
