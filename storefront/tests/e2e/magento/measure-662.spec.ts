@@ -105,7 +105,10 @@ async function send(page: Page) {
         .evaluate(() => {
           const form = document.querySelector('[data-slot="register"]');
           const button = form?.querySelector('button[type="submit"]') as HTMLButtonElement | null;
-          const alert = form?.querySelector('[role="alert"]')?.textContent ?? "none";
+          const alert =
+            [...(form?.querySelectorAll('[role="alert"], [data-slot="field-error"]') ?? [])]
+              .map((element) => element.textContent)
+              .join(" | ") || "none";
           return `alert: ${alert}; button disabled: ${button?.disabled}`;
         })
         .catch(() => "leaving");
@@ -125,13 +128,13 @@ test("measure the send after a settings change", async ({ page }) => {
   const before = await setStoreSettings({ "design/theme/theme_id": "Shubo/north-loom" });
   const burners: ReturnType<typeof spawn>[] = [];
   try {
-    for (const load of [0, 4, 8]) {
+    for (const load of [24, 60]) {
       while (burners.length < load)
         burners.push(spawn(process.execPath, ["-e", "for (;;);"], { stdio: "ignore" }));
       const warm: string[] = [];
       const cold: string[] = [];
       const ready: string[] = [];
-      for (let round = 0; round < 4; round++) {
+      for (let round = 0; round < 3; round++) {
         warm.push(short(await send(page)));
         await setStoreSettings(MAGENTO_EMAILS);
         cold.push(short(await send(page)));
