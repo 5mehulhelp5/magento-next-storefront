@@ -297,9 +297,14 @@ async function graphql(request, response, url) {
   if (injection) {
     injection.times -= 1;
     injections = injections.filter((i) => i.times > 0);
+    // Magento answers a refused order or cart (`graphql-authorization`) with HTTP 403 (2.4.9,
+    // `Magento\GraphQl\Controller\GraphQl::getHttpResponseCode`).
+    const forbidden = (injection.errors ?? []).some(
+      (error) => error?.extensions?.category === "graphql-authorization",
+    );
     send(
       response,
-      200,
+      forbidden ? 403 : 200,
       injection.errors !== undefined
         ? { errors: injection.errors, data: null }
         : injection.data === undefined
