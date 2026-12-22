@@ -2,6 +2,8 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { DefaultValues, FieldValues, Path } from "react-hook-form";
 
+import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
+
 // A form sent to a Server Action, the one way the shop builds one (D-121; spec 00 section 3.1):
 // React Hook Form with shadcn's Field, each field a `Controller` in a `Field`. The browser checks
 // the fields with React Hook Form's own rules, written from the limits the action's strict Zod
@@ -25,6 +27,7 @@ export function useServerForm<Values extends FieldValues>({
 }) {
   const form = useForm<Values>({ defaultValues });
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   return {
     form,
     pending,

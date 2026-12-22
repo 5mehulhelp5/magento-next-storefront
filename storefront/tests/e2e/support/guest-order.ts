@@ -80,14 +80,18 @@ export function boardOrder(payment = { name: BOARD_PAYMENT, type: "card" }) {
   };
 }
 
-/** The guest's cookie for the board's order, and Magento's answer for its token. */
+/**
+ * The guest's cookie for the board's order, and Magento's answer for its token. A spec that runs
+ * beside another that holds this order gives a `token` of its own, so neither takes the other's.
+ */
 export async function holdBoardOrder(
   context: BrowserContext,
   order: { readonly number: string } & Record<string, unknown> = boardOrder(),
   times = 20,
+  token = BOARD_ORDER_TOKEN,
 ): Promise<void> {
-  await setGuestOrderCookie(context, { number: order.number, token: BOARD_ORDER_TOKEN });
-  const variables = { token: BOARD_ORDER_TOKEN };
+  await setGuestOrderCookie(context, { number: order.number, token });
+  const variables = { token };
   await removeInjection("GuestOrderByToken", variables);
   await injectData("GuestOrderByToken", variables, { guestOrderByToken: order }, times);
 }
@@ -103,28 +107,36 @@ export const CANCELLATION_LINK = {
 };
 /** The boards write the number out, so the test's order has it. */
 export const CANCELLATION_NUMBER = "000000042";
-/** `confirmCancelOrder`'s variables for that link. */
-export const CANCELLATION_INPUT = {
-  input: {
-    order_id: CANCELLATION_LINK.order_id,
-    confirmation_key: CANCELLATION_LINK.confirmation_key,
-  },
-};
-/** The link's address, as Magento writes it into the e-mail. */
-export const CANCELLATION_PATH = `/sales/guest/view/?${new URLSearchParams({
-  ...CANCELLATION_LINK,
-  action: "cancel",
-})}`;
+type CancellationLink = typeof CANCELLATION_LINK;
+
+/** `confirmCancelOrder`'s variables for a link. */
+export const cancellationInput = (link: CancellationLink) => ({
+  input: { order_id: link.order_id, confirmation_key: link.confirmation_key },
+});
+export const CANCELLATION_INPUT = cancellationInput(CANCELLATION_LINK);
+
+/** A link's address, as Magento writes it into the e-mail. */
+export const cancellationPath = (link: CancellationLink) =>
+  `/sales/guest/view/?${new URLSearchParams({ ...link, action: "cancel" })}`;
+export const CANCELLATION_PATH = cancellationPath(CANCELLATION_LINK);
+
+/** Another link, for a spec that runs beside guest-order.spec.ts: an order ID and token of its own. */
+export const ownCancellationLink = (id: number): CancellationLink => ({
+  order_id: Buffer.from(String(id)).toString("base64"),
+  confirmation_key: CANCELLATION_LINK.confirmation_key,
+  orderRef: `0:3:e2e-cancel-order-${id}`,
+});
 
 /** Magento's answer for the link's order: it can be canceled, is canceled, or has shipped. */
 export async function offerCancellation(
   state: "open" | "canceled" | "shipped",
   times = 20,
+  link = CANCELLATION_LINK,
 ): Promise<void> {
   const base = boardOrder();
   const order = {
     ...base,
-    id: CANCELLATION_LINK.order_id,
+    id: link.order_id,
     number: CANCELLATION_NUMBER,
     available_actions: state === "open" ? ["CANCEL"] : [],
     status: { open: "Pending", canceled: "Canceled", shipped: "Complete" }[state],
@@ -134,7 +146,7 @@ export async function offerCancellation(
     })),
     shipments: state === "shipped" ? [{ number: "000000007", tracking: [] }] : [],
   };
-  const variables = { token: CANCELLATION_LINK.orderRef };
+  const variables = { token: link.orderRef };
   await removeInjection("GuestCancellationOrder", variables);
   await injectData("GuestCancellationOrder", variables, { guestOrderByToken: order }, times);
 }

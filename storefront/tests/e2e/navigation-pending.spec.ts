@@ -13,10 +13,15 @@ import { hydrated } from "./support/hydration";
 
 const CATEGORY = "/e2e/paging";
 const PARENT = "/e2e";
+const PRODUCT = "/e2e-page-01";
 const HOLD_MS = 1500;
 const LINE = '[data-slot="navigation-pending"]';
 /** The line's delay (`--animate-navigation-pending`, tokens.css). */
 const DELAY_MS = 200;
+/** The appearance after it takes 1 ms (`loader-appear`), and its clock stands still from then on. */
+const APPEARED_MS = DELAY_MS + 1;
+/** 200 ms of frames at the 60 a second a headless browser draws (a faster display allows less). */
+const START_FRAMES = 12;
 
 type Frame = {
   at: number;
@@ -25,6 +30,8 @@ type Frame = {
   waited: number;
   /** When that animation started, after the click, both on the document's clock; -1 without a line. */
   started: number;
+  /** The line's animations as they are, for a failure's message: name, start time, time, state. */
+  animations: string;
   transform: string;
   width: number;
   heading: string;
@@ -52,7 +59,8 @@ async function recordFrames(page: Page) {
     const tick = () => {
       if (w.__t0 >= 0) {
         const line = document.querySelector<HTMLElement>(selector);
-        const animation = line?.getAnimations()[0];
+        const animations = line?.getAnimations() ?? [];
+        const animation = animations[0];
         const shown = line?.checkVisibility({ opacityProperty: true }) ?? false;
         const heading = [...document.querySelectorAll<HTMLElement>("main h1")].find((h) =>
           h.checkVisibility(),
@@ -62,6 +70,16 @@ async function recordFrames(page: Page) {
           line: shown,
           waited: Number(animation?.currentTime ?? -1),
           started: animation?.startTime == null ? -1 : Number(animation.startTime) - w.__clock,
+          animations: animations
+            .map((a) =>
+              [
+                (a as CSSAnimation).animationName,
+                a.startTime,
+                a.currentTime,
+                a.pending ? "pending" : a.playState,
+              ].join(" "),
+            )
+            .join(", "),
           transform: line ? getComputedStyle(line).transform : "",
           width: line ? Math.round(line.getBoundingClientRect().width) : 0,
           heading: heading?.textContent?.trim() ?? "",
@@ -88,16 +106,65 @@ async function recordFrames(page: Page) {
 const early = (seen: Frame[]) =>
   seen.filter((frame) => frame.line && (frame.waited < DELAY_MS || frame.started < 0));
 
+/**
+ * The first of the wrong frames and the frame before it, on one line, or "" without any: a failed
+ * run's log keeps only its last lines, and the cause of #658 was lost with the rest. With the frame
+ * that first shows the new page, when given.
+ */
+function firstOf(seen: Frame[], wrong: Frame[], committed?: Frame): string {
+  if (wrong.length === 0) return "";
+  const at = seen.indexOf(wrong[0]!);
+  return JSON.stringify({
+    wrong: wrong.length,
+    of: seen.length,
+    before: seen[at - 1] ?? null,
+    first: wrong[0],
+    committed,
+  });
+}
+
+/**
+ * The line shows as soon as it may: it starts to wait within `START_FRAMES` frames of the click,
+ * shows within as many again, and no frame hides it once it has waited its delay out. In the page's
+ * own frames and the line's own clock, since a loaded machine draws frames late, not wrongly (#658).
+ */
+function expectPrompt(seen: Frame[]) {
+  const waiting = seen.findIndex((frame) => frame.waited >= 0);
+  expect(waiting, "the line waits from the click on").toBeGreaterThanOrEqual(0);
+  expect(waiting, "frames until the line starts to wait").toBeLessThanOrEqual(START_FRAMES);
+  const shown = seen.findIndex((frame) => frame.line);
+  expect(shown, "frames until the line shows").toBeLessThanOrEqual(2 * START_FRAMES);
+  const hidden = seen.find((frame) => frame.waited >= APPEARED_MS && !frame.line);
+  expect(hidden && JSON.stringify(hidden), "the line hidden after its delay").toBeUndefined();
+}
+
+/**
+ * No line for a page that does not wait for the server. It commits within the line's 200 ms, so none
+ * shows; a browser too slow for that (its CPU slowed 4 times, it took 434 to 561 ms) rightly shows
+ * one, after its 200 ms and until the commit (#658). The caller checks that the server was not
+ * waited for.
+ */
+function expectNoWait(seen: Frame[], committed: number) {
+  expect(committed, "the page committed").toBeGreaterThanOrEqual(0);
+  expect(firstOf(seen, early(seen), seen[committed])).toBe("");
+  const after = seen.slice(committed + 1).filter((frame) => frame.line);
+  expect(firstOf(seen, after, seen[committed])).toBe("");
+}
+
 const frames = (page: Page) =>
   page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
 
-// Holds the navigation's own request for a path (not a prefetch) back by HOLD_MS.
-async function holdNavigation(page: Page, path: string) {
+// Holds the navigation's own request for a path (not a prefetch) back, by HOLD_MS or `until` told.
+async function holdNavigation(
+  page: Page,
+  path: string,
+  until = () => new Promise<void>((resolve) => setTimeout(resolve, HOLD_MS)),
+) {
   await page.route(
     (url) => url.pathname === path && url.searchParams.has("_rsc"),
     async (route) => {
       if (route.request().headers()["next-router-prefetch"] === undefined) {
-        await new Promise((resolve) => setTimeout(resolve, HOLD_MS));
+        await until();
       }
       await route.continue();
     },
@@ -113,40 +180,80 @@ test.beforeEach(async ({ request }) => {
   expect((await request.get(PARENT)).ok()).toBe(true);
 });
 
+// Whether a prefetch of PARENT brings a segment, arrived in full, within 5 s from now on.
+const segment = (page: Page, matches: (name: string) => boolean) =>
+  page
+    .waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === PARENT &&
+        matches(response.request().headers()["next-router-segment-prefetch"] ?? ""),
+      { timeout: 5000 },
+    )
+    .then(async (response) => (await response.finished()) === null)
+    .catch(() => false);
+const layoutSegment = (page: Page) => segment(page, (name) => name.endsWith("/x-category/$d$uid"));
+/** The page segments of the listing and of its count. */
+const pageSegments = (page: Page) => [
+  segment(page, (name) => name.endsWith("/__PAGE__") && !name.includes("/@count/")),
+  segment(page, (name) => name.endsWith("/__PAGE__") && name.includes("/@count/")),
+];
+
+// From a product: from another category the hover's prefetch lacks the layout (#660, the test after
+// this one).
 test("a click whose page was prefetched shows no line", async ({ page }) => {
-  // The hover's full prefetch must carry both page segments, the listing's and the count's. On a
-  // server that has not rendered the URL yet it carries only the route's App Shell (#153), and the
-  // click then rightly waits, so the hover is tried again on a fresh load until both come.
-  const pageSegment = (slot: string) =>
-    page
-      .waitForResponse(
-        (response) => {
-          const segment = response.request().headers()["next-router-segment-prefetch"] ?? "";
-          return (
-            new URL(response.url()).pathname === PARENT &&
-            segment.endsWith("/__PAGE__") &&
-            segment.includes("/@count/") === (slot === "count")
-          );
-        },
-        { timeout: 5000 },
-      )
-      .then(() => true)
-      .catch(() => false);
+  // The hover's full prefetch must carry the layout and both page segments, the listing's and the
+  // count's, arrived in full. On a server that has not rendered the URL yet it carries only the
+  // route's App Shell (#153), and the click then rightly waits, so the hover is tried again on a
+  // fresh load until all come.
+  const link = page.locator(`main a[href="${PARENT}"]`).filter({ visible: true }).first();
   let carried = false;
   for (let attempt = 0; attempt < 3 && !carried; attempt++) {
-    const segments = Promise.all([pageSegment("listing"), pageSegment("count")]);
-    await page.goto(CATEGORY);
-    await parentCrumb(page).hover();
+    const segments = Promise.all([layoutSegment(page), ...pageSegments(page)]);
+    await page.goto(PRODUCT);
+    await link.hover();
     carried = (await segments).every(Boolean);
   }
   expect(carried, "the hover's prefetch carried the page").toBe(true);
+  // The server's answer to the click is held to the end, so a page that commits did not wait for it.
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await holdNavigation(page, PARENT, () => released);
   await recordFrames(page);
-  await parentCrumb(page).dispatchEvent("click");
+  await link.dispatchEvent("click");
   await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible();
   await page.waitForTimeout(400);
   const seen = await frames(page);
-  expect(seen.length).toBeGreaterThan(0);
-  expect(seen.filter((frame) => frame.line)).toEqual([]);
+  release();
+  await page.unrouteAll({ behavior: "wait" });
+  expectNoWait(
+    seen,
+    seen.findIndex((frame) => frame.heading === "E2E fixtures"),
+  );
+});
+
+// Expected to fail until #660 is fixed: once a category page has settled, a hover on a link to another
+// category never prefetches the target's layout, so the click waits for the server. When this test
+// "passes unexpectedly", the gap is closed: remove `test.fail()`. It is called last, so a failure
+// before the click still fails the run.
+test("a category's prefetched link to another category does not wait for the server (#660)", async ({
+  page,
+}) => {
+  // Settled: the link's own first prefetch, for being in view, has come and been worked through.
+  const inView = segment(page, (name) => name === "/_tree");
+  await page.goto(CATEGORY);
+  expect(await inView, "the link in view prefetched its route").toBe(true);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1000);
+  const segments = Promise.all(pageSegments(page));
+  await parentCrumb(page).hover();
+  expect(await segments, "the hover's prefetch carried the page segments").toEqual([true, true]);
+  await page.waitForTimeout(500);
+  await holdNavigation(page, PARENT, () => new Promise(() => {}));
+  await parentCrumb(page).dispatchEvent("click");
+  test.fail(true, "#660: the layout is not prefetched");
+  await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible({
+    timeout: 3000,
+  });
 });
 
 for (const target of ["category", "product"] as const) {
@@ -179,9 +286,9 @@ for (const target of ["category", "product"] as const) {
     const seen = await frames(page);
     const firstLine = seen.find((frame) => frame.line);
     expect(firstLine, "the line is shown while the page is held").toBeDefined();
-    // Not before 200 ms; then within a few frames of it.
-    expect(early(seen)).toEqual([]);
-    expect(firstLine!.at).toBeLessThan(400);
+    // Not before 200 ms; then at once.
+    expect(firstOf(seen, early(seen))).toBe("");
+    expectPrompt(seen);
     // Shown until the new page is: the frames between show the old page and the line.
     const committed = seen.findIndex(
       (frame) => frame.heading !== "" && frame.heading !== "E2E paging",
@@ -210,7 +317,7 @@ test("under reduced motion the line stands still across the window", async ({ pa
   const seen = await frames(page);
   const shown = seen.filter((frame) => frame.line);
   expect(shown.length, "the line is shown while the page is held").toBeGreaterThan(0);
-  expect(early(seen)).toEqual([]);
+  expect(firstOf(seen, early(seen))).toBe("");
   const viewport = page.viewportSize()!.width;
   for (const frame of shown) {
     expect(frame.transform).toBe("none");
@@ -223,8 +330,8 @@ async function expectLineUntil(page: Page, seen: Frame[], committed: number) {
   expect(committed, "the page committed").toBeGreaterThan(0);
   const firstLine = seen.findIndex((frame) => frame.line);
   expect(firstLine, "the line is shown while the page is held").toBeGreaterThanOrEqual(0);
-  expect(early(seen)).toEqual([]);
-  expect(seen[firstLine]!.at).toBeLessThan(400);
+  expect(firstOf(seen, early(seen))).toBe("");
+  expectPrompt(seen);
   expect(seen.slice(firstLine, committed).every((frame) => frame.line)).toBe(true);
   expect(seen[committed - 1]!.at, "the page was held").toBeGreaterThan(HOLD_MS - 100);
   expect(seen.slice(committed + 1).filter((frame) => frame.line)).toEqual([]);
@@ -294,7 +401,7 @@ test.describe("a link in an overlay that closes on its click", () => {
 
   // The page's own link in the drawer: Next.js commits it from its cache within about 60 ms, with no
   // request, while the drawer's closing still holds the link, so the line ends the ordinary way and
-  // is never shown. Not a regression test for the orphaned line: the two after it are (a removed
+  // is not shown. Not a regression test for the orphaned line: the two after it are (a removed
   // link whose same-address navigation asks the server, and a redirect back); both fail when the
   // line waits only for the address to change (#603's third review).
   test("the menu drawer's link to the page it is on", async ({ page }) => {
@@ -302,12 +409,23 @@ test.describe("a link in an overlay that closes on its click", () => {
     const drawer = await openMenuDrawer(page);
     const link = drawer.locator('a[href="/new-in"]').filter({ visible: true }).first();
     const unmounted = await expectUnmounted(page, link);
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname !== "/new-in" || !url.searchParams.has("_rsc")) return;
+      if (request.headers()["next-router-prefetch"] === undefined) asked.push(url.href);
+    });
     await recordFrames(page);
     await link.dispatchEvent("click");
     await expect(drawer).toBeHidden();
     await unmounted();
     await page.waitForTimeout(1000);
-    expect((await frames(page)).filter((frame) => frame.line)).toEqual([]);
+    const seen = await frames(page);
+    expect(asked, "the click asks the server for nothing").toEqual([]);
+    expectNoWait(
+      seen,
+      seen.findIndex((frame) => frame.recorded),
+    );
     await expect(page.locator(LINE)).toHaveCount(0);
     await expect(page).toHaveURL(/\/new-in$/);
   });

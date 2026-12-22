@@ -13,6 +13,7 @@ import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { useNotify } from "@/components/ui/toaster";
 import { deleteAddress, reorder, saveNewsletter } from "@/lib/customer/action";
 import type { AccountFailure } from "@/lib/customer/types";
+import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 
 // The account pages' one-press controls (spec 05 section 5): reorder, the newsletter switch and an
 // address's Delete. Each sends its Server Action in a transition; a session that ended under it goes
@@ -121,6 +122,7 @@ export function ReorderButton({
   const t = useTranslator();
   const refuse = useRefusal(`reorder-${number}`);
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   const press = () =>
     startTransition(async () => {
       const result = await sent(() => reorder({ number }));
@@ -164,6 +166,7 @@ export function NewsletterSwitch({
   const id = useId();
   const [checked, setChecked] = useState(subscribed);
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   return (
     <div
       data-slot="newsletter"
@@ -205,6 +208,7 @@ export function DeleteAddressButton({ uid, name }: { uid: string; name: string }
   const refuse = useRefusal(`delete-address-${uid}`);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   const press = () =>
     startTransition(async () => {
       const result = await sent(() => deleteAddress({ uid }));

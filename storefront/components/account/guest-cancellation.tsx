@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Link } from "@/components/ui/link";
 import { Placeholder } from "@/components/ui/placeholder";
+import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 import { confirmGuestCancellation } from "@/lib/order/action";
 import { GUEST_ORDER_PAGE } from "@/lib/order/paths";
 import type { CancellationLink, CancellationRead } from "@/lib/order/types";
@@ -78,6 +79,7 @@ function Ask({
   const t = useTranslator();
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   const cancel = () =>
     startTransition(async () => {
       setFailed(false);
