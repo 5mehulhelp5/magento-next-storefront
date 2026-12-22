@@ -360,8 +360,7 @@ export function AddressStepForm({
       aria-busy={waiting || undefined}
       inert={waiting}
       className="flex flex-col gap-5"
-      action={submit}
-      noValidate
+      {...submit}
     >
       {signedIn && addresses.length > 0 ? (
         <div data-slot="checkout-saved-addresses" className="flex flex-col gap-3">

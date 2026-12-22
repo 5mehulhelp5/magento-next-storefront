@@ -1,5 +1,6 @@
-import { useRef, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 
+import { heldValue } from "@/components/forms/held-value";
 import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 
 // A one-field form sent to a Server Action (D-121: React Hook Form only from two fields; it would
@@ -9,6 +10,12 @@ import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 // the field or as the form's error, and a `useTransition` around the send as the pending state.
 // The form element takes `action` (a function, so the browser cannot send it before hydration)
 // and `noValidate`.
+
+/** What the field holds, which is not yet in the state while the page hydrates. */
+function textIn(input: HTMLInputElement | null): string | null {
+  const held = input && heldValue(input)?.value;
+  return typeof held === "string" ? held : null;
+}
 
 export function useFieldForm({
   validate,
@@ -25,6 +32,13 @@ export function useFieldForm({
   const [pending, startTransition] = useTransition();
   useKeepFocus(pending);
   const ref = useRef<HTMLInputElement>(null);
+  // What was typed or filled in before hydration: React leaves it in the field and calls no
+  // `onChange`, so the state takes it over (D-218).
+  useLayoutEffect(() => {
+    const held = textIn(ref.current);
+    // oxlint-disable-next-line react/set-state-in-effect -- the text the browser gave the field before hydration; read in render, the client's first render would differ from the server's
+    if (held !== null) setValue(held);
+  }, []);
   return {
     value,
     pending,
@@ -54,14 +68,16 @@ export function useFieldForm({
       // Every send clears the last one's answer, as React Hook Form's does its root error: a notice
       // from an earlier send never stays beside a field refused by its own rule.
       setFormError(null);
-      const checked = validate(value);
+      // React replays a press made before hydration ahead of the render with the taken-over state.
+      const sent = textIn(ref.current) ?? value;
+      const checked = validate(sent);
       if (checked !== true) {
         setError(checked);
         ref.current?.focus();
         return;
       }
       setError(null);
-      startTransition(() => send(value));
+      startTransition(() => send(sent));
     },
     /** Shows the action's refusal on the field. */
     refuse: (message: string) => setError(message),

@@ -3058,3 +3058,21 @@ Rejected:
 - **Dropping the limit of four for good:** he gave v1 as the reason.
 
 Known limits: nothing on GitHub holds any of this; the coordinator, the sessions and the reviews do. The review workflow names its own model in `.github/workflows/claude-code-review.yml`, which this entry does not change.
+
+## D-218 · 2026-12-22 · Accepted · Claude (#664; the number the coordinator assigned)
+
+**The two form helpers take over what a form's fields hold when the page hydrates.** Adds to D-121.
+
+React hydrates a controlled field without touching the text already in it and calls no `onChange` for it, so the form's state keeps the starting value and the next render writes that over the text. With React Hook Form that render comes at once (`useForm` sets `isReady` in its own layout effect); with `useFieldForm` it came with the first press, whose error emptied the field. React Hook Form takes over early edits of `register`ed inputs only, not of a `Controller`'s.
+
+- **`useServerForm`:** `action(send)` answers the form element's props (`ref`, `action`, `noValidate`), spread on it. A layout effect reads the form's controls by `name` and sets the values that differ from the state, before React Hook Form's render, so the field is never written again and the caret stays. They are set a second time once the commit's effects have run, for a `useWatch` in the form's own component, which subscribes after the helper.
+- **`useFieldForm`:** the same through the field's own ref. A send reads the field, because React replays a press made before hydration ahead of the render with the taken-over state.
+- **The address fields:** a country chosen before hydration never ran the select's `onChange`, so the fields clear a region that is not the new country's.
+- **"Find a guest order"** drew its live form as the hole's placeholder, and the text typed into it went when the hole's own form arrived. The placeholder is `inert`, as every other form's.
+
+Nothing is stored or logged: a value goes from the field into the form's state, as `onChange` puts it.
+
+Rejected:
+- **In the primitives (`Input`, `NativeSelect`, `Checkbox`):** they are also the cart's quantities and the listing's sort, where a value the browser restored on Back would change the cart or navigate.
+- **Uncontrolled fields (`register`):** the forms are controlled so that they keep what was typed when React resets a form after its action (D-121).
+- **Disabling the fields until hydration:** the shopper would wait, and it shows.

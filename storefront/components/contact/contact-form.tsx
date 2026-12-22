@@ -56,7 +56,7 @@ export function ContactForm() {
   const error = formError?.message;
   const start = protectedAction.start;
   return (
-    <form data-slot="contact-form" className="flex flex-col gap-4" action={submit} noValidate>
+    <form data-slot="contact-form" className="flex flex-col gap-4" {...submit}>
       <div className="grid gap-4 md:grid-cols-2">
         <TextField
           control={form.control}

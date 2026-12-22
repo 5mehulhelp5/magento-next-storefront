@@ -48,7 +48,12 @@ function AccountOrder({ number }: { number: string }) {
   );
 }
 
-export function GuestOrderLookup() {
+export function GuestOrderLookup({
+  waiting = false,
+}: {
+  /** The hole's placeholder: the form itself, inert, while the request is read. */
+  waiting?: boolean;
+}) {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
   const protectedAction = useProtectedAction();
@@ -102,7 +107,12 @@ export function GuestOrderLookup() {
           {formError.type === "account" ? <AccountOrder number={sent} /> : formError.message}
         </Notice>
       )}
-      <form className="flex flex-col gap-4" action={submit} noValidate>
+      <form
+        aria-busy={waiting || undefined}
+        inert={waiting}
+        className="flex flex-col gap-4"
+        {...submit}
+      >
         <TextField
           control={form.control}
           onFocus={start}

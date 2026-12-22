@@ -116,7 +116,7 @@ export function ProfileForm({
         {t("account.detailsTitle")}
       </h2>
       {error && <Notice tone="error">{error}</Notice>}
-      <form className="flex flex-col gap-3.5" action={submit} noValidate>
+      <form className="flex flex-col gap-3.5" {...submit}>
         <TextField
           control={form.control}
           name="firstName"
@@ -224,7 +224,7 @@ export function PasswordForm() {
         {t("account.changePassword")}
       </h2>
       {error && <Notice tone="error">{error}</Notice>}
-      <form className="flex flex-col gap-3.5" action={submit} noValidate>
+      <form className="flex flex-col gap-3.5" {...submit}>
         <TextField
           control={form.control}
           name="currentPassword"

@@ -146,8 +146,7 @@ export function AddressForm({
       aria-busy={waiting || undefined}
       inert={waiting}
       className="flex flex-col gap-6"
-      action={submit}
-      noValidate
+      {...submit}
     >
       {error && <Notice tone="error">{error}</Notice>}
       <div data-slot="address-fields" className="grid max-w-190 grid-cols-1 gap-4 md:grid-cols-2">

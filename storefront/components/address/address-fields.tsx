@@ -1,5 +1,5 @@
 import { CircleAlertIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Controller, get, useWatch } from "react-hook-form";
 import type { FieldValues, Path, PathValue, UseFormReturn } from "react-hook-form";
 
@@ -206,6 +206,24 @@ export function AddressFieldset<Values extends FieldValues>({
     const first = toAddressFields(form.getValues(name) as AddressValues, config);
     return { countryCode: first.countryCode, fields: first };
   });
+  const had = started.countryCode === countryCode ? started.fields : NO_REGION;
+  const regionShown = showsRegion(country, had);
+
+  // A country chosen before hydration never ran the select's `onChange`: the region taken over with
+  // it can be the first country's (D-218).
+  const lastCountry = useRef(countryCode);
+  useEffect(() => {
+    if (lastCountry.current === countryCode) return;
+    lastCountry.current = countryCode;
+    const { regionId, region } = form.getValues(name) as AddressValues;
+    const empty = "" as PathValue<Values, Path<Values>>;
+    if (regionId && !regions.some((entry) => String(entry.id) === regionId)) {
+      form.setValue(`${name}.regionId` as Path<Values>, empty);
+    }
+    if (region && (regions.length > 0 || !regionShown)) {
+      form.setValue(`${name}.region` as Path<Values>, empty);
+    }
+  });
 
   /** The field's rule: the country's rules on the whole address, this field's refusal. */
   const rule = (field: AddressField, line?: number) => ({
@@ -312,8 +330,7 @@ export function AddressFieldset<Values extends FieldValues>({
           : t("address.postcode");
       return text("postcode", "postcode", label, { autoComplete: "postal-code" });
     }
-    const had = started.countryCode === countryCode ? started.fields : NO_REGION;
-    if (!showsRegion(country, had)) return null;
+    if (!regionShown) return null;
     if (regions.length > 0) {
       const label = us
         ? t("address.state")

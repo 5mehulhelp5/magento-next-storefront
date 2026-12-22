@@ -81,7 +81,7 @@ export function NewPasswordView() {
           {failure.message}
         </Notice>
       )}
-      <form className="flex flex-col gap-4" action={submit} noValidate>
+      <form className="flex flex-col gap-4" {...submit}>
         <TextField
           control={form.control}
           onFocus={protectedAction.start}
