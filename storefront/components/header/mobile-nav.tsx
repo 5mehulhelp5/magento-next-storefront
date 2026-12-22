@@ -78,7 +78,7 @@ function Entry({
         {category.name}
         <DisclosureIcon turn="down" />
       </button>
-      <ul id={panel} hidden={!open} className="flex flex-col gap-2.5 pr-4 pb-3 pl-7">
+      <ul id={panel} hidden={!open} className="flex flex-col gap-2.5 pt-1 pr-4 pb-3 pl-7">
         <li>
           <Link
             href={category.path}

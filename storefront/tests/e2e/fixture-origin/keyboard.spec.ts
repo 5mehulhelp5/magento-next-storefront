@@ -251,3 +251,33 @@ test("Remove on the cart page keeps the focus in the list", async ({ page, conte
   await page.keyboard.press("Tab");
   await expect(lines.first().locator('[data-slot="cart-line-name"]')).toBeFocused();
 });
+
+for (const [name, route] of [
+  ["a category", "/women/clothing"],
+  ["the 404 page", "/e2e-no-such-page"],
+] as const) {
+  test(`the first Tab on ${name} offers "Skip to content", past the header`, async ({
+    page,
+    context,
+  }) => {
+    await context.route("**/*", (route) =>
+      route.request().headers()["next-router-prefetch"] ? route.abort() : route.fallback(),
+    );
+    await page.goto(route);
+    const skip = page.getByRole("link", { name: en.header.skip });
+    const box = () => skip.evaluate((element) => element.getBoundingClientRect().width);
+    expect(await box()).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Tab");
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport({ ratio: 1 });
+    expect(await box()).toBeGreaterThan(24);
+    expect(await focusShown(page)).toBe(true);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(() => document.querySelector("main")!.contains(document.activeElement)),
+    ).toBe(true);
+    // Out of sight again.
+    expect(await box()).toBeLessThanOrEqual(1);
+  });
+}
