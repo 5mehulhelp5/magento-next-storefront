@@ -168,7 +168,12 @@ export function ProfileForm({
   );
 }
 
-export function PasswordForm() {
+export function PasswordForm({
+  waiting = false,
+}: {
+  /** The hole's placeholder: the form itself, inert, while the customer is read. */
+  waiting?: boolean;
+}) {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
   const notify = useNotify();
@@ -217,6 +222,8 @@ export function PasswordForm() {
     <section
       id="password"
       aria-labelledby="profile-password"
+      aria-busy={waiting || undefined}
+      inert={waiting}
       data-slot="profile-password"
       className={SECTION}
     >

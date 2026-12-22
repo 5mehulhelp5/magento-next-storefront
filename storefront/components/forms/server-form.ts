@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
 import { useForm } from "react-hook-form";
 import type { DefaultValues, FieldValues, Path, PathValue } from "react-hook-form";
 
 import { heldValue } from "@/components/forms/held-value";
 import { keepValues } from "@/components/forms/keep-values";
-import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
+import { useSend } from "@/components/forms/use-send";
 
 // A form sent to a Server Action, the one way the shop builds one (D-121; spec 00 section 3.1):
 // React Hook Form with shadcn's Field, each field a `Controller` in a `Field`. The browser checks
@@ -20,6 +21,9 @@ import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 // `pending`, a `useTransition` around the send; a send that leaves the page awaits `leave`, so the
 // form stays pending until it goes, and never longer.
 
+/** What the form element is spread with. Its `action` is not in the type, so none is used alone. */
+type FormProps = { ref: RefObject<HTMLFormElement | null>; noValidate: true };
+
 export function useServerForm<Values extends FieldValues>({
   defaultValues,
   message,
@@ -29,17 +33,19 @@ export function useServerForm<Values extends FieldValues>({
   message: (field: string) => string;
 }) {
   const form = useForm<Values>({ defaultValues });
-  const [pending, startTransition] = useTransition();
-  useKeepFocus(pending);
+  const { pending, start } = useSend();
   const element = useRef<HTMLFormElement>(null);
   useEffect(() => keepValues(element.current), []);
   // What was typed, chosen or filled in before hydration: React leaves it in the field and calls no
   // `onChange`, and React Hook Form's own first render would write the starting value over it. So it
   // is taken over in the layout effect, before that render. A `useWatch` beside this hook subscribes
   // only after it, so the values are set once more when every effect of the commit has run.
+  // Once only: the effects run again when Next.js shows a kept page, whose fields are the state's.
+  const taken = useRef(false);
   const early = useRef<[Path<Values>, PathValue<Values, Path<Values>>][]>([]);
   useLayoutEffect(() => {
-    early.current = [];
+    if (taken.current) return;
+    taken.current = true;
     for (const control of element.current?.elements ?? []) {
       const held = heldValue(control);
       // An empty field never replaces a value the form starts with (an address Magento holds).
@@ -64,14 +70,14 @@ export function useServerForm<Values extends FieldValues>({
      * The form element's props, spread on it. Its `action` checks the fields (focusing the first
      * refused one) and, when they pass, calls `send` with the values inside the transition.
      */
-    action: (send: (values: Values) => Promise<void>) => ({
-      ref: element,
-      action: (): Promise<void> =>
-        form.handleSubmit((values) => {
-          startTransition(() => send(values));
-        })(),
-      noValidate: true,
-    }),
+    action: (send: (values: Values) => Promise<void>): FormProps => {
+      const props: FormProps & { action: () => Promise<void> } = {
+        ref: element,
+        action: () => form.handleSubmit((values) => start(() => send(values)))(),
+        noValidate: true,
+      };
+      return props;
+    },
     /**
      * Marks the fields an action's `invalid` answer names, each with its message, and answers the
      * names that are not this form's fields (the reset link's token, the page's `next`). Only a

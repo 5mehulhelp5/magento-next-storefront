@@ -8,4 +8,6 @@
 
 **Not verified:** values a browser restores itself on reload or Back (Chromium under Playwright restored none; they would be taken over like typed text, so the form sends what it shows); a saved password filled in by the browser (Chromium hides it from scripts until the shopper touches the page), other browsers; a signed-in customer's saved-address radios in a browser (the unit test has radios); the profile and address book forms in a browser (same helper); a real phone.
 
+**From the second review, fixed:** two or three presses before hydration sent the form two or three times (0 on `main`, where the fields were empty); the profile's password form was a live placeholder; the first country's region text survived an early change of country; the takeover ran again on a page Next.js had kept. Each has a test that fails without its fix.
+
 **#667, fixed here too:** after a failed send, React's reset of the form put checkboxes, radios and selects back to their starting choice on the screen, while the form still held and sent the shopper's (on `main` as well). Both helpers cancel that reset. `kept-after-send.spec.ts` (newsletter; country, state and billing box) and `order-cancel.spec.ts` (a radio) fail without it.

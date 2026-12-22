@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { heldValue } from "@/components/forms/held-value";
 import { keepValues } from "@/components/forms/keep-values";
-import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
+import { useSend } from "@/components/forms/use-send";
 
 // A one-field form sent to a Server Action (D-121: React Hook Form only from two fields; it would
 // add about 14 KB and give one field nothing). The same parts as `useServerForm`'s forms: the
@@ -30,14 +30,17 @@ export function useFieldForm({
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  useKeepFocus(pending);
+  const { pending, start } = useSend();
   const ref = useRef<HTMLInputElement>(null);
   // After every render: a dialog mounts its form later than this hook.
   useEffect(() => keepValues(ref.current?.form));
   // What was typed or filled in before hydration: React leaves it in the field and calls no
   // `onChange`, so the state takes it over (D-218).
+  const taken = useRef(false);
   useLayoutEffect(() => {
+    // Once only: the effect runs again when Next.js shows a kept page.
+    if (taken.current) return;
+    taken.current = true;
     const held = textIn(ref.current);
     // oxlint-disable-next-line react/set-state-in-effect -- the text the browser gave the field before hydration; read in render, the client's first render would differ from the server's
     if (held !== null) setValue(held);
@@ -80,7 +83,7 @@ export function useFieldForm({
         return;
       }
       setError(null);
-      startTransition(() => send(sent));
+      start(() => send(sent));
     },
     /** Shows the action's refusal on the field. */
     refuse: (message: string) => setError(message),

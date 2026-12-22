@@ -7,6 +7,8 @@ import { setCartCookie } from "../support/cart";
 import { BOARD_ADDRESS, contactForm, fillAddress, fillGuestStep } from "../support/checkout";
 import { failOnCspViolations } from "../support/csp";
 import { holdScripts, hydrated } from "../support/hydration";
+import { setSessionCookie } from "../support/session";
+import { loadStaticShell } from "../support/static-shell";
 
 failOnCspViolations(test);
 
@@ -169,6 +171,51 @@ test("a press before hydration sends what was typed", async ({ page }) => {
   await expectSent(sent, ["Anna", "Early", EMAIL, PASSWORD, '"newsletter":true']);
   for (const [field, value] of entries) await expect(field).toHaveValue(value);
   expect(new URL(page.url()).search).toBe("");
+});
+
+for (const presses of [2, 3]) {
+  for (const { name, path, slot, button, fields } of FORMS.filter(({ path }) =>
+    ["/contact", "/register", "/forgot-password"].includes(path),
+  )) {
+    test(`${name}: ${presses} presses before hydration send once`, async ({ page }) => {
+      const sent: string[] = [];
+      // Answered late, as Magento does: every replayed press comes while the first send waits.
+      await page.route("**/*", async (route) => {
+        const body = route.request().headers()["next-action"] ? route.request().postData() : null;
+        if (!body?.includes(EMAIL)) return route.fallback();
+        sent.push(body);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return route.abort("internetdisconnected");
+      });
+      const form = page.locator(`[data-slot="${slot}"]`);
+      const send = form.getByRole("button", { name: button, exact: true });
+      const release = await fillEarly(
+        page,
+        path,
+        fields.map(([label, value]) => [form.getByLabel(label, { exact: true }), value] as const),
+      );
+      for (let press = 0; press < presses; press++) await send.click();
+      release();
+      // The failed send's notice, then the form can be sent again.
+      await expect(form.getByRole("alert")).toBeVisible();
+      await expect(send).toBeEnabled();
+      expect(sent).toHaveLength(1);
+      await send.click();
+      await expect.poll(() => sent.length).toBe(2);
+    });
+  }
+}
+
+test("a hole's placeholder takes no text: every form in it is inert", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  await setSessionCookie(context);
+  const page = await context.newPage();
+  for (const path of ["/account/profile", "/account/addresses/new", "/sales/guest/view"]) {
+    await loadStaticShell(page, context.request, path, { warm: true });
+    await expect(page.locator("main form")).not.toHaveCount(0);
+    await expect(page.locator("main form:not([inert], [inert] *)")).toHaveCount(0);
+  }
+  await context.close();
 });
 
 test("a press before hydration sends a one-field form too", async ({ page }) => {

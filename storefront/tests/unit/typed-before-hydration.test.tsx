@@ -1,13 +1,18 @@
 // @vitest-environment happy-dom
-import { act, useEffect } from "react";
+import { Activity, act, useEffect } from "react";
 import { hydrateRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { Controller, useWatch } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AddressFieldset, addressValues } from "@/components/address/address-fields";
 import { useFieldForm } from "@/components/forms/field-form";
 import { useServerForm } from "@/components/forms/server-form";
+import { LocaleProvider } from "@/components/shell/locale-provider";
+import { clientMessages } from "@/lib/i18n/messages";
+
+import { ADDRESS_FORM } from "./support/address-form";
 
 // What a form's fields hold when React hydrates them is taken over (#664, D-218), for every kind of
 // control: the browser tests are tests/e2e/fixture-origin/typed-before-hydration.spec.ts.
@@ -54,7 +59,7 @@ function ServerForm({ send }: { send: (values: typeof START) => Promise<void> })
   const same = useWatch({ control: form.control, name: "same" });
   const props = action(send);
   useEffect(() => {
-    latest.submit = props.action;
+    latest.submit = (props as unknown as { action: () => unknown }).action;
   });
   const text = (name: "name" | "untouched") => (
     <Controller
@@ -192,5 +197,80 @@ describe("a form filled in before hydration", () => {
     expect(find<HTMLInputElement>(host, "input").value).toBe("SUMMER15");
     await submit();
     expect(send).toHaveBeenCalledWith("SUMMER15");
+  });
+});
+
+describe("a kept page shown again (Activity)", () => {
+  it("does not take back a value the form gave up while it was hidden", async () => {
+    const kept: { reset?: () => void } = {};
+    function Password() {
+      const { form, action } = useServerForm({ defaultValues: { word: "" }, message: () => "" });
+      useEffect(() => {
+        kept.reset = () => form.reset({ word: "" });
+      });
+      return (
+        <form {...action(async () => {})}>
+          <Controller
+            control={form.control}
+            name="word"
+            render={({ field }) => <input {...field} aria-label="word" />}
+          />
+        </form>
+      );
+    }
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <Password />
+      </Activity>
+    );
+    const host = await hydrateAfter(page("visible"), (server) => {
+      find<HTMLInputElement>(server, "input").value = "typed";
+    });
+    expect(find<HTMLInputElement>(host, "input").value).toBe("typed");
+    await act(async () => root!.render(page("hidden")));
+    await act(async () => kept.reset!());
+    await act(async () => root!.render(page("visible")));
+    expect(find<HTMLInputElement>(host, "input").value).toBe("");
+  });
+});
+
+describe("a country chosen before hydration", () => {
+  // Two countries that require a region Magento does not list, so both show a text field.
+  const named = (code: string) => ({
+    code,
+    name: code,
+    regionRequired: true,
+    postcodeRequired: false,
+    regions: [],
+  });
+  const config = { ...ADDRESS_FORM, countries: [named("AA"), named("BB")], defaultCountry: "AA" };
+
+  it("leaves the first country's region text behind", async () => {
+    const start = { address: { ...addressValues(null, "AA", 1), region: "Foo" } };
+    function Address() {
+      const { form, action } = useServerForm({ defaultValues: start, message: () => "" });
+      return (
+        <form {...action(async () => {})}>
+          <AddressFieldset
+            form={form}
+            name="address"
+            config={config}
+            streetLines={1}
+            optional={false}
+          />
+        </form>
+      );
+    }
+    const host = await hydrateAfter(
+      <LocaleProvider locale="en-US" messages={clientMessages("en-US")}>
+        <Address />
+      </LocaleProvider>,
+      (page) => {
+        find<HTMLSelectElement>(page, "select").value = "BB";
+        find<HTMLInputElement>(page, '[name="address.region"]').value = "Typed";
+      },
+    );
+    expect(find<HTMLSelectElement>(host, "select").value).toBe("BB");
+    expect(find<HTMLInputElement>(host, '[name="address.region"]').value).toBe("");
   });
 });
