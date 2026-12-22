@@ -80,7 +80,7 @@ function Item({
           stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
         />
       </div>
-      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
+      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row lg:flex-wrap">
         {item.action === "add" ? (
           <WishlistAddToCart product={item.product} customOptions={item.customOptions} />
         ) : (
@@ -130,7 +130,7 @@ function ItemPlaceholder() {
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
+      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row lg:flex-wrap">
         <span aria-hidden="true" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Placeholder chars={11} />
         </span>
