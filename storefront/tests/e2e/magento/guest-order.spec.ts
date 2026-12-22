@@ -6,14 +6,22 @@ import { en } from "@/messages/en";
 import { register, uniqueEmail } from "../support/account";
 import { BOARD_ADDRESS } from "../support/checkout";
 import { hydrated } from "../support/hydration";
-import { fixtures, graphqlPostErrors } from "../support/magento";
+import {
+  fixtures,
+  graphqlPostErrors,
+  ORDER_CANCELLATION_TTL_MS,
+  withOrderCancellation,
+} from "../support/magento";
+import { links, readMail, searchMail } from "../support/mailpit";
 import { choose, confirmed, placeButton, toPayment } from "../support/placement";
 
 // The order confirmation and "Find a guest order" against local Magento (P6-9; spec 06 section 7,
 // spec 05 section 3): a guest's order placed through the checkout, shown from `sf_guest_order`,
 // only its number once the cookie is gone, and found again by number, e-mail and billing last
-// name. A guest's cancellation waits on the owner (#71, point 12). The test places its own order
-// with its own address.
+// name; and a guest's cancellation (D-208), which Magento 2.4.9 ships off
+// (`sales/cancellation/enabled`, off in the demo too, the owner, 2026-12-14): Shubo_E2eFixtures'
+// switch turns it on for that test alone, with no configuration written (#401). Each test places
+// its own order with its own address.
 
 const account = en.account;
 const checkout = en.checkout;
@@ -157,4 +165,96 @@ test("an order of an account says so only when e-mail and last name are right", 
   await expect(alert).toHaveText(account.lookupAccountOrder.replace("{signIn}", account.signIn));
   await alert.getByRole("link", { name: account.signIn }).click();
   await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(`/account/orders/${number}`)}`);
+});
+
+/** The link of Magento's cancellation e-mail to that address (`ConfirmationKeySender`). */
+async function cancellationLink(email: string, timeoutMs = 60_000): Promise<string> {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    for (const summary of await searchMail(`to:${email}`)) {
+      const href = links(await readMail(summary.ID)).find((link) =>
+        link.includes("confirmation_key="),
+      );
+      if (href) return href;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  throw new Error(`no cancellation e-mail to ${email} within ${timeoutMs} ms`);
+}
+
+test.describe("a guest's cancellation", () => {
+  test.describe.configure({ mode: "serial" });
+  test.setTimeout(ORDER_CANCELLATION_TTL_MS + 180_000);
+
+  test("a guest asks to cancel, and only the button on the e-mail's page cancels the order", async ({
+    page,
+  }) => {
+    const email = uniqueEmail("guest-cancel");
+    const number = await placeAsGuest(page, email);
+
+    await withOrderCancellation(async () => {
+      // The placement's cookie holds the order: its page shows it.
+      await page.goto(`/sales/guest/view?order=${number}`);
+      const order = guestOrder(page);
+      const cancel = order.getByRole("button", {
+        name: account.cancelOrderLabel.replace("{number}", number),
+      });
+      await hydrated(cancel);
+      await cancel.click();
+      const dialog = page.getByRole("dialog", {
+        name: account.cancelOrderTitle.replace("{number}", number),
+      });
+      await dialog.locator('[data-slot="cancel-reason"]').first().click();
+      await dialog.getByRole("button", { name: account.cancelOrderSend }).click();
+
+      // Magento e-mails the link; the order stands.
+      await expect(page).toHaveURL(/[?&]cancel=requested/);
+      await expect(page.locator('main[data-template="guest-order"] [role="status"]')).toHaveText(
+        account.guestCancelRequested,
+      );
+      await expect(guestOrder(page).locator('[data-slot="order-status"]')).not.toHaveText(
+        "Canceled",
+      );
+
+      const href = new URL(await cancellationLink(email));
+      expect(href.pathname).toMatch(/^\/sales\/guest\/view\/?$/);
+      expect(href.searchParams.get("action")).toBe("cancel");
+      // Opening the link, as a mail scanner does, changes nothing.
+      const link = `${href.pathname}${href.search}`;
+      const cancellation = page.locator(
+        'main[data-template="guest-cancel"] [data-slot="guest-cancellation"]:not([aria-busy])',
+      );
+      const button = cancellation.getByRole("button", {
+        name: account.guestCancelConfirm.replace("{number}", number),
+      });
+      await page.goto(link);
+      await hydrated(button);
+      await page.goto(`/sales/guest/view?order=${number}`);
+      await expect(guestOrder(page).locator('[data-slot="order-status"]')).not.toHaveText(
+        "Canceled",
+      );
+
+      // A key Magento did not send cancels nothing.
+      const forged = new URL(href);
+      forged.searchParams.set("confirmation_key", "x".repeat(32));
+      await page.goto(`${forged.pathname}${forged.search}`);
+      await hydrated(button);
+      await button.click();
+      await expect(cancellation.getByRole("alert")).toHaveText(account.guestCancelRefused);
+
+      // The button cancels.
+      await page.goto(link);
+      await hydrated(button);
+      await button.click();
+      const done = account.guestCancelDone.replace("{number}", number);
+      await expect(cancellation.getByRole("status")).toHaveText(done, { timeout: 30_000 });
+      await page.goto(`/sales/guest/view?order=${number}`);
+      await expect(guestOrder(page).locator('[data-slot="order-status"]')).toHaveText("Canceled");
+
+      // The link opened again says it is canceled, and offers nothing.
+      await page.goto(link);
+      await expect(cancellation.getByRole("status")).toHaveText(done);
+      await expect(cancellation.getByRole("button")).toHaveCount(0);
+    });
+  });
 });

@@ -17,6 +17,7 @@ import {
   invalidateByTag,
   PurgeApiMissing,
 } from "@/lib/platform/invalidation";
+import { logEvent } from "@/lib/platform/log";
 import { read, setEx, takeTokens } from "@/lib/platform/redis";
 
 // The cache bridge's webhook (spec 01, section 5; Shubo_NextCache, spec 08 section 4). Magento
@@ -48,18 +49,41 @@ export async function POST(request: Request): Promise<Response> {
     secrets,
     Math.floor(Date.now() / 1000),
   );
-  if (check !== "ok") return answer(401, { error: `signature ${check}` });
+  if (check !== "ok") {
+    logEvent("warn", "webhook.refused", { reason: `signature ${check}` });
+    return answer(401, { error: `signature ${check}` });
+  }
 
   const deliveryId = request.headers.get("x-shubo-delivery");
-  if (!isDeliveryId(deliveryId)) return answer(400, { error: "invalid delivery ID" });
+  if (!isDeliveryId(deliveryId)) {
+    logEvent("warn", "webhook.refused", { reason: "invalid delivery ID" });
+    return answer(400, { error: "invalid delivery ID" });
+  }
 
   // Without Redis the replay check is skipped (revalidation is idempotent); the token bucket below then
   // answers 429, so no unbudgeted calls are issued and Magento retries (spec 01 section 5, D-042).
   const seen = await read(deliveryKey(deliveryId)).catch(() => null);
-  if (seen !== null) return answer(200, { ok: true, replay: true });
+  if (seen !== null) {
+    logEvent("info", "webhook.delivery", { delivery: deliveryId, replay: true });
+    return answer(200, { ok: true, replay: true });
+  }
 
   const payload = parseWebhookPayload(new TextDecoder().decode(raw), deliveryId);
-  if (!payload) return answer(400, { error: "malformed payload" });
+  if (!payload) {
+    logEvent("warn", "webhook.refused", { delivery: deliveryId, reason: "malformed payload" });
+    return answer(400, { error: "malformed payload" });
+  }
+  const { mode } = payload;
+  const tags = payload.mode === "all" ? 1 : payload.immediate.length + payload.others.length;
+  const rejected = (level: "warn" | "error", reason: string, error?: unknown) =>
+    logEvent(level, "revalidation.rejected", {
+      endpoint: "webhook",
+      delivery: deliveryId,
+      mode,
+      tags,
+      reason,
+      error: error === undefined ? undefined : String(error),
+    });
 
   const calls: Array<() => Promise<void>> = [];
   if (payload.mode === "all") {
@@ -72,25 +96,30 @@ export async function POST(request: Request): Promise<Response> {
   if (calls.length > 0) {
     // Tokens for the whole request first; without them nothing is issued and Magento retries.
     const { perSecond, burst } = revalidationBudget(env.deployment);
-    const taken = await takeTokens(BUCKET_KEY, calls.length, perSecond, burst).catch(() => false);
-    if (!taken)
+    const taken = await takeTokens(BUCKET_KEY, calls.length, perSecond, burst).catch(
+      (error: unknown) => {
+        rejected("error", "Redis unavailable", error);
+        return null;
+      },
+    );
+    if (!taken) {
+      // Ordinary back-pressure, which Magento retries.
+      if (taken === false) rejected("warn", "budget exhausted");
       return answer(429, { error: "revalidation budget exhausted" }, { "retry-after": "10" });
+    }
     try {
       for (const call of calls) await call();
     } catch (error) {
       if (error instanceof PurgeApiMissing) {
-        console.error("Revalidation webhook:", error.message);
+        rejected("error", "purge API unavailable", error);
         return answer(503, { error: "purge API unavailable" });
       }
-      console.warn("Revalidation webhook: invalidation rejected", error);
+      rejected("error", "invalidation rejected", error);
       return answer(429, { error: "invalidation rejected" }, { "retry-after": "10" });
     }
   }
 
   await setEx(deliveryKey(deliveryId), "1", DELIVERY_TTL_MS).catch(() => undefined);
-  return answer(200, {
-    ok: true,
-    mode: payload.mode,
-    tags: payload.mode === "all" ? 1 : payload.immediate.length + payload.others.length,
-  });
+  logEvent("info", "webhook.delivery", { delivery: deliveryId, mode, tags });
+  return answer(200, { ok: true, mode, tags });
 }

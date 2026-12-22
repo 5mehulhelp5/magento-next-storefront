@@ -10,6 +10,7 @@ import {
   injectErrors,
   removeInjection,
 } from "../../e2e/support/fixture-origin";
+import { CANCELLATION_INPUT } from "../../e2e/support/guest-order";
 import { hydrated } from "../../e2e/support/hydration";
 import { setSessionCookie } from "../../e2e/support/session";
 
@@ -530,6 +531,21 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
    */
   "lookup-not-found": (page) =>
     lookupNotFound(page, { number: "000000042", email: BOARD_EMAIL, lastname: "Berg" }),
+  /**
+   * "Guest order cancellation · could not confirm" (P6-9, D-208): the button pressed, and Magento's
+   * `confirmCancelOrder` failing.
+   */
+  "cancellation-unanswered": async (page) => {
+    await injectErrors("ConfirmGuestOrderCancel", CANCELLATION_INPUT, [
+      { message: "Internal server error" },
+    ]);
+    const view = page.locator('[data-slot="guest-cancellation"]:not([aria-busy])');
+    const button = view.getByRole("button", { name: /^Cancel order/ });
+    await hydrated(button);
+    await button.click();
+    await view.getByRole("alert").waitFor();
+    await blur(page);
+  },
   /** "Account · sign in or register": the board's address and a wrong password, refused (P5-2). */
   "sign-in-refused": async (page) => {
     const password = "xxxxxxxxxx";

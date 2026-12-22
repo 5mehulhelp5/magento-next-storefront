@@ -7,6 +7,7 @@ import { BLOCKS } from "@/blocks/registry";
 import type { BlockDefinition } from "@/blocks/registry";
 import { PAGE_DEFAULT, PLACEMENT_KEYS } from "@/blocks/shared/placement";
 import { isRecord } from "@/lib/is-record";
+import { logEvent } from "@/lib/platform/log";
 
 // A stored tree made ready for the live renderer (spec 04, section 4.2, steps 1 and 2): parsed,
 // migrated by Puck's `migrate()` and then by ours, and validated block by block. Puck's `<Render>`
@@ -18,6 +19,8 @@ export type BlockTree = Data;
 
 type Block = { readonly type: string; readonly props: Record<string, unknown> & { id: string } };
 
+type Detail = Parameters<typeof logEvent>[2];
+
 /** Where a tree comes from, for the warnings: `cms_p_<id>`, `cms_b_<id>` or an identifier. */
 export type TreeSource = string;
 
@@ -26,8 +29,8 @@ export function blockSource(block: { readonly id: number | null; readonly identi
   return block.id === null ? block.identifier : `cms_b_${block.id}`;
 }
 
-function warn(source: TreeSource, message: string, detail: Record<string, unknown> = {}): void {
-  console.warn(`CMS content: ${message}`, { source, ...detail });
+function warn(source: TreeSource, message: string, detail: Detail = {}): void {
+  logEvent("warn", "cms.invalid", { source, message, ...detail });
 }
 
 /**
@@ -99,7 +102,7 @@ export function migratedTree(
   config: Config,
 ):
   | { readonly ok: true; readonly tree: StoredTree }
-  | { readonly ok: false; readonly why: string; readonly detail?: Record<string, unknown> } {
+  | { readonly ok: false; readonly why: string; readonly detail?: Detail } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);

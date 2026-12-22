@@ -1,6 +1,6 @@
 # 08 — Magento backend: install, configuration, custom modules
 
-Decisions: D-002, D-003, D-009, D-010, D-012 (superseded by D-036 for payment and shipping), D-019, D-020, D-030, D-036, D-037, D-039, D-042, D-044, D-047, D-054, D-056, D-057, D-059, D-060, D-065, D-069, D-091, D-096, D-136, D-215. Research: `research/14-magento-headless-modules.md` is the implementation-level source for this spec (hooks, table definitions, SDL, nginx snippet, install commands, all with core file references). `research/02-magento.md` for the platform overview. `research/15-sample-data-inventory.md` for what Magento's sample data covers (section 7).
+Decisions: D-002, D-003, D-009, D-010, D-012 (superseded by D-036 for payment and shipping), D-019, D-020, D-030, D-036, D-037, D-039, D-042, D-044, D-047, D-054, D-056, D-057, D-059, D-060, D-065, D-069, D-091, D-096, D-136, D-214, D-215. Research: `research/14-magento-headless-modules.md` is the implementation-level source for this spec (hooks, table definitions, SDL, nginx snippet, install commands, all with core file references). `research/02-magento.md` for the platform overview. `research/15-sample-data-inventory.md` for what Magento's sample data covers (section 7).
 
 All module designs here come from reading Magento 2.4.9 source, not from running code.
 
@@ -77,6 +77,7 @@ Why: e-mail links, `getUrl()` in modules, and payment-provider and carrier callb
 | Magento reCAPTCHA | off for all storefront forms | Bot checks run in the storefront |
 | Store settings | `bin/magento config:set` in `magento/cli/setup`, from the deployment's environment | Country, currency, locale, weight unit, timezone, whether the postcode is optional (D-036: never hard-coded) |
 | `design/header/logo_alt` | `STORE_NAME` from the deployment's environment, at the default scope (the demo: "North Loom", #165) | The shop's name in the storefront's header, footer and Open Graph site name (spec 03, section 1). Set by `cli/setup` when `STORE_NAME` is not empty; a value the shop saves for a website or store view in Content > Design > Configuration still wins there |
+| `general/store_information/name` | `STORE_NAME`, at the default scope (#223) | The shop's name in Magento's e-mails, which otherwise say "Main Website Store". Set by `cli/setup` when `STORE_NAME` is not empty; a value saved for a website or store view still wins there |
 
 ### 2.3 GraphQL limits and facts the storefront must respect
 
@@ -110,7 +111,7 @@ All under `magento/app/code/Shubo/`, except the demo catalogue, which is a Compo
 | Payment-provider companion, if needed | Whatever the provider's module does not expose through GraphQL, found by task P6-14 (spec 06) | Phase 6 |
 | Georgia pack companions (`Shubo_FlittGraphQl`, `Shubo_QshprGraphQl`, `Shubo_GeorgianCheckoutGraphQl`) | See `docs/specs/backlog/georgia-integration-pack.md` | Backlog |
 
-Not needed: RabbitMQ, and a module that overrides e-mail templates to change their links (the storefront mirrors Magento's link paths instead, spec 05). The e-mails' look is another matter: task P6-16 gives them North Loom's look, decides whether its templates live in a `Shubo_` module or an e-mail theme, and adds the answer to the table above.
+Not needed: RabbitMQ, and a module that overrides e-mail templates to change their links (the storefront mirrors Magento's link paths instead, spec 05). The e-mails' look is a theme, not a module: `magento/app/design/frontend/Shubo/north-loom` (P6-16, D-214; its `README.md`). It changes nothing until a store selects it in Content > Design > Configuration, which `cli/setup` does for the demo and staging (`SHOP_CONTENT=demo`) and a real shop chooses for itself (#223).
 
 ## 4. `Shubo_NextCache` — the cache-tag bridge
 

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="sales_email_order_creditmemo_items"/>
+    <body>
+        <referenceBlock name="items" template="Magento_Sales::shubo_email/creditmemo_items.phtml"/>
+        <referenceBlock name="creditmemo_totals" template="Magento_Sales::shubo_email/totals.phtml"/>
+        <referenceBlock name="tax" template="Magento_Sales::shubo_email/tax.phtml"/>
+        <referenceBlock name="sales.email.order.creditmemo.renderers.default" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.creditmemo.renderers.bundle" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.creditmemo.renderers.downloadable" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.creditmemo.renderers.grouped" template="Magento_Sales::shubo_email/item.phtml"/>
+    </body>
+</page>

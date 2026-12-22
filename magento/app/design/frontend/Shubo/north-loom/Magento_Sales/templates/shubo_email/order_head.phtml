@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Order\Email\Items $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$order = $block->getOrder();
+if (!$order) {
+    return;
+}
+?>
+<p style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml(__('Order')) ?> <span style="font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-weight: 500;"><?= $escaper->escapeHtml($order->getIncrementId()) ?></span> · <span style="font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace;"><?= $escaper->escapeHtml($block->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, false, $order->getStore()->getConfig('general/locale/timezone'))) ?></span></p>

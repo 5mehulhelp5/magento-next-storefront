@@ -44,6 +44,8 @@ const MANIFEST = {
   ],
 };
 const PAGES = [...new Set(runnable(MANIFEST.BOARDS).map((entry: Board) => entry.page))].sort();
+/** The pages of the app: the e-mails' HTML is Magento's, which no file of the app reaches (P6-16). */
+const APP_PAGES = PAGES.filter((page) => page !== "emails");
 const CHECKS = manifest.PERFORMANCE.map((check) => check.name);
 
 function select(changes: string[], manifestDiff?: ReturnType<typeof manifestChanges>) {
@@ -80,10 +82,30 @@ describe("design targets", () => {
       "package.json",
     ]) {
       const { pages, performance } = select([file]);
-      expect(pages, file).toEqual(PAGES);
+      expect(
+        pages.filter((page) => page !== "emails"),
+        file,
+      ).toEqual(APP_PAGES);
       expect(performance, file).toEqual([...CHECKS].sort());
     }
     expect(select(["storefront/proxy.ts"]).every).not.toEqual([]);
+  });
+
+  it("selects an e-mail's boards for its copy, and all of them for what serves them (P6-16)", () => {
+    const boards = (file: string) =>
+      designTargets([file], { manifest, manifestDiff: undefined, graph })
+        .boards.map((entry: { board: string }) => entry.board)
+        .sort();
+    expect(boards("storefront/tests/fixtures/emails/order.html")).toEqual([
+      "Email-order-phone.dc.html",
+      "Email-order.dc.html",
+    ]);
+    expect(boards("storefront/tests/design/support/emails.ts")).toHaveLength(
+      runnable(manifest.BOARDS).length,
+    );
+    expect(select(["storefront/components/category/category-header.tsx"]).pages).not.toContain(
+      "emails",
+    );
   });
 
   it("selects nothing for docs, Magento, unit tests, browser specs and generated types", () => {
@@ -149,7 +171,7 @@ describe("design targets", () => {
     expect(select(["storefront/tests/fixtures/origin/CategoryProducts/abc.json"]).pages).toContain(
       "category",
     );
-    expect(select(["storefront/app/api/search/suggest/route.ts"]).pages).toEqual(PAGES);
+    expect(select(["storefront/app/api/search/suggest/route.ts"]).pages).toEqual(APP_PAGES);
     expect(select(["storefront/app/sitemap.xml/route.ts"]).pages).toEqual([]);
     // A route handler is named by its whole path: `/customer/account` (a redirect, P5-2) is not
     // named by the manifest's `/customer/account/createPassword/`.
@@ -338,7 +360,7 @@ describe("design targets", () => {
       "storefront/app/api/search/suggest/route.ts",
       "storefront/lib/search/operations.ts",
     ])
-      expect(select([file]).pages, file).toEqual(PAGES);
+      expect(select([file]).pages, file).toEqual(APP_PAGES);
   });
 
   it("selects every page and check for the proxy's run-time imports and its Route recordings", () => {
@@ -349,7 +371,10 @@ describe("design targets", () => {
       "storefront/tests/fixtures/origin/Route/abc.json",
     ]) {
       const { pages, performance } = select([file]);
-      expect(pages, file).toEqual(PAGES);
+      expect(
+        pages.filter((page) => page !== "emails"),
+        file,
+      ).toEqual(APP_PAGES);
       expect(performance, file).toEqual([...CHECKS].sort());
     }
   });
@@ -369,7 +394,10 @@ describe("design targets", () => {
       "storefront/playwright.config.ts",
     ]) {
       const { pages, performance } = select([file]);
-      expect(pages, file).toEqual(PAGES);
+      expect(
+        pages.filter((page) => page !== "emails"),
+        file,
+      ).toEqual(APP_PAGES);
       expect(performance, file).toEqual([...CHECKS].sort());
     }
   });
@@ -428,7 +456,9 @@ describe("design targets", () => {
       graph,
     });
     expect(tokens.foundation).toEqual(["storefront/app/styles/tokens.css"]);
-    expect(tokens.boards.length).toBe(runnable(manifest.BOARDS).length);
+    expect(tokens.boards.length).toBe(
+      runnable(manifest.BOARDS).filter((entry: Board) => !entry.email).length,
+    );
     const component = designTargets(["storefront/components/category/category-header.tsx"], {
       manifest,
       manifestDiff: undefined,

@@ -17,6 +17,10 @@ const warn = vi.spyOn(console, "warn");
 beforeEach(() => warn.mockImplementation(() => undefined));
 afterEach(() => warn.mockReset());
 
+/** The fields of the nth warning, one JSON line each (lib/platform/log.ts). */
+const warning = (n: number) =>
+  JSON.parse(String(warn.mock.calls[n]?.[0])) as Record<string, unknown>;
+
 function json(content: unknown[], extra: Record<string, unknown> = {}): string {
   return JSON.stringify({ root: { props: { title: "ignored" } }, content, ...extra });
 }
@@ -61,7 +65,9 @@ describe("readTree", () => {
       config,
     });
     expect(tree?.content).toEqual([hero("a")]);
-    expect(warn).toHaveBeenCalledWith("CMS content: an unknown block type renders nothing", {
+    expect(warning(0)).toEqual({
+      event: "cms.invalid",
+      message: "an unknown block type renders nothing",
       source: "cms_p_1",
       block: "g",
       type: "Gone",
@@ -73,7 +79,7 @@ describe("readTree", () => {
     const tree = readTree(json([hero("n", 42), extra, hero("ok")]), 1, "cms_b_3", { config });
     expect(tree?.content).toEqual([hero("ok")]);
     expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn.mock.calls[0]?.[1]).toMatchObject({ source: "cms_b_3", block: "n", type: "Hero" });
+    expect(warning(0)).toMatchObject({ source: "cms_b_3", block: "n", type: "Hero" });
   });
 
   it("drops a type named like an object's own key", () => {
@@ -97,7 +103,7 @@ describe("readTree", () => {
   it("answers null for a tree Puck's migrate() cannot read", () => {
     const damaged = JSON.stringify({ root: {}, content: [{ type: "Hero" }], zones: { "x:y": [] } });
     expect(readTree(damaged, 1, "cms_p_1", { config })).toBeNull();
-    expect(warn.mock.calls[0]?.[0]).toBe("CMS content: the stored tree could not be migrated");
+    expect(warning(0)).toMatchObject({ message: "the stored tree could not be migrated" });
   });
 
   it("answers null for text that is not a tree", () => {

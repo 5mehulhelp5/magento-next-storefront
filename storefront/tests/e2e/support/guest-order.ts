@@ -95,3 +95,50 @@ export async function holdBoardOrder(
   await removeInjection("GuestOrderByToken", variables);
   await injectData("GuestOrderByToken", variables, { guestOrderByToken: order }, times);
 }
+
+/**
+ * Magento's cancellation link for the Account-cancel boards' order (D-208), under its own names;
+ * the design manifest's route carries the same values.
+ */
+export const CANCELLATION_LINK = {
+  order_id: "NDI=",
+  confirmation_key: "E2EcancellationKey00000000000000",
+  orderRef: "0:3:e2e-cancel-order-token",
+};
+/** The boards write the number out, so the test's order has it. */
+export const CANCELLATION_NUMBER = "000000042";
+/** `confirmCancelOrder`'s variables for that link. */
+export const CANCELLATION_INPUT = {
+  input: {
+    order_id: CANCELLATION_LINK.order_id,
+    confirmation_key: CANCELLATION_LINK.confirmation_key,
+  },
+};
+/** The link's address, as Magento writes it into the e-mail. */
+export const CANCELLATION_PATH = `/sales/guest/view/?${new URLSearchParams({
+  ...CANCELLATION_LINK,
+  action: "cancel",
+})}`;
+
+/** Magento's answer for the link's order: it can be canceled, is canceled, or has shipped. */
+export async function offerCancellation(
+  state: "open" | "canceled" | "shipped",
+  times = 20,
+): Promise<void> {
+  const base = boardOrder();
+  const order = {
+    ...base,
+    id: CANCELLATION_LINK.order_id,
+    number: CANCELLATION_NUMBER,
+    available_actions: state === "open" ? ["CANCEL"] : [],
+    status: { open: "Pending", canceled: "Canceled", shipped: "Complete" }[state],
+    items: base.items.map((item) => ({
+      ...item,
+      quantity_canceled: state === "canceled" ? item.quantity_ordered : 0,
+    })),
+    shipments: state === "shipped" ? [{ number: "000000007", tracking: [] }] : [],
+  };
+  const variables = { token: CANCELLATION_LINK.orderRef };
+  await removeInjection("GuestCancellationOrder", variables);
+  await injectData("GuestCancellationOrder", variables, { guestOrderByToken: order }, times);
+}

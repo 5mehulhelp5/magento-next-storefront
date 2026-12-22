@@ -7,6 +7,7 @@ import { useFailureMessage } from "@/components/account/form-parts";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
+import { PlaceholderSwitch } from "@/components/ui/placeholder";
 import { Switch } from "@/components/ui/switch";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { useNotify } from "@/components/ui/toaster";
@@ -157,7 +158,7 @@ export function NewsletterSwitch({
   waiting = false,
 }: {
   subscribed: boolean;
-  /** The hole's placeholder: the switch itself, off and inert, while the choice is read. */
+  /** The hole's placeholder while the choice is read: neither on nor off, and inert (D-209). */
   waiting?: boolean;
 }) {
   const t = useTranslator();
@@ -174,22 +175,26 @@ export function NewsletterSwitch({
       className="flex flex-col gap-2"
     >
       <div className="flex max-w-90 items-start gap-2.5">
-        <Switch
-          id={id}
-          checked={checked}
-          disabled={pending}
-          onCheckedChange={(next) => {
-            setChecked(next);
-            startTransition(async () => {
-              const result = await sent(() => saveNewsletter({ subscribed: next }));
-              if (result.ok) return;
-              if (result.reason === "expired") return signInAgain();
-              startTransition(() => setChecked(!next));
-              refuse(result);
-            });
-          }}
-        />
-        <Label htmlFor={id} variant="switch">
+        {waiting ? (
+          <PlaceholderSwitch />
+        ) : (
+          <Switch
+            id={id}
+            checked={checked}
+            disabled={pending}
+            onCheckedChange={(next) => {
+              setChecked(next);
+              startTransition(async () => {
+                const result = await sent(() => saveNewsletter({ subscribed: next }));
+                if (result.ok) return;
+                if (result.reason === "expired") return signInAgain();
+                startTransition(() => setChecked(!next));
+                refuse(result);
+              });
+            }}
+          />
+        )}
+        <Label htmlFor={waiting ? undefined : id} variant="switch">
           {t("account.newsletter")}
         </Label>
       </div>

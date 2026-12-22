@@ -2906,6 +2906,38 @@ Rejected:
 - **A cookie naming the last placed order:** the action could not tell which cart the tab shows, so a shopper with a newer cart would be shown an older order's "Thank you".
 - **The cart's HMAC (`cartKey`, D-203) in the page:** it finds a placed order only through a second Redis record, and cannot settle an unknown outcome, which needs the cart's ID.
 
+## D-208 · 2026-12-21 · Accepted · Claude (#71, P6-9; the owner's answer 8A, the boards approved 2026-12-21)
+
+**The link in Magento's guest cancellation e-mail opens a page that changes nothing; only its button cancels the order.** Completes D-206, and supersedes spec 05 section 3's "cancellation confirm" among the links that act on a GET. Rule 13 of spec 00 (rule 4 of `CLAUDE.md`) keeps its list of such links unchanged.
+
+- **Magento's side, unchanged:** `requestGuestOrderCancel` e-mails `sales/guest/view/?order_id=…&confirmation_key=…&orderRef=…&action=cancel`; `confirmCancelOrder` with the ID and key cancels. Both answer an error while the shop has customers' cancellation off (`sales/cancellation/enabled`, Magento's default, and the demo's by the owner's decision of 2026-12-14).
+- **The page** (`/sales/guest/cancel`, the Account-cancel boards) is a route of its own, to which the proxy hands a guest order address with `action=cancel`, so its placeholder is the question's and not the lookup form. It reads the order with the link's own token, needs no cookie, and shows a number only when that order's ID is the link's `order_id`: the number on the button is always the order it cancels.
+- **The action** (`confirmGuestCancellation`): the link's three values through a strict schema, no session; the order read again, then `confirmCancelOrder` once per press. Magento's key is the signature. Before it is sent, it is noted in Redis under the order's ID for 30 minutes (Magento's PHP limit); any answer clears the note, a timeout or a lost connection leaves it. While it stands, a press in any tab only reads the order: Magento 2.4.9 takes no lock in `CancelOrder`, and a second call during a paid order's refund could refund twice. Without Redis nothing is sent. The note is claimed under a `SET NX` lock, so two tabs pressing at once send one; a timeout is no answer. The cost, accepted by the coordinator: when the first call never reached Magento, the shopper reads "try again in a moment" for up to 30 minutes.
+- **Adds to D-182:** a signed-in customer's `cancelOrder` runs the same Magento code, so it is under the same note. While it stands, a second request is not sent and the order's page says the answer did not arrive, as after a lost answer.
+- **One rule for a canceled order,** on the page and in the action: canceled, or refunded without a shipment, as Magento leaves a paid order it cancels.
+- **A used link** says "Your order … is canceled." while Magento has the order canceled (or refunded unshipped), rather than "no longer works": the shopper who opens the e-mail twice reads the true state.
+- `Referrer-Policy: no-referrer` on `/sales/guest/*`, as on the reset link: the address holds the token and the key.
+
+Rejected:
+- **Canceling on opening,** as Magento's own storefront does and spec 05 first had it: a mail scanner that opens links would cancel orders.
+- **The link's values in a cookie, with a redirect to a clean address:** opening the link would write state, and a second link opened in another tab would replace the first.
+
+## D-209 · 2026-12-21 · Accepted · Owner (2026-12-21, the coordinator's chat, on #554 and #580: "for v1 version I want to choose stuff like that as recommended. dont ask me or show me examples. u choose recommended approaches"), Claude (the recommendation and how it is built; the number the coordinator reserved)
+
+**While an account page is read, its placeholder draws the first item only, and what stands below it, the footer included, is not painted until the answer. The newsletter's switch is drawn neither on nor off. The canvas gets no boards for loading states.** Amends D-123 (the fixed count is one on the account pages) and extends D-189 (the footer waits) to them.
+
+- **Why:** the page is prerendered before the customer is known, so one drawing serves an empty list and a full one. Three or four items suited the full one only: in 14 of 44 cases (22 states, 390 and 1440 px, fixture origin) the footer moved in view, the empty wishlist by 646 px on a phone, CLS 0.281. With the first item only, the sum was 0.000 in all 44, in two loads each.
+- **What waits:** the overview's sections under the orders and an order's addresses, methods and totals (`invisible`, so their boxes are still compared on the pair page), and the footer (`data-footer-waits`). An order's placeholder draws no shipment, because one not yet sent has none.
+- **The switch:** `PlaceholderSwitch` (`components/ui/placeholder.tsx`), a `muted` pill in the switch's box. Off is a value, and a placeholder claims none (research 19, rule 4).
+- **No loading boards** (research 19 section 7.2 listed 20): each placeholder is compared with the real content's boxes on every pull request (spec 11 section 5.3.1), now in every state of the account pages. That check does not see a change of a placeholder's colour or shape.
+
+Rejected:
+- **Today's counts, with only the footer waiting:** no shift either, but a customer with nothing still sees three or four items turn into an empty box.
+- **A hint of the last count, kept in the browser:** no cookie reaches a full load's first paint, so the page would change twice; and it needs a cookie bound to the customer, so a shared browser does not show one customer's counts to the next.
+- **The previous page kept until the answer:** a click would show nothing for the length of Magento's read.
+
+Known limits: a full list grows downwards from its first item. At the bottom of the page there is no footer until the answer. On a phone an order's status can wrap to a second line, which moves the lines under it by 28 px.
+
 ## D-210 · 2026-12-21 · Accepted · Claude (#81, P7-7)
 
 **The circuit breaker is fed by the Magento client and asked only by the cart's and the checkout's own entry points; the maintenance flag pauses the same places; the 503 page is a document of its own drawn to its board.** Builds spec 10 section 6 and section 4, item 3.
@@ -2926,6 +2958,25 @@ Rejected:
 
 Known limits: the breaker is per process, so each instance finds an outage itself. The endpoint and the pages hold separate copies of the flag's memo (measured under `next start`), so a page follows a switch within 15 s, on the same instance too. The 503 page leaves out the shop's name, and with it the header, when the store config is not cached and Magento is down. A `placeOrder` under way when the flag is switched on is finished, so the flag is switched on before Magento's own maintenance, not together with it.
 
+## D-211 · 2026-12-21 · Accepted · Claude (#79, P7-5 part 1; the outside tool is put to the owner on #79)
+
+**One OpenTelemetry span per Magento call and one JSON line per event, both free of personal data at the source: a Magento error's message no longer holds Magento's words.** Builds spec 10 section 5, without the outside tool.
+
+- **`@opentelemetry/api` alone** (1.9.0, the version Vercel's documentation pins): the interface, with no SDK, so spans cost next to nothing until a tool registers one. It favours no tool.
+- **Errors are safe by construction.** About 60 places log an error, and Next.js logs the ones a render throws, whole. Cleaning each place would miss the last kind and every new place. So `MagentoError`'s message is built from categories, codes and field names, and its `errors` sit in a private field: Node.js prints a property named `errors` of any error, even one that is not enumerable (measured; the test caught it).
+- **Hashes are keyed** (HMAC with the origin secret): an e-mail address or an order number could be found again from a plain hash by trying values.
+- **A log never fails what it is about:** the hash falls back to a key of the process when the environment lacks the secret, so a placement cannot fail on its log line.
+- **Levels:** a refusal, recognised by its category, and an expired token are Magento's ordinary answers (`warn`), as is an exhausted revalidation budget; alerts look at `error`. A 200 whose errors have no category is a fault inside Magento, so `error`.
+
+Rejected:
+- **Redaction by pattern alone:** no pattern finds a name or a street. It stays as the second line.
+- **Wrapping `console` in `instrumentation.ts`:** it would hide from readers of the code what is logged.
+
+Known limits:
+- Less detail in the logs: for a refused cart or checkout call, the category and field but not Magento's sentence.
+- Next.js's own spans hold the address of a request with its query string, a password reset's token among them, and of a GET to Magento with its variables. Nothing records them today; part 2 must strip both before a tool receives them.
+- The Redis client publishes every command with its key on Node.js's `diagnostics_channel` (`node-redis:command`; read in 6.3.1), and the placement's and the merge's keys hold a cart ID. It makes no span itself, and nothing subscribes today; part 2 must not turn on a tool's Redis instrumentation unless it strips the keys.
+
 ## D-212 · 2026-12-21 · Accepted · Claude (#78, P7-4; the number the coordinator assigned)
 
 **The Content Security Policy is one header that `next.config.ts` builds (`lib/config/security-headers.ts`), sent as `Content-Security-Policy-Report-Only` until staging has shown no violation; its hosts come from the configuration, the Video block and the adapters' manifests.** Builds D-201's `script-src` with spec 10 section 4 item 5's allow-lists.
@@ -2942,6 +2993,30 @@ Rejected:
 - **A report endpoint:** a public route that anyone can post to, for a policy that a browser's console and the tests show.
 
 Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.
+
+## D-214 · 2026-12-21 · Accepted · Claude (#223, P6-16; as recommended, by the owner's word of 2026-12-21 recorded on #223: the demo and staging select the theme, a real shop chooses for itself)
+
+**The customer e-mails' templates live in a Magento theme of their own, `Shubo/north-loom`, which changes nothing until a store selects it.** Answers the open point of spec 08 section 3. Read in Magento 2.4.9's source (`Email\Model\Template\Config`, the view files' fallback, `Config\Source\Email\Template`).
+
+| | E-mail theme (chosen) | A `Shubo_` module with templates of its own | Templates chosen in configuration |
+|---|---|---|---|
+| **Turned on by** | One setting of a store view, the applied theme | Default values for each e-mail's setting, active wherever the module is enabled | A copy in the database and a setting for each e-mail |
+| **Stock's templates** | Untouched on disk; another theme brings them back; both versions are in the admin's "Load default template" list | Untouched, but each setting's list names only stock's as the default, so it shows the wrong one, and saving that page can switch back to it | Untouched and selectable |
+| **A shop's own edits** | As in stock: a copy, chosen for its e-mail | The same | The same |
+| **What an upgrade can break** | A file that replaces a stock one misses that file's changes; a test compares the stock files' hashes | The same for copied templates, plus the settings' paths | Copies in each database never follow our repository; the lines and totals are PHP templates, which cannot live there |
+
+- **`cli/setup` selects it** at the default scope when `SHOP_CONTENT` is `demo` (local, staging, the demo's production), by the theme's path, on each run; a website's or store view's own choice wins. It also writes `STORE_NAME` as the shop's name in store information, for every shop.
+- The data parts (lines, totals, tracking, payment) are layout handles of our own (`shubo_email_*`) that extend stock's, so a stock template a shop picks still gets stock's table.
+- A customer's order button opens `/account/orders/<number>`, a guest's `/sales/guest/view`; the shipment's goes to the same pages until the tracking page exists (#73).
+- No web font is loaded: Archivo is named first, with Helvetica and Arial behind it. A download would send each reader's address to a font host, and Gmail and Outlook ignore it.
+- The button's words are the design system's near-white. The e-mail boards drew them black, because the canvas's `.wf a` rule overrode the button's colour (contrast 3.7, where near-white has 4.7); the canvas is corrected (`1797892076-d117`).
+
+Rejected: **a view-model module beside the theme**, for the reset link's exact lifetime and a footer address without gaps: a module active in every shop for two details. The reset e-mail says "after a short time".
+
+- **The boards' tests** compare the HTML Magento sent (spec 11 section 4, `email`): a copy per e-mail in `storefront/tests/fixtures/emails/`, checked against a fresh one by `tests/e2e/magento/emails.spec.ts`, which selects the theme for its run and opens every link. The boards' placeholders stand in for the shop's data. Not compared: the shipment's button and the link under it (#73), and the reset e-mail's sentence on the link's lifetime.
+- **The address block is Magento's own format,** so it ends with the telephone number, which the boards do not draw.
+
+Known limits: no real mail client was tried. A shop whose `STORE_NAME` is empty and that has not filled in its name in Magento's store information shows Magento's store name ("Main Website Store").
 
 ## D-215 · 2026-12-21 · Accepted · Claude (#75, P7-1; the number the coordinator assigned)
 

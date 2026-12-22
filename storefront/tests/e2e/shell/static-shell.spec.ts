@@ -428,6 +428,17 @@ test("the guest order page's static shell holds the lookup form", async ({ page,
   await expect(form.getByRole("button", { name: en.account.lookupSubmit })).toBeVisible();
 });
 
+// Magento's cancellation link (D-208): what it opens depends on the link, so the shell is the
+// question's placeholder.
+test("the guest cancellation's static shell holds its placeholder", async ({ page, request }) => {
+  await loadStaticShell(page, request, "/sales/guest/cancel");
+  await expect(
+    page.locator(
+      'main[data-template="guest-cancel"] [data-slot="guest-cancellation"][aria-busy="true"]',
+    ),
+  ).toHaveCount(1);
+});
+
 // A query's results are its route's request-time hole (D-078): the shell is the heading, the empty
 // box and the results' placeholder: the frame with a page of placeholder cards (D-123).
 test("a search's static shell holds its heading, search box and the results' placeholder", async ({
