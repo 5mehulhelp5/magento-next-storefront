@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Store\Block\Switcher $block
+ * @var \Magento\Framework\Escaper $escaper
+ *
+ * The store's address on one line, " · " before it; nothing when the store has none. The block is
+ * Magento's store switcher, which holds the e-mail's store and so its settings.
+ */
+$store = $block->getRawStores()[$block->getCurrentGroupId()][$block->getCurrentStoreId()] ?? null;
+$value = static fn (string $field): string => $store
+    ? trim((string) $store->getConfig('general/store_information/' . $field))
+    : '';
+$address = implode(', ', array_filter([
+    $value('street_line1'),
+    $value('street_line2'),
+    trim($value('postcode') . ' ' . $value('city')),
+]));
+?>
+<?php if ($address !== ''): ?> · <?= $escaper->escapeHtml($address) ?><?php endif; ?>

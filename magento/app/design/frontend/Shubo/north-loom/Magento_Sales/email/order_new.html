@@ -1,0 +1,65 @@
+<!--@subject {{trans "Your %store_name order %number" store_name=$store.frontend_name number=$order.increment_id}} @-->
+<!--@vars {
+"var order.increment_id":"Order Number",
+"var order_id":"Order DB Id",
+"var store.frontend_name":"Store Name",
+"var store_email":"Store Email",
+"var order.customer_firstname":"Customer First Name",
+"var billing.firstname":"Billing First Name",
+"var order_data.is_not_virtual":"Order Type",
+"var order_data.email_customer_note|escape|nl2br":"Email Order Note",
+"var formattedShippingAddress|raw":"Shipping Address",
+"var formattedBillingAddress|raw":"Billing Address",
+"var order.shipping_description":"Shipping Description",
+"layout handle=\"shubo_email_order_head\" order_id=$order_id area=\"frontend\"":"Order Number and Date",
+"layout handle=\"shubo_email_payment_note\" order_id=$order_id area=\"frontend\"":"Payment Instructions",
+"layout handle=\"shubo_email_order_items\" order_id=$order_id area=\"frontend\"":"Order Items and Totals",
+"layout handle=\"shubo_email_payment_title\" order_id=$order_id area=\"frontend\"":"Payment Method"
+} @-->
+{{template config_path="design/email/header_template"}}
+
+<h1 style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 28px; line-height: 34px; color: #12161b; font-weight: 700; font-stretch: 82%;">{{if order.customer_firstname}}{{trans "Thanks for your order, %name." name=$order.customer_firstname}}{{else}}{{trans "Thanks for your order, %name." name=$billing.firstname}}{{/if}}</h1>
+<p style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 22px; color: #12161b;">{{if order_data.is_not_virtual}}{{trans "We have your order and will let you know when it ships."}}{{else}}{{trans "We have your order."}}{{/if}}</p>
+{{layout handle="shubo_email_order_head" order_id=$order_id area="frontend"}}
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+    <tr>
+        <td bgcolor="#cf3b1d" style="border-radius: 3px; background-color: #cf3b1d;">
+            <a href="{{store direct_url="account/orders/"}}{{var order.increment_id}}" target="_blank" style="display: inline-block; gap: 8px; padding: 10px 20px; border: 1px solid transparent; border-radius: 3px; background-color: #cf3b1d; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 22px; color: #fefbfa; text-decoration: none;">{{trans "View your order"}}</a>
+        </td>
+    </tr>
+</table>
+<p style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "Button not working? Copy this link:"}} <span style="font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; overflow-wrap: anywhere; word-break: break-word;">{{store direct_url="account/orders/"}}{{var order.increment_id}}</span></p>
+{{layout handle="shubo_email_payment_note" order_id=$order_id area="frontend"}}
+{{depend order_data.email_customer_note}}
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+    <tr>
+        <td style="padding: 14px; border: 1px solid #dcdee1; background-color: #eef0f3; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #565b63;">{{var order_data.email_customer_note|escape|nl2br}}</td>
+    </tr>
+</table>
+{{/depend}}
+{{layout handle="shubo_email_order_items" order_id=$order_id area="frontend"}}
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px; border-top: 1px solid #dcdee1;">
+    <tr>
+        <td class="nl-column" width="50%" valign="top" style="padding: 8px 8px 0 0;">
+            {{if order_data.is_not_virtual}}
+            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 20px; color: #12161b; font-weight: 600;">{{trans "Shipping to"}}</p>
+            <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 18px; color: #565b63;">{{var formattedShippingAddress|raw}}</p>
+            {{else}}
+            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 20px; color: #12161b; font-weight: 600;">{{trans "Billed to"}}</p>
+            <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 18px; color: #565b63;">{{var formattedBillingAddress|raw}}</p>
+            {{/if}}
+        </td>
+        <td class="nl-column nl-column-next" width="50%" valign="top" style="padding: 8px 0 0 8px;">
+            {{if order_data.is_not_virtual}}
+            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 20px; color: #12161b; font-weight: 600;">{{trans "Delivery and payment"}}</p>
+            <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 18px; color: #565b63;">{{var order.shipping_description}}<br />{{layout handle="shubo_email_payment_title" order_id=$order_id area="frontend"}}</p>
+            {{else}}
+            <p style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 20px; color: #12161b; font-weight: 600;">{{trans "Payment"}}</p>
+            <p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 18px; color: #565b63;">{{layout handle="shubo_email_payment_title" order_id=$order_id area="frontend"}}</p>
+            {{/if}}
+        </td>
+    </tr>
+</table>
+<p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 13px; line-height: 18px; color: #565b63;">{{trans "Questions? Reply to this email or write to %store_email." store_email=$store_email}}</p>
+
+{{template config_path="design/email/footer_template" for_order="1"}}

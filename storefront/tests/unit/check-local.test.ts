@@ -144,6 +144,8 @@ describe("check:local levels", () => {
     const boards = args.filter((_, i) => args[i - 1] === "--board");
     expect(boards.sort()).toEqual(
       mainBoards(manifest.BOARDS)
+        // An e-mail's HTML is Magento's: no stylesheet of the app reaches it (P6-16).
+        .filter((entry: { page: string }) => entry.page !== "emails")
         .map((entry: { board: string }) => `${entry.board}@light`)
         .sort(),
     );

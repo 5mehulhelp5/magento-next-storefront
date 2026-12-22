@@ -18,6 +18,7 @@ import {
   uniqueEmail,
 } from "../support/account";
 import { ACCOUNT_CONFIRMATION_TTL_MS, withAccountConfirmation } from "../support/magento";
+import { MAGENTO_EMAILS, withStoreSettings } from "../support/emails";
 import { links, waitForMail } from "../support/mailpit";
 
 // Sign-in, registration and the password reset (P5-2, spec 05 section 3) against local Magento:
@@ -57,9 +58,7 @@ test("registration signs in, and sign-out signs out, each with a hard navigation
 
   // Magento's welcome e-mail reaches Mailpit with links to the storefront.
   const welcome = await waitForMail(`to:${email}`);
-  expect(links(welcome).some((href) => href.includes("/customer/account/createPassword"))).toBe(
-    true,
-  );
+  expect(links(welcome).some((href) => new URL(href).pathname === "/sign-in")).toBe(true);
 
   await signOut(page);
   // Without a session the account goes to sign-in, keeping where it was going.
@@ -140,11 +139,13 @@ test("a forgotten password: the link from Magento's e-mail sets a new one and si
   await expectHardNavigation(page, () => signIn(page, email, NEW_PASSWORD), /\/account$/);
 });
 
+// Magento's own welcome e-mail has a link that sets a password; the demo's theme has none (D-214).
 test("the welcome e-mail's link asks for the address, then sets the password and signs in", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   const email = uniqueEmail("welcome");
-  await register(page, email);
+  await withStoreSettings(MAGENTO_EMAILS, () => register(page, email));
   await signOut(page);
 
   const mail = await waitForMail(`to:${email} subject:"Welcome"`);
@@ -232,7 +233,7 @@ test("with confirmation on: check your email, the e-mail's link confirms, then s
   });
   expect(await sessionCookie(page)).toBeUndefined();
 
-  const mail = await waitForMail(`to:${email} subject:"Please confirm"`);
+  const mail = await waitForMail(`to:${email} subject:"Confirm your email"`);
   const href = links(mail).find((link) => link.includes("/customer/account/confirm"));
   expect(href, "the confirmation e-mail's link").toBeDefined();
   await page.goto(onThisServer(page, href!));

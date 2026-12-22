@@ -6,6 +6,8 @@ import type { Page } from "@playwright/test";
 import { en } from "@/messages/en";
 
 import { PASSWORD, uniqueEmail } from "../support/account";
+import { MAGENTO_EMAILS, setStoreSettings } from "../support/emails";
+import type { StoreSettings } from "../support/emails";
 import { testEnv } from "../support/env";
 import {
   ACCOUNT_CONFIRMATION_TTL_MS,
@@ -22,7 +24,8 @@ import type { Mail } from "../support/mailpit";
 // routes (a guest subscription that has to confirm, and one newsletter with Magento's unsubscribe
 // link), then the e-mails those links' own actions send. Every link is on the storefront's host and
 // opens with a 200 and a page; the ones that act (confirm, unsubscribe) do so as they open. Order
-// and shipment e-mails are Phase 6's.
+// and shipment e-mails, and the theme's own, are emails.spec.ts's: these are Magento's own e-mails,
+// which a real shop sends, so their theme is selected for this file (D-214).
 
 const NEW_PASSWORD = "E2e-New-5678";
 
@@ -87,6 +90,16 @@ async function openEveryLink(page: Page, mail: Mail): Promise<void> {
 }
 
 test.describe.configure({ mode: "serial" });
+
+let before: StoreSettings = {};
+test.beforeAll(async () => {
+  test.setTimeout(120_000);
+  before = await setStoreSettings(MAGENTO_EMAILS);
+});
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await setStoreSettings(before);
+});
 
 test("the welcome, password and address e-mails' links open storefront pages", async ({ page }) => {
   test.setTimeout(180_000);

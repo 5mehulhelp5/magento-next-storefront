@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="sales_email_order_shipment_items"/>
+    <update handle="sales_email_item_price"/>
+    <body>
+        <referenceBlock name="items" template="Magento_Sales::shubo_email/shipment_items.phtml"/>
+        <referenceBlock name="sales.email.order.shipment.renderers.default" template="Magento_Sales::shubo_email/item.phtml"/>
+        <referenceBlock name="sales.email.order.shipment.renderers.bundle" template="Magento_Sales::shubo_email/item.phtml"/>
+    </body>
+</page>

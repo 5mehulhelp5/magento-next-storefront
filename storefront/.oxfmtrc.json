@@ -5,6 +5,7 @@
     "design/source/**",
     "design/reference/**",
     "design/fonts/**",
+    "tests/fixtures/emails/**",
     "tests/fixtures/rules/**",
     "tests/unit/__snapshots__/**",
     ".next-build-fixtures/**",

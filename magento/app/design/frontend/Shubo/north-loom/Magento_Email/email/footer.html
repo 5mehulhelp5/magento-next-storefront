@@ -1,0 +1,27 @@
+<!--@subject {{trans "Footer"}} @-->
+<!--@vars {
+"var store.frontend_name":"Store Name",
+"layout handle=\"shubo_email_store_address\" area=\"frontend\"":"Store Address",
+"var store_email":"Store Email"
+} @-->
+</td>
+</tr>
+<tr>
+<td class="nl-footer" align="left" bgcolor="#f9fafb" style="padding: 20px 24px; border-top: 1px solid #dcdee1; background-color: #f9fafb; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #12161b;">
+<div style="margin: 0 0 8px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #12161b;"><a href="{{store url="customer/account"}}" style="display: inline-block; margin: 0 16px 0 0; color: #12161b; text-decoration: underline; text-underline-offset: 3px;">{{trans "Your account"}}</a><a href="{{store direct_url="contact"}}" style="display: inline-block; margin: 0 16px 0 0; color: #12161b; text-decoration: underline; text-underline-offset: 3px;">{{trans "Customer service"}}</a><a href="{{store direct_url="sales/guest/view"}}" style="display: inline-block; margin: 0; color: #12161b; text-decoration: underline; text-underline-offset: 3px;">{{trans "Find a guest order"}}</a></div>
+<p style="margin: 0 0 8px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{var store.frontend_name}}{{layout handle="shubo_email_store_address" area="frontend"}} · {{var store_email}}</p>
+{{depend for_order}}<p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "You get this email because you placed an order at %store_name." store_name=$store.frontend_name}}</p>{{/depend}}
+{{depend for_account}}<p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "You get this email because an account was created with this address."}}</p>{{/depend}}
+{{depend for_registration}}<p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "You get this email because someone registered with this address."}}</p>{{/depend}}
+{{depend for_reset}}<p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "You get this email because a password reset was requested for this address."}}</p>{{/depend}}
+{{depend for_newsletter}}<p style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "You get this email because this address was entered in our newsletter form."}}</p>{{/depend}}
+{{depend for_newsletter}}<div style="margin: 8px 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #12161b;"><a href="{{store url="newsletter/subscriber/unsubscribe" id=$subscriber.subscriber_id code=$subscriber.subscriber_confirm_code}}" style="display: inline-block; margin: 0; color: #12161b; text-decoration: underline; text-underline-offset: 3px;">{{trans "Unsubscribe"}}</a></div>{{/depend}}
+</td>
+</tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td>
+</tr>
+</table>
+</body>
+</html>
