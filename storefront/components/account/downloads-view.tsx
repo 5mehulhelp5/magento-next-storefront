@@ -24,11 +24,9 @@ import type { Translate } from "@/lib/i18n/messages";
 // "Account · downloads" (spec 05 section 5, D-178): the customer's purchased links as a table in the
 // orders page's look, with no board of its own: order, date, product, Magento's link status,
 // downloads left and the Download button (a form per file); or the empty state. `downloads` null draws the hole's
-// placeholder, the table with three rows (D-123); the columns have fixed widths, so the
+// placeholder, the table with one row, and the footer waits (D-209); the columns have fixed widths, so the
 // placeholder's boxes are the content's whatever the text. Nothing here is counted or computed: the status
 // and the count are Magento's.
-
-const PLACEHOLDER_ROWS = 3;
 
 const CELL = "p-3";
 const HEAD = "px-3 py-2.5 font-medium";
@@ -195,12 +193,12 @@ export function DownloadsView({
   locale: string;
 }) {
   if (downloads && downloads.length === 0) return <DownloadsEmpty t={t} />;
-  const rows: readonly (PurchasedDownload | null)[] =
-    downloads ?? Array.from({ length: PLACEHOLDER_ROWS }, () => null);
+  const rows: readonly (PurchasedDownload | null)[] = downloads ?? [null];
   return (
     <div
       data-slot="downloads"
       aria-busy={downloads ? undefined : true}
+      data-footer-waits={downloads ? undefined : ""}
       className="relative overflow-x-auto border"
     >
       <table className="w-full min-w-224 table-fixed border-collapse text-sm">

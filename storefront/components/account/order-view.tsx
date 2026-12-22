@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { ReactNode } from "react";
 
 import { ReorderButton } from "@/components/account/account-actions";
@@ -16,7 +17,9 @@ import type { Translate } from "@/lib/i18n/messages";
 // each shipment with its tracking numbers, the lines, the address, the methods and Magento's totals
 // (spec 00 rule 17). A shipment's progress and a carrier's tracking link are P6-11's and P5-11's.
 // Request cancellation only where Magento offers it (#401). `order` null draws the hole's
-// placeholder: one shipment and two lines, its fixed count (D-123). `cancel` is the page loaded
+// placeholder: the heading, Reorder's place and one line; whether the order has a shipment is not
+// known, so none is drawn, and what stands under the line keeps its box but is not painted, nor is
+// the footer (D-209). `cancel` is the page loaded
 // again after a cancellation request: `sent` when Magento answered, `unknown` when no answer came.
 // What it says comes from the order Magento now gives (`cancellationOutcome`).
 
@@ -123,12 +126,17 @@ export function OrderView({
   guest?: boolean;
 }) {
   const canReorder = !guest && Boolean(order?.canReorder);
-  const shipments = order ? order.shipments : [null];
-  const lines = order ? order.lines : [null, null];
+  const shipments = order?.shipments ?? [];
+  const lines = order ? order.lines : [null];
   const amount = (value: Parameters<typeof money>[0]) =>
     order ? money(value, locale) : <Placeholder chars={7} />;
   return (
-    <div data-slot="order" aria-busy={order ? undefined : true} className="flex flex-col gap-6">
+    <div
+      data-slot="order"
+      aria-busy={order ? undefined : true}
+      data-footer-waits={order ? undefined : ""}
+      className="flex flex-col gap-6"
+    >
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="heading m-0 text-[32px] leading-[38px] wrap-label md:text-[44px] md:leading-[48px]">
           {t("accountPages.orderTitle")}{" "}
@@ -167,39 +175,27 @@ export function OrderView({
       )}
       {shipments.map((shipment, index) => (
         <section
-          key={shipment?.number ?? index}
+          key={shipment.number ?? index}
           data-slot="order-shipment"
           className="flex flex-col gap-2.5 border bg-card p-4"
         >
-          {order ? (
-            <h2 className="m-0 text-base leading-6 font-semibold">
-              {t("accountPages.shipmentOf", { index: index + 1, count: shipments.length })}
-            </h2>
+          <h2 className="m-0 text-base leading-6 font-semibold">
+            {t("accountPages.shipmentOf", { index: index + 1, count: shipments.length })}
+          </h2>
+          {shipment.tracking.length > 0 ? (
+            shipment.tracking.map((track, row) => (
+              <p key={row} className="m-0 wrap-label">
+                {track.title}
+                {track.number && (
+                  <>
+                    {" · "}
+                    <span className="figure">{track.number}</span>
+                  </>
+                )}
+              </p>
+            ))
           ) : (
-            <div className="text-base leading-6 font-semibold">
-              <Placeholder chars={14} />
-            </div>
-          )}
-          {shipment ? (
-            shipment.tracking.length > 0 ? (
-              shipment.tracking.map((track, row) => (
-                <p key={row} className="m-0 wrap-label">
-                  {track.title}
-                  {track.number && (
-                    <>
-                      {" · "}
-                      <span className="figure">{track.number}</span>
-                    </>
-                  )}
-                </p>
-              ))
-            ) : (
-              <p className="m-0 text-muted-foreground">{t("accountPages.noTracking")}</p>
-            )
-          ) : (
-            <p className="m-0">
-              <Placeholder chars={36} />
-            </p>
+            <p className="m-0 text-muted-foreground">{t("accountPages.noTracking")}</p>
           )}
         </section>
       ))}
@@ -208,7 +204,7 @@ export function OrderView({
           <Line key={line?.id ?? index} line={line} t={t} locale={locale} />
         ))}
       </ul>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className={cn("grid grid-cols-1 gap-4 md:grid-cols-3", !order && "invisible")}>
         <section data-slot="order-address" className="flex flex-col gap-1">
           <h2 className="m-0 text-sm leading-5 font-semibold">
             {t("accountPages.shippingAddress")}

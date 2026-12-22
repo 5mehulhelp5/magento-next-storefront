@@ -232,6 +232,13 @@ const CONFIRMATION_ORDER: OrderConfirmation = {
   paymentInstructions: null,
 };
 
+/** As the placeholder draws an order: one line, and no shipment yet. */
+const UNSENT_ORDER: OrderDetail = {
+  ...ACCOUNT_ORDER,
+  shipments: [],
+  lines: ACCOUNT_ORDER.lines.slice(0, 1),
+};
+
 const ACCOUNT_ORDERS: readonly OrderSummary[] = [
   ACCOUNT_ORDER,
   { ...ACCOUNT_ORDER, number: "000000027", tone: "refunded", status: "Closed", canReorder: false },
@@ -407,10 +414,10 @@ const TILES: readonly ProductTile[] = [
   swatches: null,
 }));
 
-// Four kept products whose names, attributes, prices and stock each take one line, as the
-// placeholder's cards draw them (a page of more is the cards' own count, D-123).
+// One kept product whose name, attributes, price and stock each take one line, as the placeholder's
+// one card draws it (D-209).
 const WISHLIST: Wishlist = {
-  items: ["Linen dress", "Cotton tee", "Wool scarf", "Belt"].map((name, index) => ({
+  items: ["Linen dress"].map((name, index) => ({
     id: String(index + 1),
     product: {
       uid: `wish-${index}`,
@@ -675,7 +682,7 @@ async function RecordedPairs({
                 subscribed: true,
                 addresses: ACCOUNT_ADDRESSES,
               },
-              orders: ACCOUNT_ORDERS.slice(0, 2),
+              orders: ACCOUNT_ORDERS.slice(0, 1),
             }}
             t={t}
             locale={locale}
@@ -689,7 +696,7 @@ async function RecordedPairs({
         loose={["order-status", "reorder"]}
         content={
           <OrdersView
-            page={{ orders: ACCOUNT_ORDERS, currentPage: 1, totalPages: 1 }}
+            page={{ orders: ACCOUNT_ORDERS.slice(0, 1), currentPage: 1, totalPages: 1 }}
             t={t}
             locale={locale}
           />
@@ -700,14 +707,14 @@ async function RecordedPairs({
         name="account-downloads"
         fallbacks={["DownloadsView"]}
         loose={["download-status", "download-form", "download-link"]}
-        content={<DownloadsView downloads={ACCOUNT_DOWNLOADS} t={t} locale={locale} />}
+        content={<DownloadsView downloads={ACCOUNT_DOWNLOADS.slice(0, 1)} t={t} locale={locale} />}
         placeholder={<DownloadsView downloads={null} t={t} locale={locale} />}
       />
       <Pair
         name="account-order"
         fallbacks={["OrderView"]}
         loose={["order-status", "order-image", "reorder", "order-actions"]}
-        content={<OrderView order={ACCOUNT_ORDER} t={t} locale={locale} />}
+        content={<OrderView order={UNSENT_ORDER} t={t} locale={locale} />}
         placeholder={<OrderView order={null} t={t} locale={locale} />}
       />
       <Pair
@@ -727,7 +734,7 @@ async function RecordedPairs({
         name="account-addresses"
         fallbacks={["AddressesView"]}
         loose={["delete-address"]}
-        content={<AddressesView addresses={ACCOUNT_ADDRESSES} t={t} locale={locale} />}
+        content={<AddressesView addresses={ACCOUNT_ADDRESSES.slice(0, 1)} t={t} locale={locale} />}
         placeholder={<AddressesView addresses={null} t={t} locale={locale} />}
       />
       <Pair
@@ -794,7 +801,8 @@ async function RecordedPairs({
       <Pair
         name="account-newsletter"
         fallbacks={["NewsletterSwitch"]}
-        // Whether the customer is subscribed is not known: the thumb's place is the switch's state.
+        // Whether the customer is subscribed is not known: its placeholder is a pill in
+        // the switch's box, with no thumb.
         loose={["switch-thumb"]}
         content={<NewsletterSwitch subscribed />}
         placeholder={<NewsletterSwitch subscribed={false} waiting />}
