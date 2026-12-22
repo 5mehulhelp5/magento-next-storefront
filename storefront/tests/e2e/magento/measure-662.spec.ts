@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
 
 import { expect, test } from "@playwright/test";
@@ -12,18 +12,6 @@ import { requiredTestEnv } from "../support/env";
 
 // Temporary (#662): measures, does not check. It goes before the pull request is final. It fails on
 // purpose at the end, because only a failure's message reaches the job's log.
-
-const CREATE = `mutation E2eCreateCustomer($input: CustomerCreateInput!) {
-  createCustomerV2(input: $input) { customer { email } }
-}`;
-const customer = () => ({
-  input: {
-    email: uniqueEmail("measure"),
-    firstname: "Anna",
-    lastname: "Berg",
-    password: PASSWORD,
-  },
-});
 
 /** One GraphQL POST: how long it took, its status, and what a page that is not JSON says. */
 async function post(query: string, variables: unknown = {}) {
@@ -132,26 +120,36 @@ async function send(page: Page) {
 test("measure the send after a settings change", async ({ page }) => {
   test.setTimeout(1_200_000);
   const rows: string[] = [];
-  const say = (name: string, value: unknown) => rows.push(`M662 ${name} ${JSON.stringify(value)}`);
+  const short = (r: Awaited<ReturnType<typeof send>>) =>
+    `${r.answered}/${r.left}${r.at5s === "gone" ? "" : ` [${r.at5s}]`}`;
   const before = await setStoreSettings({ "design/theme/theme_id": "Shubo/north-loom" });
+  const burners: ReturnType<typeof spawn>[] = [];
   try {
-    for (let round = 0; round < 12; round++) {
-      const change = await timed(() => setStoreSettings(MAGENTO_EMAILS));
-      const first = await post(CREATE, customer());
-      say(`${round} raw`, { change, first, second: await post(CREATE, customer()) });
-    }
-    for (let round = 0; round < 6; round++) {
-      say(`${round} form, warm`, await send(page));
-      await setStoreSettings(MAGENTO_EMAILS);
-      say(`${round} form, cold`, await send(page));
-      await setStoreSettings(MAGENTO_EMAILS);
-      const config = await post("{ storeConfig { store_code } }");
-      say(`${round} form, after storeConfig`, { config, ...(await send(page)) });
+    for (const load of [0, 4, 8]) {
+      while (burners.length < load)
+        burners.push(spawn(process.execPath, ["-e", "for (;;);"], { stdio: "ignore" }));
+      const warm: string[] = [];
+      const cold: string[] = [];
+      const ready: string[] = [];
+      for (let round = 0; round < 4; round++) {
+        warm.push(short(await send(page)));
+        await setStoreSettings(MAGENTO_EMAILS);
+        cold.push(short(await send(page)));
+        // Apart from the last change, so that Varnish's probes of a busy Magento do not add up.
+        await page.waitForTimeout(10_000);
+        await setStoreSettings(MAGENTO_EMAILS);
+        const config = await post("{ storeConfig { store_code } }");
+        ready.push(`(${config}) ${short(await send(page))}`);
+        await page.waitForTimeout(10_000);
+      }
+      rows.push(`M662 load ${load}: answered/left in ms, warm: ${warm.join(", ")}`);
+      rows.push(`M662 load ${load}: cold: ${cold.join(", ")}`);
+      rows.push(`M662 load ${load}: after storeConfig: ${ready.join(", ")}`);
     }
   } finally {
+    for (const burner of burners) burner.kill("SIGKILL");
     await setStoreSettings(before);
-    say("end", 0);
-    rows.push(reports());
+    rows.push(`M662 ${reports()}`);
   }
   expect(rows.join("\n"), "measured").toBe("");
 });
