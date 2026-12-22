@@ -5,11 +5,11 @@
   },
   "canvas": {
     "url": "https://claude.ai/artifact/TbMRV5NTYsLigQaG7kQFdM",
-    "version": "1797890056-9395",
+    "version": "1797890539-b228",
     "designSystemVersion": "1795325154-53df"
   },
   "runtime": "the canvas type's artifact-type/dc-runtime.js, served to boards as ./support.js",
-  "pulledAt": "2026-12-21T21:56:26.499Z",
+  "pulledAt": "2026-12-21T22:12:27.304Z",
   "files": {
     "canvas/Account-addresses-empty-mobile.dc.html": "e11000b352cbb0a9db74b0327622fca49ddaeb9c8c225f8464e30b2a7b570a5f",
     "canvas/Account-addresses.dc.html": "9fb87fa2521eb7d1a1bb38f42b523bb06ab0c390d3498b7528ec10e845178f8d",
@@ -37,8 +37,8 @@
     "canvas/Account-profile.dc.html": "25a31504967bbea3e1f171ff488a556ab1d794db83a608afa9b66675e61fab6f",
     "canvas/Account-wishlist-empty-mobile.dc.html": "cc84ac56b218f6b8f9929c490b3c1e6ebe26a23b89a64ed71bf22906b7d4b38d",
     "canvas/Account-wishlist.dc.html": "b54e206b331a06de12e2da6e900cdc0029a623b4d220c52270e07e8efccdf653",
-    "canvas/Account.dc.html": "d67b9b1cab158cf3477ca866f65425a456cae16abba9c01240628c2ced91ee45",
-    "canvas/AccountPages.dc.html": "fd6548d055471c6c6fdec11b8f6f0e24ab8069e4c2ac1131648adbaa1e1061dd",
+    "canvas/Account.dc.html": "23caff30db24a398c1c0e79f0af6d263a7dacda9a6c53a0080ef2e7664697c4b",
+    "canvas/AccountPages.dc.html": "31c03343f2b18459721457360f8b80ac215b742dec933f7ab9679398c630584c",
     "canvas/AuthCard.dc.html": "aa8de34badc6b4973cb3b5cc054304cd437dd44613796b5b0d5c87d244b7141d",
     "canvas/AuthForm.dc.html": "0ec2bb65813af1f4dbec76a774c2b743b12a55b303328222a823ac2484639f41",
     "canvas/CartDrawer-edit-error-mobile.dc.html": "e40d2a0d4f8a4f44e8c48c7708a21a6972cc724f7e3dafa235186975f5ad343c",
@@ -98,7 +98,7 @@
     "canvas/Header-drawer-mobile.dc.html": "e9ffea46595ad6f934815c9d9655762aa4b429c205a59493c571d5f69b630916",
     "canvas/Header-drawer-signedin-mobile.dc.html": "bd46440a54cd1f269a7296fc792cd78c4b28c73cbd2360583f1137fe65e9c7a4",
     "canvas/Header-mega.dc.html": "b79a34735d5e90be5448dd30de806c79ab0c33071ed8a36ccd8cb4ae399fc1e3",
-    "canvas/Header.dc.html": "6546cbb4f2be9a45db3a0fa19b1bd3e522161b7d7fb36f63c61a48d80e0e6eff",
+    "canvas/Header.dc.html": "ed7b87261b9a7a2748ea4faa19a1a329c17b0d4013c5c7da086abe31cc6c3424",
     "canvas/Home-dark.dc.html": "d25775243c7f0db7fb243843e3954bc149a8e96f876f6c2baddafbdce0137b8d",
     "canvas/Home-mobile-dark.dc.html": "d6c8eb822eec2aacd2e537f27e72558cbc06d0bb7945a1d349157b63ae698070",
     "canvas/Home-mobile.dc.html": "0a56475df629ec361e9e214d0b3d36d4b15b9939771bfc4f0b3ff4f1456b242c",

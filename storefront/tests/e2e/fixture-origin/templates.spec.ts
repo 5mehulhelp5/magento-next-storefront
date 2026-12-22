@@ -21,8 +21,6 @@ type Template = {
   prepare?: (context: BrowserContext) => Promise<void>;
   /** Shown once the page's request-time parts have arrived. */
   ready?: string;
-  /** Widths where longer text is known to scroll the page, waiting on the owner's answer. */
-  longerTextOpen?: { widths: number[]; reason: string };
 };
 
 const account = (state: string) => (context: BrowserContext) => ACCOUNT_STATES[state]!(context);
@@ -103,10 +101,6 @@ const TEMPLATES: Template[] = [
     route: "/account/wishlist",
     prepare: account("wishlist"),
     ready: '[data-slot="wishlist"]:not([aria-busy])',
-    longerTextOpen: {
-      widths: [1280],
-      reason: "a card's two buttons do not wrap; wrapping them is proposed to the owner on #82",
-    },
   },
   {
     name: "downloads",
@@ -183,7 +177,6 @@ for (const template of TEMPLATES) {
     }
     await lengthen(page);
     for (const width of WIDTHS) {
-      if (template.longerTextOpen?.widths.includes(width)) continue;
       await page.setViewportSize({ width, height: 900 });
       expect.soft(await sideways(page), `longer text, ${width} px`).toEqual([]);
     }

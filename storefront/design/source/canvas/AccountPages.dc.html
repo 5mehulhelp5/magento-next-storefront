@@ -321,7 +321,7 @@ class Component extends DCLogic {
       pForgot: pg === 'forgot', pNewPassword: pg === 'newpassword', pCheckEmail: pg === 'checkemail', pLookup: pg === 'lookup',
       pCancel: pg === 'cancel' || pg === 'cancelfailed', cancelFailed: pg === 'cancelfailed', pCancelDone: pg === 'canceldone', pCancelInvalid: pg === 'cancelinvalid',
       navCurrent: cur,
-      nav: ['Overview', 'Orders', 'Addresses', 'Profile and password', 'Saved cards', 'Wishlist', 'Newsletter'].map((l) => ({ label: l, current: l === cur ? 'page' : undefined, style: l === cur ? ink : '' })),
+      nav: ['Overview', 'Orders', 'Addresses', 'Profile and password', 'Saved cards', 'Wishlist', 'Newsletter'].filter((l) => l !== 'Saved cards' || pg === 'cards').map((l) => ({ label: l, current: l === cur ? 'page' : undefined, style: l === cur ? ink : '' })),
       crumbs: [{ label: 'Home' }, { label: 'Account' }, { label: pg === 'order' ? 'Order [000000031]' : cur }],
       orders: [
         { number: '[000000042]', date: '[22 Nov 2026]', status: 'Processing', variant: 'secondary', icon: 'clock', total: '[$219.60]' },
