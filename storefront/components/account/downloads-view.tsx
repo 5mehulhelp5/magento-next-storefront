@@ -201,7 +201,7 @@ export function DownloadsView({
     <div
       data-slot="downloads"
       aria-busy={downloads ? undefined : true}
-      className="overflow-x-auto border"
+      className="relative overflow-x-auto border"
     >
       <table className="w-full min-w-224 table-fixed border-collapse text-sm">
         <thead>
