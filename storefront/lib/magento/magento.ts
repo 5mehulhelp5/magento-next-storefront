@@ -64,7 +64,7 @@ abstract class MagentoAnswerError extends MagentoError {
   constructor(
     message: string,
     details: { operation: string; status?: number },
-    errors: readonly MagentoErrorEntry[],
+    errors: readonly MagentoErrorEntry[] = [],
   ) {
     super(message, details);
     this.#errors = errors;
@@ -117,15 +117,8 @@ export class MagentoUnauthenticated extends MagentoError {
  * HTTP 403: Magento's `graphql-authorization` answers, whose `errors` say so, and edge refusing a
  * missing or wrong origin secret, which has none.
  */
-export class MagentoForbidden extends MagentoError {
+export class MagentoForbidden extends MagentoAnswerError {
   override name = "MagentoForbidden";
-  constructor(
-    message: string,
-    details: { operation: string; status?: number },
-    readonly errors: readonly MagentoErrorEntry[] = [],
-  ) {
-    super(message, details);
-  }
 }
 
 /** HTTP 400 and any other 4xx except 401, 403 and 429: a bug in our request. */
@@ -508,8 +501,8 @@ export async function magento<TResult, TVariables extends Record<string, unknown
       try {
         return await send<TResult>(document, variables, options, operation, span);
       } catch (error) {
-        if (isEndedByNext(error)) {
-          span.setAttribute("magento.ended_by_next", true);
+        if (error instanceof MagentoError && neverSent(error)) {
+          span.setAttribute("magento.never_sent", true);
           throw error;
         }
         const type = error instanceof Error ? error.name : "unknown";
@@ -527,15 +520,6 @@ export async function magento<TResult, TVariables extends Record<string, unknown
 }
 
 /**
- * Whether Next.js ended the call: it rejects the fetches still in flight once the prerender of a
- * prefetched page is complete. That says nothing about Magento, so it is no error of a span or a log.
- */
-function isEndedByNext(error: unknown): boolean {
-  const cause = error instanceof MagentoUnavailable ? error.cause : undefined;
-  return isRecord(cause) && cause.digest === "HANGING_PROMISE_REJECTION";
-}
-
-/**
  * Categories in which Magento answers what it was asked and says no. Without a category, or with
  * `internal`, an entry is a fault inside Magento, though the answer is a 200.
  */
@@ -547,7 +531,9 @@ const VISITOR_REFUSALS = new Set(["graphql-authorization", "graphql-authenticati
 function isOrdinary(error: MagentoError, method: string): boolean {
   // A 429 can be about one visitor's address, as for the circuit breaker.
   if (error instanceof MagentoUnauthenticated || error.status === 429) return true;
-  if (!(error instanceof MagentoGraphQLError) || error.errors.length === 0) return false;
+  // A 403 with entries is Magento's (an order that is an account's); without, edge refused our secret.
+  const refusal = error instanceof MagentoGraphQLError || error instanceof MagentoForbidden;
+  if (!refusal || error.errors.length === 0) return false;
   return error.errors.every(
     ({ category = "" }) =>
       REFUSALS.has(category) || (method === "POST" && VISITOR_REFUSALS.has(category)),

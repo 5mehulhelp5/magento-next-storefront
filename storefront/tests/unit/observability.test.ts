@@ -151,21 +151,18 @@ describe("the span of a Magento call", () => {
   });
 });
 
-describe("a call Next.js ends", () => {
-  it("is neither logged nor an error of its span", async () => {
-    // As `isHangingPromiseRejectionError` in next/dist/server/dynamic-rendering-utils.js knows it.
-    answer = () =>
-      Promise.reject(
-        Object.assign(new Error("During prerendering, fetch() rejects"), {
-          digest: "HANGING_PROMISE_REJECTION",
-        }),
-      );
-    await expect(call()).rejects.toMatchObject({ name: "MagentoUnavailable" });
-    expect(lines().filter((line) => line.event === "magento.error")).toEqual([]);
-    expect(spans[0]?.ended).toBe(true);
-    expect(spans[0]?.attributes).not.toHaveProperty(["error.type"]);
-    expect(spans[0]?.attributes).toMatchObject({ "magento.ended_by_next": true });
-  });
+describe("a call Next.js never sent, or ended", () => {
+  it.each(["HANGING_PROMISE_REJECTION", "DYNAMIC_SERVER_USAGE"])(
+    "is neither logged nor an error of its span (%s)",
+    async (digest) => {
+      answer = () => Promise.reject(Object.assign(new Error("During prerendering"), { digest }));
+      await expect(call()).rejects.toMatchObject({ name: "MagentoUnavailable" });
+      expect(logged).toEqual([]);
+      expect(spans[0]?.ended).toBe(true);
+      expect(spans[0]?.attributes).not.toHaveProperty(["error.type"]);
+      expect(spans[0]?.attributes).toMatchObject({ "magento.never_sent": true });
+    },
+  );
 });
 
 describe("no personal data in the logs", () => {
@@ -199,9 +196,9 @@ describe("no personal data in the logs", () => {
   });
 
   it("alarms on a fault inside a 200, not on a refusal", async () => {
-    const levelOf = async (body: unknown, method: "GET" | "POST" = "POST") => {
+    const levelOf = async (body: unknown, method: "GET" | "POST" = "POST", status = 200) => {
       for (const level of ["warn", "error"] as const) vi.mocked(console[level]).mockClear();
-      answer = () => Response.json(body);
+      answer = () => Response.json(body, { status });
       await call({ method }).catch(() => null);
       return vi.mocked(console.error).mock.calls.length > 0 ? "error" : "warn";
     };
@@ -215,6 +212,9 @@ describe("no personal data in the logs", () => {
     expect(await levelOf(withCategory())).toBe("error");
     expect(await levelOf(withCategory("internal"))).toBe("error");
     expect(await levelOf({})).toBe("error");
+    // A guest's lookup of an account's order, and edge's own 403 for a wrong origin secret.
+    expect(await levelOf(withCategory("graphql-authorization"), "POST", 403)).toBe("warn");
+    expect(await levelOf({}, "POST", 403)).toBe("error");
     for (const [status, level] of [
       [429, "warn"],
       [503, "error"],
@@ -236,11 +236,13 @@ describe("no personal data in the logs", () => {
     const { setCheckoutShippingMethod, checkoutPlacementStatus } =
       await import("@/lib/checkout/action");
     const { addToCart, applyCoupon } = await import("@/lib/cart/action");
+    const { sealCheckoutTab } = await import("@/lib/checkout/tab");
     await writeCartCookie({ cartId: CART, owner: "guest", store: "default" });
-    for (const response of [json(200), json(500), json(400)]) {
+    const tab = await sealCheckoutTab({ cartId: CART, store: "default", customerId: null });
+    for (const response of [json(200), json(500), json(400), json(403)]) {
       answer = response;
       await setCheckoutShippingMethod({ carrierCode: "flatrate", methodCode: "flatrate" });
-      await checkoutPlacementStatus();
+      await checkoutPlacementStatus({ tab });
       await addToCart({ kind: "simple", sku: "E2E-SIMPLE", quantity: 1 });
       await applyCoupon({ code: "E2E10" });
     }
