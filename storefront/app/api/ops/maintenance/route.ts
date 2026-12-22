@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { bearerMatches, BodyTooLarge, readBody } from "@/lib/cache/webhook";
 import { env } from "@/lib/config/env";
+import { logEvent } from "@/lib/platform/log";
 import { maintenanceMode, setMaintenance } from "@/lib/platform/maintenance";
 
 // The storefront's maintenance switch (spec 10, section 6; D-210): POST { "mode": "off" | "checkout" }
@@ -39,5 +40,6 @@ export async function POST(request: Request): Promise<Response> {
     console.error("maintenance: the flag could not be written", { error: String(error) });
     return answer(503, { error: "Redis unavailable" });
   }
+  logEvent("info", "maintenance.set", { mode });
   return answer(200, { ok: true, mode });
 }

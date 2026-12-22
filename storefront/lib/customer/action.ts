@@ -593,7 +593,7 @@ export async function reorder(input: unknown): Promise<ReorderResult> {
       await writeCartCookie({ cartId, owner: "customer", store: magento.store.code });
     }
     if (refused.length > 0) {
-      console.warn("customer: the reorder left items out", { refused });
+      console.warn("customer: the reorder left items out", { count: refused.length });
       return { ok: true, next: REORDER_PARTIAL } as const;
     }
     return { ok: true, next: "/cart" } as const;

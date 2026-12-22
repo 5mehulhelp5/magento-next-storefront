@@ -11,6 +11,7 @@ import {
   invalidateByTag,
   PurgeApiMissing,
 } from "@/lib/platform/invalidation";
+import { logEvent } from "@/lib/platform/log";
 
 // Manual revalidation for support and for content with no Magento event (spec 01, section 5):
 // POST { "tags": [...up to 20], "expire"?: true } or { "all": true }, with Authorization: Bearer OPS_TOKEN.
@@ -39,8 +40,14 @@ export async function POST(request: Request): Promise<Response> {
   try {
     await (manual.expire ? dangerouslyDeleteByTag(manual.tags) : invalidateByTag(manual.tags));
   } catch (error) {
-    if (error instanceof PurgeApiMissing) return answer(503, { error: "purge API unavailable" });
-    console.warn("Manual revalidation rejected", error);
+    const missing = error instanceof PurgeApiMissing;
+    logEvent("error", "revalidation.rejected", {
+      endpoint: "manual",
+      tags: manual.tags.length,
+      reason: missing ? "purge API unavailable" : "invalidation rejected",
+      error: String(error),
+    });
+    if (missing) return answer(503, { error: "purge API unavailable" });
     return answer(429, { error: "invalidation rejected" });
   }
   return answer(200, { ok: true, tags: manual.tags, expire: manual.expire });
