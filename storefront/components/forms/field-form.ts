@@ -1,5 +1,7 @@
 import { useRef, useState, useTransition } from "react";
 
+import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
+
 // A one-field form sent to a Server Action (D-121: React Hook Form only from two fields; it would
 // add about 14 KB and give one field nothing). The same parts as `useServerForm`'s forms: the
 // field's rule written from the action's shared limits, the catalogue's message under the field
@@ -21,6 +23,7 @@ export function useFieldForm({
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   const ref = useRef<HTMLInputElement>(null);
   return {
     value,
