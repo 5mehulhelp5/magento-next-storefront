@@ -28,28 +28,6 @@ const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
 } as const;
 
-/**
- * The states whose placeholder has another height than the page, with the footer in view: a list
- * draws a fixed number of items, whatever the customer has. The fix changes what a shopper sees, so
- * it waits for the owner's choice (#554). Until then these are checked to still move, so one that
- * stops moving fails: take it out.
- */
-const WAITING: Record<keyof typeof VIEWPORTS, readonly string[]> = {
-  phone: [
-    "overview-empty",
-    "orders-one",
-    "orders-paged",
-    "orders-empty",
-    "addresses-one",
-    "addresses-empty",
-    "wishlist-one",
-    "wishlist-empty",
-    "downloads-one",
-    "downloads-empty",
-  ],
-  desktop: ["overview-empty", "orders-paged", "order-open", "wishlist-empty"],
-};
-
 const usd = (value: number) => ({ value, currency: "USD" });
 const who = { firstname: "Anna", lastname: "Berg", email: "anna.berg@example.com" };
 
@@ -378,13 +356,6 @@ for (const [device, viewport] of Object.entries(VIEWPORTS)) {
       const inView = Math.min(before.top, after.box.top) < viewport.height;
       const moved = before.painted && inView ? Math.abs(before.top - after.box.top) : 0;
       const where = `the footer's top: ${Math.round(before.top)} px held (${before.painted ? "painted" : "not painted"}), ${Math.round(after.box.top)} px loaded, viewport ${viewport.height} px`;
-      if (WAITING[device as keyof typeof VIEWPORTS].includes(name)) {
-        // Not `test.fail()`, which any other failure would satisfy too.
-        expect(moved, `${where}: no longer moves, take it out of WAITING`).toBeGreaterThan(
-          TOLERANCE,
-        );
-        return;
-      }
       expect.soft(moved, where).toBeLessThanOrEqual(TOLERANCE);
       expect.soft(after.cls, "the full load's layout-shift sum").toBeLessThanOrEqual(CLS_BUDGET);
     });
@@ -409,4 +380,60 @@ test("the address form's placeholder has the fields of the store's form", async 
   expect(drawn).toEqual(await labels(page));
   expect(drawn).toEqual(expect.arrayContaining([en.address.country, en.address.state]));
   await live.close();
+});
+
+test("the newsletter's switch is neither on nor off while the choice is read", async ({
+  browser,
+}) => {
+  const state = STATES["newsletter-on"]!;
+  const context = await signedIn(browser, state.reads, VIEWPORTS.phone, false);
+  const page = await context.newPage();
+  await loadStaticShell(page, context.request, state.path, { warm: true });
+  const newsletter = page.locator('[data-slot="newsletter"]');
+  await expect(newsletter).toHaveAttribute("aria-busy", "true");
+  await expect(newsletter.locator('[role="switch"], [aria-checked]')).toHaveCount(0);
+  await expect(newsletter.getByText(en.account.newsletter)).toBeVisible();
+  await context.close();
+});
+
+test("leaving an account page while it is read leaves the next page's footer painted", async ({
+  browser,
+}) => {
+  // The router keeps the page left behind mounted and hidden, its placeholder still drawn.
+  const state = STATES["orders-four"]!;
+  const context = await signedIn(browser, state.reads, VIEWPORTS.desktop, true);
+  const page = await context.newPage();
+  await page.goto("/account/profile");
+  await expect(page.locator('[data-slot="footer"]')).toBeVisible();
+  // The navigation's own request never answers; its prefetch does, so the placeholder shows.
+  let release = () => {};
+  const never = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    (url) => url.pathname === state.path,
+    async (route) => {
+      if (!route.request().headers()["next-router-prefetch"]) await never;
+      await route.continue().catch(() => {});
+    },
+  );
+  const link = page.locator(`[data-slot="account-menu"]:visible a[href="${state.path}"]`);
+  // The page's own segment, which holds the placeholder; the route tree comes before it.
+  const prefetched = page.waitForResponse(
+    (response) =>
+      response.url().includes(state.path) &&
+      (response.request().headers()["next-router-segment-prefetch"] ?? "").endsWith("__PAGE__"),
+  );
+  await link.hover();
+  await prefetched;
+  await link.click();
+  await expect(page.locator("main:visible [data-footer-waits]")).toBeVisible();
+  await expect(page.locator('[data-slot="footer"]')).not.toBeVisible();
+
+  await page.locator('[data-slot="account-menu"]:visible a[href="/account/profile"]').click();
+  await expect(page).toHaveURL(/\/account\/profile$/);
+  await expect(page.locator('main[data-account="profile"]')).toBeVisible();
+  // Still in the document, or this test proves nothing.
+  await expect(page.locator("main [data-footer-waits]")).toHaveCount(1);
+  await expect(page.locator('[data-slot="footer"]')).toBeVisible();
+  release();
+  await context.close();
 });

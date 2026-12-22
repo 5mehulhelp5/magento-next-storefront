@@ -22,9 +22,8 @@ import type { Wishlist, WishlistItem } from "@/lib/wishlist/types";
 // "Account · wishlist" (the AccountPages boards; spec 05 section 5, D-165): the kept products as the
 // listing's cards, four across from md and two on phones, each with its stock and, under it, what
 // can be done (one row from lg, a column below, where a card is too narrow for both): Add to cart (one press), Choose options or View (the product page), and Remove. With
-// none, the empty box with the heart. `wishlist` null draws the hole's placeholder: four cards.
-
-const PLACEHOLDER_CARDS = 4;
+// none, the empty box with the heart. `wishlist` null draws the hole's placeholder: one card,
+// and the footer waits (D-209).
 
 /** The card's stock, as the buy box draws it: a word with an icon (spec 07 section 3.1). */
 function StockBadge({ stock, t, locale }: { stock: StockState; t: Translate; locale: string }) {
@@ -176,6 +175,7 @@ export function WishlistView({
       <div
         data-slot="wishlist"
         aria-busy={wishlist ? undefined : true}
+        data-footer-waits={wishlist ? undefined : ""}
         className={`grid grid-cols-2 md:grid-cols-4 ${PRODUCT_CARDS}`}
       >
         {wishlist && money ? (
@@ -186,7 +186,7 @@ export function WishlistView({
             ))}
           </>
         ) : (
-          Array.from({ length: PLACEHOLDER_CARDS }, (_, index) => <ItemPlaceholder key={index} />)
+          <ItemPlaceholder />
         )}
       </div>
     </>

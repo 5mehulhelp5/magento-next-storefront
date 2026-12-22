@@ -2906,6 +2906,22 @@ Rejected:
 - **A cookie naming the last placed order:** the action could not tell which cart the tab shows, so a shopper with a newer cart would be shown an older order's "Thank you".
 - **The cart's HMAC (`cartKey`, D-203) in the page:** it finds a placed order only through a second Redis record, and cannot settle an unknown outcome, which needs the cart's ID.
 
+## D-209 · 2026-12-21 · Accepted · Owner (2026-12-21, the coordinator's chat, on #554 and #580: "for v1 version I want to choose stuff like that as recommended. dont ask me or show me examples. u choose recommended approaches"), Claude (the recommendation and how it is built; the number the coordinator reserved)
+
+**While an account page is read, its placeholder draws the first item only, and what stands below it, the footer included, is not painted until the answer. The newsletter's switch is drawn neither on nor off. The canvas gets no boards for loading states.** Amends D-123 (the fixed count is one on the account pages) and extends D-189 (the footer waits) to them.
+
+- **Why:** the page is prerendered before the customer is known, so one drawing serves an empty list and a full one. Three or four items suited the full one only: in 14 of 44 cases (22 states, 390 and 1440 px, fixture origin) the footer moved in view, the empty wishlist by 646 px on a phone, CLS 0.281. With the first item only, the sum was 0.000 in all 44, in two loads each.
+- **What waits:** the overview's sections under the orders and an order's addresses, methods and totals (`invisible`, so their boxes are still compared on the pair page), and the footer (`data-footer-waits`). An order's placeholder draws no shipment, because one not yet sent has none.
+- **The switch:** `PlaceholderSwitch` (`components/ui/placeholder.tsx`), a `muted` pill in the switch's box. Off is a value, and a placeholder claims none (research 19, rule 4).
+- **No loading boards** (research 19 section 7.2 listed 20): each placeholder is compared with the real content's boxes on every pull request (spec 11 section 5.3.1), now in every state of the account pages. That check does not see a change of a placeholder's colour or shape.
+
+Rejected:
+- **Today's counts, with only the footer waiting:** no shift either, but a customer with nothing still sees three or four items turn into an empty box.
+- **A hint of the last count, kept in the browser:** no cookie reaches a full load's first paint, so the page would change twice; and it needs a cookie bound to the customer, so a shared browser does not show one customer's counts to the next.
+- **The previous page kept until the answer:** a click would show nothing for the length of Magento's read.
+
+Known limits: a full list grows downwards from its first item. At the bottom of the page there is no footer until the answer. On a phone an order's status can wrap to a second line, which moves the lines under it by 28 px.
+
 ## D-210 · 2026-12-21 · Accepted · Claude (#81, P7-7)
 
 **The circuit breaker is fed by the Magento client and asked only by the cart's and the checkout's own entry points; the maintenance flag pauses the same places; the 503 page is a document of its own drawn to its board.** Builds spec 10 section 6 and section 4, item 3.
@@ -2925,6 +2941,25 @@ Rejected:
 - **Embedding the fonts in the 503 page:** about 170 KB on every answer during an outage, where the visitor's browser usually holds the files already.
 
 Known limits: the breaker is per process, so each instance finds an outage itself. The endpoint and the pages hold separate copies of the flag's memo (measured under `next start`), so a page follows a switch within 15 s, on the same instance too. The 503 page leaves out the shop's name, and with it the header, when the store config is not cached and Magento is down. A `placeOrder` under way when the flag is switched on is finished, so the flag is switched on before Magento's own maintenance, not together with it.
+
+## D-211 · 2026-12-21 · Accepted · Claude (#79, P7-5 part 1; the outside tool is put to the owner on #79)
+
+**One OpenTelemetry span per Magento call and one JSON line per event, both free of personal data at the source: a Magento error's message no longer holds Magento's words.** Builds spec 10 section 5, without the outside tool.
+
+- **`@opentelemetry/api` alone** (1.9.0, the version Vercel's documentation pins): the interface, with no SDK, so spans cost next to nothing until a tool registers one. It favours no tool.
+- **Errors are safe by construction.** About 60 places log an error, and Next.js logs the ones a render throws, whole. Cleaning each place would miss the last kind and every new place. So `MagentoError`'s message is built from categories, codes and field names, and its `errors` sit in a private field: Node.js prints a property named `errors` of any error, even one that is not enumerable (measured; the test caught it).
+- **Hashes are keyed** (HMAC with the origin secret): an e-mail address or an order number could be found again from a plain hash by trying values.
+- **A log never fails what it is about:** the hash falls back to a key of the process when the environment lacks the secret, so a placement cannot fail on its log line.
+- **Levels:** a refusal, recognised by its category, and an expired token are Magento's ordinary answers (`warn`), as is an exhausted revalidation budget; alerts look at `error`. A 200 whose errors have no category is a fault inside Magento, so `error`.
+
+Rejected:
+- **Redaction by pattern alone:** no pattern finds a name or a street. It stays as the second line.
+- **Wrapping `console` in `instrumentation.ts`:** it would hide from readers of the code what is logged.
+
+Known limits:
+- Less detail in the logs: for a refused cart or checkout call, the category and field but not Magento's sentence.
+- Next.js's own spans hold the address of a request with its query string, a password reset's token among them, and of a GET to Magento with its variables. Nothing records them today; part 2 must strip both before a tool receives them.
+- The Redis client publishes every command with its key on Node.js's `diagnostics_channel` (`node-redis:command`; read in 6.3.1), and the placement's and the merge's keys hold a cart ID. It makes no span itself, and nothing subscribes today; part 2 must not turn on a tool's Redis instrumentation unless it strips the keys.
 
 ## D-212 · 2026-12-21 · Accepted · Claude (#78, P7-4; the number the coordinator assigned)
 

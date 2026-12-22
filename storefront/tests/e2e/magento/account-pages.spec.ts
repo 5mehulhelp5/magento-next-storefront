@@ -116,7 +116,9 @@ test("the address book: add, edit, set the defaults, and delete an address", asy
   await form.getByRole("button", { name: account.saveAddress }).click();
 
   await expect(page).toHaveURL(/\/account\/addresses$/);
-  const cards = page.locator('[data-slot="addresses"]:visible [data-slot="address-card"]');
+  const cards = page.locator(
+    '[data-slot="addresses"]:not([aria-busy]):visible [data-slot="address-card"]',
+  );
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Portland, OR 97204");
   await expect(cards.first()).toContainText(pages.defaultShippingBadge);

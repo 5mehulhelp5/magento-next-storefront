@@ -1,5 +1,7 @@
 import "server-only";
 
+import { logEvent } from "./log";
+
 // The circuit breaker around Magento (spec 10, section 6; D-210). Per process. The Magento client
 // reports the outcome of every POST here and never asks whether it may call: only the cart's and the
 // checkout's own entry points ask, so an open circuit cannot stop `placeOrder` or the read that finds
@@ -24,11 +26,15 @@ export function reportUnavailable(): void {
   const late = now - circuit.failedAt > FAILURE_WINDOW_MS;
   circuit.failures = late && !tripped ? 1 : circuit.failures + 1;
   circuit.failedAt = now;
-  if (circuit.failures >= FAILURES_TO_OPEN) circuit.openUntil = now + OPEN_MS;
+  if (circuit.failures >= FAILURES_TO_OPEN) {
+    if (now >= circuit.openUntil) logEvent("error", "magento.circuit", { state: "open" });
+    circuit.openUntil = now + OPEN_MS;
+  }
 }
 
 /** Magento answered, whatever it answered: the circuit closes. */
 export function reportAnswer(): void {
+  if (circuit.openUntil > 0) logEvent("info", "magento.circuit", { state: "closed" });
   circuit.failures = 0;
   circuit.failedAt = 0;
   circuit.openUntil = 0;

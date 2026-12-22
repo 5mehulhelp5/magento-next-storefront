@@ -50,7 +50,8 @@ async function withToken(
     if (refusalCounts && refused.length > 0) {
       return { ok: false, reason: "refused", message: refused.join(" ") };
     }
-    if (refused.length > 0) console.warn(`wishlist: ${label}: Magento refused some`, { refused });
+    if (refused.length > 0)
+      console.warn(`wishlist: ${label}: Magento refused some`, { count: refused.length });
     return { ok: true, items: entries };
   } catch (error) {
     unstable_rethrow(error);
