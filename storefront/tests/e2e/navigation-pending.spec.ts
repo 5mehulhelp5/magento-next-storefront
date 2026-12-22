@@ -198,8 +198,7 @@ const pageSegments = (page: Page) => [
   segment(page, (name) => name.endsWith("/__PAGE__") && name.includes("/@count/")),
 ];
 
-// From a product: from another category the hover's prefetch lacks the layout (#660, the test after
-// this one).
+// From a product; from another category, the test after this one.
 test("a click whose page was prefetched shows no line", async ({ page }) => {
   // The hover's full prefetch must carry the layout and both page segments, the listing's and the
   // count's, arrived in full. On a server that has not rendered the URL yet it carries only the
@@ -231,10 +230,9 @@ test("a click whose page was prefetched shows no line", async ({ page }) => {
   );
 });
 
-// Expected to fail until #660 is fixed: once a category page has settled, a hover on a link to another
-// category never prefetches the target's layout, so the click waits for the server. When this test
-// "passes unexpectedly", the gap is closed: remove `test.fail()`. It is called last, so a failure
-// before the click still fails the run.
+// The filter links of a settled category page have prefetched the refine view's segments. Rendered with
+// the category unknown, those held an unfinished layout that the router took for every category's, and
+// a hover on another category's link left the layout out (#660, D-219).
 test("a category's prefetched link to another category does not wait for the server (#660)", async ({
   page,
 }) => {
@@ -250,7 +248,6 @@ test("a category's prefetched link to another category does not wait for the ser
   await page.waitForTimeout(500);
   await holdNavigation(page, PARENT, () => new Promise(() => {}));
   await parentCrumb(page).dispatchEvent("click");
-  test.fail(true, "#660: the layout is not prefetched");
   await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible({
     timeout: 3000,
   });

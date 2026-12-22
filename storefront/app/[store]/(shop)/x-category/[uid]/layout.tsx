@@ -34,7 +34,9 @@ import { getStoreConfig } from "@/lib/store/server";
 // shows it only after its batched reveal, never without JavaScript (#553, D-193). Reading `params`
 // outside a boundary makes this a blocking route: a category not built in advance waits for its
 // render on its first request instead of showing a fallback; the warm-up lists the menu's categories
-// (every one after #553's follow-up), and the refine view renders per request.
+// (every one after #553's follow-up). The refine view's HTML renders per request, and the segments its
+// links prefetch per category: `params` awaited here must never be unknown in a prefetched segment
+// (#660, D-219).
 export const instant = false;
 
 // The layout the default and refine views share (spec 02, section 4): the category header, the
