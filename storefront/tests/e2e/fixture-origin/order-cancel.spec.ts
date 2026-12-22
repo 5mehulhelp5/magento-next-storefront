@@ -159,6 +159,9 @@ test("Request cancellation asks for one of the store's reasons and shows Magento
   await expect(dialog.locator('[data-slot="cancel-order-error"]')).toHaveText(
     "Order with one or more items shipped cannot be cancelled",
   );
+  // The reason stays chosen on the screen, as the form holds it (#667).
+  await expect(dialog.getByRole("button", { name: account.cancelOrderSend })).toBeEnabled();
+  await expect(dialog.getByRole("radio", { name: "Other" })).toBeChecked();
 
   // Keep the order: the dialog closes, focus back on the button that opened it.
   await dialog.getByRole("button", { name: account.cancelOrderKeep }).click();

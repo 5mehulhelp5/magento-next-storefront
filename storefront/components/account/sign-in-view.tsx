@@ -115,7 +115,7 @@ export function SignInView() {
           {t(banner === "expired" ? "account.sessionExpired" : "account.confirmFailed")}
         </Notice>
       ) : null}
-      <form className="flex flex-col gap-4" action={submit} noValidate>
+      <form className="flex flex-col gap-4" {...submit}>
         <TextField
           control={form.control}
           onFocus={protectedAction.start}
@@ -209,7 +209,7 @@ function RegisterForm({ onCheckEmail }: { onCheckEmail: (email: string) => void 
           {error}
         </Notice>
       )}
-      <form className="flex flex-col gap-4" action={submit} noValidate>
+      <form className="flex flex-col gap-4" {...submit}>
         <div className="grid grid-cols-2 items-start gap-3">
           <TextField
             control={form.control}

@@ -3059,6 +3059,27 @@ Rejected:
 
 Known limits: nothing on GitHub holds any of this; the coordinator, the sessions and the reviews do. The review workflow names its own model in `.github/workflows/claude-code-review.yml`, which this entry does not change.
 
+## D-218 · 2026-12-22 · Accepted · Claude (#664; the number the coordinator assigned)
+
+**The two form helpers take over what a form's fields hold when the page hydrates.** Adds to D-121.
+
+React hydrates a controlled field without touching the text already in it and calls no `onChange` for it, so the form's state keeps the starting value and the next render writes that over the text. With React Hook Form that render comes at once (`useForm` sets `isReady` in its own layout effect); with `useFieldForm` it came with the first press, whose error emptied the field. React Hook Form takes over early edits of `register`ed inputs only, not of a `Controller`'s.
+
+- **`useServerForm`:** `action(send)` answers the form element's props (`ref`, `action`, `noValidate`), spread on it. A layout effect reads the form's controls by `name` and sets the values that differ from the state, before React Hook Form's render, so the field is never written again and the caret stays. An empty field never replaces a value the form starts with, and nothing is validated by it. They are set a second time once the commit's effects have run, for a `useWatch` in the form's own component, which subscribes after the helper.
+- **`useFieldForm`:** the same through the field's own ref. A send reads the field, because React replays a press made before hydration ahead of the render with the taken-over state.
+- **The address fields:** a country chosen before hydration never ran the select's `onChange`, so the fields clear the first country's region, as that does.
+- **Once:** the takeover runs on the first mount only. Next.js shows a kept page again by running the effects again, and a password the form had given up meanwhile would come back.
+- **One send at a time** (`useSend`, both helpers): React replays every press made before hydration at once, before the button is drawn disabled, so two presses registered twice. A send under way lets no other start.
+- **After a send,** both helpers cancel the reset React makes of a form after its action (#667). The fields are controlled, so the reset changed only what a checkbox, a radio or a select showed: a ticked newsletter box looked unticked and was still sent, and the checkout showed the first country while the form held another.
+- **"Find a guest order"** drew its live form as the hole's placeholder, and the text typed into it went when the hole's own form arrived; so did the profile page with its password form. Both placeholders are `inert`, as every other form's.
+
+Nothing is stored or logged: a value goes from the field into the form's state, as `onChange` puts it.
+
+Rejected:
+- **In the primitives (`Input`, `NativeSelect`, `Checkbox`):** they are also the cart's quantities and the listing's sort, where a value the browser restored on Back would change the cart or navigate.
+- **Uncontrolled fields (`register`):** the forms are controlled so that they keep what was typed when React resets a form after its action (D-121).
+- **Disabling the fields until hydration:** the shopper would wait, and it shows.
+
 ## D-219 · 2026-12-22 · Accepted · Claude (#660; the number and the use of D-198's list, the coordinator)
 
 **The refine view lists the default view's categories in its `generateStaticParams`, so the segments its links prefetch are rendered for each category; its HTML is still rendered for each request.** Amends D-193 for the refine view's prefetched segments only.

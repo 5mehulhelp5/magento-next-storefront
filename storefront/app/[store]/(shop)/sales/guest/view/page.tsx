@@ -67,7 +67,7 @@ export default async function GuestOrderPage({ searchParams }: GuestOrderPagePro
   const locale = await storeLocale(store);
   return (
     <main data-template="guest-order" className={MAIN}>
-      <Hole fallback={<GuestOrderLookup />}>
+      <Hole fallback={<GuestOrderLookup waiting />}>
         <GuestOrder store={store} locale={locale} searchParams={searchParams} />
       </Hole>
     </main>

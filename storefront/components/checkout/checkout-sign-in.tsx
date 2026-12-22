@@ -64,8 +64,7 @@ export default function CheckoutSignIn({
     <form
       data-slot="checkout-sign-in"
       className="flex flex-col gap-3 border bg-card p-4"
-      action={submit}
-      noValidate
+      {...submit}
     >
       <div ref={first}>
         <TextField

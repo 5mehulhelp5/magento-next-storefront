@@ -2,7 +2,7 @@ import { PasswordForm, ProfileForm } from "@/components/account/profile-forms";
 import type { CustomerProfile } from "@/lib/customer/types";
 
 // "Account · profile and password" (the Account-profile board): the details form beside the
-// password form. `customer` null draws the hole's placeholder: the details form, empty and inert.
+// password form. `customer` null draws the hole's placeholder: both forms, empty and inert.
 
 export function ProfileView({ customer }: { customer: CustomerProfile | null }) {
   return (
@@ -13,7 +13,7 @@ export function ProfileView({ customer }: { customer: CustomerProfile | null }) 
         email={customer?.email ?? ""}
         waiting={!customer}
       />
-      <PasswordForm />
+      <PasswordForm waiting={!customer} />
     </div>
   );
 }
