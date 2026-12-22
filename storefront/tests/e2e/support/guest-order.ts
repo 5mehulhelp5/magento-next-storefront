@@ -80,14 +80,18 @@ export function boardOrder(payment = { name: BOARD_PAYMENT, type: "card" }) {
   };
 }
 
-/** The guest's cookie for the board's order, and Magento's answer for its token. */
+/**
+ * The guest's cookie for the board's order, and Magento's answer for its token. A spec that runs
+ * beside another that holds this order gives a `token` of its own, so neither takes the other's.
+ */
 export async function holdBoardOrder(
   context: BrowserContext,
   order: { readonly number: string } & Record<string, unknown> = boardOrder(),
   times = 20,
+  token = BOARD_ORDER_TOKEN,
 ): Promise<void> {
-  await setGuestOrderCookie(context, { number: order.number, token: BOARD_ORDER_TOKEN });
-  const variables = { token: BOARD_ORDER_TOKEN };
+  await setGuestOrderCookie(context, { number: order.number, token });
+  const variables = { token };
   await removeInjection("GuestOrderByToken", variables);
   await injectData("GuestOrderByToken", variables, { guestOrderByToken: order }, times);
 }

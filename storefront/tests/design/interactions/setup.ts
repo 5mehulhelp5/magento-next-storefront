@@ -100,6 +100,28 @@ async function blur(page: Page) {
   await page.mouse.move(0, 0);
 }
 
+/** The guest order lookup sent with these details, and Magento finding no order with them. */
+export async function lookupNotFound(
+  page: Page,
+  details: { number: string; email: string; lastname: string },
+): Promise<void> {
+  await injectErrors("GuestOrderLookup", details, [
+    {
+      message: "We couldn't locate an order with the information provided.",
+      extensions: { category: "graphql-no-such-entity" },
+    },
+  ]);
+  const form = page.locator('[data-slot="guest-order-lookup"]');
+  const submit = form.getByRole("button", { name: "Find order" });
+  await hydrated(submit);
+  await form.getByLabel("Order number", { exact: true }).fill(details.number);
+  await form.getByLabel("Email", { exact: true }).fill(details.email);
+  await form.getByLabel("Billing last name", { exact: true }).fill(details.lastname);
+  await submit.click();
+  await form.getByRole("alert").waitFor();
+  await blur(page);
+}
+
 export const SETUP: Record<string, (page: Page) => Promise<void>> = {
   /**
    * "Checkout · 1 contact and address" (P6-5): the guest's form filled as the boards draw it, with
@@ -506,27 +528,8 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
    * "Guest order lookup · not found" (P6-9): the board's three details sent, and Magento finding no
    * order with them (`graphql-no-such-entity`, as it answers whichever detail is wrong).
    */
-  "lookup-not-found": async (page) => {
-    await injectErrors(
-      "GuestOrderLookup",
-      { number: "000000042", email: BOARD_EMAIL, lastname: "Berg" },
-      [
-        {
-          message: "We couldn't locate an order with the information provided.",
-          extensions: { category: "graphql-no-such-entity" },
-        },
-      ],
-    );
-    const form = page.locator('[data-slot="guest-order-lookup"]');
-    const submit = form.getByRole("button", { name: "Find order" });
-    await hydrated(submit);
-    await form.getByLabel("Order number", { exact: true }).fill("000000042");
-    await form.getByLabel("Email", { exact: true }).fill(BOARD_EMAIL);
-    await form.getByLabel("Billing last name", { exact: true }).fill("Berg");
-    await submit.click();
-    await form.getByRole("alert").waitFor();
-    await blur(page);
-  },
+  "lookup-not-found": (page) =>
+    lookupNotFound(page, { number: "000000042", email: BOARD_EMAIL, lastname: "Berg" }),
   /** "Account · sign in or register": the board's address and a wrong password, refused (P5-2). */
   "sign-in-refused": async (page) => {
     const password = "xxxxxxxxxx";

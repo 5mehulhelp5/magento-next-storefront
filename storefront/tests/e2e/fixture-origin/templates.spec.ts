@@ -3,9 +3,10 @@ import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { ACCOUNT_STATES } from "../../design/interactions/account-states";
-import { SETUP } from "../../design/interactions/setup";
+import { lookupNotFound, SETUP } from "../../design/interactions/setup";
 import { setCartCookie } from "../support/cart";
 import { injectData, removeInjection } from "../support/fixture-origin";
+import { boardOrder, holdBoardOrder } from "../support/guest-order";
 import { setSessionCookie } from "../support/session";
 
 // Spec 07 section 10, checks 1 and 2 (P7-8, #82): every page template, in light and dark, at 360, 768 and 1280 px. axe on the whole page (the design tests run it per region of a
@@ -23,6 +24,8 @@ type Template = {
   ready?: string;
   /** The design tests' steps that bring the page into the state (`interactions/setup.ts`). */
   setup?: string[];
+  /** The same, for a state whose answers are this file's own. */
+  steps?: (page: Page) => Promise<void>;
   /** A test page of a board's panels, which is no page of its own: no `h1` to ask for. */
   panels?: true;
 };
@@ -114,6 +117,16 @@ const TEMPLATES: Template[] = [
   },
 ];
 
+// guest-order.spec.ts runs beside this file, and holds the board's order and looks it up too.
+const guestOrder = (context: BrowserContext) =>
+  holdBoardOrder(context, boardOrder(), 20, "0:3:e2e-templates-order-token");
+const lookupRefused = (page: Page) =>
+  lookupNotFound(page, {
+    number: "000000043",
+    email: "templates@example.com",
+    lastname: "Berg",
+  });
+
 const boardQuote = (context: BrowserContext) => setCartCookie(context, "e2e-board-cart");
 
 const CHECKOUT_TEMPLATES: Template[] = [
@@ -154,7 +167,7 @@ const CHECKOUT_TEMPLATES: Template[] = [
   {
     name: "confirmation",
     route: "/checkout/confirmation/00000000042",
-    prepare: account("guest-confirmation"),
+    prepare: guestOrder,
     ready: '[data-slot="confirmation"]:not([aria-busy])',
   },
   {
@@ -162,11 +175,11 @@ const CHECKOUT_TEMPLATES: Template[] = [
     route: "/checkout/confirmation/00000000043",
     ready: '[data-slot="confirmation-find"]',
   },
-  { name: "guest order lookup", route: "/sales/guest/view", setup: ["lookup-not-found"] },
+  { name: "guest order lookup", route: "/sales/guest/view", steps: lookupRefused },
   {
     name: "guest order",
     route: "/sales/guest/view?order=00000000042",
-    prepare: account("guest-confirmation"),
+    prepare: guestOrder,
     ready: '[data-slot="order"]:not([aria-busy])',
   },
 ];
@@ -183,6 +196,7 @@ async function open(context: BrowserContext, template: Template): Promise<Page> 
     await page.locator(template.ready).filter({ visible: true }).first().waitFor();
   await page.waitForLoadState("networkidle");
   for (const step of template.setup ?? []) await SETUP[step]!(page);
+  await template.steps?.(page);
   // A colour still in transition when the scheme changes reads as a contrast failure.
   await page.addStyleTag({ content: "*, ::before, ::after { transition: none !important }" });
   return page;

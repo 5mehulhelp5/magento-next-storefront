@@ -296,11 +296,15 @@ for (const outcome of ["on its way", "unknown"] as const) {
     });
     await agree(page);
     let sends = 0;
+    // The first action is Place order's; the watch's later status checks are another action.
+    let placing: string | undefined;
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route("**/checkout", async (route) => {
       if (route.request().method() !== "POST") return route.fallback();
-      sends += 1;
+      const action = route.request().headers()["next-action"];
+      placing ??= action;
+      if (action === placing) sends += 1;
       // The answer is lost on its way back, or waits until the test lets the send through.
       if (outcome === "unknown") return route.abort();
       await held;
