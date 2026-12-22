@@ -149,6 +149,7 @@ function SummaryAside({ children, t }: { children: ReactNode; t: Translate }) {
 
 export function CheckoutView({
   quote,
+  tab,
   signedIn,
   addresses,
   addressForm,
@@ -158,6 +159,8 @@ export function CheckoutView({
   t,
 }: {
   quote: CheckoutCart;
+  /** The cart the page is drawn from, sealed, for the placement's actions (D-207). */
+  tab: string;
   signedIn: boolean;
   addresses: readonly AccountAddress[];
   addressForm: AddressFormConfig;
@@ -179,6 +182,7 @@ export function CheckoutView({
           }}
           delivery={deliveryQuote(quote, money, t)}
           payment={paymentQuote(quote, paymentSettings, money, t)}
+          tab={tab}
           signedIn={signedIn}
           addresses={addresses}
           config={addressForm}

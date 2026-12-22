@@ -2893,6 +2893,19 @@ Rejected:
 
 Known limits: the 2.4.9 source of `Magento_SalesGraphQl`'s guest order resolvers and `Magento_OrderCancellationGraphQl` was read on GitHub's `2.4.9` tag, not the installed `vendor/` (the cloud session has none); the lookup is checked by the Magento check's run of `tests/e2e/magento/guest-order.spec.ts`. The lookup has no rate limit of its own beyond the bot check (spec 05 section 3's design; P7-3 adds per-account limits to sign-in only).
 
+## D-207 · 2026-12-21 · Accepted · Claude (#71, P6-9; the owner's answers 4A and 6A of 2026-12-21)
+
+**A checkout page keeps the cart it was drawn from as a sealed value and hands it to the placement's two actions, so a second tab finds the order the first one placed; the guest order lookup says an order belongs to an account, because Magento says so only once e-mail and last name are right.** Supersedes D-206 in one point (an account's order no longer answers "not found") and D-205 in one (`checkoutPlacementStatus` has an input).
+
+- **The second tab.** A placed order clears `sf_cart`, so a tab that pressed "Place order" had nothing left to ask with, reloaded, and landed on the empty cart. The checkout's hole now seals `{ cart ID, store view, customer ID or null }` (`lib/checkout/tab.ts`: the cookies' AES-256-GCM under a name of its own, 24 h, as long as the placement's state) into the page, and `placeCheckoutOrder` and `checkoutPlacementStatus` take it back. The browser can neither read the masked cart ID, a guest cart's only credential, nor make a value up.
+- **What it may do.** Only the cookie's cart is ever placed, and only when it is the page's cart. When they differ (ordered, signed in or out, or a new cart since), nothing is sent to place: the actions settle the page's own cart with `settlePlacement` (Redis, and `orderByCartId` for an unknown outcome) and answer its confirmation, a wait, or `gone`, on which the page reads the visitor's cart again. Before, such a page would have placed the new cart, which it does not show. A customer's cart is settled only with that customer's session.
+- **The cookies there.** `sf_cart` may be a new cart's, so it is never cleared. For an order already recorded, `sf_guest_order` was written by the tab that placed or found it, in the same browser; an old tab must not renew its 30 minutes, after which the confirmation shows the number alone. Only the call that finds the order of a lost answer in Magento writes it, since no tab has (the review of #638).
+- **An order of an account.** Core's `Magento\SalesGraphQl\Model\Resolver\GuestOrder::validateOrder` (2.4.9, read on GitHub's tag) compares the billing last name and the e-mail first and throws `graphql-no-such-entity` with one message, the same as for an unknown number; only then does an order with a customer throw `graphql-authorization`. `tests/e2e/magento/guest-order.spec.ts` asserts it against Magento: a customer's order with a wrong e-mail, or a wrong last name, answers exactly what an unknown number does. If an upgrade changes that order, the test fails and the message has to go. Magento sends that answer with HTTP 403 and a JSON body, so `MagentoForbidden` now carries the body's `errors` (none for edge's own 403, a wrong origin secret, which stays a failure of the lookup); their text is in no message or log. The first Magento check of #638 found it: the fixture origin had answered 200.
+
+Rejected:
+- **A cookie naming the last placed order:** the action could not tell which cart the tab shows, so a shopper with a newer cart would be shown an older order's "Thank you".
+- **The cart's HMAC (`cartKey`, D-203) in the page:** it finds a placed order only through a second Redis record, and cannot settle an unknown outcome, which needs the cart's ID.
+
 ## D-210 · 2026-12-21 · Accepted · Claude (#81, P7-7)
 
 **The circuit breaker is fed by the Magento client and asked only by the cart's and the checkout's own entry points; the maintenance flag pauses the same places; the 503 page is a document of its own drawn to its board.** Builds spec 10 section 6 and section 4, item 3.
@@ -2948,3 +2961,19 @@ Rejected:
 - **A report endpoint:** a public route that anyone can post to, for a policy that a browser's console and the tests show.
 
 Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.
+
+## D-215 · 2026-12-21 · Accepted · Claude (#75, P7-1; the number the coordinator assigned)
+
+**Production Magento is the staging stack with `STACK=production`, set up by the same `cli/setup`. A second setting, `SHOP_CONTENT` (`demo` or `none`, production's default), says whether the demo catalogue and content are installed; the browser-test fixtures are never installed in production.** Fills in spec 08 sections 1 to 3 for P7-1 and closes the gap of #557.
+
+- **One script, not two.** `cli/setup` branches on "a server" (TLS front, https, Magento's production mode, maintenance during an upgrade) and on production alone (SMTP, introspection off, no Mailpit, no `kv`). Locally and on staging it does what it did.
+- **Two settings,** because the demo has a production of its own (D-042, spec 08 section 7.4) and a real shop has none of the demo. The default is the safe one: an empty shop. v1's production is the demo's (P7-2), so it sets `demo`.
+- **Disabled modules go in `env.php`,** as the local two-factor switch does: `config.php` is committed with them on, and a changed `config.php` would stop the next `git merge --ff-only`. `setup:install` gets `--disable-modules`, so their tables, attributes and data are never created. A shop installed with them is refused later instead of being half switched off.
+- **No fixtures means no token:** `E2E_CONTROL_TOKEN` is not generated, and a value in `.env` is refused.
+- **Mail is locked in `env.php`** (`config:set --lock-env`, the password encrypted), so a run of `cli/setup` and an admin save cannot undo each other. Magento's example sender addresses are replaced by `STORE_EMAIL`; an address set in the admin is kept.
+- **Introspection off** is what the roadmap's P7-1 and spec 08 section 2.3 name. No other stock feature is turned off.
+- **Proof without a server:** `cli/production/rehearse` runs the whole set-up twice on `*.localhost` names, and `cli/production/check` is the same script the owner runs on the server.
+
+Rejected: a separate production installer (it would drift from the one every other stack tests daily); leaving the modules out of `config.php` (local, CI and staging need them on, and each would need its own list); a release build without the modules' code (the routes are off either way, and the server deploys by `git`).
+
+Known limits: Composer still downloads the demo catalogue's package on a real shop, so its token is needed there. The sizes in `compose.production.yaml` are chosen, not measured.

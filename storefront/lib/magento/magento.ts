@@ -113,9 +113,19 @@ export class MagentoUnauthenticated extends MagentoError {
   override name = "MagentoUnauthenticated";
 }
 
-/** HTTP 403, which includes edge refusing a missing or wrong origin secret. */
+/**
+ * HTTP 403: Magento's `graphql-authorization` answers, whose `errors` say so, and edge refusing a
+ * missing or wrong origin secret, which has none.
+ */
 export class MagentoForbidden extends MagentoError {
   override name = "MagentoForbidden";
+  constructor(
+    message: string,
+    details: { operation: string; status?: number },
+    readonly errors: readonly MagentoErrorEntry[] = [],
+  ) {
+    super(message, details);
+  }
 }
 
 /** HTTP 400 and any other 4xx except 401, 403 and 429: a bug in our request. */
@@ -415,11 +425,34 @@ async function attempt<T>(
     throw new MagentoBadRequest(`Magento answered ${status}: ${summary(errors)}`, details, errors);
   }
 
+  if (status === 403 && json) {
+    // Its text stays out of the message, which is logged; a body that cannot be read has no errors.
+    const body = await readJson(response, op).catch(() => null);
+    throw new MagentoForbidden("Magento answered 403", details, toEntries(body?.errors));
+  }
+
   await discard(response);
   if (status === 401) throw new MagentoUnauthenticated("Magento answered 401", details);
   if (status === 403) throw new MagentoForbidden("Magento answered 403", details);
   if (status === 200) throw new MagentoUnavailable("Magento answered 200 without JSON", details);
   throw new MagentoUnavailable(`Magento answered ${status}`, details);
+}
+
+/**
+ * The digests of what Next.js's own `fetch` throws in place of sending a POST (16.4,
+ * `server/lib/patch-fetch.js`): the promise it hands a prerender, rejected once that is complete
+ * (beside every visit to the cart or the checkout), and its refusal to generate a page statically.
+ * Strings, since the proxy imports this file and Next.js exports neither; a unit test compares them
+ * with the installed version's.
+ */
+const NOT_SENT_DIGESTS = new Set(["HANGING_PROMISE_REJECTION", "DYNAMIC_SERVER_USAGE"]);
+
+/** Whether Next.js ended the call without sending it: that says nothing about Magento (#653). */
+function neverSent(failure: MagentoError): boolean {
+  for (let error: unknown = failure; error instanceof Error; error = error.cause) {
+    if ("digest" in error && NOT_SENT_DIGESTS.has(String(error.digest))) return true;
+  }
+  return false;
 }
 
 /**
@@ -567,7 +600,7 @@ async function send<TResult>(
               operation: operation.name,
               cause: error,
             });
-      if (!isGet) {
+      if (!isGet && !neverSent(failure)) {
         if (!(failure instanceof MagentoUnavailable)) reportAnswer();
         // Not a 429, which can be about one visitor's address, nor a call given longer than usual
         // (a carrier's rates, a placement): neither says Magento is down for everyone.

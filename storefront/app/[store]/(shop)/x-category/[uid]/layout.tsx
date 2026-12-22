@@ -149,7 +149,11 @@ async function CategoryFrame({
             <CategoryFilters store={store} path={category.path} />
           </Hole>
         </aside>
-        <div className="flex min-w-0 flex-col">{children}</div>
+        <div className="flex min-w-0 flex-col">
+          {/* The cards' names are h3: without it they skip a level, or fall under the last facet. */}
+          <h2 className="sr-only">{t("listing.products")}</h2>
+          {children}
+        </div>
       </div>
     </ListingStoreProvider>
   );

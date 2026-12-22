@@ -38,11 +38,14 @@ import { PLACE_TIMEOUT_MS, placeUnderLock, settlePlacement } from "./placement";
 import type { PlacedOrder, Placement, PlacementDeps } from "./placement";
 import { redisPlacementStore } from "./placement-store";
 import type { QuoteShippingMethods } from "./shipping-methods";
+import { openCheckoutTab } from "./tab";
 import type { AddressResult, PlacementResult, ShippingMethodResult } from "./types";
 
 // The checkout's Server Actions (spec 06, section 2). Each parses its input with a strict schema,
 // reads the session and the cart cookie itself and acts only on the cookie's cart: no action takes
-// a cart ID. State lives on the quote; nothing here is cached or tagged (spec 00 rule 3).
+// a cart ID. The placement's two actions also take the page's sealed `tab` (D-207), only to read how
+// the placement of the cart that page shows ended. State lives on the quote; nothing here is cached
+// or tagged (spec 00 rule 3).
 
 /** Magento's address `uid` (base64 of its ID): one of the signed-in customer's saved addresses. */
 const ADDRESS_UID = z
@@ -274,6 +277,9 @@ export async function setCheckoutShippingMethod(input: unknown): Promise<Shippin
 /** At most this many agreements are sent; a store has a handful. */
 const MAX_AGREEMENTS = 32;
 
+/** The page's sealed cart (`lib/checkout/tab.ts`), some 250 characters. */
+const TAB = z.string().min(1).max(1024);
+
 /**
  * Step 3, "Place order" (spec 06 section 5.2): the chosen method's result, parsed by its adapter's
  * schema (each registered adapter's result schema joins this union; today the offline adapter's),
@@ -282,31 +288,99 @@ const MAX_AGREEMENTS = 32;
 const PlaceOrderInput = z.strictObject({
   payment: OFFLINE_RESULT,
   agreements: z.array(z.number().int().positive()).max(MAX_AGREEMENTS),
+  tab: TAB,
 });
+
+const PlacementStatusInput = z.strictObject({ tab: TAB });
 
 /** A refusal before anything is sent: what the placement action answers in its place. */
 type Refusal = Exclude<PlacementResult, { ok: true }>;
 
 /**
- * The visitor's cart, as every checkout action reads it: the cookie's cart in this store, a
- * customer's only with the session. Null when there is none the visitor can use.
+ * The cart the page was drawn from (its sealed `tab`), a customer's only with that customer's
+ * session, and whether it is still the visitor's cart (`current`: the cookie's, in this store).
+ * It no longer is once another tab placed its order, signed in or out, or started a new cart: then
+ * nothing may be placed from this page, and only how that cart's placement ended is read
+ * (`settledElsewhere`). Null when the page's cart is not one this visitor can use.
  */
-async function checkoutAccess() {
-  const [store, session, cookie, browser] = await Promise.all([
+async function checkoutAccess(tab: string) {
+  const [store, session, cookie, browser, page] = await Promise.all([
     requestStore(),
     readSession(),
     readCartCookie(),
     browserContext(),
+    openCheckoutTab(tab),
   ]);
-  if (!cookie || cookie.store !== store.code) return null;
-  if ((cookie.owner === "customer") !== (session !== null)) return null;
-  const access = { store, browser, ...(session && { token: session.token }) };
+  if (!page || page.store !== store.code) return null;
+  const guest = page.customerId === null;
+  if (!guest && page.customerId !== session?.customerId) return null;
+  const access = { store, browser, ...(!guest && session && { token: session.token }) };
   const deps: PlacementDeps = {
     store: redisPlacementStore,
-    cart: `${store.code}:${cookie.cartId}`,
+    cart: `${store.code}:${page.cartId}`,
     now: Date.now,
   };
-  return { access, cartId: cookie.cartId, guest: session === null, deps };
+  const current =
+    cookie !== null &&
+    cookie.store === store.code &&
+    cookie.cartId === page.cartId &&
+    (cookie.owner === "guest") === guest &&
+    (session === null) === guest;
+  return { access, cartId: page.cartId, guest, deps, current };
+}
+
+type CheckoutAccess = NonNullable<Awaited<ReturnType<typeof checkoutAccess>>>;
+
+/**
+ * Where the page's cart stands, `orderByCartId` settling an unknown outcome; never `placeOrder`.
+ * `onFound` hears the order when this call is the one that finds it in Magento.
+ */
+function settle(
+  { access, cartId, deps }: CheckoutAccess,
+  onFound?: (order: PlacedOrder) => void,
+): Promise<Placement> {
+  return settlePlacement(
+    deps,
+    async () => {
+      const found = await fetchOrderByCartId(access, cartId);
+      if (found.kind === "placed") onFound?.(found.order);
+      return found;
+    },
+    async () => (await fetchCheckoutCart(access, cartId)) !== null,
+  );
+}
+
+/**
+ * The answer for a page whose cart is no longer the visitor's: its order's confirmation when it was
+ * placed (the owner, #71 point 6), a wait while that is not known, else `gone`, on which the page
+ * reads the visitor's cart again. `sf_cart` may be a new cart's, so it stays. A guest's
+ * `sf_guest_order` is written only when this call finds the order of a lost answer: no tab has
+ * written it then. For an order already recorded, the placement that ended wrote it, and an old tab
+ * must not renew its 30 minutes.
+ */
+async function settledElsewhere(visitor: CheckoutAccess): Promise<PlacementResult> {
+  let found: PlacedOrder | null = null;
+  const placement = await settle(visitor, (order) => {
+    found = order;
+  });
+  switch (placement.kind) {
+    case "placed":
+      if (found && visitor.guest && placement.order.token) {
+        await writeGuestOrder({ number: placement.order.number, token: placement.order.token });
+      }
+      return { ok: true, next: confirmationPath(placement.order) };
+    case "pending":
+      return { ok: false, reason: "pending", state: placement.state };
+    case "unavailable":
+      return { ok: false, reason: "busy" };
+    case "failed":
+    case "none":
+      return { ok: false, reason: "gone" };
+  }
+}
+
+function confirmationPath(order: PlacedOrder): string {
+  return `/checkout/confirmation/${encodeURIComponent(order.number)}`;
 }
 
 /**
@@ -316,7 +390,7 @@ async function checkoutAccess() {
 async function leaveFor(order: PlacedOrder, guest: boolean): Promise<PlacementResult> {
   await clearCartCookie();
   if (guest && order.token) await writeGuestOrder({ number: order.number, token: order.token });
-  return { ok: true, next: `/checkout/confirmation/${encodeURIComponent(order.number)}` };
+  return { ok: true, next: confirmationPath(order) };
 }
 
 async function answer(placement: Placement, guest: boolean): Promise<PlacementResult> {
@@ -341,20 +415,27 @@ async function answer(placement: Placement, guest: boolean): Promise<PlacementRe
  * "Place order" (spec 06 section 5.2; rule 16 of spec 00): the bot check, then, under the cart's
  * lock and only when no earlier attempt is in progress or unknown, the checks (Magento offers the
  * method for this quote, every agreement is ticked, the steps before are done),
- * `setPaymentMethodOnCart` and one `placeOrder`. Nothing here retries it.
+ * `setPaymentMethodOnCart` and one `placeOrder`. Nothing here retries it. From a page whose cart is
+ * no longer the visitor's (another tab placed its order) nothing is sent (`settledElsewhere`).
  */
 export async function placeCheckoutOrder(input: unknown): Promise<PlacementResult> {
   const parsed = PlaceOrderInput.safeParse(input);
   if (!parsed.success) {
-    const field = parsed.error.issues[0]?.path[0] === "agreements" ? "agreements" : "payment";
-    return { ok: false, reason: "invalid", field };
+    const refused = parsed.error.issues[0]?.path[0];
+    if (refused === "tab") return { ok: false, reason: "gone" };
+    return {
+      ok: false,
+      reason: "invalid",
+      field: refused === "agreements" ? "agreements" : "payment",
+    };
   }
-  const { payment, agreements } = parsed.data;
+  const { payment, agreements, tab } = parsed.data;
   if (!(await isHuman("placeCheckoutOrder"))) return { ok: false, reason: "bot" };
-  const visitor = await checkoutAccess();
+  const visitor = await checkoutAccess(tab);
   if (!visitor) return { ok: false, reason: "gone" };
   const { access, cartId, guest, deps } = visitor;
   try {
+    if (!visitor.current) return await settledElsewhere(visitor);
     const prepare = async (): Promise<Refusal | null> => {
       // Here, under the lock and from no earlier attempt: an attempt that is placing, unknown or
       // placed is answered as it stands, never as "your order was not placed".
@@ -419,17 +500,14 @@ export async function placeCheckoutOrder(input: unknown): Promise<PlacementResul
  * Magento for the cart's order (`orderByCartId`); a placed order leaves for its confirmation. It
  * never sends `placeOrder`, and it asks Magento also during maintenance and with the circuit open.
  */
-export async function checkoutPlacementStatus(): Promise<PlacementResult> {
-  const visitor = await checkoutAccess();
+export async function checkoutPlacementStatus(input: unknown): Promise<PlacementResult> {
+  const parsed = PlacementStatusInput.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "gone" };
+  const visitor = await checkoutAccess(parsed.data.tab);
   if (!visitor) return { ok: false, reason: "gone" };
-  const { access, cartId, guest, deps } = visitor;
   try {
-    const placement = await settlePlacement(
-      deps,
-      () => fetchOrderByCartId(access, cartId),
-      async () => (await fetchCheckoutCart(access, cartId)) !== null,
-    );
-    return await answer(placement, guest);
+    if (!visitor.current) return await settledElsewhere(visitor);
+    return await answer(await settle(visitor), visitor.guest);
   } catch (error) {
     unstable_rethrow(error);
     console.error("checkout: the placement could not be read", { error: String(error) });
