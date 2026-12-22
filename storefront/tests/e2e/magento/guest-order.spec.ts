@@ -3,10 +3,10 @@ import type { Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
-import { uniqueEmail } from "../support/account";
+import { register, uniqueEmail } from "../support/account";
 import { BOARD_ADDRESS } from "../support/checkout";
 import { hydrated } from "../support/hydration";
-import { fixtures } from "../support/magento";
+import { fixtures, graphqlPostErrors } from "../support/magento";
 import { choose, confirmed, placeButton, toPayment } from "../support/placement";
 
 // The order confirmation and "Find a guest order" against local Magento (P6-9; spec 06 section 7,
@@ -108,4 +108,53 @@ test("a guest sees the order, then only its number, and finds it by number, e-ma
   // The confirmation shows the order again: the lookup's cookie holds it.
   await page.goto(`/checkout/confirmation/${number}`);
   await expect(confirmation(page).locator('[data-slot="confirmation-line"]')).toHaveCount(1);
+});
+
+// The owner, #71 point 9, only on the proof this test asserts (D-207): Magento compares the e-mail
+// and the billing last name before it says an order is a customer's, so a wrong detail of a
+// customer's order reads exactly as a number that does not exist.
+test("an order of an account says so only when e-mail and last name are right", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const email = uniqueEmail("account-order");
+  await register(page, email);
+  await toPayment(page, null);
+  await choose(page, "Bank transfer");
+  await placeButton(page).click();
+  const number = await confirmed(page);
+  const lastname = BOARD_ADDRESS.lastName;
+
+  // Magento itself, asked as the storefront asks it.
+  const ask = (variables: { number: string; email: string; lastname: string }) =>
+    graphqlPostErrors(
+      `query Lookup($number: String!, $email: String!, $lastname: String!) {
+        guestOrder(input: { number: $number, email: $email, lastname: $lastname }) { number token }
+      }`,
+      variables,
+    );
+  const unknown = await ask({ number: `${number}9`, email, lastname });
+  expect(unknown.map((error) => error.category)).toEqual(["graphql-no-such-entity"]);
+  expect(await ask({ number, email: uniqueEmail("account-order-other"), lastname })).toEqual(
+    unknown,
+  );
+  expect(await ask({ number, email, lastname: `${lastname}x` })).toEqual(unknown);
+  const right = await ask({ number, email, lastname });
+  expect(right.map((error) => error.category)).toEqual(["graphql-authorization"]);
+
+  // The form, as a visitor who is not signed in.
+  await page.context().clearCookies();
+  await page.goto("/sales/guest/view");
+  for (const wrong of [
+    { number, email: uniqueEmail("account-order-other"), lastName: lastname },
+    { number, email, lastName: `${lastname}x` },
+  ]) {
+    await findOrder(page, wrong);
+    await expect(lookup(page).getByRole("alert")).toHaveText(account.lookupNotFound);
+  }
+  await findOrder(page, { number, email, lastName: lastname });
+  const alert = lookup(page).getByRole("alert");
+  await expect(alert).toHaveText(account.lookupAccountOrder.replace("{signIn}", account.signIn));
+  await alert.getByRole("link", { name: account.signIn }).click();
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(`/account/orders/${number}`)}`);
 });

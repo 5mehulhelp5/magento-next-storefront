@@ -206,7 +206,35 @@ export async function graphqlPost<T>(
   variables: Record<string, unknown> = {},
   headers: Record<string, string> = {},
 ): Promise<T> {
-  const response = await fetch(requiredTestEnv("MAGENTO_GRAPHQL_URL"), {
+  const response = await postGraphql(query, variables, headers);
+  const body = (await response.json()) as { data?: T; errors?: { message: string }[] };
+  if (!response.ok || body.errors?.length || !body.data) {
+    throw new Error(`GraphQL ${response.status}: ${JSON.stringify(body.errors ?? body)}`);
+  }
+  return body.data;
+}
+
+/** The errors Magento refuses a query with: each one's message and category. */
+export async function graphqlPostErrors(
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<{ message: string; category: string | null }[]> {
+  const response = await postGraphql(query, variables);
+  const body = (await response.json()) as {
+    errors?: { message: string; extensions?: { category?: string } }[];
+  };
+  return (body.errors ?? []).map((error) => ({
+    message: error.message,
+    category: error.extensions?.category ?? null,
+  }));
+}
+
+function postGraphql(
+  query: string,
+  variables: Record<string, unknown>,
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  return fetch(requiredTestEnv("MAGENTO_GRAPHQL_URL"), {
     method: "POST",
     headers: {
       ...headers,
@@ -217,11 +245,6 @@ export async function graphqlPost<T>(
     },
     body: JSON.stringify({ query, variables }),
   });
-  const body = (await response.json()) as { data?: T; errors?: { message: string }[] };
-  if (!response.ok || body.errors?.length || !body.data) {
-    throw new Error(`GraphQL ${response.status}: ${JSON.stringify(body.errors ?? body)}`);
-  }
-  return body.data;
 }
 
 /** A GraphQL GET through edge and Varnish, as the storefront sends it, answered as it is. */

@@ -63,6 +63,7 @@ vi.mock("@/lib/checkout/placement-store", async () => {
 });
 
 const { checkoutPlacementStatus, placeCheckoutOrder } = await import("@/lib/checkout/action");
+const { sealCheckoutTab } = await import("@/lib/checkout/tab");
 
 type Call = { operation: string; variables: Record<string, unknown> };
 const calls: Call[] = [];
@@ -141,6 +142,7 @@ beforeEach(() => {
   calls.length = 0;
   redis.entries.clear();
   redis.down = false;
+  tab = "";
   sales.paused = false;
   bot.human = true;
   settings.agreements = [{ id: 1, checkboxText: "I agree." }];
@@ -187,10 +189,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const guest = () => writeCartCookie({ cartId: "mine", owner: "guest", store: "default" });
+/** The open page's sealed cart, as `readCheckout` gives it to the page. */
+let tab = "";
+const place = (input: object) => placeCheckoutOrder({ tab, ...input });
+const status = () => checkoutPlacementStatus({ tab });
+
+const guest = async () => {
+  await writeCartCookie({ cartId: "mine", owner: "guest", store: "default" });
+  tab = await sealCheckoutTab({ cartId: "mine", store: "default", customerId: null });
+};
 const customer = async () => {
   await writeSession({ token: "t.o.k", expiresAt: NOW / 1000 + 86_400, customerId: 42 });
   await writeCartCookie({ cartId: "theirs", owner: "customer", store: "default" });
+  tab = await sealCheckoutTab({ cartId: "theirs", store: "default", customerId: 42 });
 };
 const sent = (operation: string) => calls.filter((call) => call.operation === operation);
 const BANK = { payment: { code: "banktransfer" }, agreements: [1] };
@@ -207,7 +218,7 @@ describe("while sales are paused (maintenance, or an open circuit; P7-7)", () =>
     answers.PlaceCheckoutOrder = () => {
       throw new Error("the connection broke");
     };
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
@@ -218,7 +229,7 @@ describe("while sales are paused (maintenance, or an open circuit; P7-7)", () =>
   it("sends no new order and records nothing", async () => {
     await guest();
     sales.paused = true;
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({ ok: false, reason: "unavailable" });
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "unavailable" });
     expect(calls).toEqual([]);
     expect(recorded()).toBeNull();
   });
@@ -226,7 +237,7 @@ describe("while sales are paused (maintenance, or an open circuit; P7-7)", () =>
   it("never answers an unknown placement as one that was not placed", async () => {
     await lostAnswer();
     sales.paused = true;
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
@@ -238,12 +249,12 @@ describe("while sales are paused (maintenance, or an open circuit; P7-7)", () =>
   it("still asks Magento whether the order exists, and finds it", async () => {
     await lostAnswer();
     sales.paused = true;
-    await expect(checkoutPlacementStatus()).resolves.toMatchObject({ reason: "pending" });
+    await expect(status()).resolves.toMatchObject({ reason: "pending" });
     expect(sent("OrderByCartId")).toHaveLength(1);
     answers.OrderByCartId = () => ({
       data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
     });
-    await expect(checkoutPlacementStatus()).resolves.toMatchObject({
+    await expect(status()).resolves.toMatchObject({
       ok: true,
       next: "/checkout/confirmation/000000101",
     });
@@ -261,14 +272,38 @@ describe("while sales are paused (maintenance, or an open circuit; P7-7)", () =>
         },
       };
     };
-    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ ok: true });
+    await expect(place(BANK)).resolves.toMatchObject({ ok: true });
+  });
+
+  // D-207: a tab whose cart is no longer the visitor's only reads how its order ended.
+  it("still leads a second tab to the order, recorded or found in Magento, and sends none", async () => {
+    await guest();
+    await place(BANK);
+    calls.length = 0;
+    sales.paused = true;
+    const confirmation = { ok: true, next: "/checkout/confirmation/000000101" };
+    await expect(place(BANK)).resolves.toEqual(confirmation);
+    await expect(status()).resolves.toEqual(confirmation);
+    expect(calls).toEqual([]);
+
+    sales.paused = false;
+    redis.entries.clear();
+    await lostAnswer();
+    await writeCartCookie({ cartId: "next", owner: "guest", store: "default" });
+    sales.paused = true;
+    await expect(place(BANK)).resolves.toMatchObject({ reason: "pending", state: "unknown" });
+    answers.OrderByCartId = () => ({
+      data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
+    });
+    await expect(status()).resolves.toEqual(confirmation);
+    expect(calls.map((call) => call.operation)).toEqual(["OrderByCartId", "OrderByCartId"]);
   });
 });
 
 describe("placeCheckoutOrder", () => {
   it("places a guest's order once: the method, placeOrder, the cart cookie gone, the guest order kept", async () => {
     await guest();
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: true,
       next: "/checkout/confirmation/000000101",
     });
@@ -282,14 +317,14 @@ describe("placeCheckoutOrder", () => {
     // Pressed again (a second tab): the order is known, nothing is sent.
     calls.length = 0;
     await guest();
-    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ ok: true });
+    await expect(place(BANK)).resolves.toMatchObject({ ok: true });
     expect(calls).toEqual([]);
   });
 
   it("places a signed-in customer's order with the token and keeps no guest order", async () => {
     await customer();
     await expect(
-      placeCheckoutOrder({ payment: { code: "cashondelivery" }, agreements: [1] }),
+      place({ payment: { code: "cashondelivery" }, agreements: [1] }),
     ).resolves.toMatchObject({ ok: true });
     expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
     expect(await readGuestOrder()).toBeNull();
@@ -304,7 +339,7 @@ describe("placeCheckoutOrder", () => {
       { payment: { code: "banktransfer" }, agreements: [], cartId: "someone-else" },
       null,
     ]) {
-      await expect(placeCheckoutOrder(input)).resolves.toMatchObject({
+      await expect(placeCheckoutOrder(input && { tab, ...input })).resolves.toMatchObject({
         ok: false,
         reason: "invalid",
       });
@@ -315,24 +350,28 @@ describe("placeCheckoutOrder", () => {
   it("refuses a request the bot check calls a bot, with nothing sent", async () => {
     await guest();
     bot.human = false;
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({ ok: false, reason: "bot" });
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "bot" });
     expect(calls).toEqual([]);
   });
 
   it("refuses a method Magento does not offer for this quote", async () => {
     await guest();
-    await expect(
-      placeCheckoutOrder({ payment: { code: "checkmo" }, agreements: [1] }),
-    ).resolves.toEqual({ ok: false, reason: "invalid", field: "payment" });
+    await expect(place({ payment: { code: "checkmo" }, agreements: [1] })).resolves.toEqual({
+      ok: false,
+      reason: "invalid",
+      field: "payment",
+    });
     expect(sent("SetCheckoutPaymentMethod")).toEqual([]);
     expect(sent("PlaceCheckoutOrder")).toEqual([]);
   });
 
   it("refuses an agreement not ticked", async () => {
     await guest();
-    await expect(
-      placeCheckoutOrder({ payment: { code: "banktransfer" }, agreements: [] }),
-    ).resolves.toEqual({ ok: false, reason: "invalid", field: "agreements" });
+    await expect(place({ payment: { code: "banktransfer" }, agreements: [] })).resolves.toEqual({
+      ok: false,
+      reason: "invalid",
+      field: "agreements",
+    });
     expect(sent("PlaceCheckoutOrder")).toEqual([]);
   });
 
@@ -348,7 +387,7 @@ describe("placeCheckoutOrder", () => {
         },
       },
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "invalid",
       field: "steps",
@@ -357,9 +396,20 @@ describe("placeCheckoutOrder", () => {
   });
 
   it("acts only on the cookie's cart: none, or a customer's without the session, is gone", async () => {
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({ ok: false, reason: "gone" });
-    await writeCartCookie({ cartId: "theirs", owner: "customer", store: "default" });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({ ok: false, reason: "gone" });
+    await guest();
+    jar.clear();
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "gone" });
+    await customer();
+    jar.delete("sf_session");
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "gone" });
+    // A page's cart this server did not seal, or a copy of a cookie, is none.
+    await guest();
+    for (const forged of ["mine", jar.get("sf_cart")!.value, `${tab}x`, ""]) {
+      await expect(placeCheckoutOrder({ ...BANK, tab: forged })).resolves.toEqual({
+        ok: false,
+        reason: "gone",
+      });
+    }
     expect(calls).toEqual([]);
   });
 
@@ -378,13 +428,13 @@ describe("placeCheckoutOrder", () => {
         },
       },
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "failed",
       message: "Product that you are trying to add is not available.",
     });
     answers.PlaceCheckoutOrder = () => PLACED;
-    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ ok: true });
+    await expect(place(BANK)).resolves.toMatchObject({ ok: true });
     expect(sent("PlaceCheckoutOrder")).toHaveLength(2);
   });
 
@@ -401,13 +451,13 @@ describe("placeCheckoutOrder", () => {
     answers.OrderByCartId = () => ({
       data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: true,
       next: "/checkout/confirmation/000000101",
     });
     // A second press finds the order: no second placeOrder.
     await guest();
-    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ ok: true });
+    await expect(place(BANK)).resolves.toMatchObject({ ok: true });
     expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
     expect(sent("OrderByCartId")).toHaveLength(1);
   });
@@ -425,12 +475,12 @@ describe("placeCheckoutOrder", () => {
     answers.OrderByCartId = () => {
       throw new TypeError("socket hang up");
     };
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ reason: "pending" });
+    await expect(place(BANK)).resolves.toMatchObject({ reason: "pending" });
     expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
   });
 
@@ -439,17 +489,17 @@ describe("placeCheckoutOrder", () => {
     answers.PlaceCheckoutOrder = () => {
       throw new TypeError("socket hang up");
     };
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
     });
-    await expect(checkoutPlacementStatus()).resolves.toEqual({
+    await expect(status()).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
@@ -459,7 +509,7 @@ describe("placeCheckoutOrder", () => {
         orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } },
       },
     });
-    await expect(checkoutPlacementStatus()).resolves.toEqual({
+    await expect(status()).resolves.toEqual({
       ok: true,
       next: "/checkout/confirmation/000000101",
     });
@@ -474,12 +524,12 @@ describe("placeCheckoutOrder", () => {
       data: { placeOrder: null },
       errors: [{ message: "Internal server error", extensions: { category: "internal" } }],
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "pending",
       state: "unknown",
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toMatchObject({ reason: "pending" });
+    await expect(place(BANK)).resolves.toMatchObject({ reason: "pending" });
     expect(sent("PlaceCheckoutOrder")).toHaveLength(1);
   });
 
@@ -491,7 +541,7 @@ describe("placeCheckoutOrder", () => {
         { message: "The cart isn't active.", extensions: { category: "graphql-no-such-entity" } },
       ],
     });
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({
+    await expect(place(BANK)).resolves.toEqual({
       ok: false,
       reason: "failed",
       message: "The cart isn't active.",
@@ -501,15 +551,102 @@ describe("placeCheckoutOrder", () => {
   it("refuses placement and sends nothing when Redis is unreachable", async () => {
     await guest();
     redis.down = true;
-    await expect(placeCheckoutOrder(BANK)).resolves.toEqual({ ok: false, reason: "busy" });
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "busy" });
     expect(calls).toEqual([]);
+  });
+});
+
+// The owner, #71 point 6: the tab whose cart another tab has ordered shows the same confirmation.
+describe("a second tab, once the first has placed the order", () => {
+  const CONFIRMATION = { ok: true, next: "/checkout/confirmation/000000101" };
+
+  it("shows a guest the same confirmation, pressed or waiting, and sends nothing", async () => {
+    await guest();
+    await place(BANK);
+    expect(await readCartCookie()).toBeNull();
+    calls.length = 0;
+    const kept = jar.get("sf_guest_order")!.value;
+    await expect(place(BANK)).resolves.toEqual(CONFIRMATION);
+    await expect(status()).resolves.toEqual(CONFIRMATION);
+    expect(calls).toEqual([]);
+    // The order's cookie is the first tab's: an old tab does not renew its 30 minutes.
+    expect(jar.get("sf_guest_order")!.value).toBe(kept);
+  });
+
+  it("shows it over a new cart, which it neither places nor clears", async () => {
+    await guest();
+    await place(BANK);
+    calls.length = 0;
+    await writeCartCookie({ cartId: "next", owner: "guest", store: "default" });
+    await expect(place(BANK)).resolves.toEqual(CONFIRMATION);
+    expect(calls).toEqual([]);
+    expect(await readCartCookie()).toMatchObject({ cartId: "next" });
+  });
+
+  it("shows a customer theirs, and nobody else that order", async () => {
+    await customer();
+    await place(BANK);
+    calls.length = 0;
+    await expect(place(BANK)).resolves.toEqual(CONFIRMATION);
+    await writeSession({ token: "o.t.h", expiresAt: NOW / 1000 + 86_400, customerId: 7 });
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "gone" });
+    jar.delete("sf_session");
+    await expect(status()).resolves.toEqual({ ok: false, reason: "gone" });
+    expect(calls).toEqual([]);
+  });
+
+  it("waits while the outcome is unknown and never places, whatever cart the visitor has now", async () => {
+    await guest();
+    answers.PlaceCheckoutOrder = () => {
+      throw new TypeError("socket hang up");
+    };
+    await place(BANK);
+    await writeCartCookie({ cartId: "next", owner: "guest", store: "default" });
+    calls.length = 0;
+    const waiting = { ok: false, reason: "pending", state: "unknown" };
+    await expect(place(BANK)).resolves.toEqual(waiting);
+    await expect(status()).resolves.toEqual(waiting);
+    expect(sent("PlaceCheckoutOrder")).toEqual([]);
+    expect(calls.map((call) => [call.operation, call.variables])).toEqual([
+      ["OrderByCartId", { cartId: "mine" }],
+      ["OrderByCartId", { cartId: "mine" }],
+    ]);
+    answers.OrderByCartId = () => ({
+      data: { orderByCartId: { status: "PLACED", order: { number: "000000101", token: "tok" } } },
+    });
+    // No tab heard of the order before: this one keeps the guest's order for the confirmation.
+    expect(await readGuestOrder()).toBeNull();
+    await expect(status()).resolves.toEqual(CONFIRMATION);
+    expect(await readGuestOrder()).toEqual({ number: "000000101", token: "tok" });
+    expect(await readCartCookie()).toMatchObject({ cartId: "next" });
+    // Once those 30 minutes are over, asking again does not bring it back.
+    jar.delete("sf_guest_order");
+    await expect(status()).resolves.toEqual(CONFIRMATION);
+    expect(await readGuestOrder()).toBeNull();
+  });
+
+  it("never places another cart than the one the page shows", async () => {
+    await guest();
+    await writeCartCookie({ cartId: "next", owner: "guest", store: "default" });
+    await expect(place(BANK)).resolves.toEqual({ ok: false, reason: "gone" });
+    expect(calls).toEqual([]);
+  });
+
+  it("finds nothing once the placement's state has expired, and asks again without Redis", async () => {
+    await guest();
+    await place(BANK);
+    redis.down = true;
+    await expect(status()).resolves.toEqual({ ok: false, reason: "busy" });
+    redis.down = false;
+    vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
+    await expect(status()).resolves.toEqual({ ok: false, reason: "gone" });
   });
 });
 
 describe("checkoutPlacementStatus", () => {
   it("answers none for a cart with no placement, and asks Magento nothing", async () => {
     await guest();
-    await expect(checkoutPlacementStatus()).resolves.toEqual({ ok: false, reason: "none" });
+    await expect(status()).resolves.toEqual({ ok: false, reason: "none" });
     expect(calls).toEqual([]);
   });
 });

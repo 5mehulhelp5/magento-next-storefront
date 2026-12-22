@@ -60,10 +60,16 @@ export type PaymentMethod = { readonly code: string; readonly title: string };
 export type CheckoutState =
   | { readonly kind: "empty" }
   /** The cart's order is being placed, or its outcome is not known to the page yet. */
-  | { readonly kind: "placement"; readonly state: "placing" | "unknown" | "placed" }
+  | {
+      readonly kind: "placement";
+      readonly state: "placing" | "unknown" | "placed";
+      readonly tab: string;
+    }
   | {
       readonly kind: "open";
       readonly quote: CheckoutCart;
+      /** The cart the page is drawn from, sealed (`lib/checkout/tab.ts`), for its placement. */
+      readonly tab: string;
       readonly signedIn: boolean;
       /** The signed-in customer's address book; empty for a guest. */
       readonly addresses: readonly AccountAddress[];
