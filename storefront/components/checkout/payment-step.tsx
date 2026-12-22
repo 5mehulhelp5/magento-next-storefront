@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { checkoutPlacementStatus, placeCheckoutOrder } from "@/lib/checkout/action";
 import type { PlacementResult } from "@/lib/checkout/types";
+import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 
 // Step 3 of the checkout, "Payment and review" (the boards `Checkout-payment` and
 // `Checkout-payment-mobile`, and `Checkout-placement-states`; spec 06 sections 5 and 5.2): the
@@ -254,6 +255,7 @@ function PaymentBody({
     placement?.kind === "placing" ||
     placement?.kind === "unknown" ||
     placement?.kind === "leaving";
+  useKeepFocus(locked);
 
   return (
     <div data-slot="checkout-payment-body" className="flex flex-col gap-4 px-5 pb-5">

@@ -323,6 +323,8 @@ export function routeEntries(graph, route, page) {
   const pathname = route.split("?")[0];
   const test = pathname.match(/^\/default\/e2e\/([^/]+)/);
   if (test) return [...FRAME, ...filesUnder(graph, `tests/e2e/pages/${test[1]}`)];
+  // An e-mail's board (P6-16): the HTML Magento sent, no file of the app.
+  if (pathname.startsWith("/e2e-email/")) return ["tests/design/support/emails.ts"];
   // Unknown URLs: the proxy's 404, which global-not-found.tsx renders with its own <html> (#232).
   if (pathname.startsWith("/e2e-no-such-page"))
     return ["app/global-not-found.tsx", "app/global-error.tsx"];
@@ -362,6 +364,7 @@ export const MAIN_BOARDS = {
   search: "Search.dc.html",
   content: "CmsPage.dc.html",
   shell: "Header.dc.html",
+  emails: "Email-order.dc.html",
 };
 
 /** The main board of every page with a runnable board. */
@@ -435,7 +438,9 @@ export function designTargets(
   const byChange = new Map();
   let current = null;
   const boards = runnable(manifest.BOARDS);
-  const allPages = [...new Set(boards.map((entry) => entry.page))];
+  // The e-mails (P6-16) are no pages of the app: a file every page of the app reaches is a shared
+  // foundation whether or not it reaches them.
+  const allPages = [...new Set(boards.filter((entry) => !entry.email).map((entry) => entry.page))];
   const allChecks = manifest.PERFORMANCE.map((check) => check.name);
   const add = (map, name, why) => {
     const list = map.get(name) ?? [];
@@ -539,6 +544,12 @@ export function designTargets(
         addBoard(entry, `references of ${page}${dir ? `/${dir}` : ""}`);
       continue;
     }
+    const email = file.match(/^tests\/fixtures\/emails\/([^/]+)\.html$/);
+    if (email) {
+      for (const entry of boards)
+        if (entry.email === email[1]) addBoard(entry, `the e-mail ${email[1]}`);
+      continue;
+    }
     const recording = file.match(/^tests\/fixtures\/origin\/([^/]+)\//);
     if (recording) {
       const operation = new RegExp(`\\b(query|mutation)\\s+${recording[1]}\\b`);
@@ -570,7 +581,9 @@ export function designTargets(
     // Changed files that select every page with a runnable board: shared foundations (D-109).
     foundation:
       allPages.length > 1
-        ? [...byChange].filter(([, set]) => set.size === allPages.length).map(([file]) => file)
+        ? [...byChange]
+            .filter(([, set]) => allPages.every((page) => set.has(page)))
+            .map(([file]) => file)
         : [],
     pages: [...pages]
       .map(([page, why]) => ({ page, why }))

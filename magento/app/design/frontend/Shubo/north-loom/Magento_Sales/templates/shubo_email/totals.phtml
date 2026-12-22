@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Order\Totals $block
+ * @var \Magento\Framework\Escaper $escaper
+ *
+ * Magento's own totals, in its order and with its amounts. Only its stock names change to the
+ * board's; a name Magento extends (a coupon, "Excl. Tax") stays as it is.
+ */
+$names = $block instanceof \Magento\Sales\Block\Order\Creditmemo\Totals
+    ? [
+        (string) __('Subtotal') => __('Refunded subtotal'),
+        (string) __('Shipping & Handling') => __('Refunded shipping'),
+        (string) __('Grand Total') => __('Total refunded'),
+    ]
+    : [
+        (string) __('Shipping & Handling') => __('Shipping'),
+        (string) __('Grand Total') => __('Total'),
+    ];
+?>
+<?php foreach ($block->getTotals() as $total): ?>
+<?php if ($total->getBlockName()): ?>
+<?= $block->getChildHtml($total->getBlockName(), false) ?>
+<?php else: ?>
+<tr>
+    <td style="padding: 0 0 4px;<?= $total->getStrong() ? ' padding: 6px 0 0; border-top: 1px solid #dcdee1; font-weight: 600;' : '' ?> font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml($names[(string) $total->getLabel()] ?? $total->getLabel()) ?></td>
+    <td width="16" style="width: 16px; font-size: 0;">&nbsp;</td>
+    <td align="right" style="padding: 0 0 4px;<?= $total->getStrong() ? ' padding: 6px 0 0; border-top: 1px solid #dcdee1; font-weight: 600;' : '' ?> font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 14px; line-height: 20px; color: #12161b; white-space: nowrap;"><?= /* @noEscape */ $block->formatValue($total) ?></td>
+</tr>
+<?php endif; ?>
+<?php endforeach; ?>

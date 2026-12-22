@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Order\Email\Items $block
+ * @var \Magento\Framework\Escaper $escaper
+ *
+ * What the shopper has to know to pay: the instructions Magento keeps on a bank transfer or cash on
+ * delivery order, and the payee and address of a check. Nothing for any other method.
+ */
+$payment = $block->getOrder() ? $block->getOrder()->getPayment() : null;
+if (!$payment) {
+    return;
+}
+$labels = ['payable_to' => __('Make Check payable to'), 'mailing_address' => __('Send Check to')];
+$lines = [];
+foreach (['instructions', 'payable_to', 'mailing_address'] as $key) {
+    $value = trim((string) $payment->getAdditionalInformation($key));
+    if ($value !== '') {
+        $lines[] = isset($labels[$key]) ? $labels[$key] . ': ' . $value : $value;
+    }
+}
+if (!$lines) {
+    return;
+}
+$title = $payment->getMethod() === 'banktransfer'
+    ? __('Pay by bank transfer')
+    : ($payment->getAdditionalInformation('method_title') ?: $payment->getMethodInstance()->getTitle());
+?>
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+    <tr>
+        <td style="padding: 14px; border: 1px solid #dcdee1; background-color: #eef0f3;">
+            <div style="margin: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b; font-weight: 600;"><?= $escaper->escapeHtml($title) ?></div>
+            <div style="margin: 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #565b63;"><?= /* @noEscape */ nl2br($escaper->escapeHtml(implode("\n", $lines))) ?></div>
+        </td>
+    </tr>
+</table>

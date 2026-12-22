@@ -123,6 +123,12 @@ export type Board = {
   route?: string;
   origin?: "fixtures" | "magento";
   /**
+   * An e-mail's board (P6-16): the name of its copy in `tests/fixtures/emails/`, the HTML Magento
+   * sent, which the tests serve at `route` in place of a page of the app
+   * (`tests/design/support/emails.ts`).
+   */
+  email?: string;
+  /**
    * A signed-in state (`tests/design/interactions/account-states.ts`): the session cookie and the
    * customer's reads the fixture origin answers, set before the route loads (P5-4).
    */
@@ -158,6 +164,9 @@ const P6_6: Owner = { task: "P6-6", issue: 68 };
 const P6_7: Owner = { task: "P6-7", issue: 69 };
 const P6_8: Owner = { task: "P6-8", issue: 70 };
 const P6_9: Owner = { task: "P6-9", issue: 71 };
+/** Magento's cancellation link as the proxy hands it on; its order is `guest-order.ts`'s. */
+const GUEST_CANCELLATION_ROUTE =
+  "/sales/guest/cancel?order_id=NDI%3D&confirmation_key=E2EcancellationKey00000000000000&orderRef=0%3A3%3Ae2e-cancel-order-token&action=cancel";
 const P6_11: Owner = { task: "P6-11", issue: 73 };
 const P6_13: Owner = { task: "P6-13", issue: 66 };
 const P6_16: Owner = { task: "P6-16", issue: 223 };
@@ -927,6 +936,47 @@ function guestOrderLookup(phone: boolean): Partial<Board> {
         ...(phone
           ? phoneFields(3)
           : { pairs: namedFields(["Order number", "Email", "Billing last name"]) }),
+      },
+      ...shellRegions({ header: false, footer: true }),
+    ],
+  };
+}
+
+/**
+ * "Guest order cancellation" (P6-9, #71, D-208): the page Magento's cancellation e-mail opens, with
+ * the board's order answered for the link's token (`guest-cancellation…`), and the button pressed
+ * for the two answers it brings (`setup`).
+ */
+function guestCancellation(
+  account: "guest-cancellation" | "guest-cancellation-canceled" | "guest-cancellation-closed",
+  setup: string[] = [],
+): Partial<Board> {
+  const link = (name: string, goes: string): Pair => ({
+    board: `button "${name}"`,
+    page: `link "${name}"`,
+    reason: `it goes to ${goes}: a link drawn as the board's button`,
+  });
+  return {
+    status: "active",
+    route: GUEST_CANCELLATION_ROUTE,
+    origin: "fixtures",
+    account,
+    setup,
+    regions: [
+      ...shellRegions(),
+      {
+        name: "cancellation",
+        board: "main section:has(> h1)",
+        page: 'main[data-template="guest-cancel"] [data-slot="guest-cancellation"]',
+        owner: P6_9,
+        status: "enforced",
+        pairs: [
+          account === "guest-cancellation"
+            ? link("Keep the order", "the guest order lookup")
+            : account === "guest-cancellation-canceled"
+              ? link("Continue shopping", "the home page")
+              : link("Find a guest order", "the guest order lookup"),
+        ],
       },
       ...shellRegions({ header: false, footer: true }),
     ],
@@ -4412,8 +4462,106 @@ function cartPageEdit(state: EditState): Partial<Board> {
   };
 }
 
-/** The guest order cancellation boards: approved on #71, which builds the pages and activates them. */
-const GUEST_CANCEL = "The guest order cancellation pages are #71's, not merged yet";
+/**
+ * An e-mail's board (P6-16, D-214): its header, its content and its footer, compared with the HTML
+ * Magento sent (tests/design/support/emails.ts). The board's "Subject:" line stands between the
+ * header and the content and is in no region: it is the message's subject, not its text.
+ */
+const BOARD_EMAIL = '[data-sc-name="Email"] > .wf > div';
+const LAYOUT_TABLES = [
+  {
+    page: "presentation*",
+    reason: "the tables that lay an e-mail out, hidden from assistive technology",
+  },
+];
+/** The phone board hyphenates the bank's details; an e-mail never breaks an IBAN with a hyphen. */
+const EMAIL_BANK: Partial<Region> = {
+  mask: {
+    board: ["> div:nth-of-type(1) > span:nth-of-type(2)"],
+    page: ["> table:nth-of-type(2) div:nth-of-type(2)"],
+    reason: "the shop's bank details, which the board writes as a placeholder and hyphenates",
+  },
+};
+/** The board names the link's lifetime, which Magento's templates cannot read (D-214). */
+const EMAIL_RESET: Partial<Region> = {
+  mask: {
+    board: ["> p:last-of-type"],
+    page: ["> p:last-of-type"],
+    reason: 'the board writes "[1 day]", the e-mail "after a short time" (D-214)',
+  },
+};
+/**
+ * The tracking page is later work (#73): until then the shipment's button opens the order page
+ * (D-214), so the board's button and the link under it are not compared: the content is compared
+ * down to the tracking number, and the lines and the last sentence as regions of their own.
+ */
+const EMAIL_SHIPMENT_TOP: Partial<Region> = {
+  crop: { height: 219, reason: "the button under it opens the tracking page on the board (#73)" },
+};
+const EMAIL_SHIPMENT_REST: Region[] = [
+  {
+    name: "items",
+    board: `${BOARD_EMAIL} > div:nth-of-type(2) > div:nth-of-type(2)`,
+    page: ".nl-items",
+    owner: P6_16,
+    status: "enforced",
+    extra: LAYOUT_TABLES,
+  },
+  {
+    name: "outro",
+    board: `${BOARD_EMAIL} > div:nth-of-type(2) > p:last-of-type`,
+    page: ".nl-content > p:last-of-type",
+    owner: P6_16,
+    status: "enforced",
+  },
+];
+function emailBoard(
+  email: string,
+  content: Partial<Region> = {},
+  more: Region[] = [],
+): Partial<Board> {
+  return {
+    status: "active",
+    route: `/e2e-email/${email}`,
+    email,
+    regions: [
+      {
+        name: "header",
+        board: `${BOARD_EMAIL} > div:nth-of-type(1)`,
+        page: ".nl-header",
+        owner: P6_16,
+        status: "enforced",
+        extra: [{ page: 'link "North Loom"', reason: "the shop's name links to its home page" }],
+      },
+      {
+        name: "content",
+        board: `${BOARD_EMAIL} > div:nth-of-type(2)`,
+        page: ".nl-content",
+        owner: P6_16,
+        status: "enforced",
+        extra: LAYOUT_TABLES,
+        ...content,
+      },
+      {
+        name: "footer",
+        board: `${BOARD_EMAIL} > div:nth-of-type(3)`,
+        page: ".nl-footer",
+        owner: P6_16,
+        status: "enforced",
+        waived: [
+          {
+            element: 'link "Unsubscribe"',
+            property: "width",
+            reason:
+              "the board's column stretches the link over the line; the e-mail's is its words",
+            decision: "D-214",
+          },
+        ],
+      },
+      ...more,
+    ],
+  };
+}
 
 export const BOARDS: Board[] = [
   board("Main.dc.html", "home", "Home · desktop", DS11, 1440, 4150, "light", true, HOME),
@@ -5420,6 +5568,94 @@ export const BOARDS: Board[] = [
     guestOrderLookup(true),
   ),
   board(
+    "Account-cancel.dc.html",
+    "account",
+    "Guest order cancellation · desktop · the link opened",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation"),
+  ),
+  board(
+    "Account-cancel-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · the link opened",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation"),
+  ),
+  board(
+    "Account-cancel-failed.dc.html",
+    "account",
+    "Guest order cancellation · desktop · could not confirm",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation", ["cancellation-unanswered"]),
+  ),
+  board(
+    "Account-cancel-failed-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · could not confirm",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation", ["cancellation-unanswered"]),
+  ),
+  board(
+    "Account-cancel-done.dc.html",
+    "account",
+    "Guest order cancellation · desktop · canceled",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-canceled"),
+  ),
+  board(
+    "Account-cancel-done-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · canceled",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-canceled"),
+  ),
+  board(
+    "Account-cancel-invalid.dc.html",
+    "account",
+    "Guest order cancellation · desktop · link no longer works",
+    P6_9,
+    1440,
+    900,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-closed"),
+  ),
+  board(
+    "Account-cancel-invalid-mobile.dc.html",
+    "account",
+    "Guest order cancellation · mobile · link no longer works",
+    P6_9,
+    390,
+    1240,
+    "light",
+    true,
+    guestCancellation("guest-cancellation-closed"),
+  ),
+  board(
     "Account-forgot-mobile.dc.html",
     "account",
     "Password · mobile · forgot password, sent",
@@ -5466,94 +5702,6 @@ export const BOARDS: Board[] = [
         },
       ],
     }),
-  ),
-  board(
-    "Account-cancel.dc.html",
-    "account",
-    "Guest order cancellation · desktop · the link opened",
-    P6_9,
-    1440,
-    900,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-mobile.dc.html",
-    "account",
-    "Guest order cancellation · mobile · the link opened",
-    P6_9,
-    390,
-    1240,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-failed.dc.html",
-    "account",
-    "Guest order cancellation · desktop · could not confirm",
-    P6_9,
-    1440,
-    900,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-failed-mobile.dc.html",
-    "account",
-    "Guest order cancellation · mobile · could not confirm",
-    P6_9,
-    390,
-    1240,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-done.dc.html",
-    "account",
-    "Guest order cancellation · desktop · canceled",
-    P6_9,
-    1440,
-    900,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-done-mobile.dc.html",
-    "account",
-    "Guest order cancellation · mobile · canceled",
-    P6_9,
-    390,
-    1240,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-invalid.dc.html",
-    "account",
-    "Guest order cancellation · desktop · link no longer works",
-    P6_9,
-    1440,
-    900,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
-  ),
-  board(
-    "Account-cancel-invalid-mobile.dc.html",
-    "account",
-    "Guest order cancellation · mobile · link no longer works",
-    P6_9,
-    390,
-    1240,
-    "light",
-    true,
-    { reason: GUEST_CANCEL },
   ),
   board(
     "CmsPage.dc.html",
@@ -5607,9 +5755,30 @@ export const BOARDS: Board[] = [
     1350,
     "light",
     true,
+    emailBoard("order"),
   ),
-  board("Email-shipment.dc.html", "emails", "E-mail · shipment", P6_16, 648, 1000, "light", true),
-  board("Email-refund.dc.html", "emails", "E-mail · refund", P6_16, 648, 1000, "light", true),
+  board(
+    "Email-shipment.dc.html",
+    "emails",
+    "E-mail · shipment",
+    P6_16,
+    648,
+    1000,
+    "light",
+    true,
+    emailBoard("shipment", EMAIL_SHIPMENT_TOP, EMAIL_SHIPMENT_REST),
+  ),
+  board(
+    "Email-refund.dc.html",
+    "emails",
+    "E-mail · refund",
+    P6_16,
+    648,
+    1000,
+    "light",
+    true,
+    emailBoard("refund"),
+  ),
   board(
     "Email-order-phone.dc.html",
     "emails",
@@ -5619,6 +5788,7 @@ export const BOARDS: Board[] = [
     1700,
     "light",
     true,
+    emailBoard("order", EMAIL_BANK),
   ),
   board(
     "Email-reset-phone.dc.html",
@@ -5629,8 +5799,19 @@ export const BOARDS: Board[] = [
     720,
     "light",
     true,
+    emailBoard("reset", EMAIL_RESET),
   ),
-  board("Email-welcome.dc.html", "emails", "E-mail · welcome", P6_16, 648, 700, "light", true),
+  board(
+    "Email-welcome.dc.html",
+    "emails",
+    "E-mail · welcome",
+    P6_16,
+    648,
+    700,
+    "light",
+    true,
+    emailBoard("welcome"),
+  ),
   board(
     "Email-confirm.dc.html",
     "emails",
@@ -5640,6 +5821,7 @@ export const BOARDS: Board[] = [
     700,
     "light",
     true,
+    emailBoard("confirm"),
   ),
   board(
     "Email-newsletter.dc.html",
@@ -5650,6 +5832,7 @@ export const BOARDS: Board[] = [
     700,
     "light",
     true,
+    emailBoard("newsletter"),
   ),
   board(
     "AccountPages.dc.html",

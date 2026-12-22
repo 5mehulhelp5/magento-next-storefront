@@ -26,7 +26,13 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("botid/server", () => ({ checkBotId }));
 const withLock = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/platform/redis", () => ({ withLock }));
+const notes = vi.hoisted(() => new Map<string, string>());
+vi.mock("@/lib/platform/redis", () => ({
+  withLock,
+  read: async (key: string) => notes.get(key) ?? null,
+  setEx: async (key: string, value: string) => void notes.set(key, value),
+  del: async (key: string) => notes.delete(key),
+}));
 /** The placements the checkout keeps in Redis, by key (`lib/checkout/placement.ts`). */
 const placements = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/lib/checkout/placement-store", () => ({
@@ -813,6 +819,7 @@ describe("the account pages' actions", () => {
     let orders: { id: string; number: string }[];
     let canceled: Record<string, unknown>;
     beforeEach(() => {
+      notes.clear();
       orders = [{ id: "MzE=", number: "000000031" }];
       canceled = {
         data: { cancelOrder: { error: null, errorV2: null, order: { number: "000000031" } } },
@@ -864,6 +871,35 @@ describe("the account pages' actions", () => {
         reason: "refused",
         message: "Order with one or more items shipped cannot be cancelled",
       });
+    });
+
+    it("send nothing again while the first request may still be running in Magento", async () => {
+      await signedIn();
+      const sent = () => calls.filter((entry) => entry.operation === "CancelAccountOrder").length;
+      const unknown = { ok: false, reason: "unavailable" };
+      answers.CancelAccountOrder = () => {
+        throw new DOMException("timed out", "TimeoutError");
+      };
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual(unknown);
+      answers.CancelAccountOrder = () => canceled;
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual(unknown);
+      expect(sent()).toBe(1);
+      // The note expires: Magento can no longer be working on the first.
+      notes.clear();
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toMatchObject({
+        ok: true,
+      });
+      expect(sent()).toBe(2);
+    });
+
+    it("send nothing when Redis cannot keep the note", async () => {
+      await signedIn();
+      withLock.mockRejectedValue(new Error("Redis is down"));
+      await expect(cancelOrder({ number: "000000031", reason: "Other" })).resolves.toEqual({
+        ok: false,
+        reason: "unavailable",
+      });
+      expect(calls.map((entry) => entry.operation)).not.toContain("CancelAccountOrder");
     });
 
     it("send nothing for a reason the store does not offer, or an order not the customer's", async () => {

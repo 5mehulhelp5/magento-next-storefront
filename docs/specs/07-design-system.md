@@ -207,6 +207,7 @@ From Baymard, NN/g and performance studies cited in `research/08-design-ux.md`:
 - **WCAG 2.2 AA** throughout (required for ecommerce under the European Accessibility Act; treated as the standard here regardless of market).
 - Text contrast at least 4.5:1; the signal colour is used on large type and surfaces, with a tested contrast pair for text on it.
 - Focus is always visible. Drawers and dialogs trap and restore focus. All interactions work by keyboard.
+- A control that is `disabled` while it sends gets the focus back when the send ends (`lib/hooks/use-keep-focus.ts`, in both form hooks; #82).
 - Every shop page starts with "Skip to content" (`components/shell/skip-link.tsx`, #82): hidden until it has the focus, then the outline button over the header. No board draws it. The checkout has none: its header holds two links.
 - Status is never conveyed by colour alone (stock, option availability, form errors).
 - Touch targets at least 24 × 24 CSS pixels, 44 where space allows.
@@ -276,9 +277,9 @@ The board files each task covers are listed on its roadmap line and in `storefro
 
 ## 10. Acceptance checks
 
-1. Every page template renders correctly in light and dark mode with long strings at 360, 768 and 1280 px wide. *Test:* `tests/e2e/fixture-origin/templates.spec.ts` (#82; every template outside checkout, confirmation and guest orders): no sideways scroll, with the page's own text and with every text longer.
+1. Every page template renders correctly in light and dark mode with long strings at 360, 768 and 1280 px wide. *Test:* `tests/e2e/fixture-origin/templates.spec.ts` (#82; every page template): no sideways scroll, with the page's own text and with every text longer.
 2. axe reports no serious or critical issues on any template. *Test:* the same file, on the whole page at the three widths in both schemes, and no skipped heading level; the design tests run axe per region (spec 11 section 5.4).
-3. Tab order and focus handling pass a keyboard-only walkthrough of add-to-cart → cart drawer → checkout. *Test:* `tests/e2e/fixture-origin/keyboard.spec.ts` (#82), on desktop and phone.
+3. Tab order and focus handling pass a keyboard-only walkthrough of add-to-cart → cart drawer → checkout. *Test:* `tests/e2e/fixture-origin/keyboard.spec.ts` and, on to a placed order, `checkout-keyboard.spec.ts` (#82), on desktop and phone.
 4. The three field budgets in section 7 hold in a lab run on a throttled mobile profile for home, category and product pages, and the lab budgets of spec 11 section 5.7 hold on every active board's page; field data is checked after launch.
 5. No component contains a raw colour value or an inline string.
 6. Every active board in `design/manifest.ts` passes its tests (spec 11 section 5) in every `enforced` region, every `expected-fail` region names its issue, and `pnpm design:source --check`, `pnpm design:tokens --check` (both in CI's `static`) and `pnpm design:export --check` (locally, with the Docker browser) pass.

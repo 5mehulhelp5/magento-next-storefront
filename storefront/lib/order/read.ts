@@ -4,8 +4,13 @@ import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import { readGuestOrder, readSession } from "@/lib/session/cookies";
 import type { StoreContext } from "@/lib/store/request";
 
-import { fetchCustomerOrderConfirmation, fetchGuestOrderByToken } from "./operations";
-import type { ConfirmationRead, OrderConfirmation } from "./types";
+import { cancellationLinkSchema } from "./input";
+import {
+  fetchCancellationOrder,
+  fetchCustomerOrderConfirmation,
+  fetchGuestOrderByToken,
+} from "./operations";
+import type { CancellationRead, ConfirmationRead, OrderConfirmation } from "./types";
 
 // The confirmation page's and the guest order page's reads (spec 06 section 7; spec 05 section 3),
 // at request time inside a page's hole and never cached (spec 00 rule 1). The order's number comes
@@ -51,6 +56,27 @@ export async function readGuestOrderView(
 ): Promise<OrderConfirmation | null> {
   const guest = await readGuestOrder();
   if (!guest || guest.number !== number) return null;
-  const order = await fetchGuestOrderByToken({ store }, guest.token);
+  const order = await fetchGuestOrderByToken({ store }, guest.token, { reasons: true });
   return order && order.number === number ? order : null;
+}
+
+/**
+ * What Magento's cancellation link opens (D-208): a read, so a mail scanner's visit changes nothing.
+ * The link is parsed with a strict schema, and the order read with the token it carries. Whether
+ * its key still holds only Magento's mutation says, once the button is pressed.
+ */
+export async function readGuestCancellation(
+  store: StoreContext,
+  query: Readonly<Record<string, string | string[] | undefined>>,
+): Promise<CancellationRead> {
+  const parsed = cancellationLinkSchema.safeParse({
+    order_id: query.order_id,
+    confirmation_key: query.confirmation_key,
+    orderRef: query.orderRef,
+  });
+  if (!parsed.success) return { kind: "invalid" };
+  const link = parsed.data;
+  const order = await fetchCancellationOrder({ store }, link);
+  if (order?.open) return { kind: "open", number: order.number, link };
+  return order?.canceled ? { kind: "canceled", number: order.number } : { kind: "invalid" };
 }

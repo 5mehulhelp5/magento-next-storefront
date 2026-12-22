@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
+import { CircleAlertIcon } from "lucide-react";
 import { useId, useMemo, useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -9,6 +9,7 @@ import { cn } from "cn";
 import { useCart } from "@/components/cart/cart-provider";
 import { botIdGuard } from "@/components/shell/bot-id";
 import { useTranslator } from "@/components/shell/locale-provider";
+import { CircleCheckIcon } from "@/components/ui/circle-check-icon";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { AccountFailure } from "@/lib/customer/types";
@@ -90,7 +91,7 @@ export function Notice({
         compact ? "px-3 py-2.5 text-[13px] leading-[18px]" : "p-3",
       )}
     >
-      <Icon aria-hidden="true" className={cn("shrink-0", compact ? "size-4" : "mt-0.5 size-4")} />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span className="min-w-0 wrap-label">{children}</span>
     </div>
   );

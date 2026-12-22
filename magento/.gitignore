@@ -1,5 +1,5 @@
 # Everything Composer deploys or Magento generates stays out of git. Committed: our own files,
-# Composer's manifest and lock, the module list, app/code, and the integration-test files we own.
+# Composer's manifest and lock, the module list, app/code, our themes in app/design, and the integration-test files we own.
 /*
 !/.gitignore
 !/.env.example
@@ -16,6 +16,11 @@
 !/app/
 /app/*
 !/app/code/
+!/app/design/
+/app/design/*
+!/app/design/frontend/
+/app/design/frontend/*
+!/app/design/frontend/Shubo/
 !/app/etc/
 /app/etc/*
 !/app/etc/config.php

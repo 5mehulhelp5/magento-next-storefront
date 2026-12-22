@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 
 import { AddressStep, done as contactDone } from "@/components/checkout/address-step";
 import type { AddressStepQuote } from "@/components/checkout/address-step";
@@ -46,7 +47,7 @@ export type PaymentQuote = {
 };
 
 /** Moves the keyboard focus to a step's heading (the owner, #68 point 14). */
-function focusHeading(step: "delivery" | "payment") {
+function focusHeading(step: "contact" | "delivery" | "payment") {
   const heading = document.querySelector<HTMLElement>(
     `[data-slot="checkout-step"][data-step="${step}"] h2`,
   );
@@ -110,6 +111,12 @@ export function CheckoutSteps({
     startRefresh(() => router.refresh());
   };
 
+  /** Change opens a step again: the button goes, so the focus moves to the step's heading. */
+  const reopen = (step: "contact" | "delivery") => {
+    flushSync(() => setOpen(step));
+    focusHeading(step);
+  };
+
   return (
     <>
       <ol
@@ -125,7 +132,7 @@ export function CheckoutSteps({
             botCheck={botCheck}
             open={contactOpen}
             busy={refreshing}
-            onChange={() => setOpen("contact")}
+            onChange={() => reopen("contact")}
             onDone={advance}
           />
         </li>
@@ -141,7 +148,7 @@ export function CheckoutSteps({
               options={delivery.options}
               selected={delivery.selected}
               done={delivery.done}
-              onChange={() => setOpen("delivery")}
+              onChange={() => reopen("delivery")}
               onDone={() => {
                 setOpen(null);
                 focusHeading("payment");

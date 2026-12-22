@@ -1,14 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findGuestOrder } from "@/lib/order/action";
-import { readConfirmation, readGuestOrderView } from "@/lib/order/read";
+import {
+  confirmGuestCancellation,
+  findGuestOrder,
+  requestGuestCancellation,
+} from "@/lib/order/action";
+import { readConfirmation, readGuestCancellation, readGuestOrderView } from "@/lib/order/read";
 import { seal, unseal } from "@/lib/session/seal";
 import { storeFromHost } from "@/lib/store/request";
 
 // Guest orders (P6-9; spec 06 section 7, spec 05 section 3), the lookup's Server Action and the
 // reads called with no browser in front: the order is read only with the token the sealed
 // `sf_guest_order` cookie holds, never one from the request; the lookup answers one `notFound`
-// whichever detail is wrong.
+// whichever detail is wrong. A guest's cancellation (D-208): opening Magento's link only reads, and
+// only the button's action cancels, with Magento's own key.
 
 const SECRET = "s".repeat(40);
 const TOKEN = "0:3:magentoOrderToken+/=";
@@ -30,6 +35,23 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: "shop.test:3000", "user-agent": "UA" }),
 }));
 
+const kv = vi.hoisted(() => ({ values: new Map<string, string>(), down: false }));
+vi.mock("@/lib/platform/redis", async (original) => {
+  const up = () => {
+    if (kv.down) throw new Error("Redis is down");
+  };
+  return {
+    ...(await original<typeof import("@/lib/platform/redis")>()),
+    read: async (key: string) => (up(), kv.values.get(key) ?? null),
+    setEx: async (key: string, value: string) => (up(), void kv.values.set(key, value)),
+    del: async (key: string) => (up(), kv.values.delete(key)),
+    withLock: async (_key: string, _ttl: number, fn: () => Promise<unknown>) => (
+      up(),
+      { acquired: true, result: await fn() }
+    ),
+  };
+});
+
 type Call = { operation: string; variables: Record<string, unknown>; token: string | null };
 
 const calls: Call[] = [];
@@ -42,6 +64,8 @@ function operationOf(query: string): string {
 beforeEach(() => {
   calls.length = 0;
   jar.clear();
+  kv.values.clear();
+  kv.down = false;
   vi.stubEnv("STOREFRONT_ORIGIN", "http://shop.test:3000");
   vi.stubEnv("STORE_CURRENCY", "USD");
   vi.stubEnv("SESSION_SEAL_SECRET", SECRET);
@@ -214,6 +238,271 @@ describe("findGuestOrder", () => {
       reason: "invalid",
     });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("requestGuestCancellation", () => {
+  const REASONS = () =>
+    Response.json({
+      data: { storeConfig: { order_cancellation_reasons: [{ description: "Changed my mind" }] } },
+    });
+
+  it("asks Magento with the cookie's token, never one from the browser, and goes back to the order", async () => {
+    await holdGuestOrder("000000042");
+    answers.OrderCancellationReasons = REASONS;
+    answers.RequestGuestOrderCancel = () =>
+      Response.json({
+        data: {
+          requestGuestOrderCancel: { error: null, errorV2: null, order: { number: "000000042" } },
+        },
+      });
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({ ok: true, next: "/sales/guest/view?order=000000042&cancel=requested" });
+    expect(calls.at(-1)).toEqual({
+      operation: "RequestGuestOrderCancel",
+      variables: { input: { token: TOKEN, reason: "Changed my mind" } },
+      token: null,
+    });
+  });
+
+  it("sends nothing for an order this browser does not hold", async () => {
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({ ok: false, reason: "expired" });
+    await holdGuestOrder("000000041");
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({ ok: false, reason: "expired" });
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses a reason that is not the store's, and a token sent by the browser", async () => {
+    await holdGuestOrder("000000042");
+    answers.OrderCancellationReasons = REASONS;
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Free text" }),
+    ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["reason"] });
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind", token: "x" }),
+    ).resolves.toMatchObject({ ok: false, reason: "invalid" });
+    expect(calls.map((call) => call.operation)).toEqual(["OrderCancellationReasons"]);
+  });
+
+  it("says it could not ask when the store's reasons cannot be read", async () => {
+    await holdGuestOrder("000000042");
+    answers.OrderCancellationReasons = () => new Response("down", { status: 503 });
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({ ok: false, reason: "unavailable" });
+  });
+
+  it("shows Magento's refusal in its own words", async () => {
+    await holdGuestOrder("000000042");
+    answers.OrderCancellationReasons = REASONS;
+    answers.RequestGuestOrderCancel = () =>
+      Response.json({
+        data: {
+          requestGuestOrderCancel: {
+            error: "Order cancellation is not enabled for requested store.",
+            errorV2: null,
+            order: null,
+          },
+        },
+      });
+    await expect(
+      requestGuestCancellation({ number: "000000042", reason: "Changed my mind" }),
+    ).resolves.toEqual({
+      ok: false,
+      reason: "refused",
+      message: "Order cancellation is not enabled for requested store.",
+    });
+  });
+});
+
+describe("the e-mail's cancellation link", () => {
+  const LINK = { order_id: "NDI=", confirmation_key: "A".repeat(32), orderRef: TOKEN };
+  const order =
+    (state: "open" | "canceled" | "shipped" | "refunded" | "returned", id = "NDI=") =>
+    () =>
+      Response.json({
+        data: {
+          guestOrderByToken: magentoOrder("000000042", {
+            id,
+            available_actions: state === "open" ? ["CANCEL"] : [],
+            credit_memos: state === "refunded" || state === "returned" ? [{ number: "1" }] : [],
+            shipments:
+              state === "shipped" || state === "returned" ? [{ number: "1", tracking: [] }] : [],
+            items: [
+              {
+                id: "1",
+                product_name: "Linen Wrap Dress",
+                product_sku: "W-DRS-01",
+                product_url_key: null,
+                quantity_ordered: 1,
+                quantity_canceled: state === "canceled" ? 1 : 0,
+                selected_options: [],
+                prices: null,
+                product: null,
+              },
+            ],
+          }),
+        },
+      });
+  const confirmed = () =>
+    Response.json({
+      data: { confirmCancelOrder: { error: null, errorV2: null, order: { number: "000000042" } } },
+    });
+  const usedKey = graphqlError("graphql-input", "The order cancellation could not be confirmed.");
+  const operations = () => calls.map((call) => call.operation);
+
+  it("only reads the order when it is opened", async () => {
+    answers.GuestCancellationOrder = order("open");
+    await expect(
+      readGuestCancellation(STORE(), { ...LINK, action: "cancel", utm_source: "mail" }),
+    ).resolves.toEqual({ kind: "open", number: "000000042", link: LINK });
+    expect(calls).toEqual([
+      { operation: "GuestCancellationOrder", variables: { token: TOKEN }, token: null },
+    ]);
+  });
+
+  it("says what Magento now has: canceled, or a link that no longer works", async () => {
+    answers.GuestCancellationOrder = order("canceled");
+    await expect(readGuestCancellation(STORE(), LINK)).resolves.toEqual({
+      kind: "canceled",
+      number: "000000042",
+    });
+    for (const answer of [
+      order("shipped"),
+      order("returned"),
+      graphqlError("graphql-no-such-entity"),
+      graphqlError("graphql-authorization"),
+      // The token's order is not the order the ID names: its number would be another order's.
+      order("open", "NDM="),
+    ]) {
+      answers.GuestCancellationOrder = answer;
+      await expect(readGuestCancellation(STORE(), LINK)).resolves.toEqual({ kind: "invalid" });
+    }
+    answers.GuestCancellationOrder = () => new Response("down", { status: 503 });
+    await expect(readGuestCancellation(STORE(), LINK)).rejects.toThrow();
+  });
+
+  it("asks Magento nothing for a link that is not whole", async () => {
+    for (const broken of [
+      {},
+      { ...LINK, confirmation_key: "short" },
+      { ...LINK, order_id: "42; drop" },
+      { ...LINK, orderRef: ["a", "b"] },
+      { ...LINK, orderRef: "x".repeat(1025) },
+    ]) {
+      await expect(readGuestCancellation(STORE(), broken)).resolves.toEqual({ kind: "invalid" });
+      await expect(confirmGuestCancellation(broken)).resolves.toEqual({
+        ok: false,
+        reason: "refused",
+      });
+    }
+    await expect(confirmGuestCancellation({ ...LINK, number: "1" })).resolves.toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("cancels on the button, with the link's order ID and key", async () => {
+    answers.GuestCancellationOrder = order("open");
+    answers.ConfirmGuestOrderCancel = confirmed;
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual({
+      ok: true,
+      number: "000000042",
+    });
+    expect(calls.at(-1)).toEqual({
+      operation: "ConfirmGuestOrderCancel",
+      variables: { input: { order_id: "NDI=", confirmation_key: "A".repeat(32) } },
+      token: null,
+    });
+    expect(operations()).toEqual(["GuestCancellationOrder", "ConfirmGuestOrderCancel"]);
+  });
+
+  it("sends nothing for an order Magento no longer lets be canceled, or for another order's ID", async () => {
+    answers.GuestCancellationOrder = order("shipped");
+    await expect(confirmGuestCancellation(LINK)).resolves.toMatchObject({ reason: "refused" });
+    answers.GuestCancellationOrder = order("open", "NDM=");
+    await expect(confirmGuestCancellation(LINK)).resolves.toMatchObject({ reason: "refused" });
+    expect(operations()).toEqual(["GuestCancellationOrder", "GuestCancellationOrder"]);
+  });
+
+  it("says the link no longer works when Magento refuses its key, or in its answer's words", async () => {
+    answers.GuestCancellationOrder = order("open");
+    answers.ConfirmGuestOrderCancel = usedKey;
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual({ ok: false, reason: "refused" });
+    answers.ConfirmGuestOrderCancel = () =>
+      Response.json({
+        data: { confirmCancelOrder: { error: "Not enabled.", errorV2: null, order: null } },
+      });
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual({ ok: false, reason: "refused" });
+  });
+
+  it("after a lost answer, the next press finds the order canceled and sends nothing again", async () => {
+    answers.GuestCancellationOrder = order("open");
+    answers.ConfirmGuestOrderCancel = () => {
+      throw new TypeError("socket hang up");
+    };
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    calls.length = 0;
+    // Magento had canceled it, and refunded a paid one.
+    for (const state of ["canceled", "refunded"] as const) {
+      answers.GuestCancellationOrder = order(state);
+      await expect(confirmGuestCancellation(LINK)).resolves.toEqual({
+        ok: true,
+        number: "000000042",
+      });
+    }
+    expect(operations()).toEqual(["GuestCancellationOrder", "GuestCancellationOrder"]);
+  });
+
+  it("sends nothing again while the first press may still be running in Magento", async () => {
+    answers.GuestCancellationOrder = order("open");
+    answers.ConfirmGuestOrderCancel = () => {
+      throw new DOMException("timed out", "TimeoutError");
+    };
+    const unknown = { ok: false, reason: "unavailable" };
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual(unknown);
+    answers.ConfirmGuestOrderCancel = confirmed;
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual(unknown);
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual(unknown);
+    expect(operations().filter((name) => name === "ConfirmGuestOrderCancel")).toHaveLength(1);
+  });
+
+  it("sends it again after an answer that canceled nothing, and never without Redis", async () => {
+    answers.GuestCancellationOrder = order("open");
+    answers.ConfirmGuestOrderCancel = () =>
+      Response.json({ errors: [{ message: "Internal error" }] });
+    await expect(confirmGuestCancellation(LINK)).resolves.toMatchObject({ reason: "unavailable" });
+    kv.down = true;
+    calls.length = 0;
+    answers.ConfirmGuestOrderCancel = confirmed;
+    await expect(confirmGuestCancellation(LINK)).resolves.toMatchObject({ reason: "unavailable" });
+    expect(operations()).toEqual(["GuestCancellationOrder"]);
+    kv.down = false;
+    await expect(confirmGuestCancellation(LINK)).resolves.toEqual({
+      ok: true,
+      number: "000000042",
+    });
+  });
+
+  it("says the same of a refunded order on the page and on the button", async () => {
+    answers.GuestCancellationOrder = order("refunded");
+    await expect(readGuestCancellation(STORE(), LINK)).resolves.toEqual({
+      kind: "canceled",
+      number: "000000042",
+    });
+    // Shipped, then returned and refunded: no cancellation.
+    answers.GuestCancellationOrder = order("returned");
+    await expect(readGuestCancellation(STORE(), LINK)).resolves.toEqual({ kind: "invalid" });
+    await expect(confirmGuestCancellation(LINK)).resolves.toMatchObject({ reason: "refused" });
   });
 });
 

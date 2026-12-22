@@ -17,6 +17,7 @@ import { Placeholder } from "@/components/ui/placeholder";
 import { Spinner } from "@/components/ui/spinner";
 import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { setCheckoutShippingMethod } from "@/lib/checkout/action";
+import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 
 // Step 2 of the checkout, "Delivery" (the boards `Checkout-delivery` and `Checkout-delivery-mobile`,
 // and "delivery options loading" of "Checkout · steps 2 and 3 states"; spec 06 section 4): the
@@ -235,6 +236,7 @@ function DeliveryMethods({
   const router = useRouter();
   const id = useId();
   const [pending, startTransition] = useTransition();
+  useKeepFocus(pending);
   const [sent, choose] = useOptimistic(selected);
   // A choice made with the keys, not sent yet (`KEYBOARD_CHOICE_MS`).
   const [draft, setDraft] = useState<DeliveryOption | null>(null);
