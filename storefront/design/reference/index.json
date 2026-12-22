@@ -88,80 +88,160 @@
    "page": "account",
    "source": "0a8850da669ecdb6a02fad84e21c3f90b3be245f2451971907ebbcddd9da3804",
    "files": {
+    "announcement.png": "dc306325d583daf26134cce9384fb7efd7861d2b996c12f4db75d6692d175708",
     "board.png": "9558f371b0d6692ab7bef7dc8b790cb9b04ea3897011048b2af3e96e35f1304c",
+    "cancellation.png": "7cb52ad0a9fc61821bcdb359c2adb7695cf56e8778be74710de84614120ebe49",
+    "dark/announcement.png": "35ccf3cb26722e769f7da240c68a922872113675d2ce71a9e94e0466d8d6168f",
     "dark/board.png": "f8e095664d7c66e77374e69b25113818683b3667a1aa9d15c53dcc8591d52ac9",
-    "dark/layout.json": "49b5a981a648c060ac7a151b66784ce155079fdc780533cb40e745f8c0b01312",
-    "layout.json": "e89a3256e4c6fd08462ca7d890ab1bdb87091baf829020b191c375a253d26c2b"
+    "dark/cancellation.png": "3b041b150ab57ca3d05d925da0ad47c633cf36413f054a09bb8e22d15a9ee084",
+    "dark/footer-columns.png": "81d9dddb8c8b22716de09ff0b9f208290966b325e5750706906510b4aa910429",
+    "dark/footer.png": "5f5dc4c204f2ed585b18b55f42f82dbb0810c11566212641d6d54dfe66bf4d0c",
+    "dark/header.png": "b7b3eaf56ae8bdc5bbaaed43a14cab48718b070d09fe1de3c85c45a81adb924c",
+    "dark/layout.json": "abf90b7fc04023ca078da44edc1b0d1bf473f0a05c68b0a1e5f4c5cc15b183b6",
+    "footer-columns.png": "54423f6d6d1346a39ce1a431fd4b0cf5f1b15a36be988820c653332aec1b0cff",
+    "footer.png": "d2627eef8f6c01db551aa78f95c70d6574527c1910e2aeb6f0f8d9369655a919",
+    "header.png": "37dfaeb4e3a5954486fcc218ffd45fcb12822341488fc9539d4241029e9ab9a6",
+    "layout.json": "2169c213aa4646dfa9c17e6bfe5f59e253341d924ee195fabd7977319eec6fcb"
    }
   },
   "Account-cancel-done.dc.html": {
    "page": "account",
    "source": "a019ee5af53b52592ee89cd061edf208d531a01c79e8e4857fcb6ad38730ed64",
    "files": {
+    "announcement.png": "0dcda8a2fbb9ba3e57bad0a1849bd97f10f0c313b4e8ee9571a89e122c59aff3",
     "board.png": "d47c9eebbc9bf18d7d9c5c5a74901c7d02fd72ef91cc00f692c000458bc75f67",
+    "cancellation.png": "912a82c78eeedcce13aff2670dd2ce27053ae8e508cd380a676d6e0e9ab58cf3",
+    "dark/announcement.png": "71dc1dc5cd0f51de8ff28f626851f4dc4de94d5f94d49e9b9e0216308b5cb7ab",
     "dark/board.png": "bbf7767399b5f759622b8b470aee1c93c446bc73e7ad9a707b1ebdc0495edc86",
-    "dark/layout.json": "96ebb0fc18b3e10833b3c4c0d1b3997ec354a356534ba32849a28e4a703be4a5",
-    "layout.json": "94d6e03f550d9802ab0e88a3b1c2d61de62a31efc444b963002466f7aa2e89ba"
+    "dark/cancellation.png": "7c0e1fc25fc0644efc0fe53065368c697a6030285a1dffa41c106c52f367649e",
+    "dark/footer-columns.png": "92374611df3edd35112adaab1066a582f84370d58f31e515e57c30b9737e95a7",
+    "dark/footer.png": "2969ff190a7dd597d49187fdd82a83d0915de50570e3de14bd5f00d1c154b99c",
+    "dark/header.png": "766ef59004afb6f49e7a11fb72b14af2b90f65f6e681288a9297806db4364791",
+    "dark/layout.json": "cd41175866c517ea06f35dee3ae0d4bfb946b0423f73afc2a9bcd94fb34f82e2",
+    "footer-columns.png": "8c2d628a5c896292924e23cd47695c3856b9669e7a643a103d5d67c7efe514a5",
+    "footer.png": "f740600a1d20a658c068b30fb064740df5f2d17c87f7e1bf9a721138ebe26a18",
+    "header.png": "ef2bfeb6c099678e24b6bfb305592b9a3c7249decbf0455ed4f30347a1d5c4a2",
+    "layout.json": "d5cfe7dd4b22f21854ce6107563bc6f9c0ea9dc17e47b68b4cd4961a95b7e603"
    }
   },
   "Account-cancel-failed-mobile.dc.html": {
    "page": "account",
    "source": "87357802d7c229627b11810ace1cb29e0695772eba89a93f1e33c81a4b32320d",
    "files": {
+    "announcement.png": "dc306325d583daf26134cce9384fb7efd7861d2b996c12f4db75d6692d175708",
     "board.png": "a7ff630ed306d03e1980ae83ed2a337eecce1985509eeb7036b5511dce46da80",
+    "cancellation.png": "2940ce2afeb250cb6c7532fad7b68516d7a958de1dcd2c83a1c242ecd8263fec",
+    "dark/announcement.png": "35ccf3cb26722e769f7da240c68a922872113675d2ce71a9e94e0466d8d6168f",
     "dark/board.png": "d3c64894337e47e1560c2b30e72af673f55f4375056ed1317581e3bb8de0fc83",
-    "dark/layout.json": "e416322a7156783d8a2f498111877fb0470c26e89ff426d18756e3785c7f6199",
-    "layout.json": "7e80ea5224761edcf1349d29adf962e6917d35769712789b2cbbaf55e19da30b"
+    "dark/cancellation.png": "e04c6f91f54a5c8cc11a6fd1a4a62e8c1356a026a2e5398f5dc7077391b1863d",
+    "dark/footer-columns.png": "81d9dddb8c8b22716de09ff0b9f208290966b325e5750706906510b4aa910429",
+    "dark/footer.png": "5f5dc4c204f2ed585b18b55f42f82dbb0810c11566212641d6d54dfe66bf4d0c",
+    "dark/header.png": "b7b3eaf56ae8bdc5bbaaed43a14cab48718b070d09fe1de3c85c45a81adb924c",
+    "dark/layout.json": "8a49a321a91d5c283fed220c5ae038ae4181cebf3b36a9110754d0aa1ef19dbd",
+    "footer-columns.png": "54423f6d6d1346a39ce1a431fd4b0cf5f1b15a36be988820c653332aec1b0cff",
+    "footer.png": "d2627eef8f6c01db551aa78f95c70d6574527c1910e2aeb6f0f8d9369655a919",
+    "header.png": "37dfaeb4e3a5954486fcc218ffd45fcb12822341488fc9539d4241029e9ab9a6",
+    "layout.json": "1a3f34d59033f7e82a1780ed8d134e52b7283ac2fc55cfb0d5613bb2ece0d77c"
    }
   },
   "Account-cancel-failed.dc.html": {
    "page": "account",
    "source": "8218d0428989b67db516dc58e03d3b6d80c42931a94b3e43a7f937335e805c6a",
    "files": {
+    "announcement.png": "0dcda8a2fbb9ba3e57bad0a1849bd97f10f0c313b4e8ee9571a89e122c59aff3",
     "board.png": "795475398f4803b809fc6e336f414c25f28acd1ac4bac1a650021a9186b62f9f",
+    "cancellation.png": "23b0ab46f24467067bb774b1214d61ff96329d6c3227227c7dfcb7aba9cc75f2",
+    "dark/announcement.png": "71dc1dc5cd0f51de8ff28f626851f4dc4de94d5f94d49e9b9e0216308b5cb7ab",
     "dark/board.png": "80dd0d7134176ad58f1392b80306eda99c9ac08d54791b743cd409a5b814ed65",
-    "dark/layout.json": "548768affe75838bffe7eb5fa65a9be2f572e1b0e40bf1da6adab6271d285c20",
-    "layout.json": "0f054210ea1a8707701197e23a806aab44b8223dc7a29cb6a1d0f299884687dc"
+    "dark/cancellation.png": "4a4ed9c0c9744ec6945ff926856a3212d01bca29b5460bbe58ebfed5676b25ce",
+    "dark/footer-columns.png": "92374611df3edd35112adaab1066a582f84370d58f31e515e57c30b9737e95a7",
+    "dark/footer.png": "2969ff190a7dd597d49187fdd82a83d0915de50570e3de14bd5f00d1c154b99c",
+    "dark/header.png": "766ef59004afb6f49e7a11fb72b14af2b90f65f6e681288a9297806db4364791",
+    "dark/layout.json": "e18e0ecb397df03cfc019c3f18e2c2f6685df1e145c15cd1dca89df739e759ee",
+    "footer-columns.png": "8c2d628a5c896292924e23cd47695c3856b9669e7a643a103d5d67c7efe514a5",
+    "footer.png": "f740600a1d20a658c068b30fb064740df5f2d17c87f7e1bf9a721138ebe26a18",
+    "header.png": "ef2bfeb6c099678e24b6bfb305592b9a3c7249decbf0455ed4f30347a1d5c4a2",
+    "layout.json": "422da5de7c37a7feeb0bed127616c1dd9ee8b484155897fd397f136d8f156797"
    }
   },
   "Account-cancel-invalid-mobile.dc.html": {
    "page": "account",
    "source": "7a3c16116b775f027c5cdfd415ec4bcd4056dad343cafa7f023d8f16b45b71a2",
    "files": {
+    "announcement.png": "dc306325d583daf26134cce9384fb7efd7861d2b996c12f4db75d6692d175708",
     "board.png": "13ccaeeff3bb34feb24dae76d22eb95b8b3d4316eb6524fc8cfc7ea82bfc513b",
+    "cancellation.png": "bfac57d8179660c863f9652326c38157dc4600d5649565de925085671d1ec016",
+    "dark/announcement.png": "35ccf3cb26722e769f7da240c68a922872113675d2ce71a9e94e0466d8d6168f",
     "dark/board.png": "db9b7dd4e19d3ba3ff9ff998e51330de06d8c2f4dfc8631a706f9d25999495e3",
-    "dark/layout.json": "3dd1ceb16c20bee6d5d970c41ddd81fd92838aa4c44559c856143c2c6cc7db91",
-    "layout.json": "d6cd54a03c5ac6be76693e4416856a0c55c5d39c754cbfe55d9a16b481dc8ed0"
+    "dark/cancellation.png": "27e845886e498182ba1f9001618a947eaebc26fb724436488f60b5040557470b",
+    "dark/footer-columns.png": "81d9dddb8c8b22716de09ff0b9f208290966b325e5750706906510b4aa910429",
+    "dark/footer.png": "5f5dc4c204f2ed585b18b55f42f82dbb0810c11566212641d6d54dfe66bf4d0c",
+    "dark/header.png": "b7b3eaf56ae8bdc5bbaaed43a14cab48718b070d09fe1de3c85c45a81adb924c",
+    "dark/layout.json": "4c9be90b62335dfd533692b8b3642d28cf651ca7599b44a1841299e5a7ef3382",
+    "footer-columns.png": "54423f6d6d1346a39ce1a431fd4b0cf5f1b15a36be988820c653332aec1b0cff",
+    "footer.png": "d2627eef8f6c01db551aa78f95c70d6574527c1910e2aeb6f0f8d9369655a919",
+    "header.png": "37dfaeb4e3a5954486fcc218ffd45fcb12822341488fc9539d4241029e9ab9a6",
+    "layout.json": "7006015e9d95ebfd622a97c7af30fa3d82d280e279109d26944b81df1672ed3c"
    }
   },
   "Account-cancel-invalid.dc.html": {
    "page": "account",
    "source": "23c483ffda8ad257ab6e8a8315f60f70f6e8e6834290f2516c07e3ff51a3e802",
    "files": {
+    "announcement.png": "0dcda8a2fbb9ba3e57bad0a1849bd97f10f0c313b4e8ee9571a89e122c59aff3",
     "board.png": "d1258d323b03ceb78f19622746b0bcc5583f2669bb0b520a5617dbd65f277aa6",
+    "cancellation.png": "a6871fcf67b43e1ce3d6108058c4bafa5657b6240a90706ceeb0dcf7f21485b9",
+    "dark/announcement.png": "71dc1dc5cd0f51de8ff28f626851f4dc4de94d5f94d49e9b9e0216308b5cb7ab",
     "dark/board.png": "ff4744b7fa686ce6aed6dffdebc43cbd1c9fbfe82e0097daf2c439ebd4d5ba5d",
-    "dark/layout.json": "e661ecc59be5412bff9b8c69ee831be40fd1cbfb6780e89bde36305c6b46263b",
-    "layout.json": "4ff06feb9783e745d0f4577c7579cfc09f57727054812119ec7b3c44c95f56af"
+    "dark/cancellation.png": "4f6f4bf26998bd0bbd08aeef0db357a78168e74be06d35abe872c5289e7ebcbd",
+    "dark/footer-columns.png": "92374611df3edd35112adaab1066a582f84370d58f31e515e57c30b9737e95a7",
+    "dark/footer.png": "2969ff190a7dd597d49187fdd82a83d0915de50570e3de14bd5f00d1c154b99c",
+    "dark/header.png": "766ef59004afb6f49e7a11fb72b14af2b90f65f6e681288a9297806db4364791",
+    "dark/layout.json": "2fda05641bd20bc1c8e8ae5b6ba5993dfa7bee4c48a3f28352928f7d185fa226",
+    "footer-columns.png": "8c2d628a5c896292924e23cd47695c3856b9669e7a643a103d5d67c7efe514a5",
+    "footer.png": "f740600a1d20a658c068b30fb064740df5f2d17c87f7e1bf9a721138ebe26a18",
+    "header.png": "ef2bfeb6c099678e24b6bfb305592b9a3c7249decbf0455ed4f30347a1d5c4a2",
+    "layout.json": "d23a66bcb96d551d4e7211c50874ca81b44df9427ba276e3b2fd35c1d9cf5af0"
    }
   },
   "Account-cancel-mobile.dc.html": {
    "page": "account",
    "source": "713c85f841bfacad5d16558a385dcd23712af306c86eedcd00d9702042ff067a",
    "files": {
+    "announcement.png": "dc306325d583daf26134cce9384fb7efd7861d2b996c12f4db75d6692d175708",
     "board.png": "9af7f8b9c217e5b778270b26c4be33a4a92ee6745fcfe92984786abb6cfeea15",
+    "cancellation.png": "e2b1826365fcb9147568a85193f7c197f88979b7cc16056019a6ee2e59078821",
+    "dark/announcement.png": "35ccf3cb26722e769f7da240c68a922872113675d2ce71a9e94e0466d8d6168f",
     "dark/board.png": "505971c7829d0b038a569305dcadba970d6e6c4b0b90558edf3365435977a519",
-    "dark/layout.json": "e5bd846ca0b448978fda2954aba3b94e48db3d0721010276eb63500cae9b35ad",
-    "layout.json": "3f7c9ba607a284d263130a2c2cb0194923ea27183a9e54c5674f1ef68063ccfe"
+    "dark/cancellation.png": "d873452b8afeb81bd60c62680019a4922a510bbfa033893064ab1f5e86f31301",
+    "dark/footer-columns.png": "81d9dddb8c8b22716de09ff0b9f208290966b325e5750706906510b4aa910429",
+    "dark/footer.png": "5f5dc4c204f2ed585b18b55f42f82dbb0810c11566212641d6d54dfe66bf4d0c",
+    "dark/header.png": "b7b3eaf56ae8bdc5bbaaed43a14cab48718b070d09fe1de3c85c45a81adb924c",
+    "dark/layout.json": "8b43ce00a3be6ea0aada753dfa44d7015d56fc1336519bade42f11e4bbd3b880",
+    "footer-columns.png": "54423f6d6d1346a39ce1a431fd4b0cf5f1b15a36be988820c653332aec1b0cff",
+    "footer.png": "d2627eef8f6c01db551aa78f95c70d6574527c1910e2aeb6f0f8d9369655a919",
+    "header.png": "37dfaeb4e3a5954486fcc218ffd45fcb12822341488fc9539d4241029e9ab9a6",
+    "layout.json": "09ebfffa1a908071e72b24489eec485255ecadfb31f7e2fe8b10555cac7af1d1"
    }
   },
   "Account-cancel.dc.html": {
    "page": "account",
    "source": "9c7cee49354bead65fdfcb2b5617a5ae2463462f3949237c08cc7dafa8f3e7ee",
    "files": {
+    "announcement.png": "0dcda8a2fbb9ba3e57bad0a1849bd97f10f0c313b4e8ee9571a89e122c59aff3",
     "board.png": "afe541ba714403a377a1c4815e66a3cd07ef6d0416e64ae9acc65747cc0f6f18",
+    "cancellation.png": "f8c184a829795fa03e6b34eb32f29ff8a804bdf8822077484050065d82720b77",
+    "dark/announcement.png": "71dc1dc5cd0f51de8ff28f626851f4dc4de94d5f94d49e9b9e0216308b5cb7ab",
     "dark/board.png": "66c6c4e473cfb6d80fa0f8e256b686302c09306b62a2340621bec4e32175d809",
-    "dark/layout.json": "8f030da3246db60f89439e9cbe8771b8a9f38bb62cb0eb83a4821597c038da16",
-    "layout.json": "13d61bb67183e5a685626014edd08629d235588df41ae44cc61e62b2e9dcbc4d"
+    "dark/cancellation.png": "0e9c1a8697f746c1a60edfc875ad1cbc08efbc1f935c890300951393dda5e31c",
+    "dark/footer-columns.png": "92374611df3edd35112adaab1066a582f84370d58f31e515e57c30b9737e95a7",
+    "dark/footer.png": "2969ff190a7dd597d49187fdd82a83d0915de50570e3de14bd5f00d1c154b99c",
+    "dark/header.png": "766ef59004afb6f49e7a11fb72b14af2b90f65f6e681288a9297806db4364791",
+    "dark/layout.json": "ddc727d3c5f0de77902ad9877bff1fbeb3668a353b76b31f428351e5b5d12e02",
+    "footer-columns.png": "8c2d628a5c896292924e23cd47695c3856b9669e7a643a103d5d67c7efe514a5",
+    "footer.png": "f740600a1d20a658c068b30fb064740df5f2d17c87f7e1bf9a721138ebe26a18",
+    "header.png": "ef2bfeb6c099678e24b6bfb305592b9a3c7249decbf0455ed4f30347a1d5c4a2",
+    "layout.json": "610ecd8ca529627b602cf3b122363a65f57b40b3558cd7f23287aa159d6fafb6"
    }
   },
   "Account-cards-mobile.dc.html": {

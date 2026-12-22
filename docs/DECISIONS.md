@@ -2906,6 +2906,22 @@ Rejected:
 - **A cookie naming the last placed order:** the action could not tell which cart the tab shows, so a shopper with a newer cart would be shown an older order's "Thank you".
 - **The cart's HMAC (`cartKey`, D-203) in the page:** it finds a placed order only through a second Redis record, and cannot settle an unknown outcome, which needs the cart's ID.
 
+## D-208 · 2026-12-21 · Accepted · Claude (#71, P6-9; the owner's answer 8A, the boards approved 2026-12-21)
+
+**The link in Magento's guest cancellation e-mail opens a page that changes nothing; only its button cancels the order.** Completes D-206, and supersedes spec 05 section 3's "cancellation confirm" among the links that act on a GET. Rule 13 of spec 00 (rule 4 of `CLAUDE.md`) keeps its list of such links unchanged.
+
+- **Magento's side, unchanged:** `requestGuestOrderCancel` e-mails `sales/guest/view/?order_id=…&confirmation_key=…&orderRef=…&action=cancel`; `confirmCancelOrder` with the ID and key cancels. Both answer an error while the shop has customers' cancellation off (`sales/cancellation/enabled`, Magento's default, and the demo's by the owner's decision of 2026-12-14).
+- **The page** (`/sales/guest/cancel`, the Account-cancel boards) is a route of its own, to which the proxy hands a guest order address with `action=cancel`, so its placeholder is the question's and not the lookup form. It reads the order with the link's own token, needs no cookie, and shows a number only when that order's ID is the link's `order_id`: the number on the button is always the order it cancels.
+- **The action** (`confirmGuestCancellation`): the link's three values through a strict schema, no session; the order read again, then `confirmCancelOrder` once per press. Magento's key is the signature. Before it is sent, it is noted in Redis under the order's ID for 30 minutes (Magento's PHP limit); any answer clears the note, a timeout or a lost connection leaves it. While it stands, a press in any tab only reads the order: Magento 2.4.9 takes no lock in `CancelOrder`, and a second call during a paid order's refund could refund twice. Without Redis nothing is sent. The note is claimed under a `SET NX` lock, so two tabs pressing at once send one; a timeout is no answer. The cost, accepted by the coordinator: when the first call never reached Magento, the shopper reads "try again in a moment" for up to 30 minutes.
+- **Adds to D-182:** a signed-in customer's `cancelOrder` runs the same Magento code, so it is under the same note. While it stands, a second request is not sent and the order's page says the answer did not arrive, as after a lost answer.
+- **One rule for a canceled order,** on the page and in the action: canceled, or refunded without a shipment, as Magento leaves a paid order it cancels.
+- **A used link** says "Your order … is canceled." while Magento has the order canceled (or refunded unshipped), rather than "no longer works": the shopper who opens the e-mail twice reads the true state.
+- `Referrer-Policy: no-referrer` on `/sales/guest/*`, as on the reset link: the address holds the token and the key.
+
+Rejected:
+- **Canceling on opening,** as Magento's own storefront does and spec 05 first had it: a mail scanner that opens links would cancel orders.
+- **The link's values in a cookie, with a redirect to a clean address:** opening the link would write state, and a second link opened in another tab would replace the first.
+
 ## D-209 · 2026-12-21 · Accepted · Owner (2026-12-21, the coordinator's chat, on #554 and #580: "for v1 version I want to choose stuff like that as recommended. dont ask me or show me examples. u choose recommended approaches"), Claude (the recommendation and how it is built; the number the coordinator reserved)
 
 **While an account page is read, its placeholder draws the first item only, and what stands below it, the footer included, is not painted until the answer. The newsletter's switch is drawn neither on nor off. The canvas gets no boards for loading states.** Amends D-123 (the fixed count is one on the account pages) and extends D-189 (the footer waits) to them.

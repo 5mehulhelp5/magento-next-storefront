@@ -118,7 +118,8 @@ describe("buttonVariants", () => {
 
   it("gives every variant and size exactly the classes of the hand-written version (#349)", () => {
     // `button-variants.classes.json` holds #347's output for every combination, the defaults
-    // included, so the move to `cva` changes no page.
+    // included, so the move to `cva` changes no page. Since then: the destructive tint is mixed into
+    // the page, as the design system's (#71).
     const now: Record<string, string> = {};
     for (const variant of [undefined, ...BUTTON_VARIANTS]) {
       for (const size of [undefined, ...BUTTON_SIZES]) {
