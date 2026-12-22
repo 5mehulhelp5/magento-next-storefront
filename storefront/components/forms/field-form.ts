@@ -11,10 +11,10 @@ import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 // The form element takes `action` (a function, so the browser cannot send it before hydration)
 // and `noValidate`.
 
-/** What the field holds, which is not yet in the state while the page hydrates. */
+/** The text in the field, which is not yet in the state while the page hydrates; null for none. */
 function textIn(input: HTMLInputElement | null): string | null {
   const held = input && heldValue(input)?.value;
-  return typeof held === "string" ? held : null;
+  return typeof held === "string" && held !== "" ? held : null;
 }
 
 export function useFieldForm({

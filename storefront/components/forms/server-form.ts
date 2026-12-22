@@ -40,10 +40,11 @@ export function useServerForm<Values extends FieldValues>({
     early.current = [];
     for (const control of element.current?.elements ?? []) {
       const held = heldValue(control);
-      if (!held?.name) continue;
+      // An empty field never replaces a value the form starts with (an address Magento holds).
+      if (!held?.name || held.value === "") continue;
       const name = held.name as Path<Values>;
       const current: unknown = form.getValues(name);
-      if (current === undefined || current === held.value) continue;
+      if (typeof current !== typeof held.value || current === held.value) continue;
       early.current.push([name, held.value as PathValue<Values, Path<Values>>]);
     }
     for (const [name, value] of early.current) form.setValue(name, value, { shouldDirty: true });

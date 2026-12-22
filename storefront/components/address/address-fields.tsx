@@ -220,7 +220,9 @@ export function AddressFieldset<Values extends FieldValues>({
     if (regionId && !regions.some((entry) => String(entry.id) === regionId)) {
       form.setValue(`${name}.regionId` as Path<Values>, empty);
     }
-    if (region && (regions.length > 0 || !regionShown)) {
+    // The text of the address the form started with is its own country's; text typed since stays.
+    const old = countryCode !== started.countryCode && region.trim() === started.fields.region;
+    if (region && (regions.length > 0 || !regionShown || old)) {
       form.setValue(`${name}.region` as Path<Values>, empty);
     }
   });

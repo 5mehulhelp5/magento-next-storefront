@@ -174,6 +174,16 @@ describe("a form filled in before hydration", () => {
     expect(send).toHaveBeenCalledWith(START);
   });
 
+  it("an emptied field gives way to the value the form starts with", async () => {
+    const send = vi.fn(async () => {});
+    const host = await hydrateAfter(<ServerForm send={send} />, (page) => {
+      find<HTMLInputElement>(page, '[name="untouched"]').value = "";
+    });
+    expect(find<HTMLInputElement>(host, '[name="untouched"]').value).toBe("start");
+    await submit();
+    expect(send).toHaveBeenCalledWith(START);
+  });
+
   it("keeps and sends the field of a one-field form", async () => {
     const send = vi.fn(async () => {});
     const host = await hydrateAfter(<FieldForm send={send} />, (page) => {

@@ -165,8 +165,10 @@ test("a press before hydration sends what was typed", async ({ page }) => {
   await form.getByLabel(en.account.newsletter).check({ force: true });
   await form.getByRole("button", { name: en.account.createAccount }).click();
   release();
+  // React sends it once hydrated; the browser itself never submits, which would put it in the URL.
   await expectSent(sent, ["Anna", "Early", EMAIL, PASSWORD, '"newsletter":true']);
   for (const [field, value] of entries) await expect(field).toHaveValue(value);
+  expect(new URL(page.url()).search).toBe("");
 });
 
 test("a press before hydration sends a one-field form too", async ({ page }) => {
