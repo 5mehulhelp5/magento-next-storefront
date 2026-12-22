@@ -4,18 +4,18 @@ Read this first in every session. Change it only when the plan changes: what is 
 
 ## Now
 
-State on 2026-12-22, with `main` at `5d15d59` (#656) and `staging` at `7013cc3` (#654). Since 2026-12-12 the work runs in claude.ai/code cloud sessions under the coordinator Duet (D-164): its own record is the issue "Duet state" (#491), and everything that needs the owner is the Owner inbox (#490). Task status is in the issues; v1's progress is the milestone "v1" (D-200); the open pull requests are `gh api "repos/shubooff/magento-next-storefront/pulls?state=open"`. The history this section held until 2026-12-13 is in git (`docs/STATUS.md` at `aaf9367`) and in the session log.
+State on 2026-12-22, with `main` at `f06162d` (#659) and `staging` at `7013cc3` (#654). Since 2026-12-12 the work runs in claude.ai/code cloud sessions under the coordinator Duet (D-164): its own record is the issue "Duet state" (#491), and everything that needs the owner is the Owner inbox (#490). Task status is in the issues; v1's progress is the milestone "v1" (D-200); the open pull requests are `gh api "repos/shubooff/magento-next-storefront/pulls?state=open"`. The history this section held until 2026-12-13 is in git (`docs/STATUS.md` at `aaf9367`) and in the session log.
 
 ### What exists
 
 - **Phases 0, 1, 2 and 5 are complete,** and their milestones closed on 2026-12-17 with nothing open in them: the platform core, the catalogue, the cart and the account (P5-6, the leak test, #529; an order's cancellation, #534, D-182).
 - **Phase 3 — CMS and Phase 4 — Design are built.** What is open in their milestones (#356; #285, #299, #300, #354, #365, #378, #453, #512, #539, #578, #593) is on `docs/V1.md`'s later list. Phase 4's exit, every board in one run, is the first release check (#379), in v1.
 - **The owner's staging review of 2026-12-13, and what was built from it (2026-12-13 to 2026-12-16, #531 to #621):** the owner's standing rules (#561, D-185) and design edits prepared on a copy (#610, D-187); one text link hover (#536, #565, #596); the filters' counts (#560, D-184); cart lines that show Magento's stock errors (#558); the audit of our Magento additions (#559, for the owner to read on #551); the placeholders' new look and spec 00 rule 27, every placeholder built from the primitives (#605, #613, D-192, part of #580); the toast proposal (#581, #546 step 1); the layout shifts on first paint (#582, #586, #597, #599, #608, #614); one line above the order total (#602, #545); the listing-to-product picture (#598, #607); the category frame and product section in the static shell (#603, D-193) and the warm-up of every category and product (#619, D-198); the cart drawer opening with the cart's lines (#609, D-194); the sign-in redesign (#612, D-195); the home page as a marketing page (#617, #621, D-196, D-199); editing a cart line's options in place (#618, D-197); the wishlist's guest-list merge (#615, #620); and v1 itself (#604, D-191).
-- **Built since, for v1 (2026-12-17 to 2026-12-22, #625 to #656):**
+- **Built since, for v1 (2026-12-17 to 2026-12-22, #625 to #659):**
   - **Checkout:** the payment and shipping adapters' interfaces (#625); the checkout's shell and contact step (#626); the address form, in the checkout and the address book (#629); the delivery step (#633, D-204); the payment step with the offline methods, and order placement (#636, D-205); the confirmation, "Find a guest order" (#637, D-206), a second tab's confirmation and an account's order (#638, D-207), and a guest's cancellation (#656, D-208); the customer e-mails' theme, selected on the demo and staging (#642, D-214).
   - **The staging review:** one toast system (#627, D-202) and the cart page's two error toasts (#630, D-203); the account pages' placeholders (#644, #647, D-209); the buy box of the product-type boards (#635).
-  - **Launch:** the Content Security Policy on every route, report-only (#628, #641; D-201, D-212); the circuit breaker, the maintenance flag and the 503 page (#640, #654, D-210); a span per Magento call and structured logs without personal data (#650, D-211); production Magento prepared in the repository (#639, D-215); the runbook (#652, `docs/RUNBOOK.md`); the accessibility audit and its fixes (#645, #655).
-- **Batch check and staging:** the batch check passed on `7013cc3` (run 50928390175: 421 local-Magento tests passed, 1 skipped, no flaky test), and one on `5d15d59` is running (50958347397). The `staging` branch is at `7013cc3`, staging Magento at `24bc30d` (#638). The last nightly CI run on `main` (50768105003, `7096fd1`) failed on one test, #643, since fixed (#651). Since D-179, pull requests and `main` get no Vercel deployment and `staging` builds on every push.
+  - **Launch:** the Content Security Policy on every route, report-only (#628, #641; D-201, D-212); the circuit breaker, the maintenance flag and the 503 page (#640, #654, D-210); a span per Magento call and structured logs without personal data (#650, D-211); production Magento prepared in the repository (#639, D-215); the runbook (#652, `docs/RUNBOOK.md`); the accessibility audit and its fixes (#645, #655, #657).
+- **Batch check and staging:** the batch check passed on `5d15d59` (#656; run 50958347397: 432 local-Magento tests passed, 1 skipped, no flaky test); #657 and #659 wait for the next one. The `staging` branch is at `7013cc3`, staging Magento at `24bc30d` (#638). The last nightly CI run on `main` (50768105003, `7096fd1`) failed on one test, #643, since fixed (#651). Since D-179, pull requests and `main` get no Vercel deployment and `staging` builds on every push.
 - **Frontend rules** (the owner's storefront review of 2026-11-26) are merged: the frontend lint and conventions (#352, D-115), one button system (#353), the display and overlay primitives on `cva` (#371, D-120), shared hooks (#370, D-122), the shop's forms on the form primitives (#369, D-121) and the primitives check (#393, D-130).
 - **What the storefront has:**
   - `proxy.ts` resolves Magento's URL space (D-059); the cache bridge `Shubo_NextCache` sends Magento's tags to `/api/revalidate` (D-054); the session library seals the cookies (D-048).
@@ -30,7 +30,7 @@ State on 2026-12-22, with `main` at `5d15d59` (#656) and `staging` at `7013cc3` 
 
 ### In review
 
-On 2026-12-22: #657 (P7-8, part 2), #659 (the progress line's test, #658) and this file's own (#649, for #648). The call under "Now" lists what is open.
+On 2026-12-22 only this file's own pull request (#649, for #648). The call under "Now" lists what is open.
 
 ### How work runs
 
@@ -57,8 +57,8 @@ The order within v1 (`docs/WORKFLOW.md` section 9), as the milestone's descripti
 
 1. **What a session can do now:**
    - #660: from one category to another, the hover's prefetch leaves out the category layout, so the click waits for the server. Not started.
-   - #658: the progress line was seen before its 200 ms, once in each of two tests; not explained. #659, in review, makes the test name the early frame.
-   - P7-8 (#82): part 2, the checkout, the confirmation and the guest orders, is in review (#657).
+   - #658: the progress line was seen before its 200 ms, once in each of two tests; not explained. Since #659 the test names the early frame, so the next sighting says more.
+   - P7-8 (#82): both parts of the audit are merged. What is left is one run of every board on `main` with all of them passing; the coordinator starts it, and the issue holds its result.
 2. **Once the Stripe test account exists:** P6-0 (#61) and P6-14 (#101), then P6-3 (#64) and the card half of P6-7 (#69), then P6-12 (#74). From P6-3 on, payment callbacks cannot reach a laptop, so checkout steps are checked on staging after their batch's release.
 3. **Once the production server, domain and SMTP provider exist:** P7-1 (#75) with #161, whose repository part is merged; P7-2 (#76), P7-3 (#77) and P7-9 (#83).
 4. **After one step of the owner's each:** P7-4 (#78) enforces its policy once he has checked the console on staging; P7-5 (#79) sends its alerts once there is a Sentry account; P7-11 (#85) closes when each procedure of the runbook has been run once on staging; the first release check (#379) runs near the end, before production; #551 waits for him to read the audit, and nothing is removed or changed because of it before he decides.
