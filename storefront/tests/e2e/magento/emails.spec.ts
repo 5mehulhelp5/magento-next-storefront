@@ -165,4 +165,3 @@ test("each e-mail equals the copy the board tests read", () => {
       `tests/fixtures/emails/ differs for ${changed.map(([name]) => name).join(", ")}. New copies: ${gzipSync(JSON.stringify(Object.fromEntries(changed))).toString("base64")}`,
     );
 });
-// Temporary: selects this spec for one Magento check (#662).

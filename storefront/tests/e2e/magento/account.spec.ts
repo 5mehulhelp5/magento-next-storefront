@@ -246,4 +246,3 @@ test("with confirmation on: check your email, the e-mail's link confirms, then s
   await page.goto(onThisServer(page, href!));
   await expect(page).toHaveURL(/\/sign-in\?confirmed=1$/);
 });
-// Temporary: selects this spec for one Magento check (#662).
