@@ -8,6 +8,13 @@ import { en } from "@/messages/en";
 
 import { setCartCookie } from "../support/cart";
 import { injectData, injectErrors, removeInjection } from "../support/fixture-origin";
+import {
+  CANCELLATION_NUMBER,
+  cancellationInput,
+  cancellationPath,
+  offerCancellation,
+  ownCancellationLink,
+} from "../support/guest-order";
 import { hydrated } from "../support/hydration";
 import { focusShown, tabTo } from "../support/keyboard";
 
@@ -230,6 +237,33 @@ test("Remove on the cart page keeps the focus in the list", async ({ page, conte
   await expect(page.locator('main [data-slot="cart-lines"]')).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(lines.first().locator('[data-slot="cart-line-name"]')).toBeFocused();
+});
+
+test("a guest cancels an order: no answer keeps the focus on the button, the answer takes it", async ({
+  page,
+}) => {
+  const link = ownCancellationLink(8210);
+  const input = cancellationInput(link);
+  await offerCancellation("open", 20, link);
+  await removeInjection("ConfirmGuestOrderCancel", input);
+  await injectErrors("ConfirmGuestOrderCancel", input, [{ message: "Internal server error" }]);
+  await page.goto(cancellationPath(link));
+  const view = page.locator('[data-slot="guest-cancellation"]:not([aria-busy])');
+  const cancel = view.getByRole("button", {
+    name: en.account.guestCancelConfirm.replace("{number}", CANCELLATION_NUMBER),
+  });
+  await hydrated(cancel);
+  await tabTo(page, cancel);
+  await page.keyboard.press("Enter");
+  await expect(view.getByRole("alert")).toHaveText(en.account.guestCancelFailed);
+  await expect(cancel).toBeFocused();
+  await injectData("ConfirmGuestOrderCancel", input, {
+    confirmCancelOrder: { error: null, errorV2: null, order: { number: CANCELLATION_NUMBER } },
+  });
+  await page.keyboard.press("Enter");
+  const title = view.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText(en.account.guestCancelDoneTitle);
+  await expect(title).toBeFocused();
 });
 
 for (const [name, route] of [

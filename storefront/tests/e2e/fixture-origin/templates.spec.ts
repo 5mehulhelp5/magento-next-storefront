@@ -5,8 +5,16 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { ACCOUNT_STATES } from "../../design/interactions/account-states";
 import { lookupNotFound, SETUP } from "../../design/interactions/setup";
 import { setCartCookie } from "../support/cart";
-import { injectData, removeInjection } from "../support/fixture-origin";
-import { boardOrder, holdBoardOrder } from "../support/guest-order";
+import { injectData, injectErrors, removeInjection } from "../support/fixture-origin";
+import {
+  boardOrder,
+  cancellationInput,
+  cancellationPath,
+  holdBoardOrder,
+  offerCancellation,
+  ownCancellationLink,
+} from "../support/guest-order";
+import { hydrated } from "../support/hydration";
 import { setSessionCookie } from "../support/session";
 
 // Spec 07 section 10, checks 1 and 2 (P7-8, #82): every page template, in light and dark, at 360, 768 and 1280 px. axe on the whole page (the design tests run it per region of a
@@ -127,6 +135,11 @@ const lookupRefused = (page: Page) =>
     lastname: "Berg",
   });
 
+const ASKED = ownCancellationLink(8201);
+const CANCELED = ownCancellationLink(8202);
+const UNANSWERED = ownCancellationLink(8203);
+const cancellation = '[data-slot="guest-cancellation"]:not([aria-busy])';
+
 const boardQuote = (context: BrowserContext) => setCartCookie(context, "e2e-board-cart");
 
 const CHECKOUT_TEMPLATES: Template[] = [
@@ -181,6 +194,38 @@ const CHECKOUT_TEMPLATES: Template[] = [
     route: "/sales/guest/view?order=00000000042",
     prepare: guestOrder,
     ready: '[data-slot="order"]:not([aria-busy])',
+  },
+  {
+    name: "guest cancellation",
+    route: cancellationPath(ASKED),
+    prepare: () => offerCancellation("open", 20, ASKED),
+    ready: cancellation,
+  },
+  {
+    name: "guest cancellation, no answer",
+    route: cancellationPath(UNANSWERED),
+    prepare: () => offerCancellation("open", 20, UNANSWERED),
+    ready: cancellation,
+    steps: async (page) => {
+      await injectErrors("ConfirmGuestOrderCancel", cancellationInput(UNANSWERED), [
+        { message: "Internal server error" },
+      ]);
+      const button = page.locator(cancellation).getByRole("button");
+      await hydrated(button);
+      await button.click();
+      await page.locator(cancellation).getByRole("alert").waitFor();
+    },
+  },
+  {
+    name: "guest cancellation, canceled",
+    route: cancellationPath(CANCELED),
+    prepare: () => offerCancellation("canceled", 20, CANCELED),
+    ready: `${cancellation} [role="status"]`,
+  },
+  {
+    name: "guest cancellation, a link that no longer works",
+    route: "/sales/guest/view/?action=cancel",
+    ready: `${cancellation} [role="alert"]`,
   },
 ];
 
