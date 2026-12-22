@@ -180,31 +180,35 @@ test.beforeEach(async ({ request }) => {
   expect((await request.get(PARENT)).ok()).toBe(true);
 });
 
-// From a product, not from another category: there a hover leaves the category's layout out of the
-// prefetch, and the click waits for the server (#658).
+// Whether a prefetch of PARENT brings a segment, arrived in full, within 5 s from now on.
+const segment = (page: Page, matches: (name: string) => boolean) =>
+  page
+    .waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === PARENT &&
+        matches(response.request().headers()["next-router-segment-prefetch"] ?? ""),
+      { timeout: 5000 },
+    )
+    .then(async (response) => (await response.finished()) === null)
+    .catch(() => false);
+const layoutSegment = (page: Page) => segment(page, (name) => name.endsWith("/x-category/$d$uid"));
+/** The page segments of the listing and of its count. */
+const pageSegments = (page: Page) => [
+  segment(page, (name) => name.endsWith("/__PAGE__") && !name.includes("/@count/")),
+  segment(page, (name) => name.endsWith("/__PAGE__") && name.includes("/@count/")),
+];
+
+// From a product: from another category the hover's prefetch lacks the layout (#660, the test after
+// this one).
 test("a click whose page was prefetched shows no line", async ({ page }) => {
   // The hover's full prefetch must carry the layout and both page segments, the listing's and the
   // count's, arrived in full. On a server that has not rendered the URL yet it carries only the
   // route's App Shell (#153), and the click then rightly waits, so the hover is tried again on a
   // fresh load until all come.
-  const segment = (matches: (name: string) => boolean) =>
-    page
-      .waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === PARENT &&
-          matches(response.request().headers()["next-router-segment-prefetch"] ?? ""),
-        { timeout: 5000 },
-      )
-      .then(async (response) => (await response.finished()) === null)
-      .catch(() => false);
   const link = page.locator(`main a[href="${PARENT}"]`).filter({ visible: true }).first();
   let carried = false;
   for (let attempt = 0; attempt < 3 && !carried; attempt++) {
-    const segments = Promise.all([
-      segment((name) => name.endsWith("/x-category/$d$uid")),
-      segment((name) => name.endsWith("/__PAGE__") && !name.includes("/@count/")),
-      segment((name) => name.endsWith("/__PAGE__") && name.includes("/@count/")),
-    ]);
+    const segments = Promise.all([layoutSegment(page), ...pageSegments(page)]);
     await page.goto(PRODUCT);
     await link.hover();
     carried = (await segments).every(Boolean);
@@ -225,6 +229,31 @@ test("a click whose page was prefetched shows no line", async ({ page }) => {
     seen,
     seen.findIndex((frame) => frame.heading === "E2E fixtures"),
   );
+});
+
+// Expected to fail until #660 is fixed: once a category page has settled, a hover on a link to another
+// category never prefetches the target's layout, so the click waits for the server. When this test
+// "passes unexpectedly", the gap is closed: remove `test.fail()`. It is called last, so a failure
+// before the click still fails the run.
+test("a category's prefetched link to another category does not wait for the server (#660)", async ({
+  page,
+}) => {
+  // Settled: the link's own first prefetch, for being in view, has come and been worked through.
+  const inView = segment(page, (name) => name === "/_tree");
+  await page.goto(CATEGORY);
+  expect(await inView, "the link in view prefetched its route").toBe(true);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1000);
+  const segments = Promise.all(pageSegments(page));
+  await parentCrumb(page).hover();
+  expect(await segments, "the hover's prefetch carried the page segments").toEqual([true, true]);
+  await page.waitForTimeout(500);
+  await holdNavigation(page, PARENT, () => new Promise(() => {}));
+  await parentCrumb(page).dispatchEvent("click");
+  test.fail(true, "#660: the layout is not prefetched");
+  await expect(page.getByRole("heading", { level: 1, name: "E2E fixtures" })).toBeVisible({
+    timeout: 3000,
+  });
 });
 
 for (const target of ["category", "product"] as const) {
