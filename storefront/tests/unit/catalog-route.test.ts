@@ -345,8 +345,12 @@ describe("cache layers", () => {
     vi.advanceTimersByTime(11 * 60_000);
     expect(await resolveRoute(store, "dress")).toEqual({ kind: "product", urlKey: "dress" });
     expect(logged).toHaveBeenCalledWith(
-      "route query: Magento answered with a GraphQL error",
-      expect.objectContaining({ path: "dress" }),
+      JSON.stringify({
+        event: "route.failed",
+        store: "default",
+        path: "dress",
+        reason: "Magento answered with a GraphQL error",
+      }),
     );
     // Remembered for 5 seconds only, then asked again; the stored entry is still there.
     vi.advanceTimersByTime(6_000);
