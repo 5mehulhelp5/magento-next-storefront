@@ -63,7 +63,6 @@
   {"key":"listitem \"[Terms and conditions]\"","role":"listitem","name":"[Terms and conditions]","tag":"li","masked":false,"box":{"x":1082,"y":466,"width":326,"height":20},"styles":{"fontFamily":"Archivo","fontSize":"14px","fontWeight":"400","fontStretch":"100%","lineHeight":"20px","letterSpacing":"0px","color":[0.2,-0.00310582854123,-0.0115911099155,1],"backgroundColor":[0,0,0,0],"borderTopWidth":"0px","borderRightWidth":"0px","borderBottomWidth":"0px","borderLeftWidth":"0px","borderTopLeftRadius":"0px","borderTopRightRadius":"0px","borderBottomRightRadius":"0px","borderBottomLeftRadius":"0px","paddingTop":"0px","paddingRight":"0px","paddingBottom":"0px","paddingLeft":"0px","rowGap":"0px","columnGap":"0px","opacity":"1"}},
   {"key":"link \"[Terms and conditions]\"","role":"link","name":"[Terms and conditions]","tag":"a","masked":false,"box":{"x":1082,"y":468,"width":149,"height":15},"styles":{"fontFamily":"Archivo","fontSize":"14px","fontWeight":"400","fontStretch":"100%","lineHeight":"20px","letterSpacing":"0px","color":[0.47,-0.00362346663144,-0.013522961568,1],"backgroundColor":[0,0,0,0],"borderTopWidth":"0px","borderRightWidth":"0px","borderBottomWidth":"0px","borderLeftWidth":"0px","borderTopLeftRadius":"0px","borderTopRightRadius":"0px","borderBottomRightRadius":"0px","borderBottomLeftRadius":"0px","paddingTop":"0px","paddingRight":"0px","paddingBottom":"0px","paddingLeft":"0px","rowGap":"0px","columnGap":"0px","opacity":"1"}}
 ]},
-<<<<<<< HEAD
 "regions": {
   "announcement": {"origin": {"x":0,"y":0,"width":1440,"height":37}, "elements": [
 
@@ -175,7 +174,4 @@
     {"key":"slot","role":"slot","name":"","tag":"li","masked":true,"box":{"x":1050,"y":64,"width":326,"height":20},"styles":{"fontFamily":"Archivo","fontSize":"14px","fontWeight":"400","fontStretch":"100%","lineHeight":"20px","letterSpacing":"0px","color":[0.2,-0.00310582854123,-0.0115911099155,1],"backgroundColor":[0,0,0,0],"borderTopWidth":"0px","borderRightWidth":"0px","borderBottomWidth":"0px","borderLeftWidth":"0px","borderTopLeftRadius":"0px","borderTopRightRadius":"0px","borderBottomRightRadius":"0px","borderBottomLeftRadius":"0px","paddingTop":"0px","paddingRight":"0px","paddingBottom":"0px","paddingLeft":"0px","rowGap":"0px","columnGap":"0px","opacity":"1"}}
   ]}
 }
-=======
-"regions": {}
->>>>>>> origin/main
 }
