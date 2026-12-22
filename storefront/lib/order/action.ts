@@ -31,7 +31,8 @@ function invalid(error: z.ZodError) {
  * "Find a guest order": Magento's `guestOrder` with the number, e-mail and billing last name. The
  * found order's token goes into `sf_guest_order` (as after placing an order; 30 minutes), and the
  * browser goes to the order's page. Whichever detail is wrong, and whether or not the number
- * exists, the answer is the same `notFound`. Bot-checked (spec 05 section 3).
+ * exists, the answer is the same `notFound`; an order of an account answers `account`, which Magento
+ * says only once the e-mail and last name are right (D-207). Bot-checked (spec 05 section 3).
  */
 export async function findGuestOrder(input: unknown): Promise<FindGuestOrderResult> {
   const parsed = findGuestOrderSchema.safeParse(input);
@@ -40,8 +41,8 @@ export async function findGuestOrder(input: unknown): Promise<FindGuestOrderResu
   try {
     const [store, browser] = await Promise.all([requestStore(), browserContext()]);
     const found = await fetchGuestOrderToken({ store, browser }, parsed.data);
-    if (!found) return { ok: false, reason: "notFound" };
-    await writeGuestOrder(found);
+    if (found.kind !== "found") return { ok: false, reason: found.kind };
+    await writeGuestOrder({ number: found.number, token: found.token });
     return { ok: true, next: guestOrderPath(found.number) };
   } catch (error) {
     unstable_rethrow(error);

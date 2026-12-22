@@ -9,7 +9,12 @@ import type {
 import { toOrderDetail } from "@/lib/customer/account";
 import type { CustomerAccess } from "@/lib/customer/operations";
 import type { OrderAddress } from "@/lib/customer/types";
-import { magento, MagentoGraphQLError, MagentoUnauthenticated } from "@/lib/magento/magento";
+import {
+  magento,
+  MagentoForbidden,
+  MagentoGraphQLError,
+  MagentoUnauthenticated,
+} from "@/lib/magento/magento";
 
 import type { OrderConfirmation } from "./types";
 
@@ -74,17 +79,31 @@ const CUSTOMER_ORDER_CONFIRMATION_DOCUMENT = graphql(`
 /**
  * Magento's answer to a guest order it will not show: no order with those details (or a token that
  * does not decrypt), `graphql-no-such-entity`; an order placed by a signed-in customer,
- * `graphql-authorization` ("Please login to view the order"). Both read as not found, so the
- * lookup never tells which detail was wrong or whether the number exists.
+ * `graphql-authorization` ("Please login to view the order"). Both read as not found where an
+ * order's token is read; the lookup tells the second apart (`isAccountOrder`).
  */
 function isNotFound(error: unknown): boolean {
   return (
     error instanceof MagentoUnauthenticated ||
+    isAccountOrder(error) ||
     (error instanceof MagentoGraphQLError &&
       error.categories.length > 0 &&
-      error.categories.every(
-        (category) => category === "graphql-no-such-entity" || category === "graphql-authorization",
-      ))
+      error.categories.every((category) => category === "graphql-no-such-entity"))
+  );
+}
+
+/**
+ * Magento's answer to the lookup of an order placed signed in. Core's `GuestOrder` resolver (2.4.9)
+ * compares the billing last name and the e-mail first, and answers a wrong one, like a number that
+ * does not exist, `graphql-no-such-entity`: so this says nothing to someone guessing (D-207;
+ * `tests/e2e/magento/guest-order.spec.ts` asserts that order against Magento). Magento sends it with
+ * HTTP 403; edge's own 403, a wrong origin secret, has no errors and stays a failure.
+ */
+function isAccountOrder(error: unknown): boolean {
+  return (
+    error instanceof MagentoForbidden &&
+    error.errors.length > 0 &&
+    error.errors.every((entry) => entry.category === "graphql-authorization")
   );
 }
 
@@ -147,15 +166,21 @@ export async function fetchGuestOrderByToken(
   return order ? toOrderConfirmation(order, []) : null;
 }
 
+/** What the lookup found: a guest's order's token, an order of an account, or none. */
+export type GuestOrderLookup =
+  | { readonly kind: "found"; readonly number: string; readonly token: string }
+  | { readonly kind: "account" }
+  | { readonly kind: "notFound" };
+
 /**
- * The token of a guest's order found by its number, e-mail and billing last name, as Magento
- * compares them; null when Magento finds none, whichever detail was wrong. Throws when Magento
- * cannot be asked.
+ * A guest's order found by its number, e-mail and billing last name, as Magento compares them:
+ * `notFound` whichever detail was wrong, `account` when all three are right and the order was
+ * placed signed in. Throws when Magento cannot be asked.
  */
 export async function fetchGuestOrderToken(
   access: CustomerAccess,
   details: { number: string; email: string; lastName: string },
-): Promise<{ number: string; token: string } | null> {
+): Promise<GuestOrderLookup> {
   try {
     const { data } = await magento(
       GUEST_ORDER_LOOKUP_DOCUMENT,
@@ -163,9 +188,12 @@ export async function fetchGuestOrderToken(
       { store: access.store, method: "POST", browser: access.browser },
     );
     const order = data.guestOrder;
-    return order?.token ? { number: order.number, token: order.token } : null;
+    return order?.token
+      ? { kind: "found", number: order.number, token: order.token }
+      : { kind: "notFound" };
   } catch (error) {
-    if (isNotFound(error)) return null;
+    if (isAccountOrder(error)) return { kind: "account" };
+    if (isNotFound(error)) return { kind: "notFound" };
     throw error;
   }
 }
