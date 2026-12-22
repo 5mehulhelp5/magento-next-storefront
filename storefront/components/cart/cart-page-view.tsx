@@ -77,7 +77,11 @@ export function CartPageView({
             <span>{t("cart.attention")}</span>
           </div>
         )}
-        <ul data-slot="cart-lines" className="m-0 list-none border-t p-0">
+        <ul
+          data-slot="cart-lines"
+          tabIndex={-1}
+          className="m-0 outline-none list-none border-t p-0"
+        >
           {lines.map((line) => (
             <CartLineItem key={line.uid || "adding"} line={line} compact={false} />
           ))}

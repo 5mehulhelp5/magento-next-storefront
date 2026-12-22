@@ -69,12 +69,15 @@ export function AddToCart({
       <button
         type="button"
         data-slot="add-to-cart"
-        disabled={disabled || adding}
+        disabled={disabled}
+        // Not `disabled`: that would take the keyboard's focus away, and the drawer gives it back to
+        // the button that opened it.
+        aria-disabled={adding || undefined}
         aria-busy={adding || undefined}
         onPointerEnter={preloadCartDrawer}
         onFocus={preloadCartDrawer}
         onClick={() => {
-          if (!item || !cart) return;
+          if (!item || !cart || adding) return;
           const input = withQuantity(item.input, shown);
           if (!custom) {
             void cart.store.add(input, item.product, { waitForCart: true });

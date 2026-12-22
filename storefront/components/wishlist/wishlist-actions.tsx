@@ -32,9 +32,11 @@ export function WishlistAddToCart({
     <button
       type="button"
       data-slot="wishlist-add-to-cart"
-      disabled={!cart || adding}
+      disabled={!cart}
+      // Not `disabled`: the drawer gives the focus back to the button that opened it.
+      aria-disabled={adding || undefined}
       onClick={() => {
-        if (!cart) return;
+        if (!cart || adding) return;
         void cart.store.add(
           { kind: "simple", sku: product.sku, quantity: 1 },
           {
