@@ -8,4 +8,4 @@
 
 **Not verified:** values a browser restores itself on reload or Back (Chromium under Playwright restored none; they would be taken over like typed text, so the form sends what it shows); a saved password filled in by the browser (Chromium hides it from scripts until the shopper touches the page), other browsers; a signed-in customer's saved-address radios in a browser (the unit test has radios); the profile and address book forms in a browser (same helper); a real phone.
 
-**Found, not fixed here:** #667, on `main` too: after a send that fails, React resets the form and a ticked box shows unticked while the form still sends it as ticked.
+**#667, fixed here too:** after a failed send, React's reset of the form put checkboxes, radios and selects back to their starting choice on the screen, while the form still held and sent the shopper's (on `main` as well). Both helpers cancel that reset. `kept-after-send.spec.ts` (newsletter; country, state and billing box) and `order-cancel.spec.ts` (a radio) fail without it.

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 
 import { heldValue } from "@/components/forms/held-value";
+import { keepValues } from "@/components/forms/keep-values";
 import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 
 // A one-field form sent to a Server Action (D-121: React Hook Form only from two fields; it would
@@ -32,6 +33,8 @@ export function useFieldForm({
   const [pending, startTransition] = useTransition();
   useKeepFocus(pending);
   const ref = useRef<HTMLInputElement>(null);
+  // After every render: a dialog mounts its form later than this hook.
+  useEffect(() => keepValues(ref.current?.form));
   // What was typed or filled in before hydration: React leaves it in the field and calls no
   // `onChange`, so the state takes it over (D-218).
   useLayoutEffect(() => {

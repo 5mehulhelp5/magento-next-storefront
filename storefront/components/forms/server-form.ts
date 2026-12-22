@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import type { DefaultValues, FieldValues, Path, PathValue } from "react-hook-form";
 
 import { heldValue } from "@/components/forms/held-value";
+import { keepValues } from "@/components/forms/keep-values";
 import { useKeepFocus } from "@/lib/hooks/use-keep-focus";
 
 // A form sent to a Server Action, the one way the shop builds one (D-121; spec 00 section 3.1):
@@ -31,6 +32,7 @@ export function useServerForm<Values extends FieldValues>({
   const [pending, startTransition] = useTransition();
   useKeepFocus(pending);
   const element = useRef<HTMLFormElement>(null);
+  useEffect(() => keepValues(element.current), []);
   // What was typed, chosen or filled in before hydration: React leaves it in the field and calls no
   // `onChange`, and React Hook Form's own first render would write the starting value over it. So it
   // is taken over in the layout effect, before that render. A `useWatch` beside this hook subscribes
