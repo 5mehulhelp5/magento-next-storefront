@@ -34,8 +34,22 @@ export type StoreSettings = Record<string, string>;
 /**
  * Writes the store view "default"'s own settings and answers the ones it had, so the spec can put
  * them back. A theme may be named by its path (`Shubo/north-loom`).
+ *
+ * Magento rebuilds its cleaned configuration in the next request, which takes about 3 s longer on a
+ * runner (#662). That request is made here, so no test's timed step pays for it.
  */
 export async function setStoreSettings(settings: StoreSettings): Promise<StoreSettings> {
+  const before = await writeStoreSettings(settings);
+  try {
+    await graphqlPost("{ storeConfig { store_code } }");
+  } catch (error) {
+    await writeStoreSettings(before);
+    throw error;
+  }
+  return before;
+}
+
+async function writeStoreSettings(settings: StoreSettings): Promise<StoreSettings> {
   const before = await magentoPhp(
     `
 $store = $om->get(\\Magento\\Store\\Model\\StoreManagerInterface::class)->getStore('default')->getId();
