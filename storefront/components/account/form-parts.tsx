@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
+import { CircleAlertIcon } from "lucide-react";
 import { useId, useMemo, useSyncExternalStore } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -9,6 +9,7 @@ import { cn } from "cn";
 import { useCart } from "@/components/cart/cart-provider";
 import { botIdGuard } from "@/components/shell/bot-id";
 import { useTranslator } from "@/components/shell/locale-provider";
+import { CircleCheckIcon } from "@/components/ui/circle-check-icon";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { AccountFailure } from "@/lib/customer/types";
