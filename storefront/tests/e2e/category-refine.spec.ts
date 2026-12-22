@@ -1,6 +1,6 @@
 import { instant } from "@next/playwright";
 import { expect, test } from "@playwright/test";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 
 import { en } from "@/messages/en";
 
@@ -20,6 +20,27 @@ const grid = (page: Page) =>
   page
     .locator('main[data-template="category"] [data-slot="product-grid"]')
     .filter({ visible: true });
+/**
+ * The top of a shown grid on the page: the placeholder's or the loaded one, as `target` finds it.
+ * Asked again only while the node found is no longer shown: React can replace the grid between
+ * finding it and measuring it, and a node out of the document, or hidden, measures 0 px (#661). The
+ * first shown grid's top is the answer, so one that stands in the wrong place and then moves is
+ * still seen there.
+ */
+async function shownGridTop(target: Locator): Promise<number> {
+  let top: number | null = null;
+  await expect
+    .poll(async () => {
+      top = await target.evaluate((node) =>
+        node.isConnected && node.checkVisibility()
+          ? node.getBoundingClientRect().top + scrollY
+          : null,
+      );
+      return top;
+    }, "the grid is shown")
+    .not.toBeNull();
+  return top!;
+}
 const panel = (page: Page) => page.locator('aside [data-slot="filter-panel"]');
 const chips = (page: Page) => page.locator('[data-slot="filter-chip"]').filter({ visible: true });
 const pagination = (page: Page) =>
@@ -341,11 +362,11 @@ test.describe("with the app's bundle", () => {
       await expect(
         page.locator('[data-slot="active-filters-space"]').filter({ visible: true }),
       ).toBeVisible();
-      held = await placeholder.evaluate((node) => node.getBoundingClientRect().top + scrollY);
+      held = await shownGridTop(placeholder);
     });
     await expect(chips(page)).toHaveText(["Colour: Black"]);
     await expect(grid(page)).toHaveJSProperty("tagName", "UL");
-    const loaded = await grid(page).evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    const loaded = await shownGridTop(grid(page).and(page.locator("ul")));
     expect(
       Math.abs(loaded - held),
       `the grid's top: ${held} px held, ${loaded} px loaded`,
