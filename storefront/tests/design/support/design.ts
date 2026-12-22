@@ -18,6 +18,7 @@ import { extractInPage, normaliseLayout, STYLE_PROPERTIES } from "@/scripts/desi
 import { setCartCookie } from "../../e2e/support/cart";
 import { ACCOUNT_STATES } from "../interactions/account-states";
 import { SETUP } from "../interactions/setup";
+import { serveEmail } from "./emails";
 
 // The design tests' shared steps (spec 11, section 5): the browser check, a page in a board's state,
 // a region's screenshot and element list, the comparisons, and the result files summary.md is
@@ -263,6 +264,7 @@ export async function openState(context: BrowserContext, entry: Board): Promise<
     if (!state) throw new Error(`${entry.board}: no account state named ${entry.account}`);
     await state(context);
   }
+  if (entry.email) await serveEmail(context, entry.email);
   const page = await context.newPage();
   await page.goto(entry.route!);
   await settle(page);

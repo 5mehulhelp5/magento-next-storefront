@@ -2978,6 +2978,30 @@ Rejected:
 
 Not verified: a Vercel deployment (its toolbar, BotID), Firefox and Safari.
 
+## D-214 · 2026-12-21 · Accepted · Claude (#223, P6-16; as recommended, by the owner's word of 2026-12-21 recorded on #223: the demo and staging select the theme, a real shop chooses for itself)
+
+**The customer e-mails' templates live in a Magento theme of their own, `Shubo/north-loom`, which changes nothing until a store selects it.** Answers the open point of spec 08 section 3. Read in Magento 2.4.9's source (`Email\Model\Template\Config`, the view files' fallback, `Config\Source\Email\Template`).
+
+| | E-mail theme (chosen) | A `Shubo_` module with templates of its own | Templates chosen in configuration |
+|---|---|---|---|
+| **Turned on by** | One setting of a store view, the applied theme | Default values for each e-mail's setting, active wherever the module is enabled | A copy in the database and a setting for each e-mail |
+| **Stock's templates** | Untouched on disk; another theme brings them back; both versions are in the admin's "Load default template" list | Untouched, but each setting's list names only stock's as the default, so it shows the wrong one, and saving that page can switch back to it | Untouched and selectable |
+| **A shop's own edits** | As in stock: a copy, chosen for its e-mail | The same | The same |
+| **What an upgrade can break** | A file that replaces a stock one misses that file's changes; a test compares the stock files' hashes | The same for copied templates, plus the settings' paths | Copies in each database never follow our repository; the lines and totals are PHP templates, which cannot live there |
+
+- **`cli/setup` selects it** at the default scope when `SHOP_CONTENT` is `demo` (local, staging, the demo's production), by the theme's path, on each run; a website's or store view's own choice wins. It also writes `STORE_NAME` as the shop's name in store information, for every shop.
+- The data parts (lines, totals, tracking, payment) are layout handles of our own (`shubo_email_*`) that extend stock's, so a stock template a shop picks still gets stock's table.
+- A customer's order button opens `/account/orders/<number>`, a guest's `/sales/guest/view`; the shipment's goes to the same pages until the tracking page exists (#73).
+- No web font is loaded: Archivo is named first, with Helvetica and Arial behind it. A download would send each reader's address to a font host, and Gmail and Outlook ignore it.
+- The button's words are the design system's near-white. The e-mail boards drew them black, because the canvas's `.wf a` rule overrode the button's colour (contrast 3.7, where near-white has 4.7); the canvas is corrected (`1797892076-d117`).
+
+Rejected: **a view-model module beside the theme**, for the reset link's exact lifetime and a footer address without gaps: a module active in every shop for two details. The reset e-mail says "after a short time".
+
+- **The boards' tests** compare the HTML Magento sent (spec 11 section 4, `email`): a copy per e-mail in `storefront/tests/fixtures/emails/`, checked against a fresh one by `tests/e2e/magento/emails.spec.ts`, which selects the theme for its run and opens every link. The boards' placeholders stand in for the shop's data. Not compared: the shipment's button and the link under it (#73), and the reset e-mail's sentence on the link's lifetime.
+- **The address block is Magento's own format,** so it ends with the telephone number, which the boards do not draw.
+
+Known limits: no real mail client was tried. A shop whose `STORE_NAME` is empty and that has not filled in its name in Magento's store information shows Magento's store name ("Main Website Store").
+
 ## D-215 · 2026-12-21 · Accepted · Claude (#75, P7-1; the number the coordinator assigned)
 
 **Production Magento is the staging stack with `STACK=production`, set up by the same `cli/setup`. A second setting, `SHOP_CONTENT` (`demo` or `none`, production's default), says whether the demo catalogue and content are installed; the browser-test fixtures are never installed in production.** Fills in spec 08 sections 1 to 3 for P7-1 and closes the gap of #557.

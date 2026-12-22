@@ -371,6 +371,8 @@ fi
 # Content > Design > Configuration still wins there. Each run puts the default-scope value back.
 if [ -n "$(env_value STORE_NAME)" ]; then
     config -- design/header/logo_alt "$(env_value STORE_NAME)" # -- : a name may start with "-"
+    # The name in Magento's e-mails, which otherwise say "Main Website Store" (#223).
+    config -- general/store_information/name "$(env_value STORE_NAME)"
 fi
 
 # Two fixed targets (D-054): target_primary is production or the local storefront, target_secondary
@@ -494,6 +496,16 @@ if [ "$SHOP_CONTENT" = demo ]; then
     # The demo's product cards show its material and fit (listing_attributes, D-091). A shop sets its own
     # codes in the admin (Stores > Configuration > Catalog > Headless Storefront), or leaves the list empty.
     config shubo_headless/listing/attributes "material,fit"
+    # The demo's e-mails have North Loom's look (D-214). A shop chooses its own theme in the admin
+    # (Content > Design > Configuration); without a choice it sends Magento's own e-mails.
+    if ! theme="$(php_exec php -r '
+        require "app/bootstrap.php";
+        $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+        $themes = $om->get(\Magento\Framework\View\Design\Theme\ThemeProviderInterface::class);
+        $id = (int) $themes->getThemeByFullPath("frontend/Shubo/north-loom")->getId();
+        if ($id === 0) exit(1);
+        echo $id;')"; then die "the e-mail theme Shubo/north-loom is not registered in Magento: $theme"; fi
+    config design/theme/theme_id "$theme"
 else
     info "No demo catalogue or content (SHOP_CONTENT=none)"
 fi
