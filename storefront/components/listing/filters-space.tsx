@@ -16,3 +16,13 @@ import { hasFilterParams } from "@/lib/catalog/listing-url";
 export function FiltersSpace({ kept }: { kept?: readonly string[] }) {
   return hasFilterParams(useSearchParams(), kept) ? <ActiveFiltersSpace /> : null;
 }
+
+/**
+ * Renders nothing, and keeps the page's HTML out of a shell built before the URL is known: it reads
+ * the URL with no `Suspense` around it, so the server renders the HTML for each request, with the
+ * query string at hand. In the browser it holds nothing back. See the category's refine page (#660).
+ */
+export function RequestUrl() {
+  useSearchParams();
+  return null;
+}

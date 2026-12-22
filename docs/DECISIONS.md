@@ -3058,3 +3058,39 @@ Rejected:
 - **Dropping the limit of four for good:** he gave v1 as the reason.
 
 Known limits: nothing on GitHub holds any of this; the coordinator, the sessions and the reviews do. The review workflow names its own model in `.github/workflows/claude-code-review.yml`, which this entry does not change.
+
+## D-219 · 2026-12-22 · Accepted · Claude (#660; the number the coordinator assigned)
+
+**The refine view has a `generateStaticParams` with the placeholder alone, so the segments its links prefetch are rendered for each category; its HTML is still rendered for each request.** Amends D-193 for the refine view's prefetched segments only.
+
+- **What was wrong:** on a category page that had settled, a hover on a link to another category prefetched the target's page and count but never its layout, so the click waited for the server (spec 02 section 7 means it not to).
+- **Why, read in Next.js 16.4.6 and measured:**
+  - The refine route had no static params, so one shell served every category, rendered with `uid` unknown. Since D-193 the layout awaits `params` outside a boundary, so in that shell it is unfinished. Next.js bundles so small a layout into the page segment that filter links prefetch.
+  - Next.js records a param as read when its value is read. An unknown param never resolves, so the unfinished layout says it depends on none, and the router stores it as valid for any `uid`. The shell also reports no request-time data, so the router takes it as the most a prefetch can bring.
+  - A later hover finds that entry for the other category's layout and asks for nothing.
+- **The cause shown:** with only the refine segments' requests blocked in the browser, 5 of 5 held clicks commit and the layout is prefetched; without that, 0 of 5.
+- **The fix:** with the placeholder listed, `uid` is a param Next.js renders on demand. The first filter link to prefetch a category's refine segments has them rendered with that category, and stored with its tags.
+- **Why the HTML stays per request:** a stored shell cannot know the query string. Measured without that part: the grid of `/e2e/paging?color=4` was first painted at 294 px and moved to 346 px when the chips' row came, which D-188 prevents. `RequestUrl` reads the URL in a client component with no boundary around it, so the server leaves the HTML to the request while the prefetched segments stay whole. It is in `filters-space.tsx` so that the listing's client modules stay the same set (D-193, `check:bundles`).
+
+Measured on the fixture origin with `next start`, before and after:
+
+| | Before | After |
+| --- | --- | --- |
+| Held clicks that commit, category to its parent, page settled | 0 of 5 | 5 of 5 |
+| The same from `?color=4` and `?p=2`, and hovered while loading | 25 of 25 | 25 of 25 |
+| Prefetch requests of a load of `/e2e/paging` | 26 | 26 |
+| Their size, uncompressed | 203.6 KB | 214.5 KB |
+| The grid's top on a full load of `?color=4`, first paint and loaded | 346, 346 px | 346, 346 px |
+
+The first byte of a refine page is the same within its spread (25 to 110 ms).
+
+**The cost:** the first prefetch of a category's refine segments after a deploy, or after its tags are refreshed, is one more server render, with one cached `CategoryListing` read when that listing is not in the cache yet.
+
+Rejected:
+- **Static params alone:** the grid moves on a filtered full load (above).
+- **Listing every category, as the default view does (D-198):** twice the category pages in every build, to save one background render each.
+- **A boundary around the category's frame:** D-193 removed it.
+- **`experimental.prefetchInlining: false`:** it would keep the layout out of that response, but only for the whole app, with more requests on every page.
+- **A patch of Next.js:** not ours to carry. It should record an unknown param as read.
+
+Known limits: measured on the fixture origin, not on Vercel or local Magento.
