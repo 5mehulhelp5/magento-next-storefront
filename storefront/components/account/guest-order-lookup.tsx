@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
+
 import { SubmitLabel } from "@/components/account/account-card";
 import { Notice, useFailureMessage, useProtectedAction } from "@/components/account/form-parts";
 import { TextField, useAccountForm } from "@/components/account/rhf-fields";
 import { leave } from "@/components/forms/server-form";
 import { useTranslator } from "@/components/shell/locale-provider";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { Link } from "@/components/ui/link";
+import { textLinkVariants } from "@/components/ui/text-link-variants";
 import { ORDER_NUMBER } from "@/lib/customer/limits";
 import type { ClientMessageKey } from "@/lib/i18n/translate";
 import { findGuestOrder } from "@/lib/order/action";
@@ -13,7 +17,9 @@ import { findGuestOrder } from "@/lib/order/action";
 // "Find a guest order" (the Account-lookup boards; spec 05 section 3): the order number, the
 // e-mail and the billing last name, sent to `findGuestOrder` through the bot check's client half.
 // Found, the browser goes to the order (a hard navigation, which carries the new cookie). Whichever
-// detail was wrong, the board's one message says so. React Hook Form, as every shop form with two
+// detail was wrong, the board's one message says so; an order placed signed in, with all three
+// right, says it belongs to an account and links to sign-in (the owner, #71 point 9), which comes
+// back to that order. React Hook Form, as every shop form with two
 // or more fields (D-121).
 
 type Values = { number: string; email: string; lastName: string };
@@ -26,6 +32,22 @@ const MESSAGES: Readonly<Record<string, ClientMessageKey>> = {
   lastName: "account.billingLastNameRequired",
 };
 
+/** The line for an order of an account, "Sign in" its link, back to the order in the account. */
+function AccountOrder({ number }: { number: string }) {
+  const t = useTranslator();
+  const next = encodeURIComponent(`/account/orders/${encodeURIComponent(number)}`);
+  const [before, after] = t("account.lookupAccountOrder", { signIn: "\u0000" }).split("\u0000");
+  return (
+    <>
+      {before}
+      <Link href={`/sign-in?next=${next}`} prefetch="hover" className={textLinkVariants()}>
+        {t("account.signIn")}
+      </Link>
+      {after}
+    </>
+  );
+}
+
 export function GuestOrderLookup() {
   const t = useTranslator();
   const failureMessage = useFailureMessage();
@@ -37,6 +59,8 @@ export function GuestOrderLookup() {
   const numberRule = {
     validate: (value: string) => ORDER_NUMBER.test(value.trim()) || rules.message("number"),
   };
+  // The number sent, for the account order's link; the field may have been edited since.
+  const [sent, setSent] = useState("");
   const submit = action(async (values) => {
     const result = await protectedAction.send(() =>
       findGuestOrder({
@@ -48,6 +72,11 @@ export function GuestOrderLookup() {
     if (result.ok) return leave(result.next);
     if (result.reason === "invalid") {
       refuseFields(result.fields);
+      return;
+    }
+    if (result.reason === "account") {
+      setSent(values.number.trim());
+      refuse(t("account.lookupAccountOrder", { signIn: t("account.signIn") }), "account");
       return;
     }
     refuse(
@@ -68,7 +97,11 @@ export function GuestOrderLookup() {
         {t("account.findGuestOrder")}
       </h1>
       <p className="m-0 text-muted-foreground">{t("account.lookupIntro")}</p>
-      {formError?.message && <Notice tone="error">{formError.message}</Notice>}
+      {formError?.message && (
+        <Notice tone="error">
+          {formError.type === "account" ? <AccountOrder number={sent} /> : formError.message}
+        </Notice>
+      )}
       <form className="flex flex-col gap-4" action={submit} noValidate>
         <TextField
           control={form.control}

@@ -18,11 +18,10 @@ export type AccountSection =
   | "downloads"
   | "addresses"
   | "profile"
-  | "savedCards"
   | "wishlist"
   | "newsletter";
 
-/** The menu's entries; saved cards (P6-8) and the wishlist (P5-7) are built by later tasks. */
+/** The menu's entries; saved cards join them with their page (P6-8, #70). */
 const SECTIONS: readonly { readonly id: AccountSection; readonly href: string }[] = [
   { id: "overview", href: "/account" },
   { id: "orders", href: "/account/orders" },
@@ -30,7 +29,6 @@ const SECTIONS: readonly { readonly id: AccountSection; readonly href: string }[
   { id: "downloads", href: "/account/downloads" },
   { id: "addresses", href: "/account/addresses" },
   { id: "profile", href: "/account/profile" },
-  { id: "savedCards", href: "/account/cards" },
   { id: "wishlist", href: "/account/wishlist" },
   { id: "newsletter", href: "/account/newsletter" },
 ];

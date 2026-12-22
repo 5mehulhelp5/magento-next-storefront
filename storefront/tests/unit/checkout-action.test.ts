@@ -442,6 +442,8 @@ describe("readCheckout", () => {
     await guest();
     const state = await readCheckout(store);
     expect(state).toMatchObject({ kind: "open", signedIn: false, quote: { email: null } });
+    // The page's cart reaches the browser sealed (D-207).
+    expect(JSON.stringify(state)).not.toContain("mine");
     expect(calls.map((call) => call.variables)).toEqual([{ cartId: "mine" }]);
     expect(calls[0]!.headers.get("authorization")).toBeNull();
   });

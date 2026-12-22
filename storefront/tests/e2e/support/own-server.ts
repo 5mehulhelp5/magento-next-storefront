@@ -13,6 +13,8 @@ export type Forwarder = {
   readonly posts: string[];
   /** `down`: every request is answered 503, as a proxy in front of a stopped Magento does. */
   setDown(down: boolean): void;
+  /** Keeps every POST of that operation unanswered until the function it returns is called. */
+  hold(operation: string): () => void;
   /** Stops listening: every connection is refused. */
   close(): Promise<void>;
 };
@@ -28,11 +30,15 @@ function operationOf(body: Buffer): string {
 export async function startForwarder(upstream: URL): Promise<Forwarder> {
   const posts: string[] = [];
   let down = false;
+  let held: { operation: string; released: Promise<void> } | null = null;
   const server = createServer(async (incoming, outgoing) => {
     const chunks: Buffer[] = [];
     for await (const chunk of incoming) chunks.push(chunk as Buffer);
     const body = Buffer.concat(chunks);
-    if (incoming.method === "POST") posts.push(operationOf(body));
+    if (incoming.method === "POST") {
+      posts.push(operationOf(body));
+      if (held?.operation === operationOf(body)) await held.released;
+    }
     if (down) {
       outgoing.writeHead(503, { "content-type": "text/html" }).end("<h1>Unavailable</h1>");
       return;
@@ -72,6 +78,14 @@ export async function startForwarder(upstream: URL): Promise<Forwarder> {
     posts,
     setDown: (value) => {
       down = value;
+    },
+    hold: (operation) => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      held = { operation, released: promise };
+      return () => {
+        held = null;
+        resolve();
+      };
     },
     close: () =>
       new Promise((resolve) => {

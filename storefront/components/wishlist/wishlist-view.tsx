@@ -81,7 +81,7 @@ function Item({
           stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
         />
       </div>
-      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
+      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row lg:flex-wrap">
         {item.action === "add" ? (
           <WishlistAddToCart product={item.product} customOptions={item.customOptions} />
         ) : (
@@ -131,7 +131,7 @@ function ItemPlaceholder() {
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
+      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row lg:flex-wrap">
         <span aria-hidden="true" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Placeholder chars={11} />
         </span>
@@ -170,21 +170,25 @@ export function WishlistView({
     );
   }
   return (
-    <div
-      data-slot="wishlist"
-      aria-busy={wishlist ? undefined : true}
-      className={`grid grid-cols-2 md:grid-cols-4 ${PRODUCT_CARDS}`}
-    >
-      {wishlist && money ? (
-        <>
-          <MergeGuestWishlist />
-          {wishlist.items.map((item) => (
-            <Item key={item.id} item={item} money={money} t={t} locale={locale} />
-          ))}
-        </>
-      ) : (
-        Array.from({ length: PLACEHOLDER_CARDS }, (_, index) => <ItemPlaceholder key={index} />)
-      )}
-    </div>
+    <>
+      {/* The cards' names are h3: without it they skip a level. */}
+      <h2 className="sr-only">{t("listing.products")}</h2>
+      <div
+        data-slot="wishlist"
+        aria-busy={wishlist ? undefined : true}
+        className={`grid grid-cols-2 md:grid-cols-4 ${PRODUCT_CARDS}`}
+      >
+        {wishlist && money ? (
+          <>
+            <MergeGuestWishlist />
+            {wishlist.items.map((item) => (
+              <Item key={item.id} item={item} money={money} t={t} locale={locale} />
+            ))}
+          </>
+        ) : (
+          Array.from({ length: PLACEHOLDER_CARDS }, (_, index) => <ItemPlaceholder key={index} />)
+        )}
+      </div>
+    </>
   );
 }

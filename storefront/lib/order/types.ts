@@ -25,8 +25,11 @@ export type ConfirmationRead =
   | { readonly kind: "order"; readonly order: OrderConfirmation }
   | { readonly kind: "number" };
 
-/** The lookup form's answer: the browser goes to the found order (`next`), or the form says why not. */
+/**
+ * The lookup form's answer: the browser goes to the found order (`next`), or the form says why not.
+ * `account`: number, e-mail and last name are all right, and the order was placed signed in.
+ */
 export type FindGuestOrderResult =
   | { readonly ok: true; readonly next: string }
   | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
-  | { readonly ok: false; readonly reason: "notFound" | "bot" | "unavailable" };
+  | { readonly ok: false; readonly reason: "notFound" | "account" | "bot" | "unavailable" };

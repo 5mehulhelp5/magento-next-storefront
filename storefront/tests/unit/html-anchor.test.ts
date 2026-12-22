@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { LINK_URL } from "@/blocks/fields/schema";
+import { CONTENT_ID } from "@/components/shell/skip-link";
 import { ANCHOR, headingAnchor } from "@/lib/html/anchor";
 
 describe("headingAnchor (D-108)", () => {
@@ -14,6 +15,11 @@ describe("headingAnchor (D-108)", () => {
     // A canvas block whose props are not valid yet (local Magento's e2e-cms has one) has none.
     expect(headingAnchor(undefined)).toBe("");
     expect(headingAnchor(42)).toBe("");
+  });
+
+  it("never makes the id the skip link jumps to (#82)", () => {
+    expect(ANCHOR.test(CONTENT_ID)).toBe(false);
+    expect(headingAnchor("Page content")).not.toBe(CONTENT_ID);
   });
 
   it("only ever makes what the sanitiser and a link accept", () => {
