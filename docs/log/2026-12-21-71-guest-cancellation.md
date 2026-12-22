@@ -14,4 +14,5 @@
 - Against Magento, in the Magento check, with the cancellation switched on for that test alone: `guest-order.spec.ts` (the e-mail's link opened, the order unchanged, a forged key refused, the button cancels).
 - The eight boards: the design job, with references from the export run.
 
-**Later** (not v1, no issue): none.
+**Later** (not v1, no issue):
+- The account's "Request cancellation" (#401) says the reasons changed when the store's reasons could not be read; the guest's now says to try again later.
