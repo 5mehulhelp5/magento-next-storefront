@@ -20,6 +20,26 @@ const grid = (page: Page) =>
   page
     .locator('main[data-template="category"] [data-slot="product-grid"]')
     .filter({ visible: true });
+/**
+ * The top of the loaded grid (the listing's own `<ul>`) on the page. Asked again only while the node
+ * found is no longer shown: React can replace the grid between finding it and measuring it, and a
+ * node out of the document, or hidden, measures 0 px (#661). The first shown grid's top is the
+ * answer, so a grid that loads in the wrong place and then moves is still seen there.
+ */
+async function loadedGridTop(page: Page): Promise<number> {
+  let top: number | null = null;
+  await expect
+    .poll(async () => {
+      top = await grid(page).evaluate((node) =>
+        node.tagName === "UL" && node.isConnected && node.checkVisibility()
+          ? node.getBoundingClientRect().top + scrollY
+          : null,
+      );
+      return top;
+    }, "the loaded grid is shown")
+    .not.toBeNull();
+  return top!;
+}
 const panel = (page: Page) => page.locator('aside [data-slot="filter-panel"]');
 const chips = (page: Page) => page.locator('[data-slot="filter-chip"]').filter({ visible: true });
 const pagination = (page: Page) =>
@@ -345,7 +365,7 @@ test.describe("with the app's bundle", () => {
     });
     await expect(chips(page)).toHaveText(["Colour: Black"]);
     await expect(grid(page)).toHaveJSProperty("tagName", "UL");
-    const loaded = await grid(page).evaluate((node) => node.getBoundingClientRect().top + scrollY);
+    const loaded = await loadedGridTop(page);
     expect(
       Math.abs(loaded - held),
       `the grid's top: ${held} px held, ${loaded} px loaded`,
