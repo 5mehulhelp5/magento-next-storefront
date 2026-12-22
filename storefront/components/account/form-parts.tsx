@@ -91,7 +91,7 @@ export function Notice({
         compact ? "px-3 py-2.5 text-[13px] leading-[18px]" : "p-3",
       )}
     >
-      <Icon aria-hidden="true" className={cn("shrink-0", compact ? "size-4" : "mt-0.5 size-4")} />
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
       <span className="min-w-0 wrap-label">{children}</span>
     </div>
   );

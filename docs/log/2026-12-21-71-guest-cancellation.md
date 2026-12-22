@@ -7,7 +7,7 @@
 - Spec 05 section 3 brought in line; spec 00's and `CLAUDE.md`'s list of GET links is unchanged. No change under `magento/`; no recorded request changed.
 - **Never two at once** (the review of #656): Magento takes no lock while it cancels, and refunds a paid order within the call. A confirmation is noted in Redis before it is sent; after a lost answer, presses only read the order for up to 30 minutes. The signed-in customer's `cancelOrder` (#401, D-182) had the same gap and is under the same note.
 - **The footer waits** for the page's answer (D-209, merged meanwhile): without it a link that no longer works moved it by 67 px on a phone (`footer-waits.spec.ts`).
-- **Two departures the design job found,** fixed in code: the destructive button's tint was see-through where the design system mixes it into the page (`button-variants.ts`, as the badge's already was), and lucide 1.77 draws a larger tick in `circle-check` than the design system (`components/ui/circle-check-icon.tsx`, used by the account's notices).
+- **Three departures the design job found,** fixed in code: the destructive button's tint was see-through where the design system mixes it into the page (`button-variants.ts`, as the badge's already was), and lucide 1.77 draws a larger tick in `circle-check` than the design system (`components/ui/circle-check-icon.tsx`, used by the account's notices); and the notices' icon stood 2 px lower than every board draws it, which was within the tolerance on the wider boards.
 - **With customers' cancellation off** (Magento's default, and the demo): a guest's order offers no cancellation, and an old link says it no longer works.
 
 **How it was verified.** See the pull request for the runs.
