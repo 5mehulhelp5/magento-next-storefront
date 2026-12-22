@@ -90,7 +90,8 @@ export default function CancelOrderDialog({
     if (result.ok) return leave(result.next);
     // No answer (the request or Magento's timed out, or failed): it may have landed, so it is never
     // offered again here. The order's page is read again from Magento, which says whether it did;
-    // while Magento still offers the cancellation, the button opens a new dialog.
+    // while Magento still offers the cancellation, the button opens a new dialog, whose request the
+    // action sends only once the first can no longer be running.
     if (result.reason === "unavailable") {
       return leave(`/account/orders/${encodeURIComponent(number)}?cancel=unknown`);
     }

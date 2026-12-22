@@ -4,12 +4,13 @@ import { MagentoUnavailable } from "@/lib/magento/magento";
 import { del, read, setEx, withLock } from "@/lib/platform/redis";
 
 // Magento takes no lock while it cancels an order (2.4.9, `CancelOrder`), and a paid order is
-// refunded within that call: a second `confirmCancelOrder` sent while the first still runs could
-// refund twice. So the first is noted in Redis before it is sent, by order, for every tab and
+// refunded within that call: a second `cancelOrder` or `confirmCancelOrder` sent while the first
+// still runs could refund twice. So the first is noted in Redis before it is sent, by order, for every tab and
 // reload; while its answer is unknown nothing is sent again, only the order is read (D-208).
 
 /** How long Magento may go on with a call whose answer was lost: its PHP limit (`php.ini`, 1800 s). */
 export const CANCELLATION_SENT_TTL_MS = 30 * 60_000;
+/** Redis answers each command within 2 s or fails, so the note is read and written under the lock. */
 const LOCK_TTL_MS = 10_000;
 
 /**

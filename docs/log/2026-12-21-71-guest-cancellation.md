@@ -5,7 +5,7 @@
 - **"Request cancellation"** on a guest's order, only where Magento offers it: the account's dialog, `requestGuestCancellation`, and "Check your email: we sent a link to confirm the cancellation." above the order.
 - **The link's page** (`/sales/guest/cancel`, through the proxy): asks, cancels only on its button (`confirmGuestCancellation`), and says canceled, no longer works, or could not confirm just now.
 - Spec 05 section 3 brought in line; spec 00's and `CLAUDE.md`'s list of GET links is unchanged. No change under `magento/`; no recorded request changed.
-- **Never two at once** (the review of #656): Magento takes no lock while it cancels, and refunds a paid order within the call. A confirmation is noted in Redis before it is sent; after a lost answer, presses only read the order for up to 30 minutes.
+- **Never two at once** (the review of #656): Magento takes no lock while it cancels, and refunds a paid order within the call. A confirmation is noted in Redis before it is sent; after a lost answer, presses only read the order for up to 30 minutes. The signed-in customer's `cancelOrder` (#401, D-182) had the same gap and is under the same note.
 - **With customers' cancellation off** (Magento's default, and the demo): a guest's order offers no cancellation, and an old link says it no longer works.
 
 **How it was verified.** See the pull request for the runs.
