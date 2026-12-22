@@ -188,3 +188,4 @@ test("the newsletter e-mails' links confirm and unsubscribe, and the e-mails tha
   await page.goto(onThisServer(page, forged));
   await expect(page).toHaveURL(/\/newsletter\/link-invalid$/);
 });
+// Temporary: selects this spec for one Magento check (#662).
