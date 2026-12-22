@@ -6,7 +6,9 @@ import type { z } from "zod";
 import { addressProblems } from "@/lib/address/rules";
 import { takeCartAtSignIn } from "@/lib/cart/sign-in";
 import { MagentoGraphQLError, MagentoUnauthenticated } from "@/lib/magento/magento";
+import { sendCancellationOnce } from "@/lib/order/cancellation";
 import { isHuman } from "@/lib/platform/bot-check";
+import { salesPaused } from "@/lib/platform/maintenance";
 import { browserContext, requestStore } from "@/lib/session/context";
 import { getAddressForm } from "@/lib/store/server";
 import {
@@ -582,6 +584,8 @@ export async function reorder(input: unknown): Promise<ReorderResult> {
   const parsed = orderNumberSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { number } = parsed.data;
+  // It changes the cart, so it is refused when the cart's own changes are (spec 10, section 6).
+  if (await salesPaused()) return UNAVAILABLE;
   const result = await withAccount("the reorder failed", async (magento, session) => {
     const { cartId, refused } = await fetchReorder(magento, session.token, number);
     const cookie = await readCartCookie();
@@ -589,7 +593,7 @@ export async function reorder(input: unknown): Promise<ReorderResult> {
       await writeCartCookie({ cartId, owner: "customer", store: magento.store.code });
     }
     if (refused.length > 0) {
-      console.warn("customer: the reorder left items out", { refused });
+      console.warn("customer: the reorder left items out", { count: refused.length });
       return { ok: true, next: REORDER_PARTIAL } as const;
     }
     return { ok: true, next: "/cart" } as const;
@@ -602,7 +606,8 @@ export async function reorder(input: unknown): Promise<ReorderResult> {
  * is read again with the session's token by the URL's number, so another customer's finds nothing;
  * the reason must be one of the store's. Whether the order can be canceled is Magento's to decide:
  * its refusal comes back with its own message, and once it canceled the order the browser reads
- * the order's page again, which shows Magento's new status.
+ * the order's page again, which shows Magento's new status. Nothing is sent while the answer to an
+ * earlier request for that order is unknown (`sendCancellationOnce`): Magento could refund twice.
  */
 export async function cancelOrder(input: unknown): Promise<CancelOrderResult> {
   const parsed = cancelOrderSchema.safeParse(input);
@@ -614,8 +619,13 @@ export async function cancelOrder(input: unknown): Promise<CancelOrderResult> {
     if (!order.reasons.includes(reason)) {
       return { ok: false, reason: "invalid", fields: ["reason"] } as const;
     }
-    const { refused } = await fetchCancelOrder(magento, session.token, order.id, reason);
-    if (refused) return { ok: false, reason: "refused", message: refused } as const;
+    const answer = await sendCancellationOnce(order.id, () =>
+      fetchCancelOrder(magento, session.token, order.id, reason),
+    );
+    if (!answer) return UNAVAILABLE;
+    if (answer.refused) {
+      return { ok: false, reason: "refused", message: answer.refused } as const;
+    }
     return { ok: true, next: `/account/orders/${number}?cancel=sent` } as const;
   });
 }

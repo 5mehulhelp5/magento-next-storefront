@@ -294,8 +294,45 @@ describe("error classification", () => {
 
   it("classifies 403 (edge refusing the origin secret) as MagentoForbidden", async () => {
     answer(() => html(403, "Forbidden"));
-    expect(await failure(magento(QUERY, {}, get()))).toBeInstanceOf(MagentoForbidden);
+    const error = await failure(magento(QUERY, {}, get()));
+    expect(error).toBeInstanceOf(MagentoForbidden);
+    expect((error as MagentoForbidden).errors).toEqual([]);
     expect(calls).toHaveLength(1);
+  });
+
+  it("keeps the errors of Magento's own 403, a graphql-authorization answer", async () => {
+    answer(() =>
+      json(403, {
+        errors: [
+          {
+            message: "Please login to view the order.",
+            extensions: { category: "graphql-authorization" },
+          },
+        ],
+      }),
+    );
+    const error = await failure(magento(QUERY, {}, post()));
+    expect(error).toBeInstanceOf(MagentoForbidden);
+    expect((error as MagentoForbidden).errors).toEqual([
+      { message: "Please login to view the order.", category: "graphql-authorization" },
+    ]);
+    // Magento's text can hold a shopper's details: it is in neither the message nor the log.
+    expect(String(error)).toBe("MagentoForbidden: Magento answered 403");
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("classifies a 403 with an empty or unreadable body as MagentoForbidden, with no errors", async () => {
+    for (const response of [
+      () => new Response(null, { status: 403 }),
+      () => new Response("", { status: 403, headers: { "content-type": "application/json" } }),
+      () => new Response("{", { status: 403, headers: { "content-type": "application/json" } }),
+      () => json(403, { message: "Forbidden" }),
+    ]) {
+      answer(response);
+      const error = await failure(magento(QUERY, {}, get()));
+      expect(error).toBeInstanceOf(MagentoForbidden);
+      expect((error as MagentoForbidden).errors).toEqual([]);
+    }
   });
 
   it("classifies 400 as MagentoBadRequest and logs it", async () => {

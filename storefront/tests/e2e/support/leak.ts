@@ -191,6 +191,11 @@ export const ROUTES: readonly LeakRoute[] = [
     file: `${SHOP}/sales/guest/view/page.tsx`,
     probes: [requestTime("/sales/guest/view"), requestTime("/sales/guest/view?order=000000123")],
   },
+  // The page Magento's cancellation link opens (D-208); a link that is not whole asks Magento nothing.
+  {
+    file: `${SHOP}/sales/guest/cancel/page.tsx`,
+    probes: [requestTime("/sales/guest/view/?action=cancel"), requestTime("/sales/guest/cancel")],
+  },
   {
     file: `${SHOP}/downloadable/download/[...link]/route.ts`,
     probes: [
@@ -280,6 +285,18 @@ export const ROUTES: readonly LeakRoute[] = [
     probes: [
       {
         url: "/api/revalidate/manual",
+        method: "POST",
+        status: 401,
+        cache: "no-store",
+        unconfigured: true,
+      },
+    ],
+  },
+  {
+    file: "api/ops/maintenance/route.ts",
+    probes: [
+      {
+        url: "/api/ops/maintenance",
         method: "POST",
         status: 401,
         cache: "no-store",

@@ -21,12 +21,10 @@ import type { Translate } from "@/lib/i18n/messages";
 
 // "Account · orders" (the AccountPages boards; spec 05 section 5): the customer's orders as a table
 // that scrolls sideways on a phone, newest first, with page links; or the empty state. `page` null
-// draws the hole's placeholder: the table with four rows, the placeholder's fixed count (D-123).
+// draws the hole's placeholder: the table with one row, and the footer waits (D-209).
 
 /** Orders on a page of the list. */
 export const ORDERS_PAGE_SIZE = 10;
-
-const PLACEHOLDER_ROWS = 4;
 
 const CELL = "p-3";
 const HEAD = "px-3 py-2.5 font-medium";
@@ -173,12 +171,15 @@ export function OrdersView({
   locale: string;
 }) {
   if (page && page.orders.length === 0 && page.currentPage <= 1) return <OrdersEmpty t={t} />;
-  const rows: readonly (OrderSummary | null)[] = page
-    ? page.orders
-    : Array.from({ length: PLACEHOLDER_ROWS }, () => null);
+  const rows: readonly (OrderSummary | null)[] = page ? page.orders : [null];
   return (
-    <div data-slot="orders" aria-busy={page ? undefined : true} className="flex flex-col gap-6">
-      <div className="overflow-x-auto border">
+    <div
+      data-slot="orders"
+      aria-busy={page ? undefined : true}
+      data-footer-waits={page ? undefined : ""}
+      className="flex flex-col gap-6"
+    >
+      <div className="relative overflow-x-auto border">
         <table className="w-full min-w-160 border-collapse text-sm">
           <thead>
             <tr className="text-left text-xs leading-5 text-muted-foreground">

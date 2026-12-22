@@ -1,7 +1,7 @@
 import type { BrowserContext } from "@playwright/test";
 
 import { injectData, removeInjection } from "../../e2e/support/fixture-origin";
-import { holdBoardOrder } from "../../e2e/support/guest-order";
+import { holdBoardOrder, offerCancellation } from "../../e2e/support/guest-order";
 import { setSessionCookie } from "../../e2e/support/session";
 import { customerWishlist, WISHLIST_PAGE } from "../../e2e/support/wishlist";
 import type { WishlistProduct } from "../../e2e/support/wishlist";
@@ -19,6 +19,8 @@ import type { WishlistProduct } from "../../e2e/support/wishlist";
 const EMAIL = "anna.berg@example.com";
 /** Enough for the page, its hole's re-reads and a setup's actions. */
 const TIMES = 20;
+/** The states' own customer token: no spec running beside them takes their answers. */
+export const ACCOUNT_STATE_TOKEN = "e2e-account-state-token";
 
 const usd = (value: number) => ({ value, currency: "USD" });
 const cad = (value: number) => ({ value, currency: "CAD" });
@@ -224,12 +226,12 @@ function detail() {
 }
 
 async function inject(operation: string, variables: Record<string, unknown>, data: unknown) {
-  await removeInjection(operation, variables);
-  await injectData(operation, variables, data, TIMES);
+  await removeInjection(operation, variables, ACCOUNT_STATE_TOKEN);
+  await injectData(operation, variables, data, TIMES, undefined, ACCOUNT_STATE_TOKEN);
 }
 
 async function signedIn(context: BrowserContext) {
-  await setSessionCookie(context);
+  await setSessionCookie(context, undefined, ACCOUNT_STATE_TOKEN);
   await inject(
     "CustomerProfile",
     {},
@@ -283,6 +285,18 @@ export const ACCOUNT_STATES: Record<string, (context: BrowserContext) => Promise
   /** "Order confirmation" (P6-9): a guest whose cookie holds the board's order. */
   "guest-confirmation": async (context) => {
     await holdBoardOrder(context);
+  },
+  /** "Guest order cancellation" (P6-9, D-208): the link's order can be canceled, … */
+  "guest-cancellation": async () => {
+    await offerCancellation("open");
+  },
+  /** … is canceled, … */
+  "guest-cancellation-canceled": async () => {
+    await offerCancellation("canceled");
+  },
+  /** … or has shipped. */
+  "guest-cancellation-closed": async () => {
+    await offerCancellation("shipped");
   },
   /** "Account · overview": two recent orders, the two default addresses, subscribed. */
   overview: async (context) => {

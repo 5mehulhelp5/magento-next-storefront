@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <block class="Magento\Sales\Block\Order\Email\Shipment\Items" name="shubo.email.shipment.head" template="Magento_Sales::shubo_email/shipment_head.phtml" cacheable="false"/>
+    </body>
+</page>

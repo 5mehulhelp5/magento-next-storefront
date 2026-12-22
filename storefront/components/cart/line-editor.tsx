@@ -1,8 +1,10 @@
 import { CircleAlertIcon } from "lucide-react";
 import { Suspense, use, useMemo, useState, useTransition } from "react";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { useCart } from "@/components/cart/cart-provider";
+import { focusLine, linesOf } from "@/components/cart/line-focus";
 import { BundleOptionsForm } from "@/components/product/bundle-options";
 import {
   CustomOptionsProvider,
@@ -75,6 +77,13 @@ export default function LineEditor({ line, compact, onClose }: Props) {
   );
 }
 
+/** Closes the editor from its Cancel, whose focus goes back to the line's Edit (#82). */
+function cancelFrom(button: HTMLElement, uid: string, onClose: () => void) {
+  const list = linesOf(button);
+  flushSync(onClose);
+  focusLine(list, uid);
+}
+
 function LoadedEditor({
   line,
   compact,
@@ -91,7 +100,11 @@ function LoadedEditor({
       <EditorFrame line={line} compact={compact} t={t}>
         <Alert message={t("cart.editUnavailable")} />
         <div className="flex items-center gap-2">
-          <button type="button" className={buttonVariants({ variant: "ghost" })} onClick={onClose}>
+          <button
+            type="button"
+            className={buttonVariants({ variant: "ghost" })}
+            onClick={(event) => cancelFrom(event.currentTarget, line.uid, onClose)}
+          >
             {t("cart.cancel")}
           </button>
         </div>
@@ -459,16 +472,26 @@ function Editor({
   const changed =
     current !== null && (initial === null || !sameChoice(current, initial) || !filled);
   const busy = saving || line.pending;
-  const save = () => {
-    if (!own) return;
+  const save = (button: HTMLElement) => {
+    if (!own || busy) return;
     const options = custom ? custom.check(locale) : { input: NO_CUSTOM, labels: [] };
     if (!options) return;
     const choice = withCustom(own, options.input);
     setFailure(null);
+    const editor = button.closest('[data-slot="cart-line-editor"]');
+    const list = linesOf(button);
+    let held = false;
     startSaving(async () => {
       const result = await store.change(
         line.uid,
-        () => changeLine({ line: line.uid, choice }),
+        async () => {
+          try {
+            return await changeLine({ line: line.uid, choice });
+          } finally {
+            // Read before the answer takes the line, and this editor with it, off the page.
+            held = editor?.contains(document.activeElement) ?? false;
+          }
+        },
         (answer) =>
           answer.ok
             ? null
@@ -479,7 +502,8 @@ function Editor({
                 : null,
       );
       if (result === null) {
-        onClose();
+        flushSync(onClose);
+        if (held) focusLine(list, store.get().changed ?? line.uid);
         return;
       }
       const message =
@@ -509,8 +533,10 @@ function Editor({
     <button
       type="button"
       className={buttonVariants()}
-      disabled={!changed || blocked !== null || busy || own === null}
-      onClick={save}
+      disabled={!changed || blocked !== null || own === null}
+      // Not `disabled` while it sends: that would take the keyboard's focus away.
+      aria-disabled={busy || undefined}
+      onClick={(event) => save(event.currentTarget)}
     >
       {busy ? t("cart.saving") : t("cart.saveChanges")}
     </button>
@@ -524,8 +550,10 @@ function Editor({
     <button
       type="button"
       className={buttonVariants({ variant: "ghost" })}
-      disabled={busy}
-      onClick={onClose}
+      aria-disabled={busy || undefined}
+      onClick={(event) => {
+        if (!busy) cancelFrom(event.currentTarget, line.uid, onClose);
+      }}
     >
       {t("cart.cancel")}
     </button>

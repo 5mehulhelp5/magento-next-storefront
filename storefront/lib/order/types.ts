@@ -25,8 +25,43 @@ export type ConfirmationRead =
   | { readonly kind: "order"; readonly order: OrderConfirmation }
   | { readonly kind: "number" };
 
-/** The lookup form's answer: the browser goes to the found order (`next`), or the form says why not. */
+/**
+ * The lookup form's answer: the browser goes to the found order (`next`), or the form says why not.
+ * `account`: number, e-mail and last name are all right, and the order was placed signed in.
+ */
 export type FindGuestOrderResult =
   | { readonly ok: true; readonly next: string }
   | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
-  | { readonly ok: false; readonly reason: "notFound" | "bot" | "unavailable" };
+  | { readonly ok: false; readonly reason: "notFound" | "account" | "bot" | "unavailable" };
+
+/**
+ * A guest's cancellation request (`requestGuestOrderCancel`): Magento e-mailed the link that
+ * confirms it, and the browser loads the order again (`next`); or Magento refused it, with its own
+ * message; or this browser no longer holds the order (`expired`: its cookie ran out).
+ */
+export type GuestCancellationResult =
+  | { readonly ok: true; readonly next: string }
+  | { readonly ok: false; readonly reason: "invalid"; readonly fields: readonly string[] }
+  | { readonly ok: false; readonly reason: "unavailable" | "expired" }
+  | { readonly ok: false; readonly reason: "refused"; readonly message: string };
+
+/** What Magento's cancellation link carries, under its own names (`cancellationLinkSchema`). */
+export type CancellationLink = {
+  readonly order_id: string;
+  readonly confirmation_key: string;
+  readonly orderRef: string;
+};
+
+/**
+ * What the cancellation page shows: the question, while Magento still lets the order be canceled;
+ * an order that is canceled; or a link that no longer works.
+ */
+export type CancellationRead =
+  | { readonly kind: "open"; readonly number: string; readonly link: CancellationLink }
+  | { readonly kind: "canceled"; readonly number: string }
+  | { readonly kind: "invalid" };
+
+/** The button's answer: canceled, Magento's refusal of the link, or no answer. */
+export type ConfirmCancellationResult =
+  | { readonly ok: true; readonly number: string }
+  | { readonly ok: false; readonly reason: "refused" | "unavailable" };

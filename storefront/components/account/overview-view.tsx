@@ -1,3 +1,5 @@
+import { cn } from "cn";
+
 import { NewsletterSwitch, ReorderButton } from "@/components/account/account-actions";
 import { ACCOUNT_ROW, AccountNav } from "@/components/account/account-nav";
 import { addressLines } from "@/components/account/address-text";
@@ -12,8 +14,9 @@ import type { Translate } from "@/lib/i18n/messages";
 
 // "Account · overview" (the Account boards; spec 05 section 5): the greeting and Sign out, the menu,
 // the newest orders, the default addresses, the profile and the newsletter. `data` null draws the
-// hole's placeholder in the same layout (D-113, D-123): its two order rows and two address cards are
-// the placeholder's fixed count.
+// hole's placeholder in the same layout (D-113): one order row, and what stands under the orders
+// keeps its box but is not painted, nor is the footer, because how many orders come is not known
+// (D-209).
 
 /** How many orders the overview lists. */
 export const RECENT_ORDERS = 3;
@@ -128,10 +131,12 @@ export function OverviewView({
   const customer = data?.customer ?? null;
   const name = customer ? `${customer.firstName} ${customer.lastName}`.trim() : null;
   const cards = customer ? defaultCards(customer.addresses, t) : null;
+  const waits = data ? "" : "invisible";
   return (
     <div
       data-slot="account-overview"
       aria-busy={data ? undefined : true}
+      data-footer-waits={data ? undefined : ""}
       className="flex flex-col gap-6"
     >
       <div
@@ -178,7 +183,7 @@ export function OverviewView({
               <p className="m-0 text-muted-foreground">{t("accountPages.ordersEmptyTitle")}</p>
             ) : (
               <ul className="m-0 list-none border-t p-0">
-                {(data ? data.orders : [null, null]).map((order, index) => (
+                {(data ? data.orders : [null]).map((order, index) => (
                   <OrderRow
                     key={order?.number ?? index}
                     order={order}
@@ -193,7 +198,7 @@ export function OverviewView({
           <section
             aria-labelledby="account-addresses"
             data-slot="default-addresses"
-            className="flex flex-col gap-3"
+            className={cn("flex flex-col gap-3", waits)}
           >
             <div className={SECTION_HEAD}>
               <h2 id="account-addresses" className={SECTION_TITLE}>
@@ -242,7 +247,7 @@ export function OverviewView({
           <section
             aria-labelledby="account-profile"
             data-slot="profile-section"
-            className="grid grid-cols-1 gap-4 md:grid-cols-2"
+            className={cn("grid grid-cols-1 gap-4 md:grid-cols-2", waits)}
           >
             <div data-slot="profile-card" className={CARD}>
               <h2 id="account-profile" className="m-0 text-sm leading-5 font-semibold">

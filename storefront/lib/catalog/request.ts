@@ -18,6 +18,7 @@ import {
   MagentoServerError,
   MagentoUnavailable,
 } from "@/lib/magento/magento";
+import { logEvent } from "@/lib/platform/log";
 import { runtimeCache } from "@/lib/platform/runtime-cache";
 import type { StoreContext } from "@/lib/store/request";
 
@@ -249,21 +250,24 @@ async function fetchRoute(store: StoreContext, path: string): Promise<Fetched> {
     );
     return toLookup(path, data.route);
   } catch (error) {
+    // The error itself is in `magento.error`; this adds the path, with what looks personal replaced.
+    const failed = (reason: string) =>
+      logEvent("error", "route.failed", { store: store.code, path, reason });
     if (error instanceof MagentoServerError) {
-      console.error("route query: Magento answered 500 with a GraphQL body", { path, error });
+      failed("Magento answered 500 with a GraphQL body");
       return { ...NOT_FOUND, fault: true };
     }
     if (error instanceof MagentoGraphQLError) {
       if (isNoSuchEntity(error)) {
-        console.error("route query: Magento answered no such entity", { path, error });
+        failed("Magento answered no such entity");
         return NOT_FOUND;
       }
       // "Internal server error" with no category, or any other category: not about this URL.
-      console.error("route query: Magento answered with a GraphQL error", { path, error });
+      failed("Magento answered with a GraphQL error");
       return { ...NOT_FOUND, fault: true };
     }
     if (!(error instanceof MagentoUnavailable)) {
-      console.error("route query failed; treating Magento as unavailable", { path, error });
+      failed("treated as Magento unavailable");
     }
     return { route: { kind: "unavailable" }, timeout: isTimeout(error) };
   }
@@ -339,10 +343,16 @@ async function lookUp(store: StoreContext, path: string, key: string): Promise<R
     return stored.route;
   }
 
-  const fetched: Fetched =
-    magentoDown.until > now
-      ? { route: { kind: "unavailable" }, timeout: false }
-      : await fetchRoute(store, path);
+  const asked = magentoDown.until <= now;
+  const fetched: Fetched = asked
+    ? await fetchRoute(store, path)
+    : { route: { kind: "unavailable" }, timeout: false };
+  // A resolve miss: Magento was asked, since no layer had a fresh entry. Not while Magento is marked
+  // down, when every request would write one.
+  if (asked) {
+    const { kind } = fetched.route;
+    logEvent("info", "route.miss", { store: store.code, path, kind, stale: stored !== null });
+  }
   if (fetched.route.kind === "unavailable") {
     if (!("tags" in fetched) && magentoDown.until <= now) markUnavailable(path, fetched.timeout);
     // A stale entry keeps the URL reachable while Magento is down.

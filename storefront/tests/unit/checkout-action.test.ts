@@ -26,6 +26,9 @@ vi.mock("@/lib/store/server", async () => {
   return { getAddressForm: async () => ({ ...ADDRESS_FORM, ...directory.overrides }) };
 });
 
+const sales = vi.hoisted(() => ({ paused: false }));
+vi.mock("@/lib/platform/maintenance", () => ({ salesPaused: async () => sales.paused }));
+
 const { setCheckoutAddress, setCheckoutShippingMethod } = await import("@/lib/checkout/action");
 const { readCheckout } = await import("@/lib/checkout/read");
 const { storeFromCode } = await import("@/lib/store/request");
@@ -93,6 +96,7 @@ function graphqlError(category: string, message = "refused") {
 
 beforeEach(() => {
   directory.overrides = {};
+  sales.paused = false;
   jar.clear();
   calls.length = 0;
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -438,6 +442,8 @@ describe("readCheckout", () => {
     await guest();
     const state = await readCheckout(store);
     expect(state).toMatchObject({ kind: "open", signedIn: false, quote: { email: null } });
+    // The page's cart reaches the browser sealed (D-207).
+    expect(JSON.stringify(state)).not.toContain("mine");
     expect(calls.map((call) => call.variables)).toEqual([{ cartId: "mine" }]);
     expect(calls[0]!.headers.get("authorization")).toBeNull();
   });
@@ -734,5 +740,26 @@ describe("setCheckoutShippingMethod", () => {
     await expect(
       setCheckoutShippingMethod({ carrierCode: "freeshipping", methodCode: "freeshipping" }),
     ).resolves.toEqual({ ok: false, reason: "gone" });
+  });
+});
+
+describe("while sales are paused (maintenance, or an open circuit; P7-7)", () => {
+  it("refuses both steps with nothing sent, and the checkout's read throws as an outage does", async () => {
+    await writeCartCookie({ cartId: "mine", owner: "guest", store: "default" });
+    sales.paused = true;
+    await expect(
+      setCheckoutShippingMethod({ carrierCode: "flatrate", methodCode: "flatrate" }),
+    ).resolves.toEqual({ ok: false, reason: "unavailable" });
+    await expect(
+      setCheckoutAddress({
+        email: "anna@example.com",
+        shipping: null,
+        billing: { kind: "saved", uid: "MQ==" },
+      }),
+    ).resolves.toEqual({ ok: false, reason: "unavailable" });
+    await expect(readCheckout(storeFromCode("default"))).rejects.toMatchObject({
+      name: "MagentoUnavailable",
+    });
+    expect(calls).toEqual([]);
   });
 });

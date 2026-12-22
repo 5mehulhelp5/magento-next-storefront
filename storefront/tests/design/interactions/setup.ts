@@ -10,9 +10,11 @@ import {
   injectErrors,
   removeInjection,
 } from "../../e2e/support/fixture-origin";
+import { CANCELLATION_INPUT } from "../../e2e/support/guest-order";
 import { hydrated } from "../../e2e/support/hydration";
 import { setSessionCookie } from "../../e2e/support/session";
 
+import { ACCOUNT_STATE_TOKEN } from "./account-states";
 import { DRAWERS } from "./drawers";
 import { MENUS } from "./menus";
 
@@ -526,6 +528,21 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
     await form.getByRole("alert").waitFor();
     await blur(page);
   },
+  /**
+   * "Guest order cancellation · could not confirm" (P6-9, D-208): the button pressed, and Magento's
+   * `confirmCancelOrder` failing.
+   */
+  "cancellation-unanswered": async (page) => {
+    await injectErrors("ConfirmGuestOrderCancel", CANCELLATION_INPUT, [
+      { message: "Internal server error" },
+    ]);
+    const view = page.locator('[data-slot="guest-cancellation"]:not([aria-busy])');
+    const button = view.getByRole("button", { name: /^Cancel order/ });
+    await hydrated(button);
+    await button.click();
+    await view.getByRole("alert").waitFor();
+    await blur(page);
+  },
   /** "Account · sign in or register": the board's address and a wrong password, refused (P5-2). */
   "sign-in-refused": async (page) => {
     const password = "xxxxxxxxxx";
@@ -622,9 +639,18 @@ export const SETUP: Record<string, (page: Page) => Promise<void>> = {
   "profile-saved-and-refused": async (page) => {
     const current = "xxxxxxxx";
     const next = "E2e-Board-5678";
-    await injectErrors("ChangeAccountPassword", { currentPassword: current, newPassword: next }, [
-      { message: "Invalid login or password.", extensions: { category: "graphql-authentication" } },
-    ]);
+    await injectErrors(
+      "ChangeAccountPassword",
+      { currentPassword: current, newPassword: next },
+      [
+        {
+          message: "Invalid login or password.",
+          extensions: { category: "graphql-authentication" },
+        },
+      ],
+      1,
+      ACCOUNT_STATE_TOKEN,
+    );
     const password = page.locator('section[data-slot="profile-password"]:visible');
     await password.getByLabel("Current password", { exact: true }).fill(current);
     await password.getByLabel("New password", { exact: true }).fill(next);

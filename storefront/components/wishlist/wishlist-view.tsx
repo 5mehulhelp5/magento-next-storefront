@@ -22,9 +22,8 @@ import type { Wishlist, WishlistItem } from "@/lib/wishlist/types";
 // "Account · wishlist" (the AccountPages boards; spec 05 section 5, D-165): the kept products as the
 // listing's cards, four across from md and two on phones, each with its stock and, under it, what
 // can be done (one row from lg, a column below, where a card is too narrow for both): Add to cart (one press), Choose options or View (the product page), and Remove. With
-// none, the empty box with the heart. `wishlist` null draws the hole's placeholder: four cards.
-
-const PLACEHOLDER_CARDS = 4;
+// none, the empty box with the heart. `wishlist` null draws the hole's placeholder: one card,
+// and the footer waits (D-209).
 
 /** The card's stock, as the buy box draws it: a word with an icon (spec 07 section 3.1). */
 function StockBadge({ stock, t, locale }: { stock: StockState; t: Translate; locale: string }) {
@@ -81,7 +80,7 @@ function Item({
           stock={<StockBadge stock={item.stock} t={t} locale={locale} />}
         />
       </div>
-      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
+      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row lg:flex-wrap">
         {item.action === "add" ? (
           <WishlistAddToCart product={item.product} customOptions={item.customOptions} />
         ) : (
@@ -131,7 +130,7 @@ function ItemPlaceholder() {
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row">
+      <div className="flex flex-col gap-2 px-2.5 pb-3 lg:flex-row lg:flex-wrap">
         <span aria-hidden="true" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Placeholder chars={11} />
         </span>
@@ -170,21 +169,26 @@ export function WishlistView({
     );
   }
   return (
-    <div
-      data-slot="wishlist"
-      aria-busy={wishlist ? undefined : true}
-      className={`grid grid-cols-2 md:grid-cols-4 ${PRODUCT_CARDS}`}
-    >
-      {wishlist && money ? (
-        <>
-          <MergeGuestWishlist />
-          {wishlist.items.map((item) => (
-            <Item key={item.id} item={item} money={money} t={t} locale={locale} />
-          ))}
-        </>
-      ) : (
-        Array.from({ length: PLACEHOLDER_CARDS }, (_, index) => <ItemPlaceholder key={index} />)
-      )}
-    </div>
+    <>
+      {/* The cards' names are h3: without it they skip a level. */}
+      <h2 className="sr-only">{t("listing.products")}</h2>
+      <div
+        data-slot="wishlist"
+        aria-busy={wishlist ? undefined : true}
+        data-footer-waits={wishlist ? undefined : ""}
+        className={`grid grid-cols-2 md:grid-cols-4 ${PRODUCT_CARDS}`}
+      >
+        {wishlist && money ? (
+          <>
+            <MergeGuestWishlist />
+            {wishlist.items.map((item) => (
+              <Item key={item.id} item={item} money={money} t={t} locale={locale} />
+            ))}
+          </>
+        ) : (
+          <ItemPlaceholder />
+        )}
+      </div>
+    </>
   );
 }

@@ -26,6 +26,7 @@ const PAGES = {
   "a search with results": "/search?q=downloadable",
   "a search with no results": "/search?q=qqzzxx",
   "the cart with no cart": "/cart",
+  "a cancellation link that no longer works": "/sales/guest/view?action=cancel",
 } as const;
 
 type Viewport = (typeof VIEWPORTS)[keyof typeof VIEWPORTS];

@@ -1,10 +1,30 @@
-import { en } from "@/messages/en";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { connection } from "next/server";
+
+import { FALLBACK_LOCALE, translator } from "@/lib/i18n/messages";
+import { storeFromCode } from "@/lib/store/request";
+import { storeChrome } from "@/lib/store/root";
+
+import { unavailableDocument } from "./document";
 
 const RETRY_AFTER_SECONDS = "60";
+/** The shop's name comes from the cached store config; without an entry, Magento is not waited for. */
+const CHROME_WAIT_MS = 1000;
 
-const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${en.unavailable.title}</title></head><body><main data-template="unavailable"><h1>${en.unavailable.title}</h1><p>${en.unavailable.body}</p></main></body></html>`;
-
-function unavailable(): Response {
+/** The proxy rewrites here when Magento cannot answer for a path (spec 02, sections 5 and 8). */
+async function unavailable(
+  _request: Request,
+  { params }: { params: Promise<{ store: string }> },
+): Promise<Response> {
+  await connection();
+  const chrome = await Promise.race([
+    // In a `then`, so that a store code the shop does not have is a 503 without a name too.
+    params.then((p) => storeChrome(storeFromCode(p.store))).catch(() => null),
+    sleep(CHROME_WAIT_MS, null),
+  ]);
+  const locale = chrome?.locale ?? FALLBACK_LOCALE;
+  const html = unavailableDocument({ locale, name: chrome?.name ?? null, t: translator(locale) });
   return new Response(html, {
     status: 503,
     headers: {

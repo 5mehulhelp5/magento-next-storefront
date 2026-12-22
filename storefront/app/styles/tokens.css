@@ -294,12 +294,15 @@
 
 /*
  * The footer waits for a page's content where the placeholder cannot have the content's height
- * (#570, #576, the owner's choice): the search's page of placeholder cards and the cart's
- * placeholder (one line in the static shell, which cannot know the cart). While one is in the page,
+ * (#570, #576, #554, the owner's choice; D-189, D-209): the search's page of placeholder cards,
+ * the cart's placeholder (one line in the static shell, which cannot know the cart) and the account
+ * pages' (a list's first item, whatever the customer has). While one is in the page,
  * the footer keeps its box but is not painted, so the content's arrival moves nothing a shopper
- * sees; it appears with the content. Only a placeholder marked `data-footer-waits` hides it.
+ * sees; it appears with the content. Only a placeholder marked `data-footer-waits` hides it, and only
+ * on the page being shown: the router keeps a page left behind mounted, its `main` hidden with an
+ * inline `display: none` (React's Activity), and one left while it was read keeps its placeholder.
  */
-:root:has(main [data-footer-waits]) footer[data-slot="footer"] {
+:root:has(main:not([style*="display: none"]) [data-footer-waits]) footer[data-slot="footer"] {
   visibility: hidden;
 }
 

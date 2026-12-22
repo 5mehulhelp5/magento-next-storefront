@@ -1,0 +1,18 @@
+<!--@subject {{trans "Confirm your newsletter subscription"}} @-->
+<!--@vars {
+"var subscriber_data.confirmation_link":"Subscriber Confirmation URL"
+} @-->
+{{template config_path="design/email/header_template"}}
+
+<h1 style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 28px; line-height: 34px; color: #12161b; font-weight: 700; font-stretch: 82%;">{{trans "Confirm your subscription."}}</h1>
+<p style="margin: 0 0 16px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 15px; line-height: 22px; color: #12161b;">{{trans "Tap the button to start getting news about new arrivals and offers."}}</p>
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+    <tr>
+        <td bgcolor="#cf3b1d" style="border-radius: 3px; background-color: #cf3b1d;">
+            <a href="{{var subscriber_data.confirmation_link}}" target="_blank" style="display: inline-block; gap: 8px; padding: 10px 20px; border: 1px solid transparent; border-radius: 3px; background-color: #cf3b1d; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 500; line-height: 22px; color: #fefbfa; text-decoration: none;">{{trans "Confirm subscription"}}</a>
+        </td>
+    </tr>
+</table>
+<p style="margin: 0 0 0; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; line-height: 16px; color: #565b63;">{{trans "Button not working? Copy this link:"}} <span style="font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; overflow-wrap: anywhere; word-break: break-word;">{{var subscriber_data.confirmation_link}}</span></p>
+
+{{template config_path="design/email/footer_template" for_newsletter="1"}}

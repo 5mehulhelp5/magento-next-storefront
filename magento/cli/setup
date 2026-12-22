@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Brings up Magento from a clean checkout, or brings an existing install up to date.
 # Safe to run again: it installs once, then upgrades and re-applies configuration.
-# STACK in .env picks the stack: "local" (this Mac, the default) or "staging" (a server; see
-# magento/README.md, "Staging server": the TLS front, https URLs, production mode, the bridge's
-# staging target).
+# STACK in .env picks the stack: "local" (this Mac, the default), or a server, "staging" or "production"
+# (magento/README.md, "Staging server" and "Production server": the TLS front, https URLs, Magento's
+# production mode, the bridge's target). SHOP_CONTENT picks the demo's catalogue and content or none.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/patches.sh"
@@ -42,6 +42,41 @@ tfa_override() {
             true
         );
         echo "changed";' "$1"
+}
+
+# The modules this shop leaves disabled ($DISABLED) are switched off in env.php the same way, because
+# config.php, which enables them, is committed. Writes only a difference; prints "changed" when it wrote.
+optional_modules_override() {
+    php_exec php -r '
+        $off = array_filter(explode(",", $argv[1]));
+        $env = include "app/etc/env.php";
+        $modules = $before = $env["modules"] ?? [];
+        foreach (explode(",", $argv[2]) as $name) unset($modules[$name]);
+        foreach ($off as $name) $modules[$name] = 0;
+        ksort($modules);
+        ksort($before);
+        if ($modules === $before) exit(0);
+        require "app/bootstrap.php";
+        $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+        $om->get(\Magento\Framework\App\DeploymentConfig\Writer::class)->saveConfig(
+            [\Magento\Framework\Config\File\ConfigFilePool::APP_ENV => ["modules" => $modules]],
+            true
+        );
+        echo "changed";' "$1" "$OPTIONAL_CSV"
+}
+# setup:install and setup:upgrade write the merged module list into the committed config.php, so a module
+# that is off through env.php is put back there as committed. Nothing to do when none is off.
+restore_config_php() {
+    [ -n "$DISABLED" ] || return 0
+    sed -i.bak -E "s/'(${DISABLED//,/|})' => 0/'\\1' => 1/" app/etc/config.php
+    rm -f app/etc/config.php.bak
+}
+# setup:upgrade, with config.php put back also when it fails (its module list is written first).
+upgrade_magento() {
+    local status=0
+    (quiet magento setup:upgrade "$@") || status=$?
+    restore_config_php
+    [ "$status" = 0 ] || exit "$status"
 }
 
 # --- 1. Prerequisites -------------------------------------------------------------------------
@@ -85,36 +120,49 @@ fill_env ADMIN_TOTP_SECRET "$(random_base32)"
 fill_env ORIGIN_SECRET "$(random_hex 32)"
 fill_env REVALIDATE_HMAC_SECRET "$(random_hex 32)"
 fill_env EDITOR_HMAC_SECRET "$(random_hex 32)"
-fill_env SAMPLE_CUSTOMER_PASSWORD "D1-$(random_hex 12)"
-fill_env E2E_CONTROL_TOKEN "$(random_hex 32)"
 # A key added to .env.example after this .env was made gets its example value; an empty value is kept.
 grep -qE '^STORE_NAME=' "$ENV_FILE" || set_env STORE_NAME "$(grep -E '^STORE_NAME=' .env.example | tail -n 1 | cut -d= -f2-)"
 
 STACK="$(stack)"
+SHOP_CONTENT="$(shop_content)"
+DISABLED="$(disabled_modules | paste -sd, -)"
+OPTIONAL_CSV="$(IFS=,; echo "${OPTIONAL_MODULES[*]}")"
+if [ "$SHOP_CONTENT" = demo ]; then fill_env SAMPLE_CUSTOMER_PASSWORD "D1-$(random_hex 12)"; fi
+case ",$DISABLED," in
+    *,Shubo_E2eFixtures,*)
+        FIXTURES=0
+        [ -z "$(env_value E2E_CONTROL_TOKEN)" ] ||
+            die "E2E_CONTROL_TOKEN in .env must be empty: this shop has no browser-test fixtures."
+        ;;
+    *)
+        FIXTURES=1
+        fill_env E2E_CONTROL_TOKEN "$(random_hex 32)"
+        ;;
+esac
 case "$(env_value ADMIN_TWO_FACTOR | tr '[:upper:]' '[:lower:]')" in
     off | false | no | 0) TFA_OFF=1 ;;
     *) TFA_OFF=0 ;;
 esac
-if [ "$STACK" = staging ] && [ "$TFA_OFF" = 1 ]; then
-    die "ADMIN_TWO_FACTOR=off is for local Magento only; staging keeps two-factor authentication."
+if [ "$STACK" != local ] && [ "$TFA_OFF" = 1 ]; then
+    die "ADMIN_TWO_FACTOR=off is for local Magento only; $STACK keeps two-factor authentication."
 fi
-if [ "$STACK" = staging ]; then
-    # The TLS front serves both hosts on 443 (compose.staging.yaml); no ports in the URLs.
+if [ "$STACK" != local ]; then
+    # The TLS front serves both hosts on 443 (compose.$STACK.yaml); no ports in the URLs.
     for key in API_HOST ADMIN_HOST STOREFRONT_URL; do
         case "$(env_value "$key")" in
-            "" | *shop.test*) die "STACK=staging needs the staging $key in .env (see magento/README.md, Staging server)." ;;
+            "" | *shop.test*) die "STACK=$STACK needs its own $key in .env (see magento/README.md, the server's section)." ;;
         esac
     done
     for key in API_HOST ADMIN_HOST; do
         case "$(env_value "$key")" in
-            */* | *:*) die "On staging $key must be a host name alone (no scheme, path or port)." ;;
+            */* | *:*) die "On $STACK $key must be a host name alone (no scheme, path or port)." ;;
         esac
     done
     # An origin with a trailing slash: the bridge appends api/revalidate, and vercel-env strips the slash.
     case "$(env_value STOREFRONT_URL)" in
-        https://*/*/) die "On staging STOREFRONT_URL must be https://<host>/ (no path)." ;;
+        https://*/*/) die "On $STACK STOREFRONT_URL must be https://<host>/ (no path)." ;;
         https://*/) ;;
-        *) die "On staging STOREFRONT_URL must be https://<host>/ (with the trailing slash)." ;;
+        *) die "On $STACK STOREFRONT_URL must be https://<host>/ (with the trailing slash)." ;;
     esac
     API_URL="https://$(env_value API_HOST)/"
     ADMIN_URL="https://$(env_value ADMIN_HOST)/"
@@ -123,6 +171,25 @@ else
     ADMIN_URL="http://$(env_value ADMIN_HOST):$(env_value ADMIN_PORT)/"
 fi
 STOREFRONT_URL="$(env_value STOREFRONT_URL)"
+if [ "$STACK" = production ]; then
+    # The example values that would otherwise reach a real shop, checked before anything starts.
+    for key in SMTP_HOST SMTP_PORT STORE_EMAIL STORE_NAME; do
+        [ -n "$(env_value "$key")" ] || die "STACK=production needs $key in .env (see magento/README.md, Production server)."
+    done
+    case "$(env_value ADMIN_EMAIL)" in
+        "" | *shop.test) die "STACK=production needs the admin's own ADMIN_EMAIL in .env." ;;
+    esac
+    if [ "$SHOP_CONTENT" = none ] && [ "$(env_value STORE_NAME)" = "North Loom" ]; then
+        die "STORE_NAME in .env is still the demo's; set the shop's own name."
+    fi
+    if [ -n "$(env_value SMTP_USER)" ] && [ -z "$(env_value SMTP_PASSWORD)" ]; then
+        die "SMTP_USER is set in .env but SMTP_PASSWORD is empty."
+    fi
+    case "$(env_value SMTP_SECURITY)" in
+        tls | ssl) ;;
+        *) die "SMTP_SECURITY in .env must be tls (STARTTLS, usually port 587) or ssl (usually port 465)." ;;
+    esac
+fi
 
 # --- 3. Containers -----------------------------------------------------------------------------
 info "Building and starting the base services"
@@ -136,7 +203,9 @@ if [ -n "$host_ip" ]; then
 elif [ -z "$(env_value STOREFRONT_HOST_IP)" ]; then
     set_env STOREFRONT_HOST_IP host-gateway
 fi
-compose up -d --wait db search cache mail kv php
+# Production has neither Mailpit nor the storefront's kv (compose.production.yaml).
+if [ "$STACK" = production ]; then EXTRA_SERVICES=(); else EXTRA_SERVICES=(mail kv); fi
+compose up -d --wait db search cache ${EXTRA_SERVICES[@]+"${EXTRA_SERVICES[@]}"} php
 
 # --- 4. Packages -------------------------------------------------------------------------------
 info "Installing Composer packages (repo.magento.com)"
@@ -151,7 +220,7 @@ compose stop cron >/dev/null 2>&1 || true
 if [ -f app/etc/env.php ] &&
     ! php_exec php -r '$c = require "app/etc/env.php"; exit(empty($c["install"]["date"]) ? 1 : 0);'; then
     die "A previous install did not finish. Reset and run again (keeps .env):
-    cd \"$MAGENTO_DIR\" && docker compose down -v && git clean -xfd -e .env . && cli/setup"
+    cd \"$MAGENTO_DIR\" && cli/docker/compose down -v && git clean -xfd -e .env . && cli/setup"
 fi
 # setup:upgrade writes the merged module list (config.php and env.php) into config.php, so the local
 # two-factor override is removed first (set again in step 6), and a config.php that a manual upgrade left
@@ -162,13 +231,25 @@ if grep -qE "'Magento_(AdminAdobeIms)?TwoFactorAuth' => 0" app/etc/config.php; t
     sed -i.bak -E "s/'(Magento_(AdminAdobeIms)?TwoFactorAuth)' => 0/'\\1' => 1/" app/etc/config.php
     rm -f app/etc/config.php.bak
 fi
+# The modules this shop leaves out are chosen before the first install: their attributes, tables and
+# data stay behind when they are switched off later, so an install that had them is refused.
+if [ -f app/etc/env.php ]; then
+    if [ -n "$DISABLED" ]; then
+        installed="$(php_exec php -r '
+            $on = array_replace((include "app/etc/config.php")["modules"], (include "app/etc/env.php")["modules"] ?? []);
+            echo implode(" ", array_filter(explode(",", $argv[1]), fn ($name) => !empty($on[$name])));' "$DISABLED")"
+        [ -z "$installed" ] || die "This Magento was installed with $installed, which STACK=$STACK with SHOP_CONTENT=$SHOP_CONTENT leaves out.
+Choose both before the first cli/setup, or start from a new database (magento/README.md, Production server)."
+    fi
+    if ! out="$(optional_modules_override "$DISABLED")"; then die "could not update app/etc/env.php: $out"; fi
+fi
 # Adobe's security patches (magento/patches, D-125). Adobe ships 2.4.9's security fixes as isolated
 # patch files, which composer install never applies. After cron has stopped, because patching (and the
-# Composer reinstall it may need) changes code under it; on staging the store goes into maintenance
+# Composer reinstall it may need) changes code under it; on a server the store goes into maintenance
 # first (the end of setup ends it).
 info "Adobe's security patches (magento/patches/series)"
 if ! security_patches_current; then
-    if [ "$STACK" = staging ] && [ -f app/etc/env.php ]; then
+    if [ "$STACK" != local ] && [ -f app/etc/env.php ]; then
         quiet magento maintenance:enable
     fi
     security_patches_apply
@@ -180,6 +261,7 @@ case "$PATCH_LEVEL" in
 esac
 if [ ! -f app/etc/env.php ]; then
     info "Installing Magento (takes a while)"
+    install_status=0
     # shellcheck disable=SC2016
     php_exec bash -c 'exec php -d memory_limit=-1 bin/magento setup:install \
         --base-url="$1" --use-rewrites=1 \
@@ -192,30 +274,37 @@ if [ ! -f app/etc/env.php ]; then
         --page-cache=valkey --page-cache-valkey-server=cache --page-cache-valkey-db=1 \
         --session-save=valkey --session-save-valkey-host=cache --session-save-valkey-db=2 \
         --http-cache-hosts=varnish:80 \
+        ${12:+--disable-modules="${12}"} \
         --no-interaction' bash \
         "$API_URL" "$(env_value DB_NAME)" "$(env_value DB_USER)" "$(env_value DB_PASSWORD)" \
         "$(env_value ADMIN_EMAIL)" "$(env_value ADMIN_USER)" "$(env_value ADMIN_PASSWORD)" \
         "$(env_value ADMIN_FRONTNAME)" "$(env_value STORE_LOCALE)" "$(env_value STORE_CURRENCY)" \
-        "$(env_value STORE_TIMEZONE)" > >(tail -n 20) 2>&1
-elif [ "$STACK" = staging ]; then
+        "$(env_value STORE_TIMEZONE)" "$DISABLED" > >(tail -n 20) 2>&1 || install_status=$?
+    # The installer wrote the disabled modules into config.php; they belong in env.php.
+    if [ "$install_status" = 0 ] && ! out="$(optional_modules_override "$DISABLED")"; then
+        die "could not update app/etc/env.php: $out" # config.php still has them off
+    fi
+    restore_config_php
+    [ "$install_status" = 0 ] || die "setup:install failed (output above)."
+elif [ "$STACK" != local ]; then
     # Production mode compiles code, so an upgrade starts from an empty generated/ and pub/static/,
     # compiled and deployed below. Until then uncached URLs would fail, so Magento answers 503
     # (maintenance) instead, which the storefront treats as Magento being down; Varnish keeps
     # serving what it holds. A failed run leaves maintenance on; the next successful run ends it.
     info "Magento is installed; maintenance on, running setup:upgrade"
     quiet magento maintenance:enable
-    quiet magento setup:upgrade --no-interaction
+    upgrade_magento --no-interaction
 else
     info "Magento is installed; running setup:upgrade"
     if [ "$PATCHES_CHANGED" = 1 ]; then
         # Patched classes can change their constructors, which generated interceptors copy.
-        quiet magento setup:upgrade --no-interaction
+        upgrade_magento --no-interaction
     else
-        quiet magento setup:upgrade --keep-generated --no-interaction
+        upgrade_magento --keep-generated --no-interaction
     fi
 fi
-if [ "$STACK" = staging ]; then
-    # Staging runs like production: compiled code, deployed static files (the admin's), no stack
+if [ "$STACK" != local ]; then
+    # Both servers run in Magento's production mode: compiled code, deployed static files (the admin's), no stack
     # traces in answers. Both steps run on every setup, because the code may have changed.
     info "Compiling and deploying static files (production mode; takes several minutes)"
     quiet magento setup:di:compile
@@ -282,6 +371,8 @@ fi
 # Content > Design > Configuration still wins there. Each run puts the default-scope value back.
 if [ -n "$(env_value STORE_NAME)" ]; then
     config -- design/header/logo_alt "$(env_value STORE_NAME)" # -- : a name may start with "-"
+    # The name in Magento's e-mails, which otherwise say "Main Website Store" (#223).
+    config -- general/store_information/name "$(env_value STORE_NAME)"
 fi
 
 # Two fixed targets (D-054): target_primary is production or the local storefront, target_secondary
@@ -305,11 +396,63 @@ info "Visual editor: the storefront's signing secret (Shubo_Content; spec 04, se
 # Encrypted in env.php by the field's backend; the storefront's EDITOR_HMAC_SECRET must hold the same value.
 config --lock-env shubo_content/editor/hmac_secret "$(env_value EDITOR_HMAC_SECRET)"
 
-info "Sending mail to Mailpit"
-config system/smtp/disable 0
-config system/smtp/transport smtp
-config system/smtp/host mail
-config system/smtp/port 1025
+if [ "$STACK" = production ]; then
+    info "Sending mail through the SMTP provider in .env"
+    # Locked in env.php, where the password is encrypted, so no admin save sends the shop's mail elsewhere.
+    config --lock-env system/smtp/disable 0
+    config --lock-env system/smtp/transport smtp
+    config --lock-env system/smtp/host "$(env_value SMTP_HOST)"
+    config --lock-env system/smtp/port "$(env_value SMTP_PORT)"
+    config --lock-env system/smtp/ssl "$(env_value SMTP_SECURITY)"
+    if [ -n "$(env_value SMTP_USER)" ]; then
+        config --lock-env system/smtp/auth login
+        config --lock-env -- system/smtp/username "$(env_value SMTP_USER)"
+        config --lock-env -- system/smtp/password "$(env_value SMTP_PASSWORD)"
+    else
+        config --lock-env system/smtp/auth none
+        # A user taken out of .env leaves no old password behind in env.php. Magento refuses config:set
+        # after an edit of env.php's settings that it did not make itself, until they are imported.
+        if ! out="$(php_exec php -r '
+            $env = include "app/etc/env.php";
+            $smtp = $env["system"]["default"]["system"]["smtp"] ?? [];
+            if (!isset($smtp["username"]) && !isset($smtp["password"])) exit(0);
+            unset($env["system"]["default"]["system"]["smtp"]["username"], $env["system"]["default"]["system"]["smtp"]["password"]);
+            require "app/bootstrap.php";
+            $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+            $om->get(\Magento\Framework\App\DeploymentConfig\Writer::class)->saveConfig(
+                [\Magento\Framework\Config\File\ConfigFilePool::APP_ENV => $env],
+                true
+            );
+            echo "changed";')"; then die "could not update app/etc/env.php: $out"; fi
+        if [ "$out" = changed ]; then quiet magento app:config:import --no-interaction; fi
+    fi
+    # Magento's sender addresses are at example.com until a shop sets them, and a provider refuses those.
+    # An address the shop has set in the admin is kept.
+    for identity in general sales support custom1 custom2; do
+        current="$(magento config:show "trans_email/ident_$identity/email" 2>/dev/null || true)"
+        case "$current" in
+            *@*) case "$current" in *@example.com*) ;; *) continue ;; esac ;;
+        esac
+        config "trans_email/ident_$identity/email" "$(env_value STORE_EMAIL)"
+        config -- "trans_email/ident_$identity/name" "$(env_value STORE_NAME)"
+    done
+
+    info "GraphQL introspection: off (spec 08, section 2.3)"
+    quiet php_exec php -r '
+        $env = include "app/etc/env.php";
+        if (($env["graphql"]["disable_introspection"] ?? null) === true) exit(0);
+        require "app/bootstrap.php";
+        $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+        $om->get(\Magento\Framework\App\DeploymentConfig\Writer::class)->saveConfig(
+            [\Magento\Framework\Config\File\ConfigFilePool::APP_ENV => ["graphql" => ["disable_introspection" => true]]]
+        );'
+else
+    info "Sending mail to Mailpit"
+    config system/smtp/disable 0
+    config system/smtp/transport smtp
+    config system/smtp/host mail
+    config system/smtp/port 1025
+fi
 
 if [ "$TFA_OFF" = 1 ]; then
     info "Admin two-factor authentication: off (ADMIN_TWO_FACTOR=off in .env; local only)"
@@ -325,46 +468,62 @@ else
 fi
 
 # --- 6b. Demo catalogue (spec 08, section 7; D-044) -------------------------------------------------
-# Idempotent: a run with unchanged data changes nothing. The demo customers' password comes from .env.
-info "Installing the demo catalogue (Shubo_SampleCatalog; the first run takes several minutes)"
-catalog_log="$(mktemp)"
-if ! SHUBO_SAMPLE_CUSTOMER_PASSWORD="$(env_value SAMPLE_CUSTOMER_PASSWORD)" \
-    compose exec -T -e SHUBO_SAMPLE_CUSTOMER_PASSWORD php php -d memory_limit=-1 bin/magento shubo:sample-catalog:install \
-    >"$catalog_log" 2>&1; then
+if [ "$SHOP_CONTENT" = demo ]; then
+    # Idempotent: a run with unchanged data changes nothing. The demo customers' password comes from .env.
+    info "Installing the demo catalogue (Shubo_SampleCatalog; the first run takes several minutes)"
+    catalog_log="$(mktemp)"
+    if ! SHUBO_SAMPLE_CUSTOMER_PASSWORD="$(env_value SAMPLE_CUSTOMER_PASSWORD)" \
+        compose exec -T -e SHUBO_SAMPLE_CUSTOMER_PASSWORD php php -d memory_limit=-1 bin/magento shubo:sample-catalog:install \
+        >"$catalog_log" 2>&1; then
+        tail -n 40 "$catalog_log"
+        rm -f "$catalog_log"
+        die "shubo:sample-catalog:install failed (output above). It is safe to run cli/setup again."
+    fi
     tail -n 40 "$catalog_log"
     rm -f "$catalog_log"
-    die "shubo:sample-catalog:install failed (output above). It is safe to run cli/setup again."
-fi
-tail -n 40 "$catalog_log"
-rm -f "$catalog_log"
-# The demo's CMS content (Shubo_DemoContent, D-096): the home page's tree, the storefront-* blocks and a terms page,
-# built on the catalogue's products, categories, pages and images. Demo only: it is installed exactly where the demo
-# catalogue is, and a shop's own setup installs neither. A run keeps what an editor changed (--reset puts it back).
-info "Installing the demo's CMS content (Shubo_DemoContent)"
-demo_log="$(mktemp)"
-if ! compose exec -T php php -d memory_limit=-1 bin/magento shubo:demo-content:install >"$demo_log" 2>&1; then
-    tail -n 40 "$demo_log"
+    # The demo's CMS content (Shubo_DemoContent, D-096): the home page's tree, the storefront-* blocks and a terms page,
+    # built on the catalogue's products, categories, pages and images. Demo only: it is installed exactly where the demo
+    # catalogue is, and a shop's own setup installs neither. A run keeps what an editor changed (--reset puts it back).
+    info "Installing the demo's CMS content (Shubo_DemoContent)"
+    demo_log="$(mktemp)"
+    if ! compose exec -T php php -d memory_limit=-1 bin/magento shubo:demo-content:install >"$demo_log" 2>&1; then
+        tail -n 40 "$demo_log"
+        rm -f "$demo_log"
+        die "shubo:demo-content:install failed (output above). It is safe to run cli/setup again."
+    fi
+    tail -n 12 "$demo_log"
     rm -f "$demo_log"
-    die "shubo:demo-content:install failed (output above). It is safe to run cli/setup again."
+    # The demo's product cards show its material and fit (listing_attributes, D-091). A shop sets its own
+    # codes in the admin (Stores > Configuration > Catalog > Headless Storefront), or leaves the list empty.
+    config shubo_headless/listing/attributes "material,fit"
+    # The demo's e-mails have North Loom's look (D-214). A shop chooses its own theme in the admin
+    # (Content > Design > Configuration); without a choice it sends Magento's own e-mails.
+    if ! theme="$(php_exec php -r '
+        require "app/bootstrap.php";
+        $om = \Magento\Framework\App\Bootstrap::create(BP, $_SERVER)->getObjectManager();
+        $themes = $om->get(\Magento\Framework\View\Design\Theme\ThemeProviderInterface::class);
+        $id = (int) $themes->getThemeByFullPath("frontend/Shubo/north-loom")->getId();
+        if ($id === 0) exit(1);
+        echo $id;')"; then die "the e-mail theme Shubo/north-loom is not registered in Magento: $theme"; fi
+    config design/theme/theme_id "$theme"
+else
+    info "No demo catalogue or content (SHOP_CONTENT=none)"
 fi
-tail -n 12 "$demo_log"
-rm -f "$demo_log"
-# The demo's product cards show its material and fit (listing_attributes, D-091). A shop sets its own
-# codes in the admin (Stores > Configuration > Catalog > Headless Storefront), or leaves the list empty.
-config shubo_headless/listing/attributes "material,fit"
 
 # --- 6c. Browser-test fixtures (spec 10, section 2) ---------------------------------------------
-# After the catalogue, whose attributes they reuse. Every run also puts the fixtures' price and stock back.
-info "Installing the browser-test fixtures (Shubo_E2eFixtures)"
-config --lock-env shubo_e2efixtures/control/token "$(env_value E2E_CONTROL_TOKEN)"
-fixtures_log="$(mktemp)"
-if ! compose exec -T php php -d memory_limit=-1 bin/magento shubo:e2e-fixtures:install >"$fixtures_log" 2>&1; then
-    tail -n 40 "$fixtures_log"
+if [ "$FIXTURES" = 1 ]; then
+    # After the catalogue, whose attributes they reuse. Every run also puts the fixtures' price and stock back.
+    info "Installing the browser-test fixtures (Shubo_E2eFixtures)"
+    config --lock-env shubo_e2efixtures/control/token "$(env_value E2E_CONTROL_TOKEN)"
+    fixtures_log="$(mktemp)"
+    if ! compose exec -T php php -d memory_limit=-1 bin/magento shubo:e2e-fixtures:install >"$fixtures_log" 2>&1; then
+        tail -n 40 "$fixtures_log"
+        rm -f "$fixtures_log"
+        die "shubo:e2e-fixtures:install failed (output above). It is safe to run cli/setup again."
+    fi
+    tail -n 10 "$fixtures_log"
     rm -f "$fixtures_log"
-    die "shubo:e2e-fixtures:install failed (output above). It is safe to run cli/setup again."
 fi
-tail -n 10 "$fixtures_log"
-rm -f "$fixtures_log"
 
 info "Enabling caches and reindexing"
 quiet magento cache:enable
@@ -379,12 +538,13 @@ if [ "$PATCHES_CHANGED" = 1 ]; then
     # nginx read nginx.conf.sample at start, and a patch can change it.
     compose exec -T web nginx -s reload >/dev/null 2>&1 || compose restart web >/dev/null
 fi
-if [ "$STACK" = staging ]; then
+if [ "$STACK" != local ]; then
     info "Starting the TLS front (certificates for $(env_value API_HOST) and $(env_value ADMIN_HOST))"
     compose up -d --wait tls
 fi
 
 # --- 8. Integration-test install configuration (cli/test) --------------------------------------
+if [ "$STACK" != production ]; then # heredocs, so not indented
 info "Writing the integration-test install configuration"
 php_exec sh -c 'cat > dev/tests/integration/etc/install-config-mysql.php' <<PHP
 <?php
@@ -421,6 +581,7 @@ return [
     ['command' => 'shubo:sample-catalog:install', 'config' => ['--only' => 'attributes']],
 ];
 PHP
+fi
 
 # The admin values in .env are applied by setup:install only, so read back the path in use.
 admin_path="$(php_exec php -r '$c = require "app/etc/env.php"; echo $c["backend"]["frontName"];')"
@@ -432,6 +593,20 @@ if [ "$TFA_OFF" = 1 ]; then ADMIN_SIGNIN="user and password in .env, as set at i
 else ADMIN_SIGNIN="user, password and TOTP secret in .env, as set at install"; fi
 
 # --- 9. Summary --------------------------------------------------------------------------------
+if [ "$STACK" = production ]; then
+    cat <<EOF
+
+Production Magento is up.
+  API (TLS front, edge, Varnish): ${API_URL}graphql   (needs the X-Origin-Secret header; ORIGIN_SECRET in .env)
+  Admin:                          ${ADMIN_URL}${admin_path}   (${ADMIN_SIGNIN})
+  Cache bridge:                   ${STOREFRONT_URL}api/revalidate   (target_primary; cli/docker/magento shubo:nextcache:status)
+  Mail:                           $(env_value SMTP_HOST):$(env_value SMTP_PORT)
+  Shop content:                   ${SHOP_CONTENT}; modules left out: ${DISABLED}
+  Security patches:               ${PATCH_LEVEL}
+Now run cli/production/check.
+EOF
+    exit 0
+fi
 if [ "$STACK" = staging ]; then
     cat <<EOF
 

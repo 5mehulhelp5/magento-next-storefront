@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Tax\Block\Sales\Order\Tax $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$order = $block->getOrder();
+$source = $block->getSource();
+$rates = $block->displayFullSummary()
+    ? $this->helper(\Magento\Tax\Helper\Data::class)->getCalculatedTaxes($source)
+    : [];
+?>
+<?php foreach ($rates as $rate): ?>
+<tr>
+    <td style="padding: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml($rate['title'] . ($rate['percent'] !== null ? ' (' . (float) $rate['percent'] . '%)' : '')) ?></td>
+    <td width="16" style="width: 16px; font-size: 0;">&nbsp;</td>
+    <td align="right" style="padding: 0 0 4px; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 14px; line-height: 20px; color: #12161b; white-space: nowrap;"><?= /* @noEscape */ $order->formatPrice($rate['tax_amount']) ?></td>
+</tr>
+<?php endforeach; ?>
+<tr>
+    <td style="padding: 0 0 4px; font-family: Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #12161b;"><?= $escaper->escapeHtml(__('Tax')) ?></td>
+    <td width="16" style="width: 16px; font-size: 0;">&nbsp;</td>
+    <td align="right" style="padding: 0 0 4px; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 14px; line-height: 20px; color: #12161b; white-space: nowrap;"><?= /* @noEscape */ $order->formatPrice($source->getTaxAmount()) ?></td>
+</tr>

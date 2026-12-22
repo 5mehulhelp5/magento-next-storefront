@@ -71,11 +71,15 @@ function shown(result: PlacementResult, t: ReturnType<typeof useTranslator>): Pl
  */
 function usePlacementWatch(
   placement: Placement,
+  /** The cart the page was drawn from, sealed (D-207). */
+  tab: string,
   onAnswer: (result: PlacementResult) => Promise<void> | void,
   /** Ask at once, not after the usual pause (an order the page knows is placed). */
   immediate = false,
 ) {
   const answered = useEffectEvent(onAnswer);
+  // The latest render's: a new seal of the same cart must not start the wait again.
+  const status = useEffectEvent(() => checkoutPlacementStatus({ tab }));
   const waiting = placement?.kind === "placing" || placement?.kind === "unknown";
   useEffect(() => {
     if (!waiting) return;
@@ -83,7 +87,7 @@ function usePlacementWatch(
     let timer = 0;
     const ask = async () => {
       try {
-        const result = await checkoutPlacementStatus();
+        const result = await status();
         if (!stopped) await answered(result);
       } catch (error) {
         if (unstable_isUnrecognizedActionError(error)) return continueFromQuote();
@@ -137,6 +141,7 @@ export function PaymentStep({
   selected,
   agreements,
   total,
+  tab,
   botCheck,
 }: {
   state: "todo" | "open";
@@ -147,6 +152,8 @@ export function PaymentStep({
   agreements: readonly PaymentAgreement[];
   /** Magento's grand total, formatted; null when Magento gave none. */
   total: string | null;
+  /** The cart the page was drawn from, sealed (D-207). */
+  tab: string;
   botCheck: boolean;
 }) {
   const t = useTranslator();
@@ -164,6 +171,7 @@ export function PaymentStep({
           selected={selected}
           agreements={agreements}
           total={total}
+          tab={tab}
           botCheck={botCheck}
         />
       )}
@@ -176,12 +184,15 @@ function PaymentBody({
   selected,
   agreements,
   total,
+  tab,
   botCheck,
 }: {
   options: readonly PaymentOption[];
   selected: string | null;
   agreements: readonly PaymentAgreement[];
   total: string | null;
+  /** The cart the page was drawn from, sealed (D-207). */
+  tab: string;
   botCheck: boolean;
 }) {
   const t = useTranslator();
@@ -214,7 +225,7 @@ function PaymentBody({
     setPlacement(shown(result, t));
   };
 
-  usePlacementWatch(placement, answer);
+  usePlacementWatch(placement, tab, answer);
 
   const place = () => {
     const missingMethod = method === null || !options.some((option) => option.code === method);
@@ -225,7 +236,7 @@ function PaymentBody({
     setPlacement(null);
     startTransition(async () => {
       const request = () =>
-        placeCheckoutOrder({ payment: { code: method }, agreements: [...ticked] });
+        placeCheckoutOrder({ payment: { code: method }, agreements: [...ticked], tab });
       try {
         await answer(await (botCheck ? botIdGuard().send(request) : request()));
       } catch (error) {
@@ -340,7 +351,14 @@ function PaymentBody({
  * page hearing of it (spec 06 section 5.2): the placement's note and the disabled button, asking
  * where it stands until the order is found.
  */
-export function PlacementResume({ state }: { state: "placing" | "unknown" | "placed" }) {
+export function PlacementResume({
+  state,
+  tab,
+}: {
+  state: "placing" | "unknown" | "placed";
+  /** The cart whose placement it is, sealed (D-207). */
+  tab: string;
+}) {
   const [placement, setPlacement] = useState<Placement>({
     kind: state === "unknown" ? "unknown" : "placing",
   });
@@ -357,7 +375,7 @@ export function PlacementResume({ state }: { state: "placing" | "unknown" | "pla
     // Redis or Magento cannot be asked just now: the placement is still open, so it is asked again.
   };
   // A placed order leaves at once; the others are asked after the usual pause.
-  usePlacementWatch(placement, answer, state === "placed");
+  usePlacementWatch(placement, tab, answer, state === "placed");
   const note = noteOf(placement);
   const shownState = buttonState(placement, false);
   const resumeButton = shownState === "idle" ? "confirming" : shownState;

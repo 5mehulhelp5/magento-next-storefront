@@ -12,11 +12,7 @@ import type { Translate } from "@/lib/i18n/messages";
 
 // "Account · addresses" (the AccountPages boards; spec 05 section 5): the address book as cards,
 // the defaults marked, Edit, and Delete on every address that is not a default (Magento refuses to
-// delete one). `addresses` null draws the hole's placeholder: three cards, its fixed count (D-123).
-
-/** The placeholder's three cards, as the board draws a book: the two defaults, then another. */
-const PLACEHOLDER: readonly (AccountAddress | null)[] = [null, null, null];
-const PLACEHOLDER_BADGES = 2;
+// delete one). `addresses` null draws the hole's placeholder: one card, and the footer waits (D-209).
 
 /** The default shipping address, then the default billing one, then the rest in Magento's order. */
 function defaultsFirst(addresses: readonly AccountAddress[]): AccountAddress[] {
@@ -46,13 +42,11 @@ export function AddressesHeading({ t }: { t: Translate }) {
 
 function Card({
   address,
-  badge,
   t,
   locale,
 }: {
+  /** Null for the placeholder: a default address, which comes first. */
   address: AccountAddress | null;
-  /** The placeholder's badge row: a default's place. */
-  badge: boolean;
   t: Translate;
   locale: string;
 }) {
@@ -71,7 +65,7 @@ function Card({
             {text}
           </span>
         ))}
-        {!address && badge && (
+        {!address && (
           <span className={badgeVariants({ variant: "secondary" })}>
             <Placeholder chars={14} />
           </span>
@@ -135,21 +129,16 @@ export function AddressesView({
       </div>
     );
   }
-  const cards = addresses ? defaultsFirst(addresses) : PLACEHOLDER;
+  const cards = addresses ? defaultsFirst(addresses) : [null];
   return (
     <div
       data-slot="addresses"
       aria-busy={addresses ? undefined : true}
+      data-footer-waits={addresses ? undefined : ""}
       className="grid grid-cols-1 gap-4 md:grid-cols-3"
     >
       {cards.map((address, index) => (
-        <Card
-          key={address?.id ?? index}
-          address={address}
-          badge={index < PLACEHOLDER_BADGES}
-          t={t}
-          locale={locale}
-        />
+        <Card key={address?.id ?? index} address={address} t={t} locale={locale} />
       ))}
     </div>
   );

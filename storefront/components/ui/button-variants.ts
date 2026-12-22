@@ -32,8 +32,8 @@ const VARIANTS = {
   secondary: `${ACTION} border-transparent bg-secondary text-secondary-foreground ${ACCENT_HOVER}`,
   /** `nl-btn--ghost`: no edge, `foreground` text. */
   ghost: `${ACTION} border-transparent text-foreground ${ACCENT_HOVER}`,
-  /** A 10 % `destructive` tint with `destructive` text, 15 % on hover (spec 07 section 4). */
-  destructive: `${ACTION} border-transparent bg-destructive/10 text-destructive not-disabled:hover:bg-destructive/15`,
+  /** A 10 % `destructive` tint of the page with `destructive` text, 15 % on hover (spec 07 section 4). */
+  destructive: `${ACTION} border-transparent bg-[color-mix(in_oklab,var(--destructive)_10%,var(--background))] text-destructive not-disabled:hover:bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))]`,
   /** `nl-btn--link`: underlined `foreground` 3 px below, with no padding at the sides. */
   link: `${ACTION} border-transparent text-foreground underline underline-offset-3 not-disabled:hover:decoration-2`,
   /** The current page of a pagination: selection is ink (D-084). */

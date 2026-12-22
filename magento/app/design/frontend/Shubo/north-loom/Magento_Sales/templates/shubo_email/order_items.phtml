@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Magento\Sales\Block\Order\Email\Items $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$order = $block->getOrder();
+if (!$order) {
+    return;
+}
+?>
+<table class="nl-items" role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin: 0 0 16px;">
+<?php foreach ($order->getAllItems() as $item): ?>
+<?php if (!$item->getParentItem()): ?>
+<?= $block->getItemHtml($item) ?>
+<?php endif; ?>
+<?php endforeach; ?>
+</table>
+<table role="presentation" width="280" align="right" border="0" cellspacing="0" cellpadding="0" style="width: 280px; margin: 0 0 16px;">
+<?= $block->getChildHtml('order_totals') ?>
+</table>
+<div style="clear: both; height: 0; font-size: 0; line-height: 0;">&nbsp;</div>

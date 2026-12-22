@@ -35,7 +35,7 @@ storefront/               the Next.js app (Vercel "Root Directory")
       revalidate/route.ts           cache-bridge webhook
       revalidate/manual/route.ts    manual revalidation
       search/suggest/route.ts       search autocomplete
-      ops/maintenance/route.ts      storefront maintenance flag (P7-7; not built yet)
+      ops/maintenance/route.ts      storefront maintenance flag (spec 10, section 6)
     global-not-found.tsx  the 404 for every unmatched path, including the proxy's (spec 02, section 8)
     global-error.tsx      the error page when the root layout fails (English; spec 02, section 8)
     sitemap.xml/route.ts  sitemap/[...shard]/route.ts  robots.txt/route.ts

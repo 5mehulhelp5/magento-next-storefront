@@ -78,11 +78,13 @@ export async function injectErrors(
   variables: Record<string, unknown>,
   errors: readonly { message: string; extensions?: Record<string, unknown> }[],
   times = 1,
+  token?: string,
 ): Promise<void> {
   const url = new URL(`${origin()}/__fixtures/inject`);
   url.searchParams.set("operation", operation);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("times", String(times));
+  if (token) url.searchParams.set("token", token);
   const response = await fetch(url, { method: "POST", body: JSON.stringify({ errors }) });
   if (!response.ok) throw new Error(`inject ${operation}: ${response.status}`);
 }
