@@ -51,6 +51,7 @@ function Frame({
     <section
       data-slot="guest-cancellation"
       aria-busy={busy}
+      data-footer-waits={busy && ""}
       className="mx-auto flex w-full max-w-120 flex-col gap-4"
     >
       <h1
