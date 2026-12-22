@@ -13,6 +13,7 @@ import type {
 import { MagentoUnauthenticated } from "@/lib/magento/magento";
 import type { MagentoGraphQLError } from "@/lib/magento/magento";
 import { isHuman } from "@/lib/platform/bot-check";
+import { salesPaused } from "@/lib/platform/maintenance";
 import { browserContext, requestStore } from "@/lib/session/context";
 import {
   cartCookieDue,
@@ -182,6 +183,8 @@ async function mutate(
 ): Promise<CartActionResult> {
   let current: Visitor | null = null;
   try {
+    // Refused at once, with nothing sent: maintenance, or Magento has just failed repeatedly.
+    if (await salesPaused()) return { ok: false, reason: "unavailable", cart: null, errors: [] };
     current = await visitor();
     if (unmergedGuestCart(current) && current.session) {
       if (!(await takeCartAtSignIn(current.session, current.store, current.access.browser))) {

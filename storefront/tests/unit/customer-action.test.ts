@@ -10,6 +10,8 @@ import { readCartCookie, readSession, writeCartCookie, writeSession } from "@/li
 // sign-in (P5-3, spec 05 section 4.3).
 
 type Options = Record<string, unknown>;
+const sales = vi.hoisted(() => ({ paused: false }));
+vi.mock("@/lib/platform/maintenance", () => ({ salesPaused: async () => sales.paused }));
 const jar = vi.hoisted(() => new Map<string, { value: string; options?: Options }>());
 const checkBotId = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({
@@ -777,6 +779,15 @@ describe("the account pages' actions", () => {
       saveProfile({ firstName: "Anna", lastName: "Berg", email: "new@example.com", password: "" }),
     ).resolves.toEqual({ ok: false, reason: "invalid", fields: ["password"] });
     expect(calls.map((entry) => entry.operation)).toEqual(["CustomerProfile"]);
+  });
+
+  it("adds nothing to the cart while sales are paused (P7-7)", async () => {
+    sales.paused = true;
+    await expect(reorder({ number: "000000031" })).resolves.toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    sales.paused = false;
   });
 
   it("point the cart cookie at the cart Magento reorders into", async () => {

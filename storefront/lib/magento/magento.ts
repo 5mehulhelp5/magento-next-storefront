@@ -9,6 +9,7 @@ import { UNAVAILABLE_DIGEST_PREFIX } from "@/components/shell/unavailable-digest
 import { env } from "@/lib/config/env";
 import type { TypedDocumentString } from "@/lib/graphql/graphql";
 import { isRecord } from "@/lib/is-record";
+import { reportAnswer, reportUnavailable } from "@/lib/platform/circuit-breaker";
 import type { StoreContext } from "@/lib/store/request";
 
 // The only module that sends GraphQL requests to Magento (spec 01, section 1). The proxy imports it,
@@ -89,9 +90,19 @@ export class MagentoUnauthenticated extends MagentoError {
   override name = "MagentoUnauthenticated";
 }
 
-/** HTTP 403, which includes edge refusing a missing or wrong origin secret. */
+/**
+ * HTTP 403: Magento's `graphql-authorization` answers, whose `errors` say so, and edge refusing a
+ * missing or wrong origin secret, which has none.
+ */
 export class MagentoForbidden extends MagentoError {
   override name = "MagentoForbidden";
+  constructor(
+    message: string,
+    details: { operation: string; status?: number },
+    readonly errors: readonly MagentoErrorEntry[] = [],
+  ) {
+    super(message, details);
+  }
 }
 
 /** HTTP 400 and any other 4xx except 401, 403 and 429: a bug in our request. */
@@ -391,11 +402,34 @@ async function attempt<T>(
     throw new MagentoBadRequest(`Magento answered ${status}: ${summary(errors)}`, details, errors);
   }
 
+  if (status === 403 && json) {
+    // Its text stays out of the message, which is logged; a body that cannot be read has no errors.
+    const body = await readJson(response, op).catch(() => null);
+    throw new MagentoForbidden("Magento answered 403", details, toEntries(body?.errors));
+  }
+
   await discard(response);
   if (status === 401) throw new MagentoUnauthenticated("Magento answered 401", details);
   if (status === 403) throw new MagentoForbidden("Magento answered 403", details);
   if (status === 200) throw new MagentoUnavailable("Magento answered 200 without JSON", details);
   throw new MagentoUnavailable(`Magento answered ${status}`, details);
+}
+
+/**
+ * The digests of what Next.js's own `fetch` throws in place of sending a POST (16.4,
+ * `server/lib/patch-fetch.js`): the promise it hands a prerender, rejected once that is complete
+ * (beside every visit to the cart or the checkout), and its refusal to generate a page statically.
+ * Strings, since the proxy imports this file and Next.js exports neither; a unit test compares them
+ * with the installed version's.
+ */
+const NOT_SENT_DIGESTS = new Set(["HANGING_PROMISE_REJECTION", "DYNAMIC_SERVER_USAGE"]);
+
+/** Whether Next.js ended the call without sending it: that says nothing about Magento (#653). */
+function neverSent(failure: MagentoError): boolean {
+  for (let error: unknown = failure; error instanceof Error; error = error.cause) {
+    if ("digest" in error && NOT_SENT_DIGESTS.has(String(error.digest))) return true;
+  }
+  return false;
 }
 
 /**
@@ -433,7 +467,8 @@ export async function magento<TResult, TVariables extends Record<string, unknown
   }
   const operation = describeOperation(document);
   const request = buildRequest(document, variables, options, operation);
-  const signal = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const signal = AbortSignal.timeout(timeoutMs);
   const isGet = options.method === "GET";
   const attempts = isGet && options.retry !== false ? 2 : 1;
   const acceptPartial = options.acceptPartial ?? operation.kind === "mutation";
@@ -442,7 +477,9 @@ export async function magento<TResult, TVariables extends Record<string, unknown
     let release: (() => void) | undefined;
     try {
       if (isGet) release = await acquireGetSlot(signal);
-      return await attempt<TResult>(request, operation, acceptPartial, signal);
+      const result = await attempt<TResult>(request, operation, acceptPartial, signal);
+      if (!isGet) reportAnswer();
+      return result;
     } catch (error) {
       const failure =
         error instanceof MagentoError
@@ -451,6 +488,14 @@ export async function magento<TResult, TVariables extends Record<string, unknown
               operation: operation.name,
               cause: error,
             });
+      if (!isGet && !neverSent(failure)) {
+        if (!(failure instanceof MagentoUnavailable)) reportAnswer();
+        // Not a 429, which can be about one visitor's address, nor a call given longer than usual
+        // (a carrier's rates, a placement): neither says Magento is down for everyone.
+        else if (failure.status !== 429 && !(signal.aborted && timeoutMs > DEFAULT_TIMEOUT_MS)) {
+          reportUnavailable();
+        }
+      }
       // A 429 asks for less traffic, so it is not retried.
       const retryable = failure instanceof MagentoUnavailable && failure.status !== 429;
       if (!retryable || n >= attempts || signal.aborted) {

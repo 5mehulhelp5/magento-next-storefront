@@ -409,6 +409,7 @@ export const en = {
     lookupSubmit: "Find order",
     lookupSubmitting: "Finding your order…",
     lookupNotFound: "We could not find an order with these details. Check them and try again.",
+    lookupAccountOrder: "This order belongs to an account. {signIn} to see it.",
     lookupUnavailable: "Orders cannot be looked up just now. Try again in a moment.",
     orderNumberRequired: "Enter the order number.",
     billingLastNameRequired: "Enter the billing last name.",
@@ -608,7 +609,9 @@ export const en = {
     messageRequired: "Write your message.",
   },
   unavailable: {
+    status: "503",
     title: "The shop is temporarily unavailable",
+    page: "We are updating the shop. Please try again in a minute.",
     body: "Please try again in a minute.",
     region: "This part of the page is temporarily unavailable.",
   },

@@ -2418,8 +2418,12 @@
    "files": {
     "board.png": "de0aa6bdda859ab87c95949f8348a7354feff3fc9876f62fafeb4f0f5296e77d",
     "dark/board.png": "ab5843d9c06ac804b6adcfa3df28e00d5499680e7e61ca6968c638d22fc5e856",
-    "dark/layout.json": "a64ece9d1d9a38b99e09052efad49804e1e0b7f4c0288b3dc10d96a3701c0ce3",
-    "layout.json": "bdea473b1cf751636cfdc66251fc775792e7c773133a7a2a3c5d49c57255e090"
+    "dark/header.png": "0b31aa62b12308a932aeb03e60a0f6db1307bedc4e3138d7e0bb393244aa58fd",
+    "dark/layout.json": "a70d10a0cfe78826b29ecc810dd12e5f9c4d7efebfb15aaad1337533b585ad76",
+    "dark/main.png": "23fc6c5ec4429c5d165fc25c8bfa0026c71e594acfbf53344df6ddc03f9595c9",
+    "header.png": "527f7abf0cb6c308965a701d24f098335d6b7d1654ec95464c3f4390f85661f6",
+    "layout.json": "7cd03d6ca85c935388eac9f929f68c0bd53d6bc7a0e46d725a1c99235b79d206",
+    "main.png": "e57d6315b606736d94eaea12bb78d9acac03be11fe20e3bcd052c6eadfad11e4"
    }
   }
  }

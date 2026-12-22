@@ -160,9 +160,26 @@ export async function focusFailures(page: Page, root: string): Promise<string[]>
   return failures;
 }
 
+/**
+ * The controls the pointer reaches: not one with `pointer-events: none`, such as an `aria-disabled`
+ * button while it sends (#82), which has no hover or press, as a `disabled` one has none. Tab still
+ * reaches it, so the focus check keeps it.
+ */
+async function pointerControls(page: Page, root: string): Promise<Control[]> {
+  const list = await controls(page, root);
+  const taking = await Promise.all(
+    list.map((control) =>
+      page
+        .locator(at(control.index))
+        .evaluate((element) => getComputedStyle(element).pointerEvents !== "none"),
+    ),
+  );
+  return list.filter((_, index) => taking[index]);
+}
+
 /** Hover and press each control: what animates uses duration-fast and ease-standard. */
 export async function stateMotionFailures(page: Page, root: string): Promise<string[]> {
-  const list = await controls(page, root);
+  const list = await pointerControls(page, root);
   const failures = await transitionAllFailures(page, root);
   for (const control of list) {
     const locator = page.locator(at(control.index));
@@ -224,7 +241,7 @@ async function settledWithin(page: Page, ms: number) {
 
 /** The same states under reduced motion: nothing runs longer than 0.01 ms. */
 export async function reducedStateFailures(page: Page, root: string): Promise<string[]> {
-  const list = await controls(page, root);
+  const list = await pointerControls(page, root);
   const failures: string[] = [];
   for (const control of list) {
     await markAnimations(page);
